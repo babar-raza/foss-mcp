@@ -1,0 +1,146 @@
+id: TC-877
+gate: G3
+lane: verification
+purpose: 'P4-B adoption, group ''typescript, cpp and python'': bring these pilots up to their Appendix C example MINIMUM by adopting focused, verified upstream samples as `kind: upstream-sample` sidecar entries (TC-872 shape, TC-874 serving), exactly as TC-873 did for cells/python (read that commit and plans/TC-873.yaml first; its lessons apply unchanged). Minimum served examples per pilot: pdf/typescript -> at least 12, cells/typescript -> at least 10, pdf/cpp -> at least 11, pdf/python -> at least 20. For each pilot first measure the CURRENT served example count from the committed generation and compute the shortfall; adopt only what is needed to reach the minimum (plus at most 2 spare to cover honest drops), never more: the baked tree has only about 3.0 MB of headroom under the operator-approved 55 MB ceiling for ALL remaining adoption cards (about 38 KB per example point: this group may add at most the shortfall + 6 examples in total, report the number) - a worker never raises LEAN_CEILING_BYTES.
+  Sample material (read docs/P4B_YIELD.md for the method and the next-gap table; all repositories are MIT; exclude bundled fonts/images/logos that are not MIT and anything needing network or credentials, with the reason): pdf/typescript: examples/feature-showcase (26 modules plus assets); cells/typescript: examples/ (9 modules); pdf/cpp: examples/ (12 programs taking PDF paths on argv: generate fixtures); pdf/python: tests (about 326 tests, 9 PDFs): adapt tests into focused programs and cite the test path as source.path. Every adopted entry is ONE focused standalone program for ONE capability, titled by the user task (<= 12 words, distinct from every README/authored title and from each other), with a `source` block {path, commit = the pilot''s pinned commit, license: MIT, adaptation}, verified by the product''s own verifier in the pinned ingestion toolchain (honest publish TC-802: an example whose run fails or prints nothing is not published; adapt more or report the shortfall - never lower
+  a floor, never publish unverified). Respect the authored cap (<= 6 authored) and the upstream cap (<= 40). Regenerate ONLY these pilots with scripts/release/regenerate_local.py --only <pilots> (image built from your worktree; parallel 1 for pdf/cpp: 10 GiB cap), compare each with generation_diff.py and answer_diff.py (no removed symbol, lost answers 0), keep every retrieval ratchet (hit@3, wrong-confident <= the ceiling: the first adoption raised it and TC-873 had to add answering examples and reword generic titles: measure with the 729-case corpus before committing), forgiveness 23/14, recall pairs, nonsense-miss, title-anchor; DG-1 baselines only prefix-3 / probe-artefact / sentence-wrapped sample-key churn with 0 pass->fail (tc877_rationale key, strict unchanged); re-pin the baked-tree budgets only upward to the measured value rounded up to the next 10k and report the margin to 55,000,000.'
+depends_on:
+- TC-537
+- TC-575
+- TC-576
+- TC-579
+- TC-597
+- TC-602
+- TC-615
+- TC-678
+- TC-695
+- TC-698
+- TC-699
+- TC-730
+- TC-731
+- TC-739
+- TC-759
+- TC-774
+- TC-776
+- TC-777
+- TC-778
+- TC-792
+- TC-799
+- TC-808
+- TC-809
+- TC-813
+- TC-820
+- TC-829
+- TC-831
+- TC-839
+- TC-841
+- TC-842
+- TC-846
+- TC-848
+- TC-849
+- TC-850
+- TC-851
+- TC-852
+- TC-853
+- TC-855
+- TC-856
+- TC-857
+- TC-866
+- TC-868
+- TC-869
+- TC-870
+- TC-872
+- TC-873
+- TC-874
+- TC-876
+write_paths:
+- infra/demo-manifests/pdf__typescript__self_extracted/**
+- tests/fixtures/verified_examples/pdf_typescript.json
+- infra/demo-inputs/embeddings/pdf__typescript.json
+- tests/fixtures/furnished/pdf_typescript/authored_examples.yaml
+- tests/indexing/test_authored_examples_pdf_typescript.py
+- infra/demo-manifests/cells__typescript__self_extracted/**
+- tests/fixtures/verified_examples/cells_typescript.json
+- infra/demo-inputs/embeddings/cells__typescript.json
+- tests/fixtures/furnished/cells_typescript/authored_examples.yaml
+- tests/indexing/test_authored_examples_cells_typescript.py
+- infra/demo-manifests/pdf__cpp__self_extracted/**
+- tests/fixtures/verified_examples/pdf_cpp.json
+- infra/demo-inputs/embeddings/pdf__cpp.json
+- tests/fixtures/furnished/pdf_cpp/authored_examples.yaml
+- tests/indexing/test_authored_examples_pdf_cpp.py
+- infra/demo-manifests/pdf__python__self_extracted/**
+- tests/fixtures/verified_examples/pdf_python.json
+- infra/demo-inputs/embeddings/pdf__python.json
+- tests/fixtures/furnished/pdf_python/authored_examples.yaml
+- tests/indexing/test_authored_examples_pdf_python.py
+- tests/deploy/test_adopted_samples_877.py
+- tests/deploy/test_fleet_consistency.py
+- tests/poc/*
+- tests/furnished_content/*
+- tests/conformance/*
+- tests/fixtures/conformance/*
+- tests/mcp/tools/test_post_regen_retrieval_ratchets.py
+- tests/mcp/tools/post_regen_simulation.py
+- tests/mcp/tools/test_find_examples_generic_title_lead_in.py
+- tests/mcp/tools/test_find_examples_symbol_aware_matching.py
+- tests/mcp/tools/test_find_examples_round2_recall_ratchet.py
+- tests/mcp/tools/test_find_examples_title_anchor.py
+- tests/mcp/tools/test_find_examples_verification_record.py
+- tests/mcp/tools/test_forgiveness_acceptance.py
+- tests/mcp/tools/test_relevance_doc_scope_weights.py
+- tests/mcp/tools/test_relevance_doc_scope_weights_enabled.py
+- tests/mcp/tools/test_relevance_doc_scope_weights_timeout_budget.py
+- tests/indexing/test_cached_embedding_provider.py
+- tests/indexing/test_example_titles_description_derived.py
+- tests/indexing/test_round3_example_runtime_truth.py
+- tests/release/test_claims_ledger.py
+- tests/mcp/tools/test_find_examples_verification_level_label.py
+- tests/mcp/tools/test_find_examples_rare_code_word.py
+- tests/mcp/tools/test_relevance_floor.py
+- tests/deploy/test_compact_demo_manifests.py
+- tests/deploy/test_demo_manifests_sidecars.py
+- tests/deploy/test_regenerated_cohort_c0.py
+- tests/deploy/test_regenerated_cohort_c1.py
+- tests/deploy/test_regenerated_cohort_c2.py
+- tests/deploy/test_regenerated_cohort_c3.py
+- tests/deploy/test_regenerated_cohort_c4.py
+- tests/deploy/test_regenerated_cohort_c5.py
+- tests/deploy/test_regenerated_tex_python_repin.py
+- tests/deploy/test_verified_examples_coverage.py
+- tests/indexing/test_authored_examples_upstream_samples.py
+satisfies:
+- REQ-G3-014
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-11-14 — TC-790 (chunk-truncation API-Coverage preservation) lands, plus 2 more pre-existing stale-fixture breaks'
+  sha256: 13bbc08926dd377f4940bfa06350eeff74eb1c324787a81d3a2d8b8bdd76e3da
+inputs:
+- 'READ FIRST: plans/TC-873.yaml and its commit (git log --grep TC-873: the sidecar entries, tests/deploy/test_adopted_samples_cells_python.py, the baseline rationale keys, the budget re-pin), docs/P4B_YIELD.md, src/foss_mcp/indexing/authored_examples.py (entry shape), scripts/release/regenerate_local.py, plans/TC-852.yaml (regeneration lessons), the pilots'' current authored_examples.yaml files and their per-pilot tests tests/indexing/test_authored_examples_<pilot>.py (they pin the authored counts and titles: update them to the confirmed new values).'
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any docker/helm/test run (bash activation is a no-op; python from Git Bash with PYTHONPATH silently imports the main checkout). Build the ingestion image from YOUR worktree (docker build -f Dockerfile.ingestion -t foss-mcp-ingestion:regen-ad .) and remove it afterwards. No venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. Clone upstream repositories with gh/git over https into scratch directories OUTSIDE the repo and OneDrive at the pinned commits (pins in infra/helm/foss-mcp/values.yaml), delete them afterwards. GITHUB_TOKEN / GPT_OSS_* exist in the environment: NEVER print, echo, log or write their values. If the auto-mode classifier denies an action do not work around it: report it.'
+- 'EMBEDDING GATEWAY: TC-873''s worker found that the gateway resolves to a 172.20.x address reachable only through the host''s OpenVPN adapter and NOT from Docker containers; it ran a throwaway host-side relay (a Python ThreadingHTTPServer on 0.0.0.0:18080 accepting only POST /embeddings from the container, forwarding the body unchanged to GPT_OSS_ENDPOINT + /embeddings with the caller''s own Authorization header, storing and logging no credential, only byte counts and status codes) and set FOSS_MCP_EMBEDDING_GATEWAY_ENDPOINT=http://host.docker.internal:18080 for the regeneration, killing the relay after each run. If the gateway is not reachable from containers when you run, you may use the same relay approach under the same constraints (no credential stored or logged, only /embeddings, killed afterwards) and state it in your report; do not change system configuration.'
+- 'DEFINITION OF DONE: after your final edit run the FULL directory sweeps WITHOUT -x, one directory at a time (tests/mcp tests/indexing tests/extraction tests/conformance tests/config tests/release tests/infra tests/deploy tests/poc tests/normalization tests/test_container_build.py), then tests/e2e ALONE and LAST with no other docker work; tests/infra must be green; the card check must report 0 skipped (gatectl review rejects any skip) and finish within its timeout; fix stale pins inside write_paths to confirmed real values (never loosen/skip/delete); a failure outside write_paths: report file + test + what it pins and stop. Add tests/deploy/test_adopted_samples_877.py (offline, committed files only): per pilot the served example count meets its minimum or the measured shortfall is pinned with its reason, every adopted entry has its source block, every example chunk has Verification-Level / Verified-With, one example per chunk, a 4096-dim vector per example chunk. One commit with FOSS_MCP_WORKER=TC-877;
+  report once with per-pilot before/after counts, adopted titles with source paths, honest losses, generation_diff / answer_diff results, wrong-confident before/after, DG-1 churn with the pass->fail count, tree size and margin, check and sweep results.'
+actions:
+- Adopt focused, verified upstream samples for the 'typescript, cpp and python' pilots up to their Appendix C minimums and regenerate them without any pilot getting worse.
+checks:
+- command: '{python} -m pytest tests/deploy tests/poc tests/furnished_content tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/indexing/test_authored_examples_pdf_typescript.py tests/indexing/test_authored_examples_cells_typescript.py tests/indexing/test_authored_examples_pdf_cpp.py tests/indexing/test_authored_examples_pdf_python.py -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 3600
+  junitxml: true
+  proves:
+  - REQ-G3-014
+min_tests: 1000
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''infra/demo-manifests'', ''tests/fixtures/verified_examples'', ''infra/demo-inputs'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverse-applies the worker's own commit restricted to the production data paths, keeping the tests; the adopted-samples test must then fail. Anchored on the real committed diff. The worker must commit exactly one commit.
+evidence:
+- evidence/build/G3/TC-877/receipt.json
+closeout:
+- The 'typescript, cpp and python' pilots serve at least their Appendix C minimum number of verified examples.
+recovery: Re-run from a clean tree.
