@@ -453,6 +453,14 @@ the oracle covers, and the real result of covering it, is now stated here rather
   (e.g. `self_extracted_verified`, driven by `pinned_matches_symbols`) that never masquerades as a live registry
   comparison that was never actually made, or extend the release-fetching pipeline to also record tags (not only
   GitHub Releases) for repositories like `3d/net`'s that never publish the latter - neither is attempted here.
+  *Update (G3/TC-861, 2026-11-24, re-measured live in-process over the regenerated `infra/demo-manifests`):* the
+  drift fields now resolve for most of the pilots named above (TC-560 ancestry, TC-816 registry-served version, plus
+  the regenerated sidecars): `cells/cpp`, `cells/go`, `cells/net`, `page/python` and `slides/java` answer a concrete
+  `drift`, `published_version` and `drift_message`, so RD2-057, RD2-064, RD2-081, RD2-170 and RD2-238 are `FIXED`
+  in `docs/ROUND2_REVIEW.md`. RD2-017 (`3d/net`), RD2-091 (`cells/python`) and RD2-206 (`pdf/net`) stay `OPEN`:
+  `3d/net` answers `in_sync` by version string while its 26.1.0 package exports 196 types against the 297 indexed,
+  and `cells/python` and `pdf/net` are indexed at an older version than the registry serves, which the freshness
+  report and the install notice state in aggregate but no registry entry or limitation id yet covers.
 - **The independent extraction-fidelity oracle program (`O1`-`O10`, REQ-G3-012) is closed** (G3/TC-781, O10's own
   closure action; every figure below re-verified directly against `docs/ORACLE_TRIAGE.md` and the real commits
   named, not transcribed from any card's prose). Nine implementation cards each fixed one real, distinct

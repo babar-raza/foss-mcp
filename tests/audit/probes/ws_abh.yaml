@@ -1,0 +1,443 @@
+# TC-861 (G3, R7 part 1 of 5): replayable probes for the 24 workstream A, B and H rows of docs/ROUND2_REVIEW.md
+# dispositioned (or deliberately left OPEN) by this card. Each entry's probe runs in-process against infra/demo-manifests
+# (and against a running container); `expect` describes the CURRENT served behaviour that justifies the disposition
+# (for an OPEN row: the symptom as it still reproduces). result_contains / result_not_contains substrings are checked
+# against the tool result serialised as JSON (ensure_ascii=False). Observed 2026-11-24 with no embedding gateway
+# configured, so find_examples/lookup are lexical-only here. NOTE-PY-003 uses tool list_recent_changes, the real tool the
+# row is about, although it is not among the card's eight listed probe tools.
+- id: CELLS-RUST-007
+  row: RD2-100
+  pilot: cells/rust
+  disposition: FIXED
+  probe:
+    tool: search_docs
+    args:
+      query: license
+  expect:
+    result_contains:
+    - no documents match 'license'
+    result_not_contains:
+    - ValidationCollection
+    - LICENSE.txt
+  evidence: 'Fixed by TC-823 (a query word that occurs only inside a directory-tree diagram is not a match; pinned by tests/mcp/tools/test_search_docs_incidental_token.py).
+    Re-measured in-process 2026-11-24 over demo-manifests: search_docs(query=''license'') on cells/rust is now a clean miss (no
+    unrelated developer_guide chunk, no ValidationCollection hit) and get_product_reference(section=''license'') on the same pilot
+    answers ''MIT''.'
+- id: PDF-GO-006
+  row: RD2-193
+  pilot: pdf/go
+  disposition: ACCEPTED(P3)
+  probe:
+    tool: search_symbols
+    args:
+      query: a
+      top_k: 10
+  expect:
+    result_contains:
+    - query must be at least 3 characters to match a name fragment
+    result_not_contains:
+    - no symbol matches
+  evidence: 'P3, half fixed and half accepted. search_symbols was fixed by TC-654 (prefix tier): a 1-2 character query now says
+    why it is a miss (''query must be at least 3 characters to match a name fragment'') instead of a bare ''no symbol matches'',
+    and search_symbols(query=''PDF'', top_k=5) on pdf/go now returns 5 exact hits (re-measured 2026-11-24). The find_examples
+    half is accepted as is: find_examples(query=''pdf'') and ''PDF'' on pdf/go still return found:false with the generic reason
+    ''no verified example matches this query'', because the product''s own name is not a distinctive word of any example; this
+    is deliberate and pinned as must_hit:false for PDF-GO-006 in tests/fixtures/conformance/round2_find_examples_recall.json.
+    Low severity: a more specific query (''document'', ''form'') answers.'
+- id: SLIDES-CPP-004
+  row: RD2-230
+  pilot: slides/cpp
+  disposition: OPEN
+  probe:
+    tool: search_symbols
+    args:
+      query: transition
+      top_k: 5
+  expect:
+    match_quality: exact
+    min_results: 1
+    result_contains:
+    - Aspose::Slides::Foss::EffectFormat
+  evidence: 'Still reproduces in part, left OPEN. Fixed parts (TC-823, lookup-side relabel): lookup ''chart'' now answers partial
+    (SlideLayoutType, ShapeType; search_symbols ''chart'' is partial too) and lookup ''hyperlink'' answers IHyperlinkContainer
+    as partial with unmatched_terms [''hyperlink'']; add_slide and SmartArt are clean misses. Still wrong: search_symbols(query=''transition'')
+    and lookup(''transition'') on slides/cpp label EffectFormat match_quality ''exact'' although the word occurs nowhere in that
+    type (admitted through the synonym ''effect''), and search_symbols(query=''hyperlink'') still labels IHyperlinkContainer ''exact''
+    (bag_of_words). TC-856 measured every narrower rule on the 729-case corpus and none keeps the correct exact answers (96 flips,
+    29 intended-correct); no ranking change shipped, the limit is pinned by tests/mcp/tools/test_exact_label_synonym_only.py.
+    No L- limitation id covers it: creating one needs docs/RELEASE.md and tests/deploy/test_release_known_limitations.py (the
+    pinned id tuple), the second is outside TC-861 write_paths. Next action: a card that adds the L- entry with its test pin,
+    then this row can end DISCLOSED.'
+- id: WORDS-PY-004
+  row: RD2-278
+  pilot: words/python
+  disposition: DISCLOSED
+  probe:
+    tool: search_symbols
+    args:
+      query: DocumentBuilder
+      top_k: 5
+  expect:
+    min_results: 1
+    result_contains:
+    - WORDS-PY-004
+    - has no DocumentBuilder class
+    - LdmDocxWriter
+  evidence: 'Disclosed by registry entry WORDS-PY-004 (TC-856, static source read: aspose-words-foss 26.7.0 has no DocumentBuilder;
+    MarkdownDocumentBuilder and HtmlInsertOptions are internal Markdown-import helpers; build content with light_document_model
+    and write it with LdmDocxWriter). Surfaced live 2026-11-24 on search_symbols, lookup, get_symbol and list_members for the
+    Markdown builder: every DocumentBuilder hit carries the known_defects text. The entry is a static read (the upstream code
+    was not executed), as it says. TC-823 additionally degrades the lookup label of these unrelated helpers to partial.'
+- id: LONGQ-001
+  row: RD2-286
+  pilot: pdf/net
+  disposition: OPEN
+  probe:
+    tool: lookup
+    args:
+      query: how do I install and reference the Aspose.PDF FOSS library in my .NET project so I can start converting files
+  expect:
+    result_contains:
+    - nothing in the indexed documentation, verified examples or symbols of this pilot matches
+  evidence: 'Deferred by the operator on 2026-11-01 (docs/DECISION_LOG.md, QV1-QV4 entry: the confident-frame-success target is
+    architecturally unreachable by the vector fallback alone; the hybrid lexical+vector rerank is to be revisited later) and recorded
+    again in the 2026-11-19 programme record. No fix is claimed. Re-measured in-process 2026-11-24 with no embedding gateway configured
+    (this probe environment): lookup of the literal sentence on pdf/net is a Miss. Against a deployment with the gateway the same
+    query reaches a labelled partial answer whose doc matches include the real install chunk (QV3), never a confident one.'
+- id: 3D-NET-013
+  row: RD2-023
+  pilot: 3d/net
+  disposition: FIXED
+  probe:
+    tool: get_symbol
+    args:
+      fqn: Aspose.ThreeD.Utilities.Property
+  expect:
+    found: false
+    result_contains:
+    - no symbol with this exact FQN is in this index
+    - Aspose.ThreeD.Property
+  evidence: 'Fixed by TC-799 (did-you-mean candidates with an equal final segment rank first). Re-measured 2026-11-24: get_symbol
+    on the wrong-namespace guess Aspose.ThreeD.Utilities.Property now suggests Aspose.ThreeD.Property first (before the old noise
+    Aspose.ThreeD.Utilities.Vertex); PropertyCollection and VertexElement likewise suggest Aspose.ThreeD.PropertyCollection and
+    Aspose.ThreeD.Entities.VertexElement first.'
+- id: 3D-PYTHON-003
+  row: RD2-028
+  pilot: 3d/python
+  disposition: OPEN
+  probe:
+    tool: get_symbol
+    args:
+      fqn: aspose.threed.formats.collada.ColladaSaveOptions
+  expect:
+    found: false
+    result_contains:
+    - no symbol with this exact FQN is in this index
+    - aspose.threed.formats.collada.ColladaSaveOptions.ColladaSaveOptions
+  evidence: 'Still reproduces, left OPEN. get_product_reference(section=''limitations'') on 3d/python still tells the caller to
+    use the path aspose.threed.formats.collada.ColladaLoadOptions (''and so on''), and get_symbol on aspose.threed.formats.collada.ColladaSaveOptions
+    (and ColladaLoadOptions) still returns found:false. Only the module.Class path aspose.threed.formats.collada.ColladaSaveOptions.ColladaSaveOptions
+    resolves, and the miss now lists it as the third did-you-mean suggestion (after aspose.threed.formats.ColladaSaveOptions and
+    its .ColladaSaveOptions twin). TC-818 (package-root re-export shells) did not change 3d/python (its measured result: words
+    +11 shells, every other pilot unchanged) because the collada submodule has no __init__ re-export, so no shell exists for that
+    path. Next action (needs source or config outside TC-861 write_paths): either get_symbol resolves a module path to its same-named
+    class, or the limitations text is reworded to the resolvable module.Class path.'
+- id: CELLS-GO-005
+  row: RD2-065
+  pilot: cells/go
+  disposition: DEFINITIONAL
+  probe:
+    tool: get_symbol
+    args:
+      fqn: cells_foss.Workbook
+  expect:
+    found: false
+    result_contains:
+    - no symbol with this exact FQN is in this index
+    - Workbook
+  evidence: 'Definitional since TC-684 (the finding''s own ''relabel/explain'' alternative): the served get_symbol and search_symbols
+    tool descriptions state that on a Go or Rust pilot a chunk''s Qualified: line is the package- or crate-qualified display form
+    for readability only, and that fqn always takes the bare identifier shown on the same chunk''s FQN: line, never the Qualified:
+    form (src/foss_mcp/mcp/server.py TOOL_DESCRIPTIONS; read live through list_tools on cells/go 2026-11-24). The miss on cells_foss.Workbook
+    also names the bare Workbook first among its suggestions.'
+- id: CELLS-GO-007
+  row: RD2-067
+  pilot: cells/go
+  disposition: FIXED
+  probe:
+    tool: get_symbol
+    args:
+      fqn: ExportToCSV
+  expect:
+    found: false
+    result_contains:
+    - Workbook.ExportToCSV
+  evidence: 'Fixed by TC-799 (owner-resolve of a bare member name in did-you-mean suggestions) on top of TC-540 (Type.member resolution).
+    Re-measured 2026-11-24 on cells/go: ExportToCSV suggests Workbook.ExportToCSV (was []), ImportFromCSV suggests Workbook.ImportFromCSV,
+    ProcessRows suggests StreamingReader.ProcessRows, AddPicture suggests Worksheet.AddPicture first, and SetPassword suggests
+    Workbook.SetPassword first (LoadWithPassword now only second).'
+- id: CELLS-PY-008
+  row: RD2-090
+  pilot: cells/python
+  disposition: FIXED
+  probe:
+    tool: get_symbol
+    args:
+      fqn: aspose.cells_foss.ConditionalFormat
+  expect:
+    found: false
+    result_contains:
+    - aspose.cells_foss.conditional_format.ConditionalFormat
+  evidence: 'Fixed by TC-799 (equal-final-segment did-you-mean first). Re-measured 2026-11-24: get_symbol on aspose.cells_foss.ConditionalFormat
+    now suggests aspose.cells_foss.conditional_format.ConditionalFormat first, the same pattern as Hyperlink and AutoFilter.'
+- id: NOTE-PY-004
+  row: RD2-161
+  pilot: note/python
+  disposition: FIXED
+  probe:
+    tool: search_symbols
+    args:
+      query: Tab
+      top_k: 5
+  expect:
+    min_results: 4
+    result_contains:
+    - aspose.note.model.Table
+  evidence: 'Fixed by TC-654 (bounded prefix fragment tier in search_symbols). Re-measured 2026-11-24 on note/python: ''Tab''
+    returns TableColumn, Table, TableRow and TableCell (match_kind prefix, partial), ''Tabl'', ''Ima'', ''Imag'' and ''NoteT''
+    (NoteTag) each return the real type, and the 1-2 character probes (a, T, Ta) stay misses by design but now say ''query must
+    be at least 3 characters to match a name fragment''.'
+- id: PDF-TS-006
+  row: RD2-222
+  pilot: pdf/typescript
+  disposition: OPEN
+  probe:
+    tool: search_symbols
+    args:
+      query: Signature
+      top_k: 10
+  expect:
+    min_results: 10
+    result_contains:
+    - revocation.Crl
+    - signature.SignatureField
+  evidence: 'Still reproduces exactly as reported, left OPEN: search_symbols(query=''Signature'', top_k=10) on pdf/typescript
+    returns revocation.Crl, revocation.OcspResponse and sigverify.SignatureReport (member_declared: a property named ''signature'')
+    ahead of signature.CertifyOptions, verifyCrlSignature, signature.SignatureAppearance, signature.SignatureField and signature.SignOptions.
+    No card changed this ranking (no hit in docs/DECISION_LOG.md, plans or tests). Next action: a ranking card in src/foss_mcp/mcp/tools/search_symbols.py
+    / relevance.py (outside TC-861 write_paths) so a type whose own name contains the query word outranks a type that only declares
+    a same-named member.'
+- id: WORDS-PY-001
+  row: RD2-275
+  pilot: words/python
+  disposition: FIXED
+  probe:
+    tool: find_examples
+    args:
+      query: scratch
+  expect:
+    min_results: 1
+    result_contains:
+    - Create a document from scratch with a table using LdmDocxWriter
+  evidence: 'Fixed by TC-826 (verified from-scratch document builder example for words/python), served from the regenerated cohort-C1
+    data (TC-848), plus the WORDS-PY-004 disclosure which steers a DocumentBuilder search to light_document_model + LdmDocxWriter.
+    Re-measured 2026-11-24: find_examples ''scratch'' and ''create'' answer that authored example with confidence ''confident'',
+    ''create a document from scratch'' and ''LdmDocxWriter'' answer it as ''loose'', and lookup(''build a document from scratch'')
+    returns it as its example. Residual, stated plainly: ''builder'', ''add paragraph'' and ''insert table'' are still lexical
+    misses in this offline run (semantic search is not configured here), pinned must_hit:false in the recall ratchet.'
+- id: WORDS-PY-002
+  row: RD2-276
+  pilot: words/python
+  disposition: FIXED
+  probe:
+    tool: get_symbol
+    args:
+      fqn: aspose.words_foss.CellMerge
+  expect:
+    found: true
+    result_contains:
+    - aspose.words_foss.CellMerge
+    - aspose.words_foss.model.enums.table.CellMerge
+  evidence: 'Fixed by TC-818 (package-root re-export shells for an __init__ whose __all__ omits an import the author marked as
+    a re-export; words +11 shells) and TC-794 (a shell resolves to its definition in get_symbol), served from the regenerated
+    cohort-C1 data (TC-848). Re-measured 2026-11-24: all 14 probed names (CellMerge, HeightRule, Underline, Orientation, NumberStyle,
+    SectionStart, LineStyle, LineSpacingRule, ParagraphAlignment, CellVerticalAlignment, StyleType, LoadFormat, SaveFormat, Document)
+    resolve under aspose.words_foss.<Name>; CellMerge answers found:true with canonical_fqn aspose.words_foss.model.enums.table.CellMerge.'
+- id: 3D-NET-007
+  row: RD2-017
+  pilot: 3d/net
+  disposition: OPEN
+  probe:
+    tool: report_index_freshness
+    args: {}
+  expect:
+    result_contains:
+    - the package registry serves version 26.1.0, no newer than the indexed package version 26.1.0
+    - in_sync
+  evidence: 'Half fixed, left OPEN. The reported symptom (drift ''unknown'', no number) is fixed (TC-621/TC-657/TC-816): report_index_freshness
+    on 3d/net now answers drift ''in_sync'', published_version 26.1.0, freshness_state fresh (basis registry_served_version).
+    But that verdict compares VERSION STRINGS only and the real type-level gap the finding measured is still undisclosed: re-measured
+    2026-11-24 by reading the Aspose.3D.FOSS 26.1.0 nupkg assembly metadata (dnfile, net8.0 lib) there are 196 public types, while
+    the index serves 297 types and 105 of the served FQNs are not in that assembly (e.g. Aspose.ThreeD.Formats.A3dwSaveOptions,
+    AmfSaveOptions, Discreet3dsLoadOptions; get_symbol serves A3dwSaveOptions as found with no known_defects or limitation). Its
+    install notice only says generically that a type ''may be missing from'' the installed package, and the 3d/net recent_releases
+    sidecar is still an empty list. Needs a NEW known-hazard/known-defect registry entry (config/ plus its test, outside TC-861
+    write_paths) or a freshness coverage clause; next action for the supervisor.'
+- id: 3D-TYPESCRIPT-005
+  row: RD2-041
+  pilot: 3d/typescript
+  disposition: FIXED
+  probe:
+    tool: get_product_reference
+    args:
+      section: install
+  expect:
+    result_contains:
+    - was not found there, so it should not be installed from that registry
+    - npm run build
+    - dist/index.js
+  evidence: 'Fixed by TC-353 (an unresolved registry coordinate gets a true install answer: repository, pinned commit, never the
+    dead command) refined by TC-561 (install answers true to the pinned source). Re-measured 2026-11-24: get_product_reference(section=''install'')
+    on 3d/typescript states that @aspose/3d was checked against npm and not found, so it must not be installed from that registry,
+    names the repository and pinned commit 66cb26df3b03, and gives the build-from-source steps (npm install, npm run build, entry
+    point dist/index.js). That is the explicit callout the finding asked for; the siblings 3d/net, 3d/java and 3d/python answer
+    their real registry coordinates.'
+- id: CELLS-CPP-006
+  row: RD2-057
+  pilot: cells/cpp
+  disposition: FIXED
+  probe:
+    tool: report_index_freshness
+    args: {}
+  expect:
+    result_contains:
+    - is 1 commit ahead of the latest release v26.4.0
+    - index_ahead_of_package
+    result_not_contains:
+    - current source commit is unknown; staleness cannot be ruled out
+  evidence: 'Fixed by TC-560 (git-ancestry drift) on the regenerated release sidecar, with TC-657 (honest fallback). Re-measured
+    2026-11-24 on cells/cpp: report_index_freshness is no longer the constant stale:true with the generic reason; it answers stale
+    false, freshness_state fresh (basis git_ancestry), drift index_ahead_of_package, drift_commit_distance 1, published_version
+    26.4.0 and the reason ''The indexed commit 9f852d0ff1cf is 1 commit ahead of the latest release v26.4.0 ...'', consistent
+    with pinned_matches_symbols true.'
+- id: CELLS-GO-004
+  row: RD2-064
+  pilot: cells/go
+  disposition: FIXED
+  probe:
+    tool: report_index_freshness
+    args: {}
+  expect:
+    result_contains:
+    - v26.11.0
+    - package_ahead_of_index
+    result_not_contains:
+    - latest release v26.7.0
+  evidence: 'Fixed by TC-560 (ancestry and newer-tag merge) on the regenerated cells/go release sidecar (TC-785). Re-measured
+    2026-11-24: report_index_freshness on cells/go answers latest_release_tag v26.11.0, stale true, drift package_ahead_of_index
+    at 17 commits, and list_recent_changes starts at v26.11.0; the Go module proxy (proxy.golang.org .../v26/@v/list) and the
+    GitHub tag list agree (v26.11.0 newest). Residual: the plain tag v26.7.1 is not listed between v26.11.0 and v26.7.0 (the tool
+    lists v26.11.0 and v26.7.0 only); it is not the latest, so the reported wrong-latest defect is gone.'
+- id: CELLS-NET-006
+  row: RD2-081
+  pilot: cells/net
+  disposition: FIXED
+  probe:
+    tool: report_index_freshness
+    args: {}
+  expect:
+    result_contains:
+    - The latest release v26.10.0 (version 26.10.0) is 1 commit ahead of the indexed commit 941814fd138d
+    - package_ahead_of_index
+  evidence: 'Fixed by TC-560 and TC-816 (registry-served version stated in drift and notices). Re-measured 2026-11-24 on cells/net
+    with no arguments: drift package_ahead_of_index, drift_commit_distance 1, published_version 26.10.0, a populated drift_message,
+    freshness_state stale; list_recent_changes now starts at V26.10.0 (in_index false).'
+- id: CELLS-PY-009
+  row: RD2-091
+  pilot: cells/python
+  disposition: OPEN
+  probe:
+    tool: report_index_freshness
+    args: {}
+  expect:
+    result_contains:
+    - latest release V26.10.0 is newer than the indexed package version 26.7.0
+    - package_ahead_of_index
+  evidence: 'The measurement is now served honestly but the underlying lag is real, so left OPEN. Re-measured 2026-11-24: report_index_freshness
+    on cells/python answers stale true, freshness_basis latest_release_version, drift package_ahead_of_index, published_version
+    26.10.0 against the indexed package version 26.7.0 (the other cells siblings are 1-17 commits behind a current release; python
+    is three minor releases behind). The staleness is disclosed in aggregate, but no registry entry or L- limitation id covers
+    ''index lags the registry'', and the data gap itself needs a re-pin and regeneration of cells/python (a data card, not a ledger
+    edit). Next action: re-pin cells/python to V26.10.0 and regenerate, or record an L- limitation (docs/RELEASE.md plus tests/deploy/test_release_known_limitations.py).'
+- id: NOTE-PY-003
+  row: RD2-160
+  pilot: note/python
+  disposition: FIXED
+  probe:
+    tool: list_recent_changes
+    args:
+      limit: 20
+  expect:
+    min_results: 3
+    result_contains:
+    - v26.9.0
+    - v26.3.2
+    - v26.3.1
+  evidence: 'Fixed by TC-560 (newer plain tags merged into the release list) with TC-655 (pad with older tags), served from the
+    regenerated note/python sidecar. Re-measured 2026-11-24: list_recent_changes(limit=20) on note/python returns v26.9.0 (source
+    ''tag'', in_index true, the version pip installs) followed by the releases v26.3.2 and v26.3.1; the omitted plain tags are
+    v26.3 down to v0.1.0, all OLDER than the oldest GitHub Release (checked with gh api tags: 17 tags, 2 releases; there is no
+    tag between v26.3.2 and v26.9.0, so the finding''s ''six subsequent version bumps'' do not exist as tags). Residual stated
+    plainly: the baked list holds 3 entries, not the 17 the original expectation would pad up to; list_recent_changes is not one
+    of the eight probe tools of the card''s schema and is used here as the real tool the row is about.'
+- id: PAGE-PYTHON-004
+  row: RD2-170
+  pilot: page/python
+  disposition: FIXED
+  probe:
+    tool: report_index_freshness
+    args: {}
+  expect:
+    result_contains:
+    - The package registry serves version 26.9.0, which has no release tag and cannot be compared to the indexed commit
+  evidence: 'Fixed by TC-816 (state a registry-served version that differs from the indexed one in freshness drift and notices).
+    Re-measured 2026-11-24 on page/python: report_index_freshness and get_product_reference(section=''install'') both now say
+    that the registry serves 26.9.0, newer than the latest release tag 26.7.0, that this version has no tag and cannot be compared
+    to the indexed commit, in addition to the ''5 commits ahead of 26.7.0'' sentence; exactly the ''unknown, no tag found for
+    26.9.0'' disclosure the finding asked for.'
+- id: PDF-NET-005
+  row: RD2-206
+  pilot: pdf/net
+  disposition: OPEN
+  probe:
+    tool: get_symbol
+    args:
+      fqn: Aspose.Pdf.Page
+  expect:
+    found: true
+    result_not_contains:
+    - AddLuminositySoftMask
+    - AddShading
+  evidence: 'Real and still live, left OPEN. The index is pinned at b7172877 (manifest 26.9.0) while the registry serves 26.11.0.
+    The aggregate disclosure is served and honest (re-measured 2026-11-24: report_index_freshness on pdf/net answers stale true,
+    drift package_ahead_of_index, ''The latest release v26.11.0 (version 26.11.0) is 3 commits ahead of the indexed commit b71728776514:
+    the published package can have types and members this index does not describe'', and the install notice says the same), but
+    get_symbol on Aspose.Pdf.Page still lists no AddLuminositySoftMask/AddPattern/AddShading and carries no per-symbol hint; no
+    registry entry or L- limitation id covers ''index lags the registry''. Next action: re-pin pdf/net to the current release
+    and regenerate (data card), or record an L- limitation (docs/RELEASE.md plus tests/deploy/test_release_known_limitations.py).'
+- id: SLIDES-JAVA-004
+  row: RD2-238
+  pilot: slides/java
+  disposition: FIXED
+  probe:
+    tool: report_index_freshness
+    args: {}
+  expect:
+    result_contains:
+    - The indexed package version 26.8.0 is ahead of the version the registry serves (26.7.0)
+    - index_ahead_of_package
+  evidence: 'Fixed by TC-712/TC-816 (registry-served version in drift) on the regenerated sidecars. Re-measured 2026-11-24 on
+    slides/java: the drift fields are populated, not null: drift index_ahead_of_package, published_version 26.7.0, drift_message
+    ''The indexed package version 26.8.0 is ahead of the version the registry serves (26.7.0): the index describes source that
+    is not in the published package ...'', freshness_state fresh (basis registry_served_version), matching the install notice''s
+    prose.'
