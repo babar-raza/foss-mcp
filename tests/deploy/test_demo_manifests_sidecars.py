@@ -89,7 +89,12 @@ NO_REGISTRY_PLATFORM = "cpp"
 # 50_680_690 bytes (generation files, pointers and sidecars). The measurement rounded up to the next 10_000 is 50_690_000 (9_310 bytes of
 # slack, too little for one more authored example at about 33 KB per 4096-dim example point), so the final budget keeps about 100 KB of
 # headroom for the next regeneration: 50_780_000, 99_310 bytes above the measured tree and 4_220_000 below the 55_000_000 lean ceiling.
-TREE_BYTES_BUDGET = 50_780_000
+# re-pinned by TC-873: 50_780_000 -> 52_010_000. cells/python was regenerated with 33 adopted upstream samples (TC-866 / TC-872 / TC-874: focused
+# programs adapted from the pilot's own examples/ directory) beside its 10 earlier examples: 43 example chunks and 43 gateway 4096-dim example
+# vector points (was 10), the generation file grew from 1_923_326 to about 2_080_000 bytes (about 33 KB per 4096-dim example point, plus the
+# program text). The committed tree measures 52_001_305 bytes (generation files, pointers and sidecars). Same rule as TC-848..TC-869: the
+# measurement rounded up to the next 10_000. The margin under the 55_000_000 lean ceiling is 2_998_695 bytes (2_990_000 from the budget).
+TREE_BYTES_BUDGET = 52_010_000
 
 # The same credential shapes ops/secretscan.py refuses in a commit.
 CREDENTIAL_SHAPES: dict[str, re.Pattern[str]] = {

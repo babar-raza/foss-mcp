@@ -37,6 +37,8 @@ DOCUMENTED_EXCEPTIONS = {"tex_python": 1}
 
 KIND_LINE = "Kind: verified_example"
 AUTHORED_LINE = "Provenance: authored"
+# TC-873: an adopted upstream sample (TC-872) is the other sidecar-produced kind of chunk.
+UPSTREAM_SAMPLE_LINE = "Provenance: upstream-sample"
 PASSED_LINE = "Verification: passed"
 # TC-565 (REQ-G3-009): the run verdict the ingestion verifier writes into an example chunk.
 RUNTIME_NOT_PROVEN_LINES = ("Runtime-Status: failed", "Runtime-Status: no_output")
@@ -136,12 +138,17 @@ def test_pilot_serves_the_required_number_of_verified_examples(key: str) -> None
 
 @pytest.mark.parametrize("key", PILOT_KEYS)
 def test_no_chunk_carries_both_kinds_of_provenance(key: str) -> None:
-    """A verified example is either taken from upstream (no Provenance line) or authored, never both and never mixed."""
+    """A verified example is either taken from the README (no Provenance line), authored, or an adopted upstream sample
+    (TC-873), never two of them and never mixed: it carries at most one Provenance line, one of those two."""
     for chunk in load_active_documents(PILOTS_BY_KEY[key]).values():
         if KIND_LINE not in chunk_lines(chunk):
             continue
-        provenance = {ln for ln in chunk_lines(chunk) if ln.startswith("Provenance:")}
-        assert provenance <= {AUTHORED_LINE}, (
+        lines = chunk_lines(chunk)
+        provenance = {ln for ln in lines if ln.startswith("Provenance:")}
+        assert provenance <= {AUTHORED_LINE, UPSTREAM_SAMPLE_LINE}, (
+            f"{key} chunk {chunk.get('chunk_id')} carries {sorted(provenance)}"
+        )
+        assert len([ln for ln in lines if ln.startswith("Provenance:")]) <= 1, (
             f"{key} chunk {chunk.get('chunk_id')} carries {sorted(provenance)}"
         )
 

@@ -10,10 +10,12 @@ ratchets can be run against it BEFORE the regeneration.
 
 What is simulated, per pilot that has an authored sidecar:
 
-* every committed example chunk with ``Provenance: authored`` is dropped and replaced by one chunk per CURRENT
-  sidecar entry, rendered in the real ``infra/build_chunks.py`` chunk format (the same ``# Example:`` heading body,
-  ``_chunkable_description``, ``_single_example_chunk``, ``_sanitize_chunk_text`` and ``_with_source_commit_line``
-  the ingestion job applies), carrying ``Provenance: authored``;
+* every committed example chunk with ``Provenance: authored`` or ``Provenance: upstream-sample`` is dropped and
+  replaced by one chunk per CURRENT sidecar entry, rendered in the real ``infra/build_chunks.py`` chunk format (the
+  same ``# Example:`` heading body, ``_chunkable_description``, ``_single_example_chunk``, ``_sanitize_chunk_text``
+  and ``_with_source_commit_line`` the ingestion job applies), carrying ``Provenance: authored`` (or, for a
+  ``kind: upstream-sample`` entry of TC-872, ``Provenance: upstream-sample``, its own label and a ``Sample-Source:``
+  line; TC-873);
 * the README-derived example chunks stay exactly as committed, except that - like every chunk the next ingestion
   writes (TC-802) - they gain the ``Verification-Level:`` / ``Verified-With:`` lines (``stamp_verification``);
 * the lexical index (each document's tokens, ``doc_freq``) and the generation's per-kind ``stats`` are rebuilt the
@@ -46,7 +48,12 @@ from typing import Any
 import yaml
 
 import infra.build_chunks as build_chunks
-from foss_mcp.indexing.authored_examples import AUTHORED_LABEL, SIDECAR_NAME
+from foss_mcp.indexing.authored_examples import (
+    AUTHORED_LABEL,
+    KIND_UPSTREAM_SAMPLE,
+    SIDECAR_NAME,
+    upstream_sample_label,
+)
 from foss_mcp.indexing.example_verifier import RuntimeRecord, legacy_verification_level
 from foss_mcp.indexing.generation_manifest import payload_stats
 from foss_mcp.indexing.lexical_index_writer import doc_id, tokenize
@@ -61,9 +68,10 @@ VERIFIED_EXAMPLES = REPO_ROOT / "tests" / "fixtures" / "verified_examples"
 
 _KIND_LINE = "Kind: verified_example"
 _AUTHORED_LINE = "Provenance: authored"
+_UPSTREAM_SAMPLE_LINE = f"Provenance: {KIND_UPSTREAM_SAMPLE}"
 # The header lines of an example chunk (``infra/build_chunks.py``), in the order it writes them after ``Kind:``.
-_AUTHORED_HEADER_PREFIXES = ("Provenance:", "Verification:", "Authored example:")
-_LEVEL_HEADER_PREFIXES = ("Verification-Level:", "Verified-With:")
+_AUTHORED_HEADER_PREFIXES = ("Provenance:", "Verification:", "Authored example:", "Upstream sample:")
+_LEVEL_HEADER_PREFIXES = ("Verification-Level:", "Verified-With:", "Sample-Source:")
 _RUNTIME_HEADER_PREFIXES = ("Runtime-Status:", "Runtime-Produced-Bytes:", "Runtime-Error:", "Harness:")
 _HEADER_PREFIXES = _AUTHORED_HEADER_PREFIXES + _LEVEL_HEADER_PREFIXES + _RUNTIME_HEADER_PREFIXES
 # A java / dotnet authored example with no committed chunk to copy its run record from is simulated as one that
@@ -95,8 +103,9 @@ def is_example_text(text: str) -> bool:
 
 
 def is_authored_example_text(text: str) -> bool:
+    """True for a chunk the sidecar produces: an authored example or (TC-873) an adopted upstream sample."""
     lines = text.split("\n", 3)
-    return is_example_text(text) and len(lines) > 2 and lines[2] == _AUTHORED_LINE
+    return is_example_text(text) and len(lines) > 2 and lines[2] in (_AUTHORED_LINE, _UPSTREAM_SAMPLE_LINE)
 
 
 def example_title(text: str) -> str:
@@ -210,8 +219,16 @@ def render_authored_chunk(
         platform, _runtime_record(line for line in runtime_lines.split("\n") if line)
     )
     level_lines = build_chunks._verification_level_lines(level, toolchain if level else None)
-    header_end = "\n" if level_lines else ""
     authored_lines = f"Provenance: authored\nVerification: passed\n{AUTHORED_LABEL}\n"
+    sample_source_line = ""
+    if example.get("kind") == KIND_UPSTREAM_SAMPLE:
+        source = example["source"]
+        authored_lines = (
+            f"Provenance: {KIND_UPSTREAM_SAMPLE}\nVerification: passed\n"
+            f"{upstream_sample_label(str(source['path']))}\n"
+        )
+        sample_source_line = f"Sample-Source: {source['path']}@{str(source['commit'])[:7]}\n"
+    header_end = "\n" if level_lines or sample_source_line else ""
     document = make_document(
         source_kind=SourceKind.FURNISHED,
         content_type="example",
@@ -224,6 +241,7 @@ def render_authored_chunk(
             f"Kind: verified_example\n"
             f"{authored_lines}"
             f"{level_lines}"
+            f"{sample_source_line}"
             f"{runtime_lines}"
             f"{harness_line}"
             f"{header_end}"

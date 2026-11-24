@@ -200,3 +200,1398 @@ examples:
     os.remove(path)
     print("OK")
   code_sha256: 4c7d702e1ae3a47e06670737a135ffb2f3cba7b67b4e465478c98823edefafce
+- kind: upstream-sample
+  title: Align cell text horizontally and vertically
+  description: Writes one cell per horizontal alignment (left, center, right, fill, justify) and per vertical alignment (top, center, bottom) with Style.set_horizontal_alignment and Style.set_vertical_alignment, then reads each value back from the cell's Alignment.
+  symbols:
+  - Workbook
+  - Worksheet.cells
+  - Cell
+  - Cell.style
+  - Style.set_horizontal_alignment
+  - Style.set_vertical_alignment
+  - Style.alignment
+  - Alignment.horizontal
+  - Alignment.vertical
+  code: |
+    from aspose.cells_foss import Cell, Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+
+    for row, alignment in enumerate(["left", "center", "right", "fill", "justify"], start=1):
+        cell = Cell(f"Horizontal: {alignment}")
+        cell.style.set_horizontal_alignment(alignment)
+        worksheet.cells[f"A{row}"] = cell
+        print(f"A{row} horizontal:", worksheet.cells[f"A{row}"].style.alignment.horizontal)
+
+    for row, alignment in enumerate(["top", "center", "bottom"], start=1):
+        cell = Cell(f"Vertical: {alignment}")
+        cell.style.set_vertical_alignment(alignment)
+        worksheet.cells[f"B{row}"] = cell
+        print(f"B{row} vertical:", worksheet.cells[f"B{row}"].style.alignment.vertical)
+  code_sha256: 285c69ab3ec2563bf77cacd86bdd5cc119eb28fdf31b8a2890ae103710d5bde3
+  source:
+    path: examples/test_alignment_properties.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_horizontal_alignment and test_vertical_alignment, removed the unittest class and sys.path bootstrap, dropped the assertions and print the alignment each cell reports.
+- kind: upstream-sample
+  title: Wrap, shrink, indent and rotate cell text
+  description: Turns on text wrapping and shrink-to-fit, sets an indent level and a 45 degree text rotation on separate cells with the Style setters, and reads the values back from each cell's Alignment.
+  symbols:
+  - Workbook
+  - Cell
+  - Style.set_text_wrap
+  - Style.set_shrink_to_fit
+  - Style.set_indent
+  - Style.set_text_rotation
+  - Alignment.wrap_text
+  - Alignment.shrink_to_fit
+  - Alignment.indent
+  - Alignment.text_rotation
+  code: |
+    from aspose.cells_foss import Cell, Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+
+    wrapped = Cell("A long sentence that should wrap inside the cell")
+    wrapped.style.set_text_wrap(True)
+    worksheet.cells["A1"] = wrapped
+    print("wrap_text:", worksheet.cells["A1"].style.alignment.wrap_text)
+
+    shrunk = Cell("Shrink to fit")
+    shrunk.style.set_shrink_to_fit(True)
+    worksheet.cells["B1"] = shrunk
+    print("shrink_to_fit:", worksheet.cells["B1"].style.alignment.shrink_to_fit)
+
+    indented = Cell("Indented text")
+    indented.style.set_indent(3)
+    worksheet.cells["C1"] = indented
+    print("indent:", worksheet.cells["C1"].style.alignment.indent)
+
+    rotated = Cell("Rotated text")
+    rotated.style.set_text_rotation(45)
+    worksheet.cells["D1"] = rotated
+    print("text_rotation:", worksheet.cells["D1"].style.alignment.text_rotation)
+  code_sha256: 89b622f0757fefb84d5e6274ed85e94b81a4c6705bd0a20d3367479e625654ff
+  source:
+    path: examples/test_alignment_properties.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Combined test_text_wrap, test_shrink_to_fit, test_indent_level and test_text_rotation into one script, removed the unittest class and sys.path bootstrap, and print the values each cell reports instead of asserting them.
+- kind: upstream-sample
+  title: Show only chosen entries with an AutoFilter
+  description: Sets an AutoFilter range over a small table, applies a value filter that keeps two chosen entries, saves the workbook, reloads it and prints the range and the filter values that survived.
+  symbols:
+  - Workbook
+  - Worksheet.auto_filter
+  - AutoFilter.range
+  - AutoFilter.filter
+  - AutoFilter.filter_columns
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    worksheet.cells["A1"].value = "Name"
+    worksheet.cells["B1"].value = "Age"
+    worksheet.cells["A2"].value = "Alice"
+    worksheet.cells["B2"].value = 30
+    worksheet.cells["A3"].value = "Bob"
+    worksheet.cells["B3"].value = 25
+    worksheet.cells["A4"].value = "Charlie"
+    worksheet.cells["B4"].value = 35
+
+    worksheet.auto_filter.range = "A1:B4"
+    worksheet.auto_filter.filter(0, ["Alice", "Charlie"])
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_autofilter_values.xlsx")
+    workbook.save(path)
+
+    reloaded = Workbook(path).worksheets[0]
+    print("filter range:", reloaded.auto_filter.range)
+    print("filtered values:", reloaded.auto_filter.filter_columns[0].filters)
+    os.remove(path)
+  code_sha256: 1680c16eeceebc6801feab09af8047cd71df7db092f9afa6ee3bfc9f04506089
+  source:
+    path: examples/test_auto_filter.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_value_filter_persistence, removed the unittest class, sys.path bootstrap and output directory, saved to a temporary file, and print the reloaded filter instead of asserting it.
+- kind: upstream-sample
+  title: Filter rows with a custom greater-than condition
+  description: Applies a custom greater-than filter to the Age field of a small table through AutoFilter.custom_filter, saves the workbook, reloads it and prints the custom filter condition stored for that field.
+  symbols:
+  - Workbook
+  - Worksheet.auto_filter
+  - AutoFilter.range
+  - AutoFilter.custom_filter
+  - AutoFilter.filter_columns
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    worksheet.cells["A1"].value = "Name"
+    worksheet.cells["B1"].value = "Age"
+    worksheet.cells["A2"].value = "Alice"
+    worksheet.cells["B2"].value = 30
+    worksheet.cells["A3"].value = "Bob"
+    worksheet.cells["B3"].value = 25
+    worksheet.cells["A4"].value = "Charlie"
+    worksheet.cells["B4"].value = 35
+
+    worksheet.auto_filter.range = "A1:B4"
+    worksheet.auto_filter.custom_filter(1, "greaterThan", 25)
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_autofilter_custom.xlsx")
+    workbook.save(path)
+
+    reloaded = Workbook(path).worksheets[0]
+    print("custom filters on column 1:", reloaded.auto_filter.filter_columns[1].custom_filters)
+    os.remove(path)
+  code_sha256: a8d3897a59b728d8f623e4d6e635cf5b223c7d5fb50bf9b231f67e7dc188a456
+  source:
+    path: examples/test_auto_filter.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_custom_filter_persistence, removed the unittest class, sys.path bootstrap and output directory, saved to a temporary file, and print the reloaded custom filter instead of asserting it.
+- kind: upstream-sample
+  title: Keep the top scores with a Top 10 filter
+  description: Applies a Top 10 filter that keeps the three highest values of the Score field with AutoFilter.filter_top10, saves the workbook, reloads it and prints the stored Top 10 filter settings.
+  symbols:
+  - Workbook
+  - Worksheet.auto_filter
+  - AutoFilter.range
+  - AutoFilter.filter_top10
+  - AutoFilter.filter_columns
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    worksheet.cells["A1"].value = "Name"
+    worksheet.cells["B1"].value = "Score"
+    worksheet.cells["A2"].value = "Alice"
+    worksheet.cells["B2"].value = 95
+    worksheet.cells["A3"].value = "Bob"
+    worksheet.cells["B3"].value = 87
+    worksheet.cells["A4"].value = "Charlie"
+    worksheet.cells["B4"].value = 92
+
+    worksheet.auto_filter.range = "A1:B4"
+    worksheet.auto_filter.filter_top10(1, top=True, percent=False, val=3)
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_autofilter_top10.xlsx")
+    workbook.save(path)
+
+    reloaded = Workbook(path).worksheets[0]
+    print("top10 filter:", reloaded.auto_filter.filter_columns[1].top10_filter)
+    os.remove(path)
+  code_sha256: e463329955c43e5a22f9b4f04a4547e15618bf2f6494582d073bd552a254a188
+  source:
+    path: examples/test_auto_filter.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_top10_filter_persistence, removed the unittest class, sys.path bootstrap and output directory, saved to a temporary file, and print the reloaded Top 10 filter instead of asserting it.
+- kind: upstream-sample
+  title: Give each side of a cell its own border
+  description: Sets a different line style, colour and weight on the top, bottom, left and right border of one cell with Style.set_border, then reads each side back from the cell's Borders.
+  symbols:
+  - Workbook
+  - Cell
+  - Cell.style
+  - Style.set_border
+  - Style.borders
+  - Borders.top
+  - Border.line_style
+  - Border.color
+  - Border.weight
+  code: |
+    from aspose.cells_foss import Cell, Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+
+    cell = Cell("Mixed Borders")
+    cell.style.set_border("top", line_style="thick", color="FFFF0000", weight=3)
+    cell.style.set_border("bottom", line_style="medium", color="FF0000FF", weight=2)
+    cell.style.set_border("left", line_style="thin", color="FF00FF00", weight=1)
+    cell.style.set_border("right", line_style="dashed", color="FF800080", weight=2)
+    worksheet.cells["B2"] = cell
+
+    borders = worksheet.cells["B2"].style.borders
+    for side in ("top", "bottom", "left", "right"):
+        border = getattr(borders, side)
+        print(side, border.line_style, border.color, border.weight)
+  code_sha256: acdf0fb3e5790c33d794f787241b688ef9ccacfa9401f9451d7bcd9079f462c8
+  source:
+    path: examples/test_border_settings.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_mixed_border_settings, removed the unittest class and sys.path bootstrap, and print the border each side reports instead of leaving the cell unchecked.
+- kind: upstream-sample
+  title: Unlock input cells and hide a formula before protecting the sheet
+  description: Marks two cells as unlocked and one formula cell as hidden through the cell Style, protects the worksheet with a password, saves and reloads the workbook, and prints the locked and hidden flags of each cell.
+  symbols:
+  - Workbook
+  - Cell.style
+  - Style.set_locked
+  - Style.set_formula_hidden
+  - Style.protection
+  - Protection.locked
+  - Protection.hidden
+  - Worksheet.protect
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    worksheet.name = "LockedTest"
+
+    worksheet.cells["A1"].value = "Locked (default)"
+    worksheet.cells["A2"].value = "Unlocked"
+    worksheet.cells["A3"].value = "Also unlocked"
+    worksheet.cells["B1"].formula = "=1+1"
+
+    worksheet.cells["A2"].style.set_locked(False)
+    worksheet.cells["A3"].style.protection.locked = False
+    worksheet.cells["B1"].style.set_formula_hidden(True)
+
+    worksheet.protect(password="test123")
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_cell_locked.xlsx")
+    workbook.save(path)
+
+    reloaded = Workbook(path).worksheets[0]
+    for ref in ("A1", "A2", "A3"):
+        print(ref, "locked:", reloaded.cells[ref].style.protection.locked)
+    print("B1 formula hidden:", reloaded.cells["B1"].style.protection.hidden)
+    os.remove(path)
+  code_sha256: 846b5734e029fe03819532eac87c0b07cc93003a8167139e3dad61af90610722
+  source:
+    path: examples/test_cell_protection_locked.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_cell_locked_false_roundtrip, removed the unittest class, sys.path bootstrap, console banners and the styles.xml inspection, saved to a temporary file, and print the protection flags read back after reload.
+- kind: upstream-sample
+  title: Write numbers, text and formulas into cells
+  description: Creates cells holding an integer, a float, a string and a SUM formula with the Cell constructor, assigns them to worksheet positions and prints the value, Python type and formula each cell reports.
+  symbols:
+  - Workbook
+  - Worksheet.cells
+  - Cell
+  - Cell.value
+  - Cell.formula
+  code: |
+    from aspose.cells_foss import Cell, Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+
+    worksheet.cells["A1"] = Cell(42)
+    worksheet.cells["A2"] = Cell(3.14159)
+    worksheet.cells["A3"] = Cell("Hello")
+    worksheet.cells["A4"] = Cell(None, "=SUM(A1:A2)")
+
+    for ref in ("A1", "A2", "A3", "A4"):
+        cell = worksheet.cells[ref]
+        print(ref, "value:", repr(cell.value), type(cell.value).__name__, "formula:", cell.formula)
+  code_sha256: 684b14b5d03946901e9db6ffeacc46a8be28f812e25d82bc2c38c5758825cfba
+  source:
+    path: examples/test_cell_values.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_mixed_values, removed the unittest class and sys.path bootstrap, and print each cell's value, type and formula instead of asserting them.
+- kind: upstream-sample
+  title: Add a comment with a custom size and resize it
+  description: Attaches a comment with an explicit width and height to one cell, attaches a second comment and resizes it afterwards with set_comment_size, and prints each comment and the size the cell reports.
+  symbols:
+  - Workbook
+  - Cell.set_comment
+  - Cell.get_comment
+  - Cell.has_comment
+  - Cell.set_comment_size
+  - Cell.get_comment_size
+  code: |
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+
+    worksheet.cells["A1"].value = "Cell with sized comment"
+    worksheet.cells["A1"].set_comment("This is a large comment", "Author1", width=200, height=150)
+    print("A1 has comment:", worksheet.cells["A1"].has_comment())
+    print("A1 comment:", worksheet.cells["A1"].get_comment())
+    print("A1 size:", worksheet.cells["A1"].get_comment_size())
+
+    worksheet.cells["B2"].value = "Cell B2"
+    worksheet.cells["B2"].set_comment("Initial comment", "Author2")
+    worksheet.cells["B2"].set_comment_size(180, 120)
+    print("B2 size:", worksheet.cells["B2"].get_comment_size())
+  code_sha256: e3c85d171428bb067a4a03f34af3cdac8b30716b12c33d3451767bca79be2eec
+  source:
+    path: examples/test_comment_size.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Combined test_set_comment_with_size and test_set_comment_size_separately, removed the unittest class, sys.path bootstrap and assertions, and print the comment and its size instead.
+- kind: upstream-sample
+  title: Add, change and clear a cell comment
+  description: Adds a comment with an author to a cell, prints it, replaces its text and author with a second set_comment call, clears it with clear_comment and prints what get_comment returns after each step.
+  symbols:
+  - Workbook
+  - Cell
+  - Cell.set_comment
+  - Cell.get_comment
+  - Cell.clear_comment
+  code: |
+    from aspose.cells_foss import Cell, Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+
+    cell = Cell("Test Cell")
+    cell.set_comment("This is a comment", "Author")
+    worksheet.cells["A1"] = cell
+    print("added:", worksheet.cells["A1"].get_comment())
+
+    worksheet.cells["A1"].set_comment("MODIFIED: This is a comment", "ModifiedAuthor")
+    print("modified:", worksheet.cells["A1"].get_comment())
+
+    worksheet.cells["A1"].clear_comment()
+    print("cleared:", worksheet.cells["A1"].get_comment())
+  code_sha256: 3b2e769fc1258bf9efec6ef77b4df66d9523b19c57ea3524b257ff9b11fa7214
+  source:
+    path: examples/test_comments.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Combined test_clear_comments and test_comment_api_methods, removed the unittest class, sys.path bootstrap and assertions, and print the comment after each step instead.
+- kind: upstream-sample
+  title: Highlight cells above a threshold with conditional formatting
+  description: Adds a cell-value conditional format that makes numbers greater than 100 bold and red in a list of figures, saves the workbook, reloads it and prints the type, operator, formula and range of the rule that survived.
+  symbols:
+  - Workbook
+  - Worksheet.conditional_formats
+  - ConditionalFormatCollection.add
+  - ConditionalFormat.type
+  - ConditionalFormat.operator
+  - ConditionalFormat.formula1
+  - ConditionalFormat.range
+  - ConditionalFormat.font
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    for i in range(1, 11):
+        worksheet.cells[f"B{i}"].value = i * 100
+
+    rule = worksheet.conditional_formats.add()
+    rule.type = "cellValue"
+    rule.operator = "greaterThan"
+    rule.formula1 = "100"
+    rule.range = "B1:B10"
+    rule.font.bold = True
+    rule.font.color = "FFFF0000"
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_cf_value.xlsx")
+    workbook.save(path)
+
+    reloaded = Workbook(path).worksheets[0]
+    for saved in reloaded.conditional_formats:
+        print("rule:", saved.type, saved.operator, saved.formula1, saved.range)
+    os.remove(path)
+  code_sha256: 0fee3d7651c3672927d8105c2be1d60f188a0362b4f175fc80d18c02d69e99d8
+  source:
+    path: examples/test_conditional_formatting.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took the greater-than rule of test_cell_value_rules, removed the unittest class, sys.path bootstrap, the other rules and the assertions, saved to a temporary file, and print the rule read back after reload.
+- kind: upstream-sample
+  title: Shade a list of values with a three-color scale
+  description: Adds a three-color scale conditional format with minimum, middle and maximum colors to a list of values, saves the workbook, reloads it and prints the scale type, colors and range of the stored rule.
+  symbols:
+  - Workbook
+  - Worksheet.conditional_formats
+  - ConditionalFormatCollection.add
+  - ConditionalFormat.type
+  - ConditionalFormat.color_scale_type
+  - ConditionalFormat.min_color
+  - ConditionalFormat.mid_color
+  - ConditionalFormat.max_color
+  - ConditionalFormat.range
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    for i in range(1, 11):
+        worksheet.cells[f"B{i}"].value = i * 100
+
+    rule = worksheet.conditional_formats.add()
+    rule.type = "colorScale"
+    rule.color_scale_type = "3-color"
+    rule.min_color = "FF63C384"
+    rule.mid_color = "FFFFEB84"
+    rule.max_color = "FF006100"
+    rule.range = "B1:B10"
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_cf_scale.xlsx")
+    workbook.save(path)
+
+    reloaded = Workbook(path).worksheets[0]
+    for saved in reloaded.conditional_formats:
+        print("scale:", saved.color_scale_type, saved.min_color, saved.mid_color, saved.max_color, saved.range)
+    os.remove(path)
+  code_sha256: 28120ae491b6e101e844573726fe0a8c65347ebac59e62c1f2888c246135017a
+  source:
+    path: examples/test_conditional_formatting.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took the 3-color scale of test_color_scale, removed the unittest class, sys.path bootstrap, the 2-color rule and the assertions, saved to a temporary file, and print the rule read back after reload.
+- kind: upstream-sample
+  title: Add data bars to a list of numbers
+  description: Adds a data bar conditional format with a bar color, a negative color and a left-to-right direction to a list of values, saves the workbook, reloads it and prints the bar settings of the rule and the type and range of the reloaded rule.
+  symbols:
+  - Workbook
+  - Worksheet.conditional_formats
+  - ConditionalFormatCollection.add
+  - ConditionalFormat.type
+  - ConditionalFormat.bar_color
+  - ConditionalFormat.negative_color
+  - ConditionalFormat.direction
+  - ConditionalFormat.range
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    for i in range(1, 11):
+        worksheet.cells[f"A{i}"].value = i * 10
+
+    rule = worksheet.conditional_formats.add()
+    rule.type = "dataBar"
+    rule.bar_color = "FF006100"
+    rule.negative_color = "FFFF0000"
+    rule.direction = "left-to-right"
+    rule.range = "A1:A10"
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_cf_databar.xlsx")
+    workbook.save(path)
+
+    reloaded = Workbook(path).worksheets[0]
+    print("data bar rule:", rule.type, rule.bar_color, rule.negative_color, rule.direction, rule.range)
+    for saved in reloaded.conditional_formats:
+        print("reloaded rule:", saved.type, saved.range)
+    os.remove(path)
+  code_sha256: 8602cd31b3d2ea411bd6419c69b63fff4704e43447ceeaa07fff95777d49e3e6
+  source:
+    path: examples/test_conditional_formatting.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_data_bar, removed the unittest class, sys.path bootstrap and assertions, saved to a temporary file, and print the rule read back after reload.
+- kind: upstream-sample
+  title: Show traffic-light icons for a list of values
+  description: Adds an icon set conditional format that uses the 3TrafficLights1 icons on a list of values, saves the workbook, reloads it and prints the icon set type and range of the stored rule.
+  symbols:
+  - Workbook
+  - Worksheet.conditional_formats
+  - ConditionalFormatCollection.add
+  - ConditionalFormat.type
+  - ConditionalFormat.icon_set_type
+  - ConditionalFormat.range
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    for i in range(1, 11):
+        worksheet.cells[f"A{i}"].value = i * 10
+
+    rule = worksheet.conditional_formats.add()
+    rule.type = "iconSet"
+    rule.icon_set_type = "3TrafficLights1"
+    rule.range = "A1:A10"
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_cf_icons.xlsx")
+    workbook.save(path)
+
+    reloaded = Workbook(path).worksheets[0]
+    for saved in reloaded.conditional_formats:
+        print("icon set:", saved.type, saved.icon_set_type, saved.range)
+    os.remove(path)
+  code_sha256: 9ea8c9867ba626d5ff3e2751ebb7b8d0c59645d022243ba203ebfb0fab878bef
+  source:
+    path: examples/test_conditional_formatting.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_icon_set, removed the unittest class, sys.path bootstrap and assertions, saved to a temporary file, and print the rule read back after reload.
+- kind: upstream-sample
+  title: Mark duplicate values in a list
+  description: Fills a list of cells with values that repeat, adds a duplicate-values conditional format with a red fill, saves the workbook, reloads it and prints the rule's settings and the type and range of the reloaded rule.
+  symbols:
+  - Workbook
+  - Worksheet.conditional_formats
+  - ConditionalFormatCollection.add
+  - ConditionalFormat.type
+  - ConditionalFormat.duplicate
+  - ConditionalFormat.fill
+  - ConditionalFormat.range
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    for i in range(1, 11):
+        worksheet.cells[f"A{i}"].value = i if i <= 5 else i - 5
+
+    rule = worksheet.conditional_formats.add()
+    rule.type = "duplicateValues"
+    rule.duplicate = True
+    rule.range = "A1:A10"
+    rule.fill.set_solid_fill("FFFF0000")
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_cf_duplicates.xlsx")
+    workbook.save(path)
+
+    reloaded = Workbook(path).worksheets[0]
+    print("duplicate rule:", rule.type, rule.duplicate, rule.range)
+    for saved in reloaded.conditional_formats:
+        print("reloaded rule:", saved.type, saved.range)
+    os.remove(path)
+  code_sha256: fec5155c38c610c5664f19371306fc5ab04693affd2cecec24dc290ff11bb8b0
+  source:
+    path: examples/test_conditional_formatting.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took the duplicate-values rule of test_duplicate_unique_values, removed the unittest class, sys.path bootstrap, the unique-values rule and the assertions, saved to a temporary file, and print the rule read back after reload.
+- kind: upstream-sample
+  title: Turn a block of data into a styled Excel table
+  description: Fills a small block of sales data, adds an Excel table over it with a name and the TableStyleMedium9 style, saves the workbook, reloads it and prints the table name, reference, style and column names.
+  symbols:
+  - Workbook
+  - Worksheet.tables
+  - TableCollection.add
+  - Table.name
+  - Table.ref
+  - Table.columns
+  - Table.table_style_info
+  - TableStyleInfo.name
+  - TableStyleInfo.show_row_stripes
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    worksheet.name = "SalesData"
+
+    headers = ["Product", "Category", "Quantity", "Price"]
+    for col, header in enumerate(headers):
+        worksheet.cells[f"{chr(65 + col)}1"].value = header
+
+    rows = [
+        ["Laptop", "Electronics", 5, 999.99],
+        ["Mouse", "Electronics", 20, 29.99],
+        ["Desk Chair", "Furniture", 3, 249.99],
+        ["Notebook", "Stationery", 50, 4.99],
+    ]
+    for row_number, row in enumerate(rows, start=2):
+        for col, value in enumerate(row):
+            worksheet.cells[f"{chr(65 + col)}{row_number}"].value = value
+
+    table = worksheet.tables.add(start_row=0, start_col=0, end_row=4, end_col=3, has_headers=True, name="SalesTable")
+    table.table_style_info.name = "TableStyleMedium9"
+    table.table_style_info.show_row_stripes = True
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_excel_table.xlsx")
+    workbook.save(path)
+
+    reloaded = Workbook(path).worksheets[0]
+    print("tables in file:", reloaded.tables.count)
+    for saved in reloaded.tables:
+        print("table:", saved.name, saved.ref, saved.table_style_info.name)
+        print("columns:", [column.name for column in saved.columns])
+    os.remove(path)
+  code_sha256: 951feda86e572fa9a303bbf7b730e151843322a3358f47efd77ad5b920cb0ead
+  source:
+    path: examples/test_create_exceltable.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_create_excel_with_table, removed the sys.path bootstrap, console progress messages, output directory helper and the zip XML assertions, shortened the data set, saved to a temporary file, and print the reloaded table.
+- kind: upstream-sample
+  title: Add column sparklines with highlighted high and low points
+  description: Fills quarterly figures for three products, adds a column sparkline group beside them with a series color and distinct colors for the high and low points, saves the workbook, reloads it and prints the sparkline count.
+  symbols:
+  - Workbook
+  - Worksheet.sparkline_groups
+  - SparklineGroupCollection.add
+  - SparklineGroup.count
+  - SparklineGroup.color_series
+  - SparklineGroup.color_high
+  - SparklineGroup.color_low
+  - SparklineType.COLUMN
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import SparklineType, Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    worksheet.name = "ColumnSparklines"
+
+    worksheet.cells["A1"].value = "Product"
+    for col, quarter in enumerate(["Q1", "Q2", "Q3", "Q4"]):
+        worksheet.cells[f"{chr(66 + col)}1"].value = quarter
+    worksheet.cells["F1"].value = "Quarterly"
+
+    data = [
+        ["Product A", 150, 200, 180, 220],
+        ["Product B", 120, 140, 160, 190],
+        ["Product C", 180, 170, 150, 200],
+    ]
+    for row_number, row in enumerate(data, start=2):
+        for col, value in enumerate(row):
+            worksheet.cells[f"{chr(65 + col)}{row_number}"].value = value
+
+    group = worksheet.sparkline_groups.add(
+        sparkline_type=SparklineType.COLUMN,
+        data_range=f"{worksheet.name}!B2:E4",
+        is_vertical=False,
+        location_range="F2:F4",
+    )
+    group.color_series = "FFC000"
+    group.color_high = "00B050"
+    group.color_low = "C00000"
+    print("column sparklines added:", group.count)
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_column_sparklines.xlsx")
+    workbook.save(path)
+
+    reloaded = Workbook(path).worksheets[0]
+    print("reloaded sparkline groups:", reloaded.sparkline_groups.count)
+    print("reloaded sparklines in the first group:", reloaded.sparkline_groups[0].count)
+    os.remove(path)
+  code_sha256: 43516ac8f352da6674071e40d67e3c70571503068567f069a45b8dadd3295e64
+  source:
+    path: examples/test_create_sparkline.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_create_column_sparklines, removed the sys.path bootstrap, console progress messages, output directory helper and the zip XML assertions, shortened the data set, saved to a temporary file, and print the reloaded sparkline group.
+- kind: upstream-sample
+  title: Show wins and losses with win-loss sparklines
+  description: Fills win (1) and loss (-1) results for three teams, adds a win-loss sparkline group beside them with a series color and a negative-value color, saves the workbook, reloads it and prints the sparkline count.
+  symbols:
+  - Workbook
+  - Worksheet.sparkline_groups
+  - SparklineGroupCollection.add
+  - SparklineGroup.count
+  - SparklineGroup.color_series
+  - SparklineGroup.color_negative
+  - SparklineType.WIN_LOSS
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import SparklineType, Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    worksheet.name = "WinLossSparklines"
+
+    worksheet.cells["A1"].value = "Team"
+    for col in range(5):
+        worksheet.cells[f"{chr(66 + col)}1"].value = f"Game {col + 1}"
+    worksheet.cells["G1"].value = "Performance"
+
+    results = [
+        ["Team A", 1, 1, -1, 1, 1],
+        ["Team B", -1, 1, 1, -1, 1],
+        ["Team C", 1, 1, 1, 1, -1],
+    ]
+    for row_number, row in enumerate(results, start=2):
+        for col, value in enumerate(row):
+            worksheet.cells[f"{chr(65 + col)}{row_number}"].value = value
+
+    group = worksheet.sparkline_groups.add(
+        sparkline_type=SparklineType.WIN_LOSS,
+        data_range=f"{worksheet.name}!B2:F4",
+        is_vertical=False,
+        location_range="G2:G4",
+    )
+    group.color_series = "0070C0"
+    group.color_negative = "FF0000"
+    print("win-loss sparklines added:", group.count)
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_winloss_sparklines.xlsx")
+    workbook.save(path)
+
+    reloaded = Workbook(path).worksheets[0]
+    print("reloaded sparkline groups:", reloaded.sparkline_groups.count)
+    os.remove(path)
+  code_sha256: fb2d4f92ba3438745b669a8794ae7ce26beaafd3f10cfe40b9656a98f99271ab
+  source:
+    path: examples/test_create_sparkline.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_create_win_loss_sparklines, removed the sys.path bootstrap, console progress messages, output directory helper and the zip XML assertions, shortened the data set, saved to a temporary file, and print the reloaded sparkline group.
+- kind: upstream-sample
+  title: Draw a filled rounded rectangle with centered text
+  description: Adds a rounded rectangle shape to a worksheet with a name, text, a solid light green fill, a dark green outline and a bold centered Arial font, saves the workbook, reloads it and prints the number of shapes.
+  symbols:
+  - Workbook
+  - Worksheet.shapes
+  - ShapeCollection.add
+  - Shape.name
+  - Shape.text
+  - Shape.fill
+  - Shape.line
+  - Shape.font
+  - MsoDrawingType.ROUNDED_RECTANGLE
+  - FillType.SOLID
+  - TextAlignmentType.CENTER
+  - TextAnchorType.MIDDLE
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import FillType, MsoDrawingType, TextAlignmentType, TextAnchorType, Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    worksheet.name = "Workflow"
+
+    start = worksheet.shapes.add(
+        MsoDrawingType.ROUNDED_RECTANGLE,
+        upper_left_row=1,
+        upper_left_column=7,
+        lower_right_row=4,
+        lower_right_column=10,
+    )
+    start.name = "Start"
+    start.text = "START"
+    start.fill.fill_type = FillType.SOLID
+    start.fill.fore_color = "90EE90"
+    start.line.is_visible = True
+    start.line.color = "006400"
+    start.line.weight = 12700
+    start.font.name = "Arial"
+    start.font.size = 14.0
+    start.font.bold = True
+    start.font.color = "000000"
+    start.text_horizontal_alignment = TextAlignmentType.CENTER
+    start.text_vertical_alignment = TextAnchorType.MIDDLE
+    print("shape added:", start.name, "with text", start.text)
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_shape.xlsx")
+    workbook.save(path)
+
+    reloaded = Workbook(path).worksheets[0]
+    print("shapes in the reloaded sheet:", reloaded.shapes.count)
+    os.remove(path)
+  code_sha256: efa8ba705a63608273b4f2dbfa2df0b88dd33761343a25fb84e1f27cbfcc799a
+  source:
+    path: examples/test_create_shape.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took the Start shape of test_create_workflow_with_shapes, removed the sys.path bootstrap, console progress messages, the worksheet data, the other shapes, output directory helper and the zip checks, saved to a temporary file, and print the reloaded shape.
+- kind: upstream-sample
+  title: Merge cells for a title row and unmerge them after reload
+  description: Merges a title row and a note range with Cells.merge, saves the workbook, reloads it, prints the merged ranges, unmerges both ranges with Cells.unmerge and prints the empty list that remains.
+  symbols:
+  - Workbook
+  - Worksheet.cells
+  - Cells.merge
+  - Cells.unmerge
+  - Worksheet.merged_cells
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    worksheet.name = "MergeDemo"
+    worksheet.cells["A1"].value = "Quarterly Report"
+    worksheet.cells["A3"].value = "Region"
+    worksheet.cells["B3"].value = "Q1"
+    worksheet.cells["A4"].value = "North"
+    worksheet.cells["B4"].value = 120
+
+    worksheet.cells.merge(0, 0, 1, 5)
+    worksheet.cells.merge(5, 0, 1, 2)
+    worksheet.cells["A6"].value = "Merged note"
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_merge_cells.xlsx")
+    workbook.save(path)
+    print("merged after save:", worksheet.merged_cells)
+
+    reloaded = Workbook(path).worksheets[0]
+    print("merged after reload:", reloaded.merged_cells)
+    reloaded.cells.unmerge(0, 0, 1, 5)
+    reloaded.cells.unmerge(5, 0, 1, 2)
+    print("merged after unmerge:", reloaded.merged_cells)
+    os.remove(path)
+  code_sha256: 96f73ba77b73ed661240a3448a0f649d3ebd8e5222f5cd999b90e5855e69d20f
+  source:
+    path: examples/test_merge_cells.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_merge_then_unmerge_roundtrip, removed the unittest class, sys.path bootstrap, output directory and assertions, shortened the data, used temporary files and print the merged ranges before and after the unmerge.
+- kind: upstream-sample
+  title: Set and clear the print area of a worksheet
+  description: Sets the print area of a worksheet to A1:C10 with set_print_area, saves and reloads the workbook to show the area persists, then clears it with clear_print_area and prints the empty value.
+  symbols:
+  - Workbook
+  - Worksheet.set_print_area
+  - Worksheet.clear_print_area
+  - Worksheet.print_area
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    worksheet.name = "PrintAreaDemo"
+    worksheet.cells["A1"].value = "Product"
+    worksheet.cells["B1"].value = "Q1"
+    worksheet.cells["A2"].value = "Apple"
+    worksheet.cells["B2"].value = 120
+
+    worksheet.set_print_area("A1:C10")
+    print("print area:", worksheet.print_area)
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_print_area.xlsx")
+    workbook.save(path)
+
+    reloaded = Workbook(path).worksheets[0]
+    print("print area after reload:", reloaded.print_area)
+
+    reloaded.clear_print_area()
+    print("print area after clear:", reloaded.print_area)
+    os.remove(path)
+  code_sha256: e51e09b8a394bde314e23d01658c2f2404cc637c3c361a7915f07b0dd497d80c
+  source:
+    path: examples/test_print_area.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Combined test_set_print_area_and_save and test_clear_print_area_and_save, removed the unittest class, sys.path bootstrap, output directory and assertions, used a temporary file and print the print area at each step.
+- kind: upstream-sample
+  title: Encrypt a workbook with AES-256 and SHA-512
+  description: Builds AgileEncryptionParameters with AES-256, SHA-512 and a spin count of 100000, saves the workbook with a password and those parameters, reopens it with the password and prints the parameters and a cell value.
+  symbols:
+  - Workbook
+  - AgileEncryptionParameters
+  - CipherAlgorithm.AES_256
+  - HashAlgorithm.SHA512
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import AgileEncryptionParameters, CipherAlgorithm, HashAlgorithm, Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    worksheet.name = "EncryptionTest"
+    worksheet.cells["A1"].value = "Text Data"
+    worksheet.cells["B1"].value = 12345
+
+    params = AgileEncryptionParameters(
+        cipher_algorithm=CipherAlgorithm.AES_256,
+        hash_algorithm=HashAlgorithm.SHA512,
+        spin_count=100000,
+    )
+    print("cipher key bits:", params.cipher_algorithm.key_bits)
+    print("hash bytes:", params.hash_algorithm.hash_bytes)
+    print("spin count:", params.spin_count)
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_encrypted_aes256.xlsx")
+    workbook.save(path, password="Test Password 123!", encryption_params=params)
+
+    reopened = Workbook(path, password="Test Password 123!")
+    print("A1 after decryption:", reopened.worksheets[0].cells["A1"].value)
+    os.remove(path)
+  code_sha256: a5100e0a9d6a9b86aebb9830ff3c0ac9022e6ef6d383c5ebf53697ca956eed0a
+  source:
+    path: examples/test_encryption.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_aes_256_sha512, removed the unittest class, sys.path bootstrap, console banners, shared test workbook helper and assertions, used a temporary file and print the cipher settings and the data read back after decryption.
+- kind: upstream-sample
+  title: Encrypt and decrypt an existing xlsx file with helper functions
+  description: Saves a plain workbook, encrypts the file into a second path with encrypt_xlsx and a password, decrypts that file into a third path with decrypt_xlsx and prints a cell value from the decrypted copy.
+  symbols:
+  - Workbook
+  - encrypt_xlsx
+  - decrypt_xlsx
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import Workbook, decrypt_xlsx, encrypt_xlsx
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    worksheet.cells["A1"].value = "Text Data"
+    worksheet.cells["B1"].value = 12345
+
+    folder = tempfile.gettempdir()
+    plain_path = os.path.join(folder, "adopted_util_plain.xlsx")
+    encrypted_path = os.path.join(folder, "adopted_util_encrypted.xlsx")
+    decrypted_path = os.path.join(folder, "adopted_util_decrypted.xlsx")
+
+    workbook.save(plain_path)
+    encrypt_xlsx(plain_path, encrypted_path, "Test Password 123!")
+    print("encrypted file exists:", os.path.exists(encrypted_path))
+
+    decrypt_xlsx(encrypted_path, decrypted_path, "Test Password 123!")
+    print("A1 in the decrypted copy:", Workbook(decrypted_path).worksheets[0].cells["A1"].value)
+
+    for path in (plain_path, encrypted_path, decrypted_path):
+        os.remove(path)
+  code_sha256: 171b0b3c7d7afd9e9ce5c60daa57f261e132c1f1a8894bc5e62edf4fb277fa19
+  source:
+    path: examples/test_encryption.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_utility_functions, removed the unittest class, sys.path bootstrap, console banners, shared test workbook helper and assertions, used temporary files and print the data read back from the decrypted copy.
+- kind: upstream-sample
+  title: Set the title, author and company of a workbook
+  description: Sets title, subject, author, keywords, category and company through the workbook's DocumentProperties, saves the workbook, reloads it and prints each property that was stored.
+  symbols:
+  - Workbook
+  - Workbook.document_properties
+  - DocumentProperties.title
+  - DocumentProperties.subject
+  - DocumentProperties.creator
+  - DocumentProperties.keywords
+  - DocumentProperties.category
+  - DocumentProperties.company
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    properties = workbook.document_properties
+    properties.title = "Convenience Title"
+    properties.subject = "Convenience Subject"
+    properties.creator = "Creator Name"
+    properties.keywords = "convenience, test"
+    properties.category = "Convenience Category"
+    properties.company = "Convenience Company"
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_document_properties.xlsx")
+    workbook.save(path)
+
+    reloaded = Workbook(path).document_properties
+    print("title:", reloaded.title)
+    print("subject:", reloaded.subject)
+    print("creator:", reloaded.creator)
+    print("keywords:", reloaded.keywords)
+    print("category:", reloaded.category)
+    print("company:", reloaded.company)
+    os.remove(path)
+  code_sha256: 5ede0832cf2a429be2ce2a676e65c0a4edd2dfc83a4356de11ae6eaf859f659a
+  source:
+    path: examples/test_document_properties.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_convenience_properties, removed the unittest class, sys.path bootstrap, output directory and assertions, used a temporary file and print the properties read back after reload.
+- kind: upstream-sample
+  title: Link a cell to another worksheet with an internal hyperlink
+  description: Adds a second worksheet, creates an internal hyperlink on Sheet1 that points at Sheet2!A1 through the sub_address argument, sets its display text and screen tip, and prints the hyperlink's range, sub-address and type.
+  symbols:
+  - Workbook
+  - Worksheet
+  - Worksheet.hyperlinks
+  - Hyperlinks.add
+  - Hyperlink.range
+  - Hyperlink.sub_address
+  - Hyperlink.text_to_display
+  - Hyperlink.screen_tip
+  - Hyperlink.type
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import Workbook, Worksheet
+
+    workbook = Workbook()
+    sheet1 = workbook.worksheets[0]
+    sheet1.name = "Sheet1"
+    sheet2 = Worksheet("Sheet2")
+    workbook.worksheets.append(sheet2)
+
+    link = sheet1.hyperlinks.add("A1", sub_address="Sheet2!A1")
+    link.text_to_display = "Go to Sheet2"
+    link.screen_tip = "Navigate to Sheet2"
+    sheet1.cells["A1"].value = "Go to Sheet2"
+    sheet2.cells["A1"].value = "Welcome to Sheet2!"
+
+    print("range:", link.range)
+    print("sub_address:", link.sub_address)
+    print("text:", link.text_to_display)
+    print("type:", link.type)
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_internal_hyperlink.xlsx")
+    workbook.save(path)
+    print("saved:", os.path.exists(path))
+    os.remove(path)
+  code_sha256: 224d820f2711bf58d64380b58348d7aef99ab8921e474d5ddc700825762f99a4
+  source:
+    path: examples/test_hyperlinks.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_add_internal_hyperlink, removed the unittest class, sys.path bootstrap, console banners, output directory and assertions, used a temporary file and print the hyperlink properties.
+- kind: upstream-sample
+  title: Import a semicolon-delimited CSV and skip its comment line
+  description: Sets a semicolon delimiter and a skip of one leading row on CSVLoadOptions, loads CSV text into a workbook with CSVHandler.load_csv_from_string and prints each imported cell, including the type-inferred age numbers.
+  symbols:
+  - Workbook
+  - CSVLoadOptions
+  - CSVLoadOptions.delimiter
+  - CSVLoadOptions.skip_rows
+  - CSVHandler.load_csv_from_string
+  code: |
+    from aspose.cells_foss import CSVHandler, CSVLoadOptions, Workbook
+
+    csv_text = "# report header comment\nName;Age;City\nAlice;30;New York\nBob;25;London\n"
+
+    options = CSVLoadOptions()
+    options.delimiter = ";"
+    options.skip_rows = 1
+
+    workbook = Workbook()
+    CSVHandler.load_csv_from_string(workbook, csv_text, options)
+
+    worksheet = workbook.worksheets[0]
+    for row in range(1, 4):
+        print([worksheet.cells[f"{column}{row}"].value for column in "ABC"])
+  code_sha256: 3a6ac2e7bb81dc4080a983b85aa9e9282fbde6fa2ae3db434e0d79d533771b52
+  source:
+    path: examples/test_csv_import_export.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Combined test_import_with_semicolon_delimiter and test_skip_rows, loaded the CSV text from a string with CSVHandler.load_csv_from_string instead of a file, removed the unittest class, sys.path bootstrap and assertions, and print the imported cells.
+- kind: upstream-sample
+  title: Export a worksheet as a centered Markdown table
+  description: Fills a small worksheet, sets MarkdownSaveOptions to center the columns and use a level-3 heading for the worksheet name, converts the workbook with MarkdownHandler.save_markdown_to_string and prints the Markdown table.
+  symbols:
+  - Workbook
+  - MarkdownSaveOptions
+  - MarkdownSaveOptions.default_alignment
+  - MarkdownSaveOptions.header_level
+  - MarkdownHandler.save_markdown_to_string
+  code: |
+    from aspose.cells_foss import MarkdownHandler, MarkdownSaveOptions, Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    worksheet.name = "MySheet"
+    worksheet.cells["A1"].value = "Name"
+    worksheet.cells["B1"].value = "Age"
+    worksheet.cells["C1"].value = "Active"
+    worksheet.cells["A2"].value = "Alice"
+    worksheet.cells["B2"].value = 30
+    worksheet.cells["C2"].value = True
+    worksheet.cells["A3"].value = "Bob"
+    worksheet.cells["B3"].value = 25
+    worksheet.cells["C3"].value = False
+
+    options = MarkdownSaveOptions()
+    options.default_alignment = "center"
+    options.header_level = 3
+
+    print(MarkdownHandler.save_markdown_to_string(workbook, options))
+  code_sha256: 19d99b50135445dc06d5120499405b102ddfc76997b557c7ad428d776dfff1c5
+  source:
+    path: examples/test_xlsx_to_markdown.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Combined test_markdown_with_custom_alignment and test_markdown_with_custom_header_level, built the workbook in code instead of reading input/*.xlsx, exported with MarkdownHandler.save_markdown_to_string instead of a file, removed the unittest class and assertions, and print the Markdown text.
+- kind: upstream-sample
+  title: Export only the first worksheet to JSON
+  description: Builds a workbook with two worksheets, sets JsonSaveOptions to export only worksheet index 0 with a 4-space indent, saves it with save_as_json and prints the name and row count of every worksheet in the JSON that was written.
+  symbols:
+  - Workbook
+  - Workbook.save_as_json
+  - JsonSaveOptions
+  - JsonSaveOptions.worksheet_index
+  - JsonSaveOptions.indent
+  code: |
+    import json
+    import os
+    import tempfile
+
+    from aspose.cells_foss import JsonSaveOptions, Workbook
+
+    workbook = Workbook()
+    sales = workbook.worksheets[0]
+    sales.name = "Sales"
+    sales.cells["A1"].value = "Region"
+    sales.cells["B1"].value = "Total"
+    sales.cells["A2"].value = "North"
+    sales.cells["B2"].value = 120
+    sales.cells["A3"].value = "South"
+    sales.cells["B3"].value = 98
+
+    notes = workbook.create_worksheet("Notes")
+    notes.cells["A1"].value = "Prepared by finance"
+
+    options = JsonSaveOptions()
+    options.worksheet_index = 0
+    options.indent = 4
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_sales.json")
+    workbook.save_as_json(path, options)
+
+    with open(path, encoding="utf-8") as handle:
+        data = json.load(handle)
+    for sheet in data["worksheets"]:
+        print(sheet["name"], list(sheet))
+    print("worksheets exported:", len(data["worksheets"]))
+    os.remove(path)
+  code_sha256: 7efaa18d332d88d7eeba07a4522668c005af9a0582575e21edae74985bd2acde
+  source:
+    path: examples/test_xlsx_to_json.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Combined test_sales_report_to_json_with_options and test_sales_report_to_json_single_worksheet, built a two-sheet workbook in code instead of reading input/sales_report_comprehensive.xlsx, removed the unittest class and assertions, wrote to a temporary file and print the parsed JSON.
+- kind: upstream-sample
+  title: Protect a worksheet while allowing chosen operations
+  description: Protects a worksheet with a password while allowing cell formatting, row insertion and deletion, sorting and filtering but not column changes, saves and reloads the workbook, and prints each protection option that persisted.
+  symbols:
+  - Workbook
+  - Worksheet.protect
+  - Worksheet.is_protected
+  - Worksheet.protection
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+    worksheet.name = "ProtectionOptionsSheet"
+    worksheet.cells["A1"].value = "Test"
+    worksheet.cells["A2"].value = 42
+
+    worksheet.protect(
+        password="secure",
+        format_cells=True,
+        format_columns=False,
+        format_rows=True,
+        insert_columns=False,
+        insert_rows=True,
+        delete_columns=False,
+        delete_rows=True,
+        sort=True,
+        auto_filter=True,
+    )
+    print("protected:", worksheet.is_protected())
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_protection_options.xlsx")
+    workbook.save(path)
+
+    reloaded = Workbook(path).worksheets[0]
+    print("protected after reload:", reloaded.is_protected())
+    for option in ("format_cells", "format_columns", "format_rows", "insert_columns", "insert_rows", "delete_columns", "delete_rows", "sort", "auto_filter"):
+        print(option, reloaded.protection[option])
+    os.remove(path)
+  code_sha256: 04547cfb2c48ee9af1108dd3a766f975a9f092496de750093df7e61fca19cb10
+  source:
+    path: examples/test_worksheet_protection.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_worksheet_protection_options, removed the unittest class, sys.path bootstrap, console banners and assertions, used a temporary file and print the protection options read back after reload.
+- kind: upstream-sample
+  title: Print a worksheet in landscape on A4 paper
+  description: Sets landscape orientation, the A4 paper size (code 9), page margins and a 75 percent print scale on a worksheet with the page setup methods, then prints the orientation, paper size, margins and page setup values the worksheet reports.
+  symbols:
+  - Workbook
+  - Workbook.create_worksheet
+  - Worksheet.set_page_orientation
+  - Worksheet.get_page_orientation
+  - Worksheet.set_paper_size
+  - Worksheet.get_paper_size
+  - Worksheet.set_page_margins
+  - Worksheet.get_page_margins
+  - Worksheet.set_print_scale
+  - Worksheet.page_setup
+  code: |
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.create_worksheet("PageSetupSheet")
+
+    worksheet.set_page_orientation("landscape")
+    orientation = worksheet.get_page_orientation()
+    print("orientation:", orientation)
+
+    worksheet.set_paper_size(9)
+    paper_size = worksheet.get_paper_size()
+    print("paper size code (9 is A4):", paper_size)
+
+    worksheet.set_page_margins(left=1.0, right=1.0, top=1.5, bottom=1.5, header=0.5, footer=0.5)
+    print("margins:", worksheet.get_page_margins())
+
+    worksheet.set_print_scale(75)
+    page_setup = worksheet.page_setup
+    print("print scale:", page_setup["scale"])
+  code_sha256: 963aadb7c347c358598a6a7b4253cc2f694200ef957947c8782a172d2a0b1e18
+  source:
+    path: examples/test_worksheet_properties.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took the orientation, paper size, margin and print scale steps of test_page_setup_properties, removed the unittest class, sys.path bootstrap and assertions, and print each value the worksheet reports.
+- kind: upstream-sample
+  title: Color a worksheet tab and clear the color again
+  description: Creates a worksheet, sets its tab color to red with set_tab_color, reads it back with get_tab_color, clears it with clear_tab_color and prints the value after each step.
+  symbols:
+  - Workbook
+  - Workbook.create_worksheet
+  - Worksheet.set_tab_color
+  - Worksheet.get_tab_color
+  - Worksheet.clear_tab_color
+  code: |
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.create_worksheet("ColoredSheet")
+
+    worksheet.set_tab_color("FFFF0000")
+    tab_color = worksheet.get_tab_color()
+    print("tab color:", tab_color)
+
+    worksheet.clear_tab_color()
+    print("tab color after clearing:", worksheet.get_tab_color())
+  code_sha256: bf1c86748368f8aea01c416b9a49fee3c238699ffd820ebd64c75ee1713772d6
+  source:
+    path: examples/test_worksheet_properties.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_sheet_tab_color, removed the unittest class, sys.path bootstrap, the colour loop and the assertions, and print the tab color after each step.
+- kind: upstream-sample
+  title: Remove worksheets by index, by name and by object
+  description: Creates three extra worksheets, removes one by its index, one by its name and one by the Worksheet object with Workbook.remove_worksheet, and prints how many worksheets remain after each call.
+  symbols:
+  - Workbook
+  - Workbook.create_worksheet
+  - Workbook.remove_worksheet
+  - Workbook.worksheets
+  code: |
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    workbook.create_worksheet("SheetToDelete1")
+    workbook.create_worksheet("SheetToDelete2")
+    third = workbook.create_worksheet("SheetToDelete3")
+    print("worksheets:", len(workbook.worksheets))
+
+    workbook.remove_worksheet(1)
+    print("after removing by index:", len(workbook.worksheets))
+
+    workbook.remove_worksheet("SheetToDelete2")
+    print("after removing by name:", len(workbook.worksheets))
+
+    workbook.remove_worksheet(third)
+    print("after removing by object:", len(workbook.worksheets))
+  code_sha256: be1e6767a2ec9fd22631cb390cf3d8d8c199d03e894683c16aa2555fba82540d
+  source:
+    path: examples/test_worksheet_management.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_delete_worksheets, removed the unittest class, sys.path bootstrap and assertions, and print the worksheet count after each removal.
+- kind: upstream-sample
+  title: Create a line chart from monthly sales data
+  description: Fills three months of sales and expenses, adds a line chart with a title, a legend and two data series through ChartCollection.add_line and NSeries.add, saves the workbook, reloads it and prints how many charts it holds.
+  symbols:
+  - Workbook
+  - Worksheet.charts
+  - ChartCollection.add_line
+  - ChartCollection.count
+  - Chart.title
+  - Chart.category_data
+  - Chart.show_legend
+  - Chart.legend_position
+  - Chart.n_series
+  - NSeries.add
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    worksheet = workbook.worksheets[0]
+
+    worksheet.cells["A1"].value = "Month"
+    worksheet.cells["B1"].value = "Sales"
+    worksheet.cells["C1"].value = "Expenses"
+    months = ["Jan", "Feb", "Mar"]
+    sales = [100, 150, 120]
+    expenses = [80, 90, 85]
+    for row, (month, sale, expense) in enumerate(zip(months, sales, expenses), start=2):
+        worksheet.cells[f"A{row}"].value = month
+        worksheet.cells[f"B{row}"].value = sale
+        worksheet.cells[f"C{row}"].value = expense
+
+    chart = worksheet.charts.add_line(0, 4, 20, 12)
+    chart.title = "Monthly Sales and Expenses"
+    chart.category_data = "A2:A4"
+    chart.show_legend = True
+    chart.legend_position = "right"
+    chart.n_series.add("B2:B4", category_data="A2:A4", name="Sales")
+    chart.n_series.add("C2:C4", category_data="A2:A4", name="Expenses")
+    print("charts on the sheet:", worksheet.charts.count)
+
+    path = os.path.join(tempfile.gettempdir(), "adopted_line_chart.xlsx")
+    workbook.save(path)
+
+    reloaded = Workbook(path).worksheets[0]
+    print("charts after reload:", reloaded.charts.count)
+    os.remove(path)
+  code_sha256: 19f57e512dd971866fba13b73b8e7d2a28608366ae33e75764deee9fecbd39b7
+  source:
+    path: examples/test_create_all_charts.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: Took test_create_line_chart, removed the pytest-style module wrapper, output directory helper and assertions, shortened the data, saved to a temporary file, and print the reloaded chart count.

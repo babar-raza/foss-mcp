@@ -1,13 +1,15 @@
-"""Offline checks of the cells/python authored-example sidecar (TC-733, REQ-G3-014).
+"""Offline checks of the cells/python authored-example sidecar (TC-733, TC-873, REQ-G3-014).
 
 ``tests/fixtures/furnished/cells_python/authored_examples.yaml`` holds exactly four minimal,
-labelled examples written against the real public API of ``aspose-cells-foss`` at the pinned
-commit, each adapted from a real upstream ``examples/*.py`` test method (merge/unmerge,
-hyperlinks, number formats, sparklines and data validation) with the ``unittest``/``sys.path``
-scaffolding stripped. This file proves they are well-formed, labelled, tied to the chart's
-pinned commit and use only symbols that resolve in the pilot's extraction. Whether they run is
-decided later by the ingestion verifier, never here: nothing in this file imports the library,
-runs an example, or reaches a network.
+labelled authored examples written against the real public API of ``aspose-cells-foss`` at the pinned
+commit, each adapted from a real upstream ``examples/*.py`` test method (hyperlinks, number formats,
+sparklines and data validation) with the ``unittest``/``sys.path`` scaffolding stripped, and (TC-873)
+the 33 ``kind: upstream-sample`` entries adopted from the pilot's own ``examples/`` directory. This
+file proves they are well-formed, tied to the chart's pinned commit and use only symbols that resolve
+in the pilot's extraction. The authored entries must be labelled ``Authored example``; an upstream
+sample carries a ``source`` block instead (its own test is tests/deploy/test_adopted_samples_cells_python.py).
+Whether they run is decided later by the ingestion verifier, never here: nothing in this file imports
+the library, runs an example, or reaches a network.
 
 Every rule and constant is imported from ``foss_mcp.indexing.authored_examples`` rather than
 retyped.
@@ -46,8 +48,11 @@ PAGE = FIXTURES / "furnished" / PILOT / "pages" / "_index.md"
 API_SURFACE = FIXTURES / PILOT / "api_surface.json"
 CHART_VALUES = REPO_ROOT / "infra" / "helm" / "foss-mcp" / "values.yaml"
 
-EXPECTED_EXAMPLES = 4
+EXPECTED_AUTHORED_EXAMPLES = 4
+EXPECTED_UPSTREAM_SAMPLES = 33  # TC-873
+EXPECTED_EXAMPLES = EXPECTED_AUTHORED_EXAMPLES + EXPECTED_UPSTREAM_SAMPLES
 EXAMPLE_INDEXES = list(range(EXPECTED_EXAMPLES))
+AUTHORED_INDEXES = list(range(EXPECTED_AUTHORED_EXAMPLES))
 
 _IMPORT_RE = re.compile(r"(?m)^[ \t]*(?:import\s+([^\s#]+)|from\s+([^\s#]+)\s+import\b)")
 
@@ -91,10 +96,14 @@ def _readme_titles() -> set[str]:
     return titles
 
 
-def test_the_sidecar_loads_and_yields_exactly_four_authored_candidates() -> None:
+def test_the_sidecar_loads_and_yields_four_authored_and_the_adopted_upstream_candidates() -> None:
     candidates = _candidates()
     assert len(candidates) == EXPECTED_EXAMPLES
-    assert {candidate.provenance for candidate in candidates} == {"authored"}
+    provenances = [candidate.provenance for candidate in candidates]
+    assert provenances.count("authored") == EXPECTED_AUTHORED_EXAMPLES
+    assert provenances.count("upstream-sample") == EXPECTED_UPSTREAM_SAMPLES
+    # the authored entries come first, the adopted samples after them
+    assert provenances[:EXPECTED_AUTHORED_EXAMPLES] == ["authored"] * EXPECTED_AUTHORED_EXAMPLES
     assert {candidate.language for candidate in candidates} == {"python"}
 
 
@@ -152,7 +161,7 @@ def test_the_code_hash_matches(index: int) -> None:
     assert example["code_sha256"] == normalised_code_sha256(example["code"])
 
 
-@pytest.mark.parametrize("index", EXAMPLE_INDEXES)
+@pytest.mark.parametrize("index", AUTHORED_INDEXES)
 def test_the_label_comment_is_the_first_non_blank_line(index: int) -> None:
     code = _example(index)["code"]
     first = next(line.strip() for line in code.splitlines() if line.strip())
@@ -187,7 +196,7 @@ def test_every_example_imports_from_the_pilots_own_package(index: int) -> None:
     library_imports = [module for module in modules if module.startswith("aspose.cells_foss")]
     assert library_imports, "the example imports nothing from aspose.cells_foss"
     # Every other import is standard library; a third-party package would not resolve in the verifier's project.
-    stdlib_modules = {"os", "tempfile"}
+    stdlib_modules = {"os", "tempfile", "json"}
     for module in modules:
         top_level = module.split(".", 1)[0]
         assert module.startswith("aspose.cells_foss") or top_level in stdlib_modules, (

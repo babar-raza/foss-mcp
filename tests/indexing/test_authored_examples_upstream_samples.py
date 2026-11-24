@@ -620,9 +620,16 @@ def test_every_committed_sidecar_is_unchanged_in_meaning_and_valid_against_the_s
     assert _schema_errors(document) == [], sidecar.parent.name
     assert authored_examples._structure_problems(document) == [], sidecar.parent.name
     examples = document["examples"]
-    assert len(examples) <= authored_examples._MAX_EXAMPLES
-    assert all("kind" not in example and "source" not in example for example in examples)
-    assert all(authored_examples._example_kind(example) == KIND_AUTHORED for example in examples)
+    # TC-873: a committed sidecar may hold up to _MAX_EXAMPLES authored entries plus up to _MAX_UPSTREAM_SAMPLES
+    # upstream-sample entries; ``kind``/``source`` keys exist only on upstream-sample entries.
+    upstream = [e for e in examples if authored_examples._example_kind(e) == KIND_UPSTREAM_SAMPLE]
+    authored = [e for e in examples if authored_examples._example_kind(e) == KIND_AUTHORED]
+    assert len(authored) + len(upstream) == len(examples)
+    assert len(authored) <= authored_examples._MAX_EXAMPLES
+    assert len(upstream) <= authored_examples._MAX_UPSTREAM_SAMPLES
+    assert all("kind" not in example and "source" not in example for example in authored)
+    assert all(example["kind"] == KIND_UPSTREAM_SAMPLE and "source" in example for example in upstream)
+    assert all(example["source"]["commit"] == document["library_commit"] for example in upstream)
 
 
 def test_the_structure_check_of_a_committed_sidecar_is_the_old_one_for_a_deep_copy() -> None:

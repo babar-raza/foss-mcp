@@ -181,12 +181,24 @@ def test_every_simulated_authored_chunk_is_a_current_sidecar_entry_in_the_real_c
         assert sorted(sim.example_title(text) for text in texts) == sorted(
             entry["title"] for entry in sidecar["examples"]
         ), pilot
+        # TC-873: an entry of ``kind: upstream-sample`` is simulated as ``Provenance: upstream-sample`` with its
+        # ``Sample-Source:`` line; every other entry as ``Provenance: authored``.
+        kind_by_title = {entry["title"]: entry.get("kind", "authored") for entry in sidecar["examples"]}
         for text in texts:
             lines = text.split("\n")
-            assert lines[1] == "Kind: verified_example" and lines[2] == "Provenance: authored", (
+            kind = kind_by_title[sim.example_title(text)]
+            expected_provenance = (
+                "Provenance: upstream-sample" if kind == "upstream-sample" else "Provenance: authored"
+            )
+            assert lines[1] == "Kind: verified_example" and lines[2] == expected_provenance, (
                 pilot,
                 lines[:3],
             )
+            if kind == "upstream-sample":
+                assert any(line.startswith("Sample-Source: examples/") for line in lines[:12]), (
+                    pilot,
+                    lines[:10],
+                )
             assert any(line.startswith("Verification-Level:") for line in lines[:10]), (pilot, lines[:8])
             assert "\nExample:\n" in text and lines[-1].startswith("Source-Commit: "), pilot
 
