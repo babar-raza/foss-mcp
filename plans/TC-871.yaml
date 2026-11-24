@@ -35,16 +35,17 @@ inputs:
 - 'READ FIRST: docs/round2/issues.json (285 issues; keys id, pilot, tools, repro, expected, actual), docs/ROUND2_REVIEW.md (the ledger, Status is the last column), tests/audit/probes/*.yaml written by TC-857..TC-865 (read three of them for the real shape), scripts/release/answer_diff.py and tests/deploy/test_answer_diff.py (module + test layout to imitate), scripts/release/fleet_live_smoke.py, scripts/release/image_workflow_gate.py and src/foss_mcp/mcp/ (tool function signatures).'
 - No Docker in this card's checks. Never print credentials. Use only the real tool functions; do not mock the retrieval stack in the in-process mode. The in-process run over all probes must finish in under 10 minutes; if it does not, report the slowest pilots rather than trimming probes.
 - "Run the FULL directory sweeps WITHOUT -x after your final edit (PowerShell, scripts\toolchain\activate.ps1 dot-sourced): tests/audit tests/mcp tests/indexing tests/conformance tests/config tests/extraction tests/infra tests/release tests/deploy; tests/infra must be green. In a worktree without a venv use the main checkout .venv python (E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe) with PYTHONPATH set to your worktree root, src and infra. One commit with FOSS_MCP_WORKER=TC-871; report once with the probe counts per workstream, MATCH/MISMATCH/MANUAL totals, the _unprobed count and the run time."
+- 'PROBE TOOLS: the closure workers also used the tool `list_recent_changes` in probe files (tests/audit/probes/ws_abh.yaml, row RD2-160) and may use `get_product_reference` sections and `report_index_freshness`: the runner must accept every tool name that appears in tests/audit/probes/*.yaml and that the server registers (read the registered tool list from the server module, do not hard-code eight names), and must report an unknown tool name as ERROR with the probe id rather than skipping it. Also accept `get_product_reference` argument `section`. The expect keys in use are found, match_quality, result_contains, result_not_contains, min_results, max_results.'
 actions:
 - Build the probe replay runner (in-process, image and URL modes) and the permanent offline regression around the probe files.
 checks:
-- command: '{python} -m pytest tests/audit -q -rfE -p no:cacheprovider'
+- command: '{python} -m pytest tests/audit tests/deploy/test_round2_ledger.py tests/deploy/test_round3_closure.py -q -rfE -p no:cacheprovider'
   expect: exit 0
   timeout_seconds: 2400
   junitxml: true
   proves:
   - REQ-G3-010
-min_tests: 40
+min_tests: 60
 requires:
 - python
 network: false
