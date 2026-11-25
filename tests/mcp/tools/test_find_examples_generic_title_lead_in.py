@@ -483,7 +483,9 @@ def test_the_real_corpus_census_of_generic_titled_examples(tmp_path: Path) -> No
     # opens with its code and has no lead-in sentence, so it is the second one without, next to slides/net "Quick start").
     # TC-873 re-pin (cells/python regenerated with 33 adopted upstream samples, each a specific title, none a placeholder): 298 -> 331 examples
     # (cells/python 10 -> 43); the generic-title counts below are unchanged.
-    assert len(rows) == 331
+    # TC-875 re-pin (cells/rust, pdf/go and cells/go regenerated with 20 adopted upstream samples, each a specific title, none a placeholder):
+    # 331 -> 351 examples (cells/rust 6 -> 17, pdf/go 11 -> 17, cells/go 12 -> 15); the generic-title counts below are unchanged.
+    assert len(rows) == 351
     generic = [r for r in rows if is_generic_example_title((extract_fqn(r[2]) or "")[len(EXAMPLE_PREFIX) :])]
     assert len(generic) == 24
     assert len({(family, platform) for family, platform, _ in generic}) == 19

@@ -532,3 +532,503 @@ examples:
     	}
     }
   code_sha256: f285fdaf4ad3452aa5098f5d939661642d8faa698b2352c5a8d2634add709683
+- kind: upstream-sample
+  title: Save a PDF as GitHub-flavoured Markdown
+  description: Builds a one-page PDF with a heading and a paragraph, saves it to a temporary file, reopens it, converts it with SaveMarkdown with images skipped and prints the Markdown that was written.
+  symbols:
+  - Open
+  - Document.SaveMarkdown
+  - MarkdownSaveOptions
+  - Document.PageCount
+  - Document.Save
+  - Page.AddText
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"log"
+    	"os"
+    	"path/filepath"
+
+    	pdf "github.com/aspose-pdf-foss/aspose-pdf-foss-for-go"
+    )
+
+    func main() {
+    	dir := filepath.Join(os.TempDir(), "pdf_to_markdown_example")
+    	err := os.MkdirAll(dir, 0o755)
+    	if err != nil {
+    		log.Fatalf("temp dir: %v", err)
+    	}
+    	defer os.RemoveAll(dir)
+
+    	// Build a one-page PDF with a heading and a paragraph.
+    	doc := pdf.NewDocumentFromFormat(pdf.PageFormatA4)
+    	page, err := doc.Page(1)
+    	if err != nil {
+    		log.Fatalf("page: %v", err)
+    	}
+    	if err := page.AddText("Quarterly Summary", pdf.TextStyle{
+    		Font: pdf.FontHelveticaBold, Size: 24,
+    	}, pdf.Rectangle{LLX: 54, LLY: 760, URX: 541, URY: 800}); err != nil {
+    		log.Fatalf("heading: %v", err)
+    	}
+    	if err := page.AddText("Revenue grew steadily in every region during the quarter.", pdf.TextStyle{
+    		Font: pdf.FontHelvetica, Size: 12,
+    	}, pdf.Rectangle{LLX: 54, LLY: 700, URX: 541, URY: 750}); err != nil {
+    		log.Fatalf("paragraph: %v", err)
+    	}
+    	pdfPath := filepath.Join(dir, "summary.pdf")
+    	if err := doc.Save(pdfPath); err != nil {
+    		log.Fatalf("save: %v", err)
+    	}
+
+    	// Reopen the PDF and save it as GitHub-flavoured Markdown, skipping images.
+    	opened, err := pdf.Open(pdfPath)
+    	if err != nil {
+    		log.Fatalf("open: %v", err)
+    	}
+    	mdPath := filepath.Join(dir, "summary.md")
+    	if err := opened.SaveMarkdown(mdPath, pdf.MarkdownSaveOptions{NoImages: true}); err != nil {
+    		log.Fatalf("convert: %v", err)
+    	}
+    	data, err := os.ReadFile(mdPath)
+    	if err != nil {
+    		log.Fatalf("read markdown: %v", err)
+    	}
+    	fmt.Printf("converted %d page(s) to Markdown:\n%s\n", opened.PageCount(), data)
+    }
+  code_sha256: 62889ba7913ffadbd7b1800016f627103df26f6fa0dc3e968cdfbbc1abd2da22
+  source:
+    path: _examples/pdf_to_markdown/main.go
+    commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+    license: MIT
+    adaptation: Replaced the command-line input file with a one-page PDF built in code, fixed the options to NoImages and print the generated Markdown instead of the output path.
+- kind: upstream-sample
+  title: Extract readable content from a whole PDF document
+  description: Builds a two-page document with one line of text on each page, saves and reopens it, extracts the text of each page with Page.ExtractText and then the text of every page at once with Document.ExtractText.
+  symbols:
+  - NewDocumentFromFormat
+  - Document.AddBlankPageFromFormat
+  - Page.AddText
+  - Document.Save
+  - Open
+  - Document.Page
+  - Page.ExtractText
+  - Document.ExtractText
+  - Document.PageCount
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"log"
+    	"os"
+    	"path/filepath"
+    	"strings"
+
+    	pdf "github.com/aspose-pdf-foss/aspose-pdf-foss-for-go"
+    )
+
+    func main() {
+    	dir := filepath.Join(os.TempDir(), "text_extraction_example")
+    	err := os.MkdirAll(dir, 0o755)
+    	if err != nil {
+    		log.Fatalf("temp dir: %v", err)
+    	}
+    	defer os.RemoveAll(dir)
+
+    	// Build a two-page document with one line of text on each page.
+    	doc := pdf.NewDocumentFromFormat(pdf.PageFormatA4)
+    	lines := []string{"First page: an introduction", "Second page: the details"}
+    	for i, line := range lines {
+    		if i > 0 {
+    			if err := doc.AddBlankPageFromFormat(pdf.PageFormatA4); err != nil {
+    				log.Fatalf("add page: %v", err)
+    			}
+    		}
+    		page, err := doc.Page(i + 1)
+    		if err != nil {
+    			log.Fatalf("page %d: %v", i+1, err)
+    		}
+    		if err := page.AddText(line, pdf.TextStyle{Font: pdf.FontHelvetica, Size: 14},
+    			pdf.Rectangle{LLX: 54, LLY: 760, URX: 541, URY: 800}); err != nil {
+    			log.Fatalf("add text: %v", err)
+    		}
+    	}
+    	path := filepath.Join(dir, "two_pages.pdf")
+    	if err := doc.Save(path); err != nil {
+    		log.Fatalf("save: %v", err)
+    	}
+
+    	opened, err := pdf.Open(path)
+    	if err != nil {
+    		log.Fatalf("open: %v", err)
+    	}
+
+    	// Extract the text of each page individually.
+    	for i := 1; i <= opened.PageCount(); i++ {
+    		page, err := opened.Page(i)
+    		if err != nil {
+    			log.Fatalf("page %d: %v", i, err)
+    		}
+    		text, err := page.ExtractText()
+    		if err != nil {
+    			log.Fatalf("extract page %d: %v", i, err)
+    		}
+    		fmt.Printf("page %d: %q\n", i, strings.TrimSpace(text))
+    	}
+
+    	// Extract the text of the whole document at once: one string per page.
+    	texts, err := opened.ExtractText()
+    	if err != nil {
+    		log.Fatalf("extract all: %v", err)
+    	}
+    	fmt.Printf("whole document: %d page text(s)\n", len(texts))
+    }
+  code_sha256: 2a56020a06075b08b52438349247355b3768bb98549c781434ecd26969993170
+  source:
+    path: _examples/text_extraction/main.go
+    commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+    license: MIT
+    adaptation: Replaced the testdata/binder1.pdf input with a two-page document built in code and saved to a temporary directory, and print one quoted line per page plus the page-text count.
+- kind: upstream-sample
+  title: Convert PDF pages to PNG images and one TIFF
+  description: Builds a two-page document, converts each page to its own PNG image with a PngDevice at 72 DPI, puts all pages into one multi-frame TIFF with a TiffDevice and prints each output size.
+  symbols:
+  - NewDocumentFromFormat
+  - Document.AddBlankPageFromFormat
+  - NewResolution
+  - NewPngDevice
+  - PngDevice.Process
+  - NewTiffDevice
+  - TiffDevice.ProcessDocument
+  - Document.PageCount
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"log"
+    	"os"
+    	"path/filepath"
+
+    	pdf "github.com/aspose-pdf-foss/aspose-pdf-foss-for-go"
+    )
+
+    func main() {
+    	dir := filepath.Join(os.TempDir(), "render_example")
+    	err := os.MkdirAll(dir, 0o755)
+    	if err != nil {
+    		log.Fatalf("temp dir: %v", err)
+    	}
+    	defer os.RemoveAll(dir)
+
+    	// A two-page PDF to rasterise.
+    	doc := pdf.NewDocumentFromFormat(pdf.PageFormatA4)
+    	if err := doc.AddBlankPageFromFormat(pdf.PageFormatA4); err != nil {
+    		log.Fatalf("add page: %v", err)
+    	}
+
+    	resolution := pdf.NewResolution(72)
+
+    	// Convert each page of the PDF to its own PNG image with a PngDevice.
+    	device := pdf.NewPngDevice(resolution)
+    	for i := 1; i <= doc.PageCount(); i++ {
+    		page, err := doc.Page(i)
+    		if err != nil {
+    			log.Fatalf("page %d: %v", i, err)
+    		}
+    		out := filepath.Join(dir, fmt.Sprintf("page-%02d.png", i))
+    		f, err := os.Create(out)
+    		if err != nil {
+    			log.Fatalf("create: %v", err)
+    		}
+    		err = device.Process(page, f)
+    		f.Close()
+    		if err != nil {
+    			log.Fatalf("convert page %d: %v", i, err)
+    		}
+    		info, _ := os.Stat(out)
+    		fmt.Printf("page %d converted to a PNG image: %d bytes\n", i, info.Size())
+    	}
+
+    	// Convert all pages into one multi-frame TIFF image with a TiffDevice.
+    	tiffPath := filepath.Join(dir, "document.tiff")
+    	f, err := os.Create(tiffPath)
+    	if err != nil {
+    		log.Fatalf("create tiff: %v", err)
+    	}
+    	err = pdf.NewTiffDevice(resolution).ProcessDocument(doc, f)
+    	f.Close()
+    	if err != nil {
+    		log.Fatalf("convert to tiff: %v", err)
+    	}
+    	info, _ := os.Stat(tiffPath)
+    	fmt.Printf("%d-frame TIFF image: %d bytes\n", doc.PageCount(), info.Size())
+    }
+  code_sha256: 3c7896ddbf268118f1cc8fae74086e3a2ddac97d8d010a54d116907941fd7aae
+  source:
+    path: _examples/render/main.go
+    commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+    license: MIT
+    adaptation: Replaced the docs/feature_showcase.pdf input and command-line arguments with a document built in code, rasterised through the library's PngDevice and TiffDevice instead of calling RenderPNG and RenderTIFF directly, wrote the images to a temporary directory and dropped the per-page panic recovery.
+- kind: upstream-sample
+  title: Place images on blank landscape pages at exact positions
+  description: Generates two solid-colour PNG files with the standard image package, centres the first on a blank A4 landscape page and places the second 30 points from the top-left corner of a second page with Page.AddImage, saves the document and prints the page count and size.
+  symbols:
+  - NewDocumentFromFormat
+  - PageFormat.Landscape
+  - Document.Page
+  - Page.Size
+  - Page.AddImage
+  - Document.AddBlankPageFromFormat
+  - Document.Save
+  - Rectangle
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"image"
+    	"image/color"
+    	"image/png"
+    	"log"
+    	"os"
+    	"path/filepath"
+
+    	pdf "github.com/aspose-pdf-foss/aspose-pdf-foss-for-go"
+    )
+
+    // makePNG creates a solid-colour PNG of the given size and returns its path.
+    func makePNG(dir, name string, w, h int, c color.RGBA) string {
+    	img := image.NewRGBA(image.Rect(0, 0, w, h))
+    	for y := 0; y < h; y++ {
+    		for x := 0; x < w; x++ {
+    			img.Set(x, y, c)
+    		}
+    	}
+    	path := filepath.Join(dir, name)
+    	f, err := os.Create(path)
+    	if err != nil {
+    		log.Fatalf("create %s: %v", name, err)
+    	}
+    	defer f.Close()
+    	if err := png.Encode(f, img); err != nil {
+    		log.Fatalf("encode %s: %v", name, err)
+    	}
+    	return path
+    }
+
+    func main() {
+    	dir := filepath.Join(os.TempDir(), "images_on_pages_example")
+    	err := os.MkdirAll(dir, 0o755)
+    	if err != nil {
+    		log.Fatalf("temp dir: %v", err)
+    	}
+    	defer os.RemoveAll(dir)
+
+    	red := makePNG(dir, "red.png", 200, 150, color.RGBA{R: 200, G: 40, B: 40, A: 255})
+    	blue := makePNG(dir, "blue.png", 120, 120, color.RGBA{R: 40, G: 60, B: 200, A: 255})
+
+    	// A blank A4 landscape document.
+    	doc := pdf.NewDocumentFromFormat(pdf.PageFormatA4.Landscape())
+
+    	// Page 1: centre the first image.
+    	page1, err := doc.Page(1)
+    	if err != nil {
+    		log.Fatalf("page 1: %v", err)
+    	}
+    	size1, _ := page1.Size()
+    	imgW, imgH := 400.0, 300.0
+    	x := (size1.Width - imgW) / 2
+    	y := (size1.Height - imgH) / 2
+    	if err := page1.AddImage(red, pdf.Rectangle{LLX: x, LLY: y, URX: x + imgW, URY: y + imgH}); err != nil {
+    		log.Fatalf("add first image: %v", err)
+    	}
+
+    	// Page 2: a second landscape page with the other image in the top-left corner, 30 points from each edge.
+    	if err := doc.AddBlankPageFromFormat(pdf.PageFormatA4.Landscape()); err != nil {
+    		log.Fatalf("add blank page: %v", err)
+    	}
+    	page2, err := doc.Page(2)
+    	if err != nil {
+    		log.Fatalf("page 2: %v", err)
+    	}
+    	size2, _ := page2.Size()
+    	margin := 30.0
+    	if err := page2.AddImage(blue, pdf.Rectangle{
+    		LLX: margin, LLY: size2.Height - margin - 120, URX: margin + 120, URY: size2.Height - margin,
+    	}); err != nil {
+    		log.Fatalf("add second image: %v", err)
+    	}
+
+    	outPath := filepath.Join(dir, "images.pdf")
+    	if err := doc.Save(outPath); err != nil {
+    		log.Fatalf("save: %v", err)
+    	}
+    	info, err := os.Stat(outPath)
+    	if err != nil {
+    		log.Fatalf("stat: %v", err)
+    	}
+    	fmt.Printf("saved %d pages with images, %d bytes\n", doc.PageCount(), info.Size())
+    }
+  code_sha256: aaf9ffba6b7da66c17f24e99a5fb8b1e1badad95af860966ca445262a9c074aa
+  source:
+    path: _examples/blank_with_images/main.go
+    commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+    license: MIT
+    adaptation: Replaced the two testdata JPEG photographs (third-party pictures that are not covered by the repository's MIT licence statement for code) with solid-colour PNG files generated in code and saved to a temporary directory; the placement arithmetic is the sample's and the document is saved to a temporary path.
+- kind: upstream-sample
+  title: Stamp a diagonal watermark across the whole document
+  description: Adds a translucent, rotated CONFIDENTIAL TextStamp to every page of a two-page document with Document.AddStamp, saves and reopens it and prints for each page whether its extracted text holds the watermark.
+  symbols:
+  - NewDocumentFromFormat
+  - NewTextStamp
+  - TextStamp
+  - Document.AddStamp
+  - Document.Save
+  - Open
+  - Page.ExtractText
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"log"
+    	"os"
+    	"path/filepath"
+    	"strings"
+
+    	pdf "github.com/aspose-pdf-foss/aspose-pdf-foss-for-go"
+    )
+
+    func main() {
+    	dir := filepath.Join(os.TempDir(), "watermark_example")
+    	err := os.MkdirAll(dir, 0o755)
+    	if err != nil {
+    		log.Fatalf("temp dir: %v", err)
+    	}
+    	defer os.RemoveAll(dir)
+
+    	// A two-page document to mark.
+    	doc := pdf.NewDocumentFromFormat(pdf.PageFormatA4)
+    	if err := doc.AddBlankPageFromFormat(pdf.PageFormatA4); err != nil {
+    		log.Fatalf("add page: %v", err)
+    	}
+
+    	// A TextStamp used as a translucent, diagonal watermark in the middle of every page.
+    	stamp := pdf.NewTextStamp("CONFIDENTIAL", pdf.TextStyle{
+    		Font: pdf.FontHelveticaBold, Size: 48, Color: &pdf.Color{R: 0.75, G: 0.1, B: 0.1, A: 1},
+    		HAlign: pdf.HAlignCenter, VAlign: pdf.VAlignMiddle,
+    	})
+    	stamp.RotateAngle = 45
+    	stamp.Opacity = 0.45
+    	if err := doc.AddStamp(stamp); err != nil {
+    		log.Fatalf("add watermark: %v", err)
+    	}
+
+    	path := filepath.Join(dir, "watermarked.pdf")
+    	if err := doc.Save(path); err != nil {
+    		log.Fatalf("save: %v", err)
+    	}
+
+    	// Reopen the saved file and confirm that every page carries the watermark.
+    	opened, err := pdf.Open(path)
+    	if err != nil {
+    		log.Fatalf("open: %v", err)
+    	}
+    	for i := 1; i <= opened.PageCount(); i++ {
+    		page, err := opened.Page(i)
+    		if err != nil {
+    			log.Fatalf("page %d: %v", i, err)
+    		}
+    		content, err := page.ExtractText()
+    		if err != nil {
+    			log.Fatalf("extract page %d: %v", i, err)
+    		}
+    		fmt.Printf("page %d carries the watermark: %t\n", i, strings.Contains(content, "CONFIDENTIAL"))
+    	}
+    }
+  code_sha256: fdbe1a5f87f1cde7263bb25c425d9688d1abc4674e4148d5a3ba1a917d200086
+  source:
+    path: _examples/feature_showcase/main.go
+    commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+    license: MIT
+    adaptation: Took only the TextStamp CONFIDENTIAL watermark of the stamps showcase, applied it to every page of a two-page document built in code with Document.AddStamp instead of onto one showcase card, and checked the saved file by extracting its text; no bundled asset is used.
+- kind: upstream-sample
+  title: Stamp running numbers into the footer
+  description: Adds a PageNumberStamp with the format Page {0} of {1} to the bottom right of every page of a three-page document, saves and reopens it and prints the footer text found on each page.
+  symbols:
+  - NewDocumentFromFormat
+  - NewPageNumberStamp
+  - Document.AddStamp
+  - Document.Save
+  - Open
+  - Page.ExtractText
+  - Rectangle
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"log"
+    	"os"
+    	"path/filepath"
+    	"strings"
+
+    	pdf "github.com/aspose-pdf-foss/aspose-pdf-foss-for-go"
+    )
+
+    func main() {
+    	dir := filepath.Join(os.TempDir(), "page_numbers_example")
+    	err := os.MkdirAll(dir, 0o755)
+    	if err != nil {
+    		log.Fatalf("temp dir: %v", err)
+    	}
+    	defer os.RemoveAll(dir)
+
+    	// A three-page document.
+    	doc := pdf.NewDocumentFromFormat(pdf.PageFormatA4)
+    	for i := 0; i < 2; i++ {
+    		if err := doc.AddBlankPageFromFormat(pdf.PageFormatA4); err != nil {
+    			log.Fatalf("add page: %v", err)
+    		}
+    	}
+
+    	// A PageNumberStamp numbers the pages: {0} is the current page number and {1} the total page count.
+    	numbers := pdf.NewPageNumberStamp("Page {0} of {1}", pdf.TextStyle{Font: pdf.FontHelvetica, Size: 10})
+    	numbers.Rect = pdf.Rectangle{LLX: 36, LLY: 24, URX: 559, URY: 40}
+    	numbers.HAlign = pdf.HAlignRight
+    	if err := doc.AddStamp(numbers); err != nil {
+    		log.Fatalf("add page numbers: %v", err)
+    	}
+
+    	path := filepath.Join(dir, "numbered.pdf")
+    	if err := doc.Save(path); err != nil {
+    		log.Fatalf("save: %v", err)
+    	}
+
+    	// Reopen the saved file and print the footer found on each page.
+    	opened, err := pdf.Open(path)
+    	if err != nil {
+    		log.Fatalf("open: %v", err)
+    	}
+    	for i := 1; i <= opened.PageCount(); i++ {
+    		page, err := opened.Page(i)
+    		if err != nil {
+    			log.Fatalf("page %d: %v", i, err)
+    		}
+    		footer, err := page.ExtractText()
+    		if err != nil {
+    			log.Fatalf("extract page %d: %v", i, err)
+    		}
+    		fmt.Printf("page %d footer: %q\n", i, strings.TrimSpace(footer))
+    	}
+    }
+  code_sha256: e08e5a6e248d84cafbe17cfc5475c0d69c6c12f648be95c435dc20659d984563
+  source:
+    path: _examples/feature_showcase/main.go
+    commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+    license: MIT
+    adaptation: Took only the PageNumberStamp of the stamps showcase, applied it to every page of a three-page document built in code with Document.AddStamp, and checked the saved file by extracting its footer text; no bundled asset is used.

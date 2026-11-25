@@ -1,4 +1,4 @@
-"""Offline checks of the cells/go authored-example sidecar (TC-749, REQ-G3-014).
+"""Offline checks of the cells/go authored-example sidecar (TC-749, REQ-G3-014; extended by TC-875).
 
 ``tests/fixtures/furnished/cells_go/authored_examples.yaml`` holds five real, individually
 hand-verified examples adapted from real programs in the upstream ``examples/`` directory of
@@ -9,6 +9,9 @@ compile or run is decided later by the real ingestion verifier (``verify_go_exam
 here: nothing in this file imports the library, runs an example, or reaches a network. Every
 example was built and run by hand against a real checkout of the pinned commit before being
 written here; this file only re-checks the static shape, not the runtime behaviour.
+
+TC-875 adds 3 ``kind: upstream-sample`` entries adopted from the pilot's own ``examples/`` directory (their own test is
+tests/deploy/test_adopted_samples_875.py): they carry a ``source`` block instead of the ``Authored example`` header.
 
 Every rule and constant is imported from ``foss_mcp.indexing.authored_examples`` rather than
 retyped.
@@ -47,8 +50,11 @@ PAGE = FIXTURES / "furnished" / PILOT / "pages" / "_index.md"
 API_SURFACE = FIXTURES / PILOT / "api_surface.json"
 CHART_VALUES = REPO_ROOT / "infra" / "helm" / "foss-mcp" / "values.yaml"
 
-EXPECTED_EXAMPLES = 5
-EXAMPLE_NUMBERS = [1, 2, 3, 4, 5]
+EXPECTED_AUTHORED_EXAMPLES = 5
+EXPECTED_UPSTREAM_SAMPLES = 3  # TC-875
+EXPECTED_EXAMPLES = EXPECTED_AUTHORED_EXAMPLES + EXPECTED_UPSTREAM_SAMPLES
+EXAMPLE_NUMBERS = list(range(1, EXPECTED_EXAMPLES + 1))
+AUTHORED_NUMBERS = list(range(1, EXPECTED_AUTHORED_EXAMPLES + 1))
 
 _IMPORT_SPEC_RE = re.compile(r'(?m)^\t(?:(\w+)\s+)?"([^"]+)"')
 _SAVE_OR_LOAD_LITERAL_RE = re.compile(r"\b(?:Save|Load|LoadWithPassword)\(\s*\"")
@@ -97,10 +103,14 @@ def _readme_titles() -> set[str]:
     return titles
 
 
-def test_the_sidecar_loads_and_yields_exactly_five_authored_candidates() -> None:
+def test_the_sidecar_loads_and_yields_the_authored_and_the_adopted_upstream_sample_candidates() -> None:
     candidates = _candidates()
     assert len(candidates) == EXPECTED_EXAMPLES
-    assert {candidate.provenance for candidate in candidates} == {"authored"}
+    provenances = [candidate.provenance for candidate in candidates]
+    assert provenances.count("authored") == EXPECTED_AUTHORED_EXAMPLES
+    assert provenances.count("upstream-sample") == EXPECTED_UPSTREAM_SAMPLES
+    # the authored entries come first, the adopted samples after them
+    assert provenances[:EXPECTED_AUTHORED_EXAMPLES] == ["authored"] * EXPECTED_AUTHORED_EXAMPLES
     assert {candidate.language for candidate in candidates} == {"go"}
 
 
@@ -133,6 +143,7 @@ def test_the_example_titles_are_unique_and_each_has_at_least_two_symbols() -> No
     assert len(set(titles)) == len(titles)
     for example in examples:
         assert len(example["symbols"]) >= 2, example["title"]
+        assert len(example["title"].split()) <= 12, example["title"]
 
 
 @pytest.mark.parametrize("number", EXAMPLE_NUMBERS)
@@ -141,7 +152,7 @@ def test_the_code_hash_matches(number: int) -> None:
     assert example["code_sha256"] == normalised_code_sha256(example["code"])
 
 
-@pytest.mark.parametrize("number", EXAMPLE_NUMBERS)
+@pytest.mark.parametrize("number", AUTHORED_NUMBERS)
 def test_the_label_comment_is_the_first_non_blank_line(number: int) -> None:
     code = _example(number)["code"]
     first = next(line.strip() for line in code.splitlines() if line.strip())

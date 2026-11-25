@@ -134,10 +134,12 @@ def test_every_example_chunk_carries_the_honest_level_of_its_pilot(key: str) -> 
 # published (TC-802): cells/go "Quick Start (2)" and pdf/go "Fill AcroForm Fields" (it opens template.pdf, which the verifier sandbox
 # does not have) and pdf/cpp "Open a Password-Protected Document" (it opens locked.pdf). Two authored examples win back the answers
 # the last two gave (see below), so pdf/go (11) and pdf/cpp (8) keep their old counts; cells/go goes from 13 to 12.
+# TC-875: cells/rust, pdf/go and cells/go were regenerated with 11, 6 and 3 adopted upstream samples (Appendix C minimums 15, 16 and 14):
+# 6 -> 17, 11 -> 17 and 12 -> 15 example chunks; the four C++ pilots are untouched.
 EXPECTED_EXAMPLE_COUNTS = {
-    "pdf_go": 11,
-    "cells_go": 12,
-    "cells_rust": 6,
+    "pdf_go": 17,
+    "cells_go": 15,
+    "cells_rust": 17,
     "pdf_cpp": 8,
     "cells_cpp": 5,
     "slides_cpp": 7,

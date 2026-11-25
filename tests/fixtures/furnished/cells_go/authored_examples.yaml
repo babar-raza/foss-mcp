@@ -383,3 +383,248 @@ examples:
     	}
     }
   code_sha256: 9b170d7f88847b7f2a45bf42f7900cd6e45d66b01f175ade3f6c6b7f55996538
+- kind: upstream-sample
+  title: Export a sales report to a CSV file
+  description: Builds a small sales table with a computed total per row, exports the first worksheet to a CSV file in a temporary directory with Workbook.ExportToCSV and prints the exported file's content.
+  symbols:
+  - NewWorkbook
+  - Cells.Set
+  - Workbook.ExportToCSV
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"os"
+    	"path/filepath"
+
+    	"github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26/aspose/cells_foss"
+    )
+
+    func main() {
+    	wb := cells_foss.NewWorkbook()
+    	ws := wb.Worksheets[0]
+
+    	// Build a small sales table with a header row.
+    	headers := []string{"Date", "Product", "Quantity", "Price", "Total"}
+    	for i, h := range headers {
+    		ws.Cells().Set(string(rune('A'+i))+"1", h)
+    	}
+
+    	sales := []struct {
+    		date    string
+    		product string
+    		qty     int
+    		price   float64
+    	}{
+    		{"2025-01-15", "Widget A", 10, 12.99},
+    		{"2025-01-16", "Widget B", 5, 24.50},
+    		{"2025-01-17", "Gizmo X", 20, 8.75},
+    	}
+
+    	for r, s := range sales {
+    		row := r + 2
+    		ws.Cells().Set(fmt.Sprintf("A%d", row), s.date)
+    		ws.Cells().Set(fmt.Sprintf("B%d", row), s.product)
+    		ws.Cells().Set(fmt.Sprintf("C%d", row), s.qty)
+    		ws.Cells().Set(fmt.Sprintf("D%d", row), s.price)
+    		ws.Cells().Set(fmt.Sprintf("E%d", row), float64(s.qty)*s.price)
+    	}
+
+    	dir := filepath.Join(os.TempDir(), "csv_export_example")
+    	err := os.MkdirAll(dir, 0o755)
+    	if err != nil {
+    		fmt.Fprintf(os.Stderr, "Error creating temp dir: %v\n", err)
+    		os.Exit(1)
+    	}
+    	defer os.RemoveAll(dir)
+
+    	// Export the first worksheet (index 0) to a comma-delimited CSV file.
+    	csvPath := filepath.Join(dir, "exported.csv")
+    	if err := wb.ExportToCSV(0, csvPath, ','); err != nil {
+    		fmt.Fprintf(os.Stderr, "Error exporting: %v\n", err)
+    		os.Exit(1)
+    	}
+
+    	data, err := os.ReadFile(csvPath)
+    	if err != nil {
+    		fmt.Fprintf(os.Stderr, "Error reading CSV: %v\n", err)
+    		os.Exit(1)
+    	}
+    	fmt.Println("Exported CSV:")
+    	fmt.Println(string(data))
+    }
+  code_sha256: 849539ccf78083002aee5d07cca482b3350e43467c4c6d1b83a8121c6dd62f59
+  source:
+    path: examples/csv_export/main.go
+    commit: fa4e890e46c509efd22d09b97411202c2b0b8a67
+    license: MIT
+    adaptation: Reduced the table from five to three sales rows, wrote plain computed totals instead of formula cells (exported formula cells come out empty), wrote the CSV to a temporary directory that is removed at the end instead of outputfiles/ and dropped the extra .xlsx save.
+- kind: upstream-sample
+  title: Embed a PNG picture at a cell anchor
+  description: Creates a Picture from in-memory PNG bytes, sets its pixel size and a row and column anchor, adds it to the worksheet with AddPicture, saves the workbook to a temporary file and prints the picture's placement and the saved file size.
+  symbols:
+  - NewWorkbook
+  - NewPicture
+  - Picture.SetAnchor
+  - Worksheet.AddPicture
+  - Workbook.Save
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"os"
+    	"path/filepath"
+
+    	"github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26/aspose/cells_foss"
+    )
+
+    // smallPNG returns a minimal valid 1x1 PNG image.
+    func smallPNG() []byte {
+    	return []byte{
+    		0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+    		0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+    		0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+    		0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
+    		0xDE, 0x00, 0x00, 0x00, 0x0C, 0x49, 0x44, 0x41,
+    		0x54, 0x08, 0xD7, 0x63, 0xF8, 0xCF, 0xC0, 0x00,
+    		0x00, 0x00, 0x03, 0x00, 0x01, 0x42, 0x0A, 0xF1,
+    		0x45, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E,
+    		0x44, 0xAE, 0x42, 0x60, 0x82,
+    	}
+    }
+
+    func main() {
+    	wb := cells_foss.NewWorkbook()
+    	ws := wb.Worksheets[0]
+
+    	ws.Cells().Set("A1", "Product Catalog")
+    	ws.Cells().Set("A3", "Item")
+    	ws.Cells().Set("B3", "Price")
+    	ws.Cells().Set("A4", "Widget")
+    	ws.Cells().Set("B4", "$9.99")
+
+    	// Embed a PNG picture, size it in pixels and anchor it at row 5, column B.
+    	pic := cells_foss.NewPicture(smallPNG(), "png")
+    	pic.Width = 100
+    	pic.Height = 80
+    	pic.SetAnchor(5, 1)
+
+    	if err := ws.AddPicture(pic); err != nil {
+    		fmt.Printf("Error adding picture: %v\n", err)
+    		return
+    	}
+    	fmt.Printf("Added %q at row=%d, col=%d (%dx%d px)\n", pic.Name, pic.Row, pic.Col, pic.Width, pic.Height)
+
+    	dir := filepath.Join(os.TempDir(), "picture_example")
+    	err := os.MkdirAll(dir, 0o755)
+    	if err != nil {
+    		fmt.Printf("Error creating temp dir: %v\n", err)
+    		return
+    	}
+    	defer os.RemoveAll(dir)
+
+    	outPath := filepath.Join(dir, "picture.xlsx")
+    	if err := wb.Save(outPath); err != nil {
+    		fmt.Printf("Error saving: %v\n", err)
+    		return
+    	}
+    	info, err := os.Stat(outPath)
+    	if err != nil {
+    		fmt.Printf("Error reading the saved file: %v\n", err)
+    		return
+    	}
+    	fmt.Printf("Saved a workbook of %d bytes with the picture embedded\n", info.Size())
+    }
+  code_sha256: dfc448419961ade09eb09448ec4d81302c1afbc29f827f005872de31efab6e2a
+  source:
+    path: examples/picture/main.go
+    commit: fa4e890e46c509efd22d09b97411202c2b0b8a67
+    license: MIT
+    adaptation: Saved to a temporary directory that is removed at the end instead of outputfiles/ and print the size of the saved file instead of the instruction to open it in Excel.
+- kind: upstream-sample
+  title: Load a saved workbook, edit cells and save a copy
+  description: Saves a starting workbook to a temporary directory, loads it with Load, reads A1, changes A1 and adds C1, saves the edited workbook under a new name, reloads it and prints the changed values.
+  symbols:
+  - NewWorkbook
+  - Load
+  - Workbook.Save
+  - Cells.Get
+  - Cells.Set
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"os"
+    	"path/filepath"
+
+    	"github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26/aspose/cells_foss"
+    )
+
+    func main() {
+    	dir := filepath.Join(os.TempDir(), "load_modify_save_example")
+    	err := os.MkdirAll(dir, 0o755)
+    	if err != nil {
+    		fmt.Printf("Error creating temp dir: %v\n", err)
+    		return
+    	}
+    	defer os.RemoveAll(dir)
+
+    	// Create and save a small starting workbook.
+    	original := cells_foss.NewWorkbook()
+    	ws := original.Worksheets[0]
+    	ws.Cells().Set("A1", "Hello")
+    	ws.Cells().Set("B1", "World")
+    	ws.Cells().Set("A2", "Answer")
+    	ws.Cells().Set("B2", 42)
+    	basicPath := filepath.Join(dir, "basic.xlsx")
+    	if err := original.Save(basicPath); err != nil {
+    		fmt.Printf("Error saving workbook: %v\n", err)
+    		return
+    	}
+
+    	// Load it from disk, read a cell, change it and add a new cell.
+    	wb, err := cells_foss.Load(basicPath)
+    	if err != nil {
+    		fmt.Printf("Error loading workbook: %v\n", err)
+    		return
+    	}
+    	loaded := wb.Worksheets[0]
+    	fmt.Printf("Loaded worksheet: %q\n", loaded.Name)
+
+    	cell, err := loaded.Cells().Get("A1")
+    	if err != nil {
+    		fmt.Printf("Error reading A1: %v\n", err)
+    		return
+    	}
+    	fmt.Printf("Original A1 = %v\n", cell.Value)
+
+    	if err := loaded.Cells().Set("A1", "Changed"); err != nil {
+    		fmt.Printf("Error setting A1: %v\n", err)
+    		return
+    	}
+    	loaded.Cells().Set("C1", "New Column")
+
+    	// Save the edited workbook under a new name and reload it to confirm the change survived.
+    	modifiedPath := filepath.Join(dir, "modified.xlsx")
+    	if err := wb.Save(modifiedPath); err != nil {
+    		fmt.Printf("Error saving workbook: %v\n", err)
+    		return
+    	}
+    	reloaded, err := cells_foss.Load(modifiedPath)
+    	if err != nil {
+    		fmt.Printf("Error reloading workbook: %v\n", err)
+    		return
+    	}
+    	a1, _ := reloaded.Worksheets[0].Cells().Get("A1")
+    	c1, _ := reloaded.Worksheets[0].Cells().Get("C1")
+    	fmt.Printf("Reloaded A1 = %v, C1 = %v\n", a1.Value, c1.Value)
+    }
+  code_sha256: e03747a814709285e149aa8b2259f9d79552bc8c631d6415b3d2d4202d4ecfea
+  source:
+    path: examples/load_modify_save/main.go
+    commit: fa4e890e46c509efd22d09b97411202c2b0b8a67
+    license: MIT
+    adaptation: The sample loads outputfiles/basic.xlsx written by another sample; this program writes that starting workbook itself in a temporary directory and checks the edited copy by reloading it.

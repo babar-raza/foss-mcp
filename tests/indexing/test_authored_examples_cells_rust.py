@@ -1,4 +1,4 @@
-"""Offline checks of the cells/rust authored-example sidecar (TC-501, REQ-G3-007; extended by TC-743).
+"""Offline checks of the cells/rust authored-example sidecar (TC-501, REQ-G3-007; extended by TC-743 and TC-875).
 
 ``tests/fixtures/furnished/cells_rust/authored_examples.yaml`` holds five minimal, labelled examples
 written against the real public API of ``aspose_cells_foss_rust`` at the pinned commit: three from
@@ -8,6 +8,10 @@ TC-743's author against the real pinned crate before being committed here. This 
 well-formed, labelled, tied to the chart's pinned commit and use only symbols that resolve in the
 pilot's extraction. Whether they compile or run is decided later by the ingestion verifier, never
 here: nothing in this file imports the library, runs an example, or reaches a network.
+
+TC-875 adds eleven ``kind: upstream-sample`` entries adopted from the pilot's own ``samples/`` directory (their own
+test is tests/deploy/test_adopted_samples_875.py): they carry a ``source`` block instead of the ``Authored example``
+header, and every check below that is not about that header or the README defects applies to them too.
 
 The README's own Rust fragments fail because they use variables and types they never declare
 (``sheet``, ``ChartType``); the pilot-specific tests below pin that the authored examples do not.
@@ -48,8 +52,11 @@ PAGE = FIXTURES / "furnished" / PILOT / "pages" / "_index.md"
 API_SURFACE = FIXTURES / PILOT / "api_surface.json"
 CHART_VALUES = REPO_ROOT / "infra" / "helm" / "foss-mcp" / "values.yaml"
 
-EXPECTED_EXAMPLES = 5
-EXAMPLE_NUMBERS = [1, 2, 3, 4, 5]
+EXPECTED_AUTHORED_EXAMPLES = 5
+EXPECTED_UPSTREAM_SAMPLES = 11  # TC-875
+EXPECTED_EXAMPLES = EXPECTED_AUTHORED_EXAMPLES + EXPECTED_UPSTREAM_SAMPLES
+EXAMPLE_NUMBERS = list(range(1, EXPECTED_EXAMPLES + 1))
+AUTHORED_NUMBERS = list(range(1, EXPECTED_AUTHORED_EXAMPLES + 1))
 
 _USE_RE = re.compile(r"(?m)^[ \t]*use\s+([^;]*);")
 _DECLARES_SHEET_RE = re.compile(r"\blet\s+(?:mut\s+)?sheet\b")
@@ -99,10 +106,14 @@ def _readme_titles() -> set[str]:
     return titles
 
 
-def test_the_sidecar_loads_and_yields_exactly_five_authored_candidates() -> None:
+def test_the_sidecar_loads_and_yields_five_authored_and_eleven_upstream_sample_candidates() -> None:
     candidates = _candidates()
     assert len(candidates) == EXPECTED_EXAMPLES
-    assert {candidate.provenance for candidate in candidates} == {"authored"}
+    provenances = [candidate.provenance for candidate in candidates]
+    assert provenances.count("authored") == EXPECTED_AUTHORED_EXAMPLES
+    assert provenances.count("upstream-sample") == EXPECTED_UPSTREAM_SAMPLES
+    # the authored entries come first, the adopted samples after them
+    assert provenances[:EXPECTED_AUTHORED_EXAMPLES] == ["authored"] * EXPECTED_AUTHORED_EXAMPLES
     assert {candidate.language for candidate in candidates} == {"rust"}
 
 
@@ -135,6 +146,7 @@ def test_the_example_titles_are_unique_and_each_has_at_least_two_symbols() -> No
     assert len(set(titles)) == len(titles)
     for example in examples:
         assert len(example["symbols"]) >= 2, example["title"]
+        assert len(example["title"].split()) <= 12, example["title"]
 
 
 @pytest.mark.parametrize("number", EXAMPLE_NUMBERS)
@@ -143,7 +155,7 @@ def test_the_code_hash_matches(number: int) -> None:
     assert example["code_sha256"] == normalised_code_sha256(example["code"])
 
 
-@pytest.mark.parametrize("number", EXAMPLE_NUMBERS)
+@pytest.mark.parametrize("number", AUTHORED_NUMBERS)
 def test_the_label_comment_is_the_first_non_blank_line(number: int) -> None:
     code = _example(number)["code"]
     first = next(line.strip() for line in code.splitlines() if line.strip())
@@ -197,7 +209,7 @@ def test_every_library_use_line_imports_from_the_crate_itself(number: int) -> No
         assert re.search(rf"\b{re.escape(symbol)}\b", imported), f"{symbol} is not imported from {crate}"
 
 
-@pytest.mark.parametrize("number", EXAMPLE_NUMBERS)
+@pytest.mark.parametrize("number", AUTHORED_NUMBERS)
 def test_no_example_has_the_readme_defects_an_undeclared_sheet_or_chart_type(number: int) -> None:
     code = _example(number)["code"]
     assert "ChartType" not in code

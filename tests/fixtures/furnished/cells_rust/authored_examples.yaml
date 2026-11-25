@@ -266,3 +266,857 @@ examples:
         Ok(())
     }
   code_sha256: 7cf9b1f1ab7412755476adce4acbf7720cde12e951d7641af71b91563c171a84
+- kind: upstream-sample
+  title: Plot column and line charts from tabular data
+  description: Fills a month, sales and profit table, adds a column chart over the sales series and a line chart over the profit series with ChartCollection.add, saves the workbook, reloads it and prints the chart count and each chart's name and type.
+  symbols:
+  - Workbook
+  - Workbook.save
+  - Workbook.load_xlsx
+  - Worksheet.get_charts
+  - ChartCollection.add
+  - ChartCollection.get
+  - ChartCollection.count
+  - ChartType
+  - Chart.get_chart_type
+  - Chart.get_name
+  code: |
+    use aspose_cells_foss_rust::{ChartType, Workbook};
+    use std::error::Error;
+
+    fn main() -> Result<(), Box<dyn Error>> {
+        let output_path = std::env::temp_dir().join("charts_example.xlsx");
+
+        let mut workbook = Workbook::new();
+        {
+            let mut worksheets = workbook.get_worksheets_mut();
+            let sheet = worksheets.get(0)?;
+            sheet.set_name("Charts")?;
+            {
+                let mut cells = sheet.get_cells_mut();
+                cells.get("A1")?.put_value_string("Month")?;
+                cells.get("B1")?.put_value_string("Sales")?;
+                cells.get("C1")?.put_value_string("Profit")?;
+
+                for month in 1..=12_u32 {
+                    cells
+                        .get_by_index(month, 0)
+                        .put_value_string(format!("Month {month}"))?;
+                    cells
+                        .get_by_index(month, 1)
+                        .put_value_i32((month as i32 * 1000) + (month as i32 * 50))?;
+                    cells
+                        .get_by_index(month, 2)
+                        .put_value_i32((month as i32 * 300) + (month as i32 * 20))?;
+                }
+            }
+
+            // One column chart over the sales series and one line chart over the profit series.
+            let mut charts = sheet.get_charts();
+            charts.add(ChartType::Column, "Charts!$B$1:$B$13".to_string(), 0, 4, 18, 8)?;
+            charts.add(ChartType::Line, "Charts!$C$1:$C$13".to_string(), 0, 9, 18, 13)?;
+        }
+
+        workbook.save(&output_path)?;
+
+        let mut loaded = Workbook::load_xlsx(&output_path)?;
+        let mut sheets = loaded.get_worksheets_mut();
+        let sheet = sheets.get_by_name("Charts")?;
+        let mut charts = sheet.get_charts();
+        println!("Chart count: {}", charts.count());
+        for index in 0..charts.count() {
+            let chart = charts.get(index).expect("chart");
+            println!("Chart {}: {} ({:?})", index + 1, chart.get_name(), chart.get_chart_type());
+        }
+
+        std::fs::remove_file(&output_path)?;
+        Ok(())
+    }
+  code_sha256: 6ab472e29de1ff2597958761ec2d01b1e71b063fbb6c00cf3e7f43b35de1192b
+  source:
+    path: samples/charts.rs
+    commit: 1a6004af47b1ef15385f9d36d381a8172428cc7e
+    license: MIT
+    adaptation: Replaced the common::output_path helper of samples/common.rs with a file in the system temp directory that is removed at the end, printed the chart count, names and types only (not the anchors) and kept the two charts.
+- kind: upstream-sample
+  title: Attach reviewer comments to cells and read them back
+  description: Writes a small task table, adds one comment by zero-based row and column and one by A1 cell name, sets each comment's author, note, visibility and size, saves and reloads the workbook and reads the comments back by cell name.
+  symbols:
+  - Workbook
+  - Workbook.save
+  - Workbook.load_xlsx
+  - Worksheet.get_comments
+  - CommentCollection.add
+  - CommentCollection.add_a1
+  - CommentCollection.get
+  - CommentCollection.get_by_cell_name
+  - CommentCollection.count
+  - Comment.set_author
+  - Comment.set_note
+  - Comment.set_is_visible
+  - Comment.get_author
+  - Comment.get_note
+  code: |
+    use aspose_cells_foss_rust::Workbook;
+    use std::error::Error;
+
+    fn main() -> Result<(), Box<dyn Error>> {
+        let output_path = std::env::temp_dir().join("comments_example.xlsx");
+
+        let mut workbook = Workbook::new();
+        {
+            let mut worksheets = workbook.get_worksheets_mut();
+            let sheet = worksheets.get(0)?;
+            sheet.set_name("Comments")?;
+            let mut cells = sheet.get_cells_mut();
+            cells.get("A1")?.put_value_string("Task")?;
+            cells.get("B1")?.put_value_string("Status")?;
+            cells.get("A2")?.put_value_string("Design UI")?;
+            cells.get("B2")?.put_value_string("In Progress")?;
+            cells.get("A3")?.put_value_string("Implement API")?;
+            cells.get("B3")?.put_value_string("Pending")?;
+            cells.get("B4")?.put_value_string("Completed")?;
+
+            let mut comments = sheet.get_comments();
+
+            // Add a comment by zero-based row and column, then fill in its author, note, visibility and size.
+            let first_index = comments.add(1, 0)?;
+            let mut first = comments.get(first_index).expect("comment should exist");
+            first.set_author("John");
+            first.set_note("Need to finalize the color scheme by Friday");
+            first.set_is_visible(false);
+            first.set_width(200.0)?;
+            first.set_height(100.0)?;
+
+            // Add a comment by A1-style cell name.
+            let second_index = comments.add_a1("A3")?;
+            let mut second = comments.get(second_index).expect("comment should exist");
+            second.set_author("Sarah");
+            second.set_note("Waiting for database schema approval");
+            second.set_is_visible(true);
+        }
+
+        workbook.save(&output_path)?;
+
+        let mut loaded = Workbook::load_xlsx(&output_path)?;
+        let mut sheets = loaded.get_worksheets_mut();
+        let sheet = sheets.get_by_name("Comments")?;
+        let mut comments = sheet.get_comments();
+        let (author, note) = {
+            let comment = comments.get_by_cell_name("A2")?.expect("comment on A2");
+            (comment.get_author().to_string(), comment.get_note().to_string())
+        };
+        let visible = comments
+            .get_by_cell_name("A3")?
+            .expect("comment on A3")
+            .get_is_visible();
+
+        println!("Comment count: {}", comments.count());
+        println!("A2 comment by {author}: {note}");
+        println!("A3 comment visible: {visible}");
+
+        std::fs::remove_file(&output_path)?;
+        Ok(())
+    }
+  code_sha256: 35e6a4f28f35dbb784f74d8d4540d55e5288b49158d28990aa267242f5cd2319
+  source:
+    path: samples/comments.rs
+    commit: 1a6004af47b1ef15385f9d36d381a8172428cc7e
+    license: MIT
+    adaptation: Replaced the common::output_path helper with a temporary file that is removed at the end, kept two of the three comments and printed the values read back from the reloaded workbook.
+- kind: upstream-sample
+  title: Highlight values between two bounds with a conditional format
+  description: Adds a cell-value Between rule that shades A1:A10 for values from 3 to 7 with a red fill and bold font, and an expression rule that italicises multiples of 20 in B1:B10, then saves, reloads and prints the rule types.
+  symbols:
+  - Workbook
+  - Worksheet.get_conditional_formattings
+  - ConditionalFormattingCollection.add
+  - FormatConditionCollection.add_area
+  - FormatConditionCollection.add_condition_with_details
+  - FormatCondition.set_priority
+  - FormatCondition.set_stop_if_true
+  - FormatCondition.get_style
+  - FormatCondition.set_style
+  - FormatCondition.get_type
+  - CellArea.create_cell_area_a1
+  - FormatConditionType
+  - OperatorType
+  - FillPattern
+  code: |
+    use aspose_cells_foss_rust::{CellArea, FillPattern, FormatConditionType, OperatorType, Workbook};
+    use std::error::Error;
+
+    fn main() -> Result<(), Box<dyn Error>> {
+        let output_path = std::env::temp_dir().join("conditional_highlight_example.xlsx");
+
+        let mut workbook = Workbook::new();
+        {
+            let mut worksheets = workbook.get_worksheets_mut();
+            let sheet = worksheets.get(0)?;
+            sheet.set_name("Highlights")?;
+            let mut cells = sheet.get_cells_mut();
+            for index in 0..10 {
+                cells.get_by_index(index, 0).put_value_i32((index + 1) as i32)?;
+                cells.get_by_index(index, 1).put_value_i32(((index + 1) * 10) as i32)?;
+            }
+
+            let mut collections = sheet.get_conditional_formattings();
+
+            // Rule 1: shade cells of A1:A10 whose value lies between 3 and 7 (red fill, bold dark-red font).
+            let between_index = collections.add();
+            let mut between = collections.get(between_index).expect("collection should exist");
+            between.add_area(CellArea::create_cell_area_a1("A1", "A10")?)?;
+            let rule_index = between.add_condition_with_details(
+                FormatConditionType::CellValue,
+                OperatorType::Between,
+                "3",
+                "7",
+            );
+            let mut rule = between.get(rule_index).expect("rule should exist");
+            rule.set_priority(1)?;
+            rule.set_stop_if_true(true);
+            let mut style = rule.get_style();
+            style.pattern = FillPattern::Solid;
+            style.fill_color = Some("FFFFC7CE".to_string());
+            let font = style.get_font_mut();
+            font.set_color("FF9C0006");
+            font.set_is_bold(true);
+            rule.set_style(style);
+
+            // Rule 2: italicise every multiple of 20 in B1:B10 with a formula-based condition.
+            let expression_index = collections.add();
+            let mut expression = collections.get(expression_index).expect("collection should exist");
+            expression.add_area(CellArea::create_cell_area_a1("B1", "B10")?)?;
+            let rule_index = expression.add_condition_with_details(
+                FormatConditionType::Expression,
+                OperatorType::None,
+                "MOD(B1,20)=0",
+                "",
+            );
+            let mut rule = expression.get(rule_index).expect("rule should exist");
+            rule.set_priority(2)?;
+            let mut style = rule.get_style();
+            let font = style.get_font_mut();
+            font.set_is_italic(true);
+            font.set_color("FF0000FF");
+            rule.set_style(style);
+        }
+
+        workbook.save(&output_path)?;
+
+        let mut loaded = Workbook::load_xlsx(&output_path)?;
+        let mut sheets = loaded.get_worksheets_mut();
+        let sheet = sheets.get_by_name("Highlights")?;
+        let mut collections = sheet.get_conditional_formattings();
+        println!("Conditional formatting collections: {}", collections.count());
+        println!(
+            "A-column rule type: {:?}",
+            collections.get(0).expect("collection").get(0).expect("rule").get_type()
+        );
+        println!(
+            "B-column rule type: {:?}",
+            collections.get(1).expect("collection").get(0).expect("rule").get_type()
+        );
+
+        std::fs::remove_file(&output_path)?;
+        Ok(())
+    }
+  code_sha256: cacbea210d85d3ae1888720d4035667434cb2602cf7d517d14aa2fe6503143c9
+  source:
+    path: samples/conditional_formatting.rs
+    commit: 1a6004af47b1ef15385f9d36d381a8172428cc7e
+    license: MIT
+    adaptation: 'Split the sample in two: this program keeps the Between and Expression rules over columns A and B and drops the colour scale, data bar and icon set rules; the common::output_path helper became a temporary file that is removed at the end.'
+- kind: upstream-sample
+  title: Insert web, internal and mail hyperlinks into cells
+  description: Adds an external web link, an internal link to another worksheet and a mailto link with display text and screen tips, styles the linked cells as blue underlined text, saves and reloads the workbook and lists each hyperlink's address and area.
+  symbols:
+  - Workbook
+  - Workbook.save
+  - Workbook.load_xlsx
+  - Worksheet.get_hyperlinks
+  - HyperlinkCollection.add
+  - HyperlinkCollection.get
+  - HyperlinkCollection.count
+  - Hyperlink.set_text_to_display
+  - Hyperlink.set_screen_tip
+  - Hyperlink.get_address
+  - Hyperlink.get_area
+  - FontUnderlineType
+  code: |
+    use aspose_cells_foss_rust::{FontUnderlineType, Workbook};
+    use std::error::Error;
+
+    fn main() -> Result<(), Box<dyn Error>> {
+        let output_path = std::env::temp_dir().join("hyperlinks_example.xlsx");
+
+        let mut workbook = Workbook::new();
+        {
+            let mut worksheets = workbook.get_worksheets_mut();
+            let target_index = worksheets.add("Target Sheet")?;
+            worksheets.get(target_index)?.get_cells_mut().get("B2")?.put_value_i32(5)?;
+
+            let links_sheet = worksheets.get(0)?;
+            links_sheet.set_name("Links")?;
+            {
+                let mut cells = links_sheet.get_cells_mut();
+                cells.get("A1")?.put_value_string("Docs")?;
+                cells.get("B2")?.put_value_string("Jump")?;
+                cells.get("C4")?.put_value_string("Mail")?;
+            }
+
+            {
+                let mut hyperlinks = links_sheet.get_hyperlinks();
+
+                // An external web link, an internal link to another worksheet and a mailto link.
+                let external = hyperlinks.add("A1", 1, 1, "https://example.com/docs?q=1")?;
+                let mut link = hyperlinks.get(external).expect("hyperlink should exist");
+                link.set_text_to_display("Docs");
+                link.set_screen_tip("External docs");
+
+                let internal = hyperlinks.add("B2", 1, 1, "'Target Sheet'!B2")?;
+                let mut link = hyperlinks.get(internal).expect("hyperlink should exist");
+                link.set_text_to_display("Jump");
+                link.set_screen_tip("Jump to target sheet");
+
+                let mail = hyperlinks.add("C4", 2, 2, "mailto:test@example.com")?;
+                let mut link = hyperlinks.get(mail).expect("hyperlink should exist");
+                link.set_text_to_display("Mail");
+                link.set_screen_tip("Send mail");
+            }
+
+            // Give the linked cells the usual blue, underlined hyperlink look.
+            let mut cells = links_sheet.get_cells_mut();
+            for address in ["A1", "B2", "C4"] {
+                let mut cell = cells.get(address)?;
+                let mut style = cell.get_style();
+                let font = style.get_font_mut();
+                font.set_color("FF0563C1");
+                font.set_underline(FontUnderlineType::Single);
+                cell.set_style(style)?;
+            }
+        }
+
+        workbook.save(&output_path)?;
+
+        let mut loaded = Workbook::load_xlsx(&output_path)?;
+        let mut sheets = loaded.get_worksheets_mut();
+        let links_sheet = sheets.get_by_name("Links")?;
+        let mut hyperlinks = links_sheet.get_hyperlinks();
+        println!("Hyperlinks: {}", hyperlinks.count());
+        for index in 0..hyperlinks.count() {
+            let link = hyperlinks.get(index).expect("hyperlink");
+            println!("Link {}: {} at {}", index + 1, link.get_address(), link.get_area());
+        }
+
+        std::fs::remove_file(&output_path)?;
+        Ok(())
+    }
+  code_sha256: 4012c634473ecd52ed58840cc7c2c0b8f037fc2d6551fa91fec444e008e9e26f
+  source:
+    path: samples/hyperlinks_and_names.rs
+    commit: 1a6004af47b1ef15385f9d36d381a8172428cc7e
+    license: MIT
+    adaptation: 'Split the sample in two: this program keeps the three hyperlinks and the link styling and drops the defined names; the common::output_path helper became a temporary file that is removed at the end.'
+- kind: upstream-sample
+  title: Define workbook-wide and locally scoped named ranges
+  description: Adds a hidden workbook-wide name for a range of cells and a name scoped to one worksheet, sets comments on them, saves and reloads the workbook and prints the name count, the global formula and the local sheet index.
+  symbols:
+  - Workbook
+  - Workbook.get_defined_names
+  - Workbook.save
+  - Workbook.load_xlsx
+  - DefinedNameCollection.add
+  - DefinedNameCollection.add_with_scope
+  - DefinedNameCollection.get
+  - DefinedNameCollection.count
+  - DefinedName.set_hidden
+  - DefinedName.set_comment
+  - DefinedName.get_formula
+  - DefinedName.get_local_sheet_index
+  code: |
+    use aspose_cells_foss_rust::Workbook;
+    use std::error::Error;
+
+    fn main() -> Result<(), Box<dyn Error>> {
+        let output_path = std::env::temp_dir().join("defined_names_example.xlsx");
+
+        let mut workbook = Workbook::new();
+        let scoped_sheet_index;
+        {
+            let mut worksheets = workbook.get_worksheets_mut();
+            scoped_sheet_index = worksheets.add("Scoped Sheet")?;
+            worksheets.get(scoped_sheet_index)?.get_cells_mut().get("B2")?.put_value_i32(5)?;
+            worksheets.get(0)?.set_name("Data")?;
+        }
+
+        {
+            let mut defined_names = workbook.get_defined_names();
+
+            // Each entry is a DefinedName: DefinedNameCollection.add gives a range of cells a workbook-wide
+            // name; this one is hidden from the name box and carries a comment.
+            let global_index = defined_names.add("GlobalRange", "='Data'!$A$1:$D$5")?;
+            let mut global = defined_names.get(global_index).expect("defined name should exist");
+            global.set_hidden(true);
+            global.set_comment("Primary sample range");
+
+            // A name scoped to one worksheet through that sheet's index.
+            let local_index = defined_names.add_with_scope(
+                "ScopedCell",
+                "'Scoped Sheet'!$B$2",
+                Some(scoped_sheet_index),
+            )?;
+            let mut local = defined_names.get(local_index).expect("defined name should exist");
+            local.set_comment("Sheet-scoped name");
+        }
+
+        workbook.save(&output_path)?;
+
+        let mut loaded = Workbook::load_xlsx(&output_path)?;
+        let mut defined_names = loaded.get_defined_names();
+        println!("Defined names: {}", defined_names.count());
+        println!("Global name formula: {}", defined_names.get(0).expect("name").get_formula());
+        println!(
+            "Local name scope: {}",
+            defined_names
+                .get(1)
+                .expect("name")
+                .get_local_sheet_index()
+                .map(|value| value as i32)
+                .unwrap_or(-1)
+        );
+
+        std::fs::remove_file(&output_path)?;
+        Ok(())
+    }
+  code_sha256: 91706a88e0e9febafe3d4451aba0a140e16828197a931356f87c20c863145f9b
+  source:
+    path: samples/hyperlinks_and_names.rs
+    commit: 1a6004af47b1ef15385f9d36d381a8172428cc7e
+    license: MIT
+    adaptation: Took the defined-name half of the sample into its own program and dropped the hyperlinks; the common::output_path helper became a temporary file that is removed at the end.
+- kind: upstream-sample
+  title: Turn a data range into a styled table with totals
+  description: Writes a product table, converts A1:D4 into a named table with a built-in style and row stripes, adds a totals row with a label and a SUM column, saves and reloads the workbook and prints the table's name, style, header and totals flags and first column.
+  symbols:
+  - Workbook
+  - Workbook.save
+  - Workbook.load_xlsx
+  - Worksheet.get_list_objects
+  - ListObjectCollection.add_a1
+  - ListObjectCollection.get_by_name
+  - ListObject.set_display_name
+  - ListObject.set_table_style_type
+  - ListObject.set_show_totals
+  - ListObject.get_list_columns
+  - ListColumnCollection.get
+  - TableStyleType
+  - TotalsCalculation
+  code: |
+    use aspose_cells_foss_rust::{TableStyleType, TotalsCalculation, Workbook};
+    use std::error::Error;
+
+    fn main() -> Result<(), Box<dyn Error>> {
+        let output_path = std::env::temp_dir().join("table_example.xlsx");
+
+        let mut workbook = Workbook::new();
+        {
+            let mut worksheets = workbook.get_worksheets_mut();
+            let sheet = worksheets.get(0)?;
+            sheet.set_name("Data")?;
+            let mut cells = sheet.get_cells_mut();
+            for (address, value) in [
+                ("A1", "Product"),
+                ("B1", "Category"),
+                ("C1", "Price"),
+                ("D1", "Quantity"),
+                ("A2", "Laptop"),
+                ("B2", "Electronics"),
+                ("A3", "Mouse"),
+                ("B3", "Electronics"),
+                ("A4", "Desk Chair"),
+                ("B4", "Furniture"),
+            ] {
+                cells.get(address)?.put_value_string(value)?;
+            }
+            cells.get("C2")?.put_value_f64(999.99)?;
+            cells.get("D2")?.put_value_i32(50)?;
+            cells.get("C3")?.put_value_f64(29.99)?;
+            cells.get("D3")?.put_value_i32(200)?;
+            cells.get("C4")?.put_value_f64(149.99)?;
+            cells.get("D4")?.put_value_i32(75)?;
+
+            // Turn A1:D4 into a table with a header row, name it and pick a built-in style.
+            let mut tables = sheet.get_list_objects();
+            let table_index = tables.add_a1("A1", "D4", true)?;
+            let mut table = tables.get(table_index as usize).expect("table should exist");
+            table.set_display_name("Products")?;
+            table.set_comment("Product inventory table");
+            table.set_table_style_type(TableStyleType::TableStyleMedium2);
+            table.set_show_table_style_row_stripes(true);
+
+            // Add a totals row: a label under the first column and a SUM under the Quantity column.
+            table.set_show_totals(true);
+            let mut columns = table.get_list_columns();
+            columns.get(0).expect("first column").set_totals_row_label("Total");
+            columns
+                .get(3)
+                .expect("quantity column")
+                .set_totals_calculation(TotalsCalculation::Sum);
+        }
+
+        workbook.save(&output_path)?;
+
+        let mut loaded = Workbook::load_xlsx(&output_path)?;
+        let mut sheets = loaded.get_worksheets_mut();
+        let sheet = sheets.get_by_name("Data")?;
+        let mut tables = sheet.get_list_objects();
+        println!("Table count: {}", tables.count());
+        let mut table = tables.get_by_name("Products").expect("table should exist");
+        println!("Table name: {}", table.get_display_name());
+        println!("Table style: {:?}", table.get_table_style_type());
+        println!("Show headers: {}", table.get_show_header_row());
+        println!("Show totals: {}", table.get_show_totals());
+        let mut columns = table.get_list_columns();
+        println!("Column count: {}", columns.count());
+        println!("First column: {}", columns.get(0).expect("column").get_name());
+
+        std::fs::remove_file(&output_path)?;
+        Ok(())
+    }
+  code_sha256: 9b8d8b3cb2ac546fd8517cf78021fd4fb3442d69491cf8c1b2f335e84d9177e9
+  source:
+    path: samples/list_objects.rs
+    commit: 1a6004af47b1ef15385f9d36d381a8172428cc7e
+    license: MIT
+    adaptation: Reduced the table to three data rows and the used options, replaced the common::output_path helper with a temporary file that is removed at the end and printed fewer properties after the reload.
+- kind: upstream-sample
+  title: 'Configure print layout: orientation, paper, print area, breaks'
+  description: Sets margins, landscape A4 paper, a print scale, the print area, repeating title rows and columns, a center header and footer, gridlines and manual page breaks, saves and reloads the workbook and prints the settings read back.
+  symbols:
+  - Workbook
+  - Workbook.save
+  - Workbook.load_xlsx
+  - Worksheet.get_page_setup_mut
+  - Worksheet.get_page_setup
+  - PageSetup.set_orientation
+  - PageSetup.set_paper_size
+  - PageSetup.set_print_area
+  - PageSetup.set_print_title_rows
+  - PageSetup.add_horizontal_page_break
+  - PageSetup.add_vertical_page_break
+  - PageSetup.get_print_area
+  - PageOrientationType
+  - PaperSizeType
+  code: |
+    use aspose_cells_foss_rust::{PageOrientationType, PaperSizeType, Workbook};
+    use std::error::Error;
+
+    fn main() -> Result<(), Box<dyn Error>> {
+        let output_path = std::env::temp_dir().join("page_setup_example.xlsx");
+
+        let mut workbook = Workbook::new();
+        {
+            let mut worksheets = workbook.get_worksheets_mut();
+            let sheet = worksheets.get(0)?;
+            sheet.set_name("Print Sheet")?;
+            let mut cells = sheet.get_cells_mut();
+            cells.get("A1")?.put_value_string("Title")?;
+            cells.get("C10")?.put_value_i32(42)?;
+
+            let page_setup = sheet.get_page_setup_mut();
+            // Margins in inches, landscape A4 paper and a 95 percent print scale.
+            page_setup.set_left_margin_inch(0.25)?;
+            page_setup.set_right_margin_inch(0.4)?;
+            page_setup.set_top_margin_inch(0.5)?;
+            page_setup.set_bottom_margin_inch(0.6)?;
+            page_setup.set_orientation(PageOrientationType::Landscape);
+            page_setup.set_paper_size(PaperSizeType::PaperA4);
+            page_setup.set_scale(Some(95))?;
+            // Print only A1:C10 and repeat the first two rows and first two columns on every page.
+            page_setup.set_print_area("$A$1:$C$10");
+            page_setup.set_print_title_rows("$1:$2");
+            page_setup.set_print_title_columns("$A:$B");
+            // Header and footer text, gridlines and manual page breaks.
+            page_setup.set_center_header("Center Header");
+            page_setup.set_center_footer("Center Footer");
+            page_setup.set_print_gridlines(true);
+            page_setup.add_horizontal_page_break(4)?;
+            page_setup.add_horizontal_page_break(7)?;
+            page_setup.add_vertical_page_break(2)?;
+        }
+
+        workbook.save(&output_path)?;
+
+        let loaded = Workbook::load_xlsx(&output_path)?;
+        let page_setup = loaded.worksheet_at(0)?.get_page_setup();
+        println!("Orientation: {:?}", page_setup.get_orientation());
+        println!("Paper size: {:?}", page_setup.get_paper_size());
+        println!("Print area: {}", page_setup.get_print_area());
+        println!("Horizontal breaks: {:?}", page_setup.get_horizontal_page_breaks());
+        println!("Vertical breaks: {:?}", page_setup.get_vertical_page_breaks());
+
+        std::fs::remove_file(&output_path)?;
+        Ok(())
+    }
+  code_sha256: 284efa56cb74a3bdac53ebe92cdda6677a3ee453263dd886dc25f48501ca657b
+  source:
+    path: samples/pagesetup.rs
+    commit: 1a6004af47b1ef15385f9d36d381a8172428cc7e
+    license: MIT
+    adaptation: Kept the margins, orientation, paper size, scale, print area, title rows and columns, gridlines, page breaks and the center header and footer, dropped the left and right header and footer strings, the header and footer margins, first page number, fit-to-page, print headings and centering options, and replaced the common::output_path helper with a temporary file that is removed at the end.
+- kind: upstream-sample
+  title: Draw named auto shapes anchored to cell ranges
+  description: Adds a rectangle, rounded rectangle, ellipse, triangle, diamond and five-point star at cell anchors, gives each a name, saves and reloads the workbook and prints every shape's name and auto-shape type.
+  symbols:
+  - Workbook
+  - Workbook.save
+  - Workbook.load_xlsx
+  - Worksheet.get_shapes
+  - ShapeCollection.add
+  - ShapeCollection.get
+  - ShapeCollection.count
+  - Shape.set_name
+  - Shape.get_name
+  - Shape.get_auto_shape_type
+  - AutoShapeType
+  code: |
+    use aspose_cells_foss_rust::{AutoShapeType, Workbook};
+    use std::error::Error;
+
+    fn main() -> Result<(), Box<dyn Error>> {
+        let output_path = std::env::temp_dir().join("shapes_example.xlsx");
+
+        let mut workbook = Workbook::new();
+        {
+            let mut worksheets = workbook.get_worksheets_mut();
+            let sheet = worksheets.get(0)?;
+            sheet.set_name("Shapes")?;
+
+            // (upper-left row, upper-left column, lower-right row, lower-right column, shape, name)
+            let shape_specs = [
+                (0, 2, 2, 3, AutoShapeType::Rectangle, "Rectangle Box"),
+                (0, 4, 2, 5, AutoShapeType::RoundedRectangle, "Rounded Rectangle"),
+                (0, 6, 2, 7, AutoShapeType::Ellipse, "Oval Shape"),
+                (3, 2, 5, 3, AutoShapeType::Triangle, "Triangle"),
+                (3, 4, 5, 5, AutoShapeType::Diamond, "Diamond"),
+                (3, 6, 5, 7, AutoShapeType::Star5Point, "5-Point Star"),
+            ];
+
+            let mut shapes = sheet.get_shapes();
+            for (ul_row, ul_col, lr_row, lr_col, shape_type, name) in shape_specs {
+                let index = shapes.add(ul_row, ul_col, lr_row, lr_col, shape_type)?;
+                let mut shape = shapes.get(index).expect("shape should exist");
+                shape.set_name(name);
+            }
+        }
+
+        workbook.save(&output_path)?;
+
+        let mut loaded = Workbook::load_xlsx(&output_path)?;
+        let mut sheets = loaded.get_worksheets_mut();
+        let sheet = sheets.get_by_name("Shapes")?;
+        let mut shapes = sheet.get_shapes();
+        println!("Shape count: {}", shapes.count());
+        for index in 0..shapes.count() {
+            let shape = shapes.get(index).expect("shape should exist");
+            println!("{} ({:?})", shape.get_name(), shape.get_auto_shape_type());
+        }
+
+        std::fs::remove_file(&output_path)?;
+        Ok(())
+    }
+  code_sha256: 5eb007f290323ae57867c750bb66ebf2aa9e3a143e4d951bb51110f8842ed10b
+  source:
+    path: samples/shapes.rs
+    commit: 1a6004af47b1ef15385f9d36d381a8172428cc7e
+    license: MIT
+    adaptation: Kept six of the 24 shape specs, dropped the header cells, printed every reloaded shape instead of a sample of seven and replaced the common::output_path helper with a temporary file that is removed at the end.
+- kind: upstream-sample
+  title: Insert a picture from in-memory PNG bytes
+  description: Adds a picture built from in-memory PNG bytes to a worksheet between two cell anchors with PictureCollection.add, names it, saves and reloads the workbook and prints the picture count, name and image type.
+  symbols:
+  - Workbook
+  - Workbook.save
+  - Workbook.load_xlsx
+  - Worksheet.get_pictures
+  - PictureCollection.add
+  - PictureCollection.get
+  - PictureCollection.count
+  - Picture.set_name
+  - Picture.get_name
+  - Picture.get_image_type
+  code: |
+    use aspose_cells_foss_rust::Workbook;
+    use std::error::Error;
+
+    /// A minimal valid 1x1 PNG image.
+    const SMALL_PNG: [u8; 69] = [
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+        0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
+        0xDE, 0x00, 0x00, 0x00, 0x0C, 0x49, 0x44, 0x41, 0x54, 0x08, 0xD7, 0x63, 0xF8, 0xCF, 0xC0, 0x00,
+        0x00, 0x00, 0x03, 0x00, 0x01, 0x42, 0x0A, 0xF1, 0x45, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E,
+        0x44, 0xAE, 0x42, 0x60, 0x82,
+    ];
+
+    fn main() -> Result<(), Box<dyn Error>> {
+        let output_path = std::env::temp_dir().join("pictures_example.xlsx");
+
+        let mut workbook = Workbook::new();
+        {
+            let mut worksheets = workbook.get_worksheets_mut();
+            let sheet = worksheets.get(0)?;
+            sheet.set_name("Pictures")?;
+
+            // Add a picture from PNG bytes, anchored between cells E2 and G4.
+            let mut pictures = sheet.get_pictures();
+            let picture_index = pictures.add(1, 4, 3, 6, SMALL_PNG.to_vec())?;
+            let mut picture = pictures.get(picture_index).expect("picture should exist");
+            picture.set_name("Product Logo");
+        }
+
+        workbook.save(&output_path)?;
+
+        let mut loaded = Workbook::load_xlsx(&output_path)?;
+        let mut sheets = loaded.get_worksheets_mut();
+        let sheet = sheets.get_by_name("Pictures")?;
+        let mut pictures = sheet.get_pictures();
+        println!("Picture count: {}", pictures.count());
+        let picture = pictures.get(0).expect("picture");
+        println!("Picture: {} (Type: {:?})", picture.get_name(), picture.get_image_type());
+
+        std::fs::remove_file(&output_path)?;
+        Ok(())
+    }
+  code_sha256: ee5d1a1979bee8e0e1a10d31b19adee20a1ae184432294a5a7f837b714eadb16
+  source:
+    path: samples/pictures.rs
+    commit: 1a6004af47b1ef15385f9d36d381a8172428cc7e
+    license: MIT
+    adaptation: Replaced the hand-encoded sample_png_bytes helper of samples/common.rs with a minimal 1x1 PNG byte array declared in the program, kept one picture instead of two, dropped the label cells and the anchor printout and replaced the common::output_path helper with a temporary file that is removed at the end.
+- kind: upstream-sample
+  title: Set a worksheet tab color, zoom and column width
+  description: Sets a worksheet's tab color, turns its gridlines off, sets its zoom level and the width of column A, saves and reloads the workbook and prints each setting read back.
+  symbols:
+  - Workbook
+  - Workbook.save
+  - Workbook.load_xlsx
+  - Worksheet.set_tab_color
+  - Worksheet.get_tab_color
+  - Worksheet.set_zoom
+  - Color.from_argb
+  - Column.get_width
+  - ColumnMut.set_width
+  code: |
+    use aspose_cells_foss_rust::{Color, Workbook};
+    use std::error::Error;
+
+    fn main() -> Result<(), Box<dyn Error>> {
+        let output_path = std::env::temp_dir().join("worksheet_layout_example.xlsx");
+
+        let mut workbook = Workbook::new();
+        {
+            let mut worksheets = workbook.get_worksheets_mut();
+            let sheet = worksheets.get(0)?;
+            sheet.set_name("Layout")?;
+
+            // The Worksheet TabColor, gridline display and zoom level.
+            sheet.set_tab_color(Color::from_argb(255, 34, 68, 102));
+            sheet.set_show_gridlines(false);
+            sheet.set_zoom(85)?;
+
+            let mut cells = sheet.get_cells_mut();
+            cells.get("A1")?.put_value_string("Item")?;
+
+            // Column width of column A.
+            cells.get_columns().get(0).set_width(18.25)?;
+        }
+
+        workbook.save(&output_path)?;
+
+        let loaded = Workbook::load_xlsx(&output_path)?;
+        let sheets = loaded.get_worksheets();
+        let sheet = sheets.get_by_name("Layout")?;
+        println!("Tab color: {:?}", sheet.get_tab_color());
+        println!("Show gridlines: {}", sheet.get_show_gridlines());
+        println!("Zoom: {}", sheet.get_zoom());
+        println!(
+            "Column A width: {}",
+            sheet.get_columns().get(0).get_width().unwrap_or_default()
+        );
+
+        std::fs::remove_file(&output_path)?;
+        Ok(())
+    }
+  code_sha256: c5b3e2aef8725a4be7c8abe474724fd8655e8a353bbb6a6d574fb0a892735458
+  source:
+    path: samples/worksheet_settings.rs
+    commit: 1a6004af47b1ef15385f9d36d381a8172428cc7e
+    license: MIT
+    adaptation: Kept the tab color, gridline, zoom and column width settings of the sample, dropped its visibility, protection, other view flags, row, merge and second-sheet parts, and replaced the common::output_path helper with a temporary file that is removed at the end.
+- kind: upstream-sample
+  title: Restrict cell input with a custom formula validation rule
+  description: Adds a formula-based data validation to one cell with an input prompt, a warning alert style and an error message, saves and reloads the workbook and prints the validation count and the rule's type and formula.
+  symbols:
+  - Workbook
+  - Workbook.save
+  - Workbook.load_xlsx
+  - Worksheet.get_validations
+  - ValidationCollection.add
+  - ValidationCollection.get_validation_in_cell
+  - Validation.set_type
+  - Validation.set_formula1
+  - Validation.set_input_message
+  - ValidationType
+  - ValidationAlertType
+  - CellArea.create_cell_area_a1
+  code: |
+    use aspose_cells_foss_rust::{CellArea, ValidationAlertType, ValidationType, Workbook};
+    use std::error::Error;
+
+    fn main() -> Result<(), Box<dyn Error>> {
+        let output_path = std::env::temp_dir().join("custom_validation_example.xlsx");
+
+        let mut workbook = Workbook::new();
+        {
+            let mut worksheets = workbook.get_worksheets_mut();
+            let sheet = worksheets.get(0)?;
+            sheet.set_name("Codes")?;
+            sheet.get_cells_mut().get("G1")?.put_value_string("ABCDE")?;
+
+            // A formula-based rule: at most five characters, with an input prompt and a warning alert.
+            let mut validations = sheet.get_validations();
+            let rule_index = validations.add(CellArea::create_cell_area_a1("G1", "G1")?)?;
+            let mut rule = validations.get(rule_index).expect("validation should exist");
+            rule.set_type(ValidationType::Custom);
+            rule.set_alert_style(ValidationAlertType::Warning);
+            rule.set_formula1("LEN(G1)<=5");
+            rule.set_show_input(true);
+            rule.set_input_title("Code");
+            rule.set_input_message("Up to 5 chars");
+            rule.set_show_error(true);
+            rule.set_error_title("Too long");
+            rule.set_error_message("Use at most five characters");
+        }
+
+        workbook.save(&output_path)?;
+
+        let mut loaded = Workbook::load_xlsx(&output_path)?;
+        let mut sheets = loaded.get_worksheets_mut();
+        let sheet = sheets.get_by_name("Codes")?;
+        let mut validations = sheet.get_validations();
+        println!("Validation count: {}", validations.count());
+        let rule = validations
+            .get_validation_in_cell(0, 6)?
+            .expect("G1 validation should exist");
+        println!("G1 validation: {:?} / {}", rule.get_type(), rule.get_formula1());
+
+        std::fs::remove_file(&output_path)?;
+        Ok(())
+    }
+  code_sha256: 9e927a4f23d88c8274f7d6f3905914158453cbc728016d8dc102399965b10138
+  source:
+    path: samples/validations.rs
+    commit: 1a6004af47b1ef15385f9d36d381a8172428cc7e
+    license: MIT
+    adaptation: Took only the custom LEN formula rule of the sample, added an error title and message, dropped its list and decimal rules, and replaced the common::output_path helper with a temporary file that is removed at the end.

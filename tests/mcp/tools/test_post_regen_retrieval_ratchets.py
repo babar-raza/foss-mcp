@@ -195,7 +195,12 @@ def test_every_simulated_authored_chunk_is_a_current_sidecar_entry_in_the_real_c
                 lines[:3],
             )
             if kind == "upstream-sample":
-                assert any(line.startswith("Sample-Source: examples/") for line in lines[:12]), (
+                assert any(
+                    line.startswith(
+                        ("Sample-Source: examples/", "Sample-Source: samples/", "Sample-Source: _examples/")
+                    )
+                    for line in lines[:12]
+                ), (
                     pilot,
                     lines[:10],
                 )

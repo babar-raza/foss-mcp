@@ -455,13 +455,20 @@ def test_authored_examples_are_unchanged_by_the_assembly(
         ],
     )
 
+    entries = [example for example in sidecar["examples"] if example.get("kind", "authored") == "authored"]
     authored = [text for text in texts if _is_authored(text)]
-    assert len(authored) == len(sidecar["examples"]) > 0
+    assert len(authored) == len(entries) > 0
     for text in authored:
         assert _harness(text) is None
         assert _program(text).startswith("// Authored example:")
     published = {_norm(_program(text)) for text in authored}
-    assert published == {_norm(example["code"]) for example in sidecar["examples"]}
+    assert published == {_norm(example["code"]) for example in entries}
+    # TC-875: an adopted upstream sample is published unchanged by the assembly too.
+    samples = [example for example in sidecar["examples"] if example.get("kind") == "upstream-sample"]
+    adopted = [text for text in texts if "Provenance: upstream-sample" in text]
+    assert len(adopted) == len(samples) > 0
+    assert all(_harness(text) is None for text in adopted)
+    assert {_norm(_program(text)) for text in adopted} == {_norm(example["code"]) for example in samples}
 
 
 # --- dotnet: one Harness part names ImplicitUsings and the target framework -------------------------------
