@@ -3,10 +3,9 @@ gate: G3
 lane: extraction
 purpose: 'Fix the three extraction/rendering findings TC-862 left OPEN (probes in tests/audit/probes/ws_ef.yaml) plus one TC-862 found beside them, then regenerate only the four affected pilots. (1) RD2-043 (P2, 3d/typescript): ''150 of 150 types'' includes 9 file-private, non-exported Gltf* interfaces (8 in GltfExporter.ts, GltfData in GltfImporter.ts; upstream at 66cb26df exports 140 distinct declarations). A declaration that its module does not export must not be indexed or counted as a public type. (2) RD2-047 (P2, barcode/python): the 9 public functions are each indexed and counted twice (aspose_barcode_foss.<f> and aspose_barcode_foss.api.<f>), ''18 of 18 functions''; tex/python shows the same defect for create_input_source (''8 of 8 functions''). A re-exported function must be one function counted once, with both public paths still resolving, the way TC-612/TC-686 treat re-exported types. (3) RD2-208 (P2, pdf/net): a C# const field (Aspose.Pdf.BuildVersionInfo.Product, fixture kind
   ''constant'') is rendered under Properties like a read-only property; render it with an honest tag, as TC-822 did for [event] and [static, readonly]. REPRODUCE FIRST with failing tests against the committed fixtures. Measure the effect of each rule on EVERY pilot before regenerating (which pilots change, which symbols appear or disappear); a rule that removes a genuinely exported symbol anywhere is wrong. Then regenerate the extraction fixtures at the pinned commits (method: TC-841/TC-842) and only the affected pilots with scripts/release/regenerate_local.py --only, and compare with generation_diff.py and answer_diff.py: the only removed entries allowed are the 9 non-exported interfaces and duplicate function entries whose public paths still resolve; no lost answer, no removed or fewer verified example, every retrieval ratchet held, baked-tree budgets re-pinned only to measured values (never raise LEAN_CEILING_BYTES 55_000_000). If the extraction change would alter another pilot''s data,
-  report it and regenerate that pilot too only if it is in write_paths, else stop and report. Finally set the three rows'' Status and probes.'
+  report it and regenerate that pilot too only if it is in write_paths, else stop and report. Finally set the three rows'' Status and probes. LEDGER RULE (2026-11-25, overrides any earlier sentence in this card about setting a row''s Status, writing probes or editing the ledger): do NOT edit docs/ROUND2_REVIEW.md or tests/audit/probes/; the final closure card (TC-885) re-verifies and records these rows. Report for each row the exact probe, its new output and whether the evidence supports FIXED, DISCLOSED or staying OPEN.'
 depends_on:
 - TC-878
-- TC-881
 write_paths:
 - src/foss_mcp/extraction/**
 - src/foss_mcp/indexing/chunk_builder.py
@@ -72,9 +71,6 @@ write_paths:
 - tests/deploy/test_regenerated_cohort_c5.py
 - tests/deploy/test_regenerated_tex_python_repin.py
 - tests/deploy/test_verified_examples_coverage.py
-- docs/ROUND2_REVIEW.md
-- docs/RELEASE.md
-- tests/audit/probes/ws_ef.yaml
 satisfies: &id001
 - REQ-G3-012
 source_refs:

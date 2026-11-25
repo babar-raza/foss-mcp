@@ -5212,3 +5212,12 @@ under load: `tests/mcp` 4266 tests, 0 failures, 0 skipped, 8.4 minutes against 1
 **Queue.** Undispatched closure cards are merged where they covered the same files, and the truth fix (`TC-887`) no
 longer waits for the whole closure chain, so that a review image can be built before the paperwork is finished.
 No finding, check or floor is dropped.
+
+## 2026-11-25, later — operator order: finish everything by the fastest route
+
+The operator chose to fix every remaining finding and told the supervisor to take the fastest route itself.
+Two changes. (1) A review runs the card check twice, the falsifier and the related tests (in parallel); the whole
+offline suite no longer runs inside the review, where it held every other card up for over half an hour. The
+supervisor runs it beside the loop on `main` after integrations, a push runs it again, and
+`FOSS_MCP_REVIEW_SUITE=full` restores it. (2) Only TC-881 and TC-885 write the ledger, so the other cards no
+longer queue behind each other for that one file. Nothing is dropped from scope.

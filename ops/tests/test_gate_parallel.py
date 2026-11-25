@@ -115,4 +115,9 @@ def test_only_a_card_that_can_change_the_product_runs_the_whole_suite() -> None:
     assert C.touches_product(["docs/ROUND2_REVIEW.md", "tests/audit/probes/ws_i.yaml"]) is False
     for path in ("src/x.py", "infra/demo-manifests/a/**", "config/known_defects/a.yaml", "scripts/audit/**"):
         assert C.touches_product(["docs/a.md", path]) is True
-    assert "touches_product(" in inspect.getsource(C._review_related_tests)
+    review = inspect.getsource(C._review_related_tests)
+    assert (
+        "touches_product(" in review
+        and "REVIEW_SUITE_ENV" in review
+        and C.REVIEW_SUITE_ENV == "FOSS_MCP_REVIEW_SUITE"
+    )

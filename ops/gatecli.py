@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -978,6 +979,7 @@ def related_offline_tests(write_paths: list[str], tests: dict[str, str]) -> list
 
 
 PRODUCT_ROOTS = ("src/", "infra/", "config/", "schemas/", "scripts/", "ops/")
+REVIEW_SUITE_ENV = "FOSS_MCP_REVIEW_SUITE"
 
 
 def touches_product(write_paths: list[str]) -> bool:
@@ -1019,9 +1021,11 @@ def _review_related_tests(card: str, head: str, issue: str) -> tuple[bool, str]:
     # 2026-11-25: running only the related files let a card land with `main` red (TC-853), and every worker
     # therefore ran the whole suite serially, about 70 minutes per card. In parallel the gate itself can run
     # all of it in a fraction of that, so it does, and the result is the gate's evidence, not a worker's claim.
-    # A card that can only change documents and tests keeps the related selection: the whole suite took more than
-    # half an hour on the loaded host, and a push still runs all of it.
-    if touches_product(data.get("write_paths", [])) and PAR.parallel_args(G.venv_python()):
+    # The whole suite took more than half an hour on the loaded host and held up every other card, so a review
+    # runs the related tests; the supervisor runs the whole suite beside the loop after integrations, and a push
+    # runs it again. FOSS_MCP_REVIEW_SUITE=full puts it back into the review for a card that can change the product.
+    wants_full = os.environ.get(REVIEW_SUITE_ENV) == "full" and touches_product(data.get("write_paths", []))
+    if wants_full and PAR.parallel_args(G.venv_python()):
         related = full_suite_selection(texts)
     if not related:
         return True, "no related offline tests"
