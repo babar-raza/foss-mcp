@@ -114,6 +114,32 @@ counts, the budget, and one object per pilot (the record tool cross-checks that 
 against the exact image you will host: its report names that image id, and a report for any other image proves
 nothing about this one. A run with `--only` is a diagnostic and never release evidence.
 
+### Replaying the reported problems against an image
+
+`tests/audit/probes/*.yaml` holds one probe (a tool call and what its answer must look like) for each row of
+`docs/ROUND2_REVIEW.md` that a closure card measured. `scripts/audit/replay.py` runs them over the committed data,
+over the image that would ship, or over a running deployment:
+
+```powershell
+python scripts/audit/replay.py
+python scripts/audit/replay.py --image foss-mcp-serving:<tag> --report-dir replay-report
+python scripts/audit/replay.py --base-url "https://host.example/{family}-{platform}/mcp" --report-dir replay-report
+```
+
+The first calls the real server in-process over `infra/demo-manifests` (it is also the offline regression of
+`tests/audit`). The second starts one container per pilot with the gate's own budget and removes it again; no
+embedding-gateway variable is passed to it. The third calls the deployment at that URL: the template needs both
+placeholders and ends in `/mcp`. Each prints one `id pilot tool MATCH|MISMATCH|ERROR|MANUAL` line per probe, writes
+`replay.json` and `replay.md` (to a temporary directory unless `--report-dir` names one) and a hash that is equal
+for two runs with the same verdicts and the same failed checks, whatever the mode.
+
+Exit 1 means a row whose disposition is not `OPEN` no longer answers as recorded, or a pilot could not be reached;
+exit 2 means nothing was run (bad probe file, pilot, image reference or URL). An `OPEN` probe records a symptom: when
+it stops matching it is listed, not failed. Probes were observed without the embedding gateway, so a deployment that
+has one may answer a search probe differently; read the served excerpt in the report before judging the row. Rows
+closed before probes were required have none: they are listed in `tests/audit/probes/_unprobed.yaml`, and the replay
+prints their count. `--only <family>/<platform>` (repeatable) is a diagnostic and never release evidence.
+
 ## 4. Hosting
 
 Hosting needs an internal registry host and a login that only you hold. That is owner item **OWNER-13**; it blocks
