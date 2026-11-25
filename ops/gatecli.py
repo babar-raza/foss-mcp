@@ -17,6 +17,7 @@ import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+from xml.etree import ElementTree
 
 import cardlint as CL
 import cardpreflight as PF
@@ -1034,7 +1035,44 @@ def _review_related_tests(card: str, head: str, issue: str) -> tuple[bool, str]:
     # of them passed unchanged on a solo rerun; each false rejection cost about 45 minutes. The cause was
     # not found, so this step now proves its tree is the head with no local change and, on a failure,
     # repeats once in a FRESH worktree. A genuine failure fails twice and is still rejected.
-    return related_with_one_retry(lambda: _run_related_once(related, head), len(related))
+    return related_with_one_retry(related_runner(related, head, _run_related_once), len(related))
+
+
+def related_runner(related: list[str], head: str, run):
+    """The two attempts of the related step: first everything, in parallel; then only what failed, alone.
+
+    Several tests start a test run of their own under a fixed time limit, which a loaded host running twelve
+    workers exceeds (TC-865, 2026-11-25). When the failed files cannot be identified, the second attempt runs
+    everything again, also serially. Pure apart from `run`, so the rule is testable.
+    """
+    state = {"files": related, "parallel": True}
+
+    def attempt() -> tuple[bool, str]:
+        ok, out, failed = run(state["files"], head, state["parallel"])
+        if not ok and state["parallel"]:
+            state["files"] = failed or related
+        state["parallel"] = False
+        return ok, out
+
+    return attempt
+
+
+def failed_test_files(junit_xml: str) -> list[str]:
+    """The test files with a failure or error in a junit report; empty when any of them cannot be named."""
+    try:
+        root = ElementTree.fromstring(junit_xml)
+    except ElementTree.ParseError:
+        return []
+    files: set[str] = set()
+    for case in root.iter("testcase"):
+        if case.find("failure") is None and case.find("error") is None:
+            continue
+        parts = (case.get("classname") or "").split(".")
+        index = next((i for i in range(len(parts) - 1, -1, -1) if parts[i].startswith("test_")), None)
+        if index is None:
+            return []
+        files.add("/".join(parts[: index + 1]) + ".py")
+    return sorted(files)
 
 
 def related_with_one_retry(run_once, count: int) -> tuple[bool, str]:
@@ -1053,9 +1091,13 @@ def related_with_one_retry(run_once, count: int) -> tuple[bool, str]:
     )[-3000:]
 
 
-def _run_related_once(related: list[str], head: str) -> tuple[bool, str]:
-    """One run of the related tests in a throwaway worktree that must be exactly `head`."""
+def _run_related_once(related: list[str], head: str, parallel: bool = True) -> tuple[bool, str, list[str]]:
+    """One run of the related tests in a throwaway worktree that must be exactly `head`.
+
+    Returns (passed, output tail, the files that failed).
+    """
     tmp = Path(tempfile.mkdtemp(prefix="review_related_"))
+    junit = tmp.parent / f"{tmp.name}.xml"
     try:
         G.run(["git", "worktree", "add", "--detach", str(tmp), head])
         rc, rev, _ = G.run(["git", "rev-parse", "HEAD"], cwd=tmp)
@@ -1065,6 +1107,7 @@ def _run_related_once(related: list[str], head: str) -> tuple[bool, str]:
             return (
                 False,
                 f"related-tests worktree is not a clean checkout of {head[:12]}: HEAD {rev.strip()[:12]}, dirty {dirty.strip()[:200]!r}",
+                [],
             )
         # G.run kills the whole process tree on a timeout (d7f5e846), so a hung related test cannot hang a review.
         prc, pout, perr = G.run(
@@ -1073,16 +1116,19 @@ def _run_related_once(related: list[str], head: str) -> tuple[bool, str]:
                 "-m",
                 "pytest",
                 *related,
-                *PAR.parallel_args(G.venv_python()),
+                *(PAR.parallel_args(G.venv_python()) if parallel else []),
                 "-q",
                 "-p",
                 "no:cacheprovider",
+                f"--junitxml={junit}",
             ],
             cwd=tmp,
             timeout=3000,
         )
-        return prc == 0, (pout + perr)[-3000:]
+        failed = failed_test_files(junit.read_text(encoding="utf-8")) if junit.is_file() else []
+        return prc == 0, (pout + perr)[-3000:], failed
     finally:
+        junit.unlink(missing_ok=True)
         G.run(["git", "worktree", "remove", "--force", str(tmp)])
 
 

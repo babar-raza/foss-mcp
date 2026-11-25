@@ -5221,3 +5221,10 @@ offline suite no longer runs inside the review, where it held every other card u
 supervisor runs it beside the loop on `main` after integrations, a push runs it again, and
 `FOSS_MCP_REVIEW_SUITE=full` restores it. (2) Only TC-881 and TC-885 write the ledger, so the other cards no
 longer queue behind each other for that one file. Nothing is dropped from scope.
+
+## 2026-11-25, later still — the related step re-runs only what failed, serially
+
+The TC-865 review passed its checks and was rejected because one related test, which starts a test run of its own
+under a 280-second limit, exceeded it while twelve workers shared a loaded host; it failed the same way on the
+retry. The second attempt of the related step now runs only the files that failed, without parallelism (all related
+files when they cannot be named). A test that fails alone still rejects the card.

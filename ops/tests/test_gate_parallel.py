@@ -121,3 +121,41 @@ def test_only_a_card_that_can_change_the_product_runs_the_whole_suite() -> None:
         and "REVIEW_SUITE_ENV" in review
         and C.REVIEW_SUITE_ENV == "FOSS_MCP_REVIEW_SUITE"
     )
+
+
+def test_the_second_attempt_runs_only_the_failed_files_serially() -> None:
+    calls: list[tuple[list[str], bool]] = []
+
+    def run(files: list[str], head: str, parallel: bool) -> tuple[bool, str, list[str]]:
+        calls.append((files, parallel))
+        return (not parallel), "out", ["tests/b/test_two.py"] if parallel else []
+
+    ok, _ = C.related_with_one_retry(C.related_runner(["tests/a", "tests/b"], "head", run), 2)
+    assert ok is True
+    assert calls == [(["tests/a", "tests/b"], True), (["tests/b/test_two.py"], False)]
+
+
+def test_unnamed_failures_make_the_second_attempt_run_everything_and_a_real_failure_stays_rejected() -> None:
+    calls: list[tuple[list[str], bool]] = []
+
+    def run(files: list[str], head: str, parallel: bool) -> tuple[bool, str, list[str]]:
+        calls.append((files, parallel))
+        return False, "boom", []
+
+    ok, out = C.related_with_one_retry(C.related_runner(["tests/a"], "head", run), 1)
+    assert ok is False and "failed on both attempts" in out
+    assert calls == [(["tests/a"], True), (["tests/a"], False)]
+
+
+def test_failed_files_are_read_from_the_junit_report() -> None:
+    report = (
+        '<testsuites><testsuite><testcase classname="tests.release.test_x" name="a"><failure/></testcase>'
+        '<testcase classname="tests.mcp.tools.test_y.TestZ" name="b"><error/></testcase>'
+        '<testcase classname="tests.ok.test_fine" name="c"/></testsuite></testsuites>'
+    )
+    assert C.failed_test_files(report) == ["tests/mcp/tools/test_y.py", "tests/release/test_x.py"]
+    assert (
+        C.failed_test_files('<testsuite><testcase classname="" name="a"><error/></testcase></testsuite>')
+        == []
+    )
+    assert C.failed_test_files("not xml") == []

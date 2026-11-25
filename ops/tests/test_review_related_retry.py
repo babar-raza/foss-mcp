@@ -59,4 +59,4 @@ def test_a_helper_module_under_tests_is_not_selected_but_a_test_module_is():
 
 def test_the_review_uses_the_retrying_runner():
     source = open(C.__file__, encoding="utf-8").read()
-    assert "related_with_one_retry(lambda: _run_related_once(related, head)" in source
+    assert "related_with_one_retry(related_runner(related, head, _run_related_once)" in source
