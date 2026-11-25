@@ -1,0 +1,269 @@
+# TC-865 (G3, R7 part 5 of 5): replayable probes for the 16 workstream I (documentation categories) rows of
+# docs/ROUND2_REVIEW.md dispositioned (or deliberately left OPEN) by this card. Each entry's probe runs in-process
+# against infra/demo-manifests (and against a running container); `expect` describes the CURRENT served behaviour
+# that justifies the disposition (for an OPEN row: the symptom as it still reproduces). result_contains /
+# result_not_contains substrings are checked against the tool result serialised as JSON (ensure_ascii=False, default
+# separators), so none of them spans a line break. Observed 2026-11-25 through serve_stdio.build_stdio_server and an MCP
+# client with no embedding gateway configured. Ground truth was read statically from the upstream repositories at the
+# pinned commits (file lists, headings and git grep; nothing upstream was built or run). No reason of the kind
+# upstream_has_none / not_extracted is served by any tool: only the per-category counts are.
+- id: 3D-JAVA-010
+  row: RD2-010
+  pilot: 3d/java
+  disposition: FIXED
+  probe:
+    tool: report_index_freshness
+    args: {}
+  expect:
+    result_contains:
+    - '"documentation_content_type_counts": {'
+    - '"faq": 0}'
+  evidence: 'Fixed by TC-651 and TC-677: one report_index_freshness call states faq 0 (getting_started 1, developer_guide 8,
+    troubleshooting 2), and search_docs(query=license, content_type=faq) now carries the same counts in its miss. The pinned
+    repository at 3d2ed6be has no FAQ section or file.'
+- id: 3D-NET-015
+  row: RD2-025
+  pilot: 3d/net
+  disposition: FIXED
+  probe:
+    tool: search_docs
+    args:
+      query: faq
+      content_type: faq
+  expect:
+    result_contains:
+    - no documents classified content_type='faq'
+    - '"content_type_counts": {'
+    - '"faq": 0}'
+  evidence: 'Fixed by TC-677 and TC-651: the miss now states the whole category holds 0 chunks, and report_index_freshness
+    states it before any query. The pinned repository at 52b0f00e has no FAQ section or file.'
+- id: 3D-TYPESCRIPT-009
+  row: RD2-045
+  pilot: 3d/typescript
+  disposition: ACCEPTED(P3)
+  probe:
+    tool: lookup
+    args:
+      query: install
+      content_type: faq
+  expect:
+    result_contains:
+    - no documents classified content_type='faq'
+    - 'documentation for this query exists under content_type: getting_started, troubleshooting'
+    - '"faq": 0}'
+  evidence: 'Accepted: faq is still an offered content_type value although it holds 0 chunks (the pinned repository at 66cb26df
+    has no FAQ). The miss is honest, names the categories that do answer and carries the zero count (TC-677), and
+    report_index_freshness states it too (TC-651); the audit itself suggested the enum could stay.'
+- id: CELLS-JAVA-004
+  row: RD2-075
+  pilot: cells/java
+  disposition: FIXED
+  probe:
+    tool: search_docs
+    args:
+      query: the
+      content_type: faq
+  expect:
+    result_contains:
+    - no documents classified content_type='faq'
+    - '"getting_started": 2'
+    - '"faq": 0}'
+    result_not_contains:
+    - no faq documents match
+  evidence: 'Fixed by TC-677: an empty category is now told apart from a non-matching query by the zero-inclusive counts in the
+    miss (faq 0), and report_index_freshness states the same counts (TC-651). The pinned repository at c65329e7 has no FAQ
+    section or file.'
+- id: CELLS-PY-007
+  row: RD2-089
+  pilot: cells/python
+  disposition: FIXED
+  probe:
+    tool: search_docs
+    args:
+      query: faq
+      content_type: faq
+  expect:
+    result_contains:
+    - no documents classified content_type='faq'
+    - '"content_type_counts": {'
+    - '"faq": 0}'
+  evidence: 'Fixed by TC-677 and TC-651: the miss and report_index_freshness both state faq 0. The pinned repository at
+    4f6768a7 has no FAQ section or file, so the category is not used for this product.'
+- id: CELLS-RUST-008
+  row: RD2-101
+  pilot: cells/rust
+  disposition: FIXED
+  probe:
+    tool: report_index_freshness
+    args: {}
+  expect:
+    result_contains:
+    - '"documentation_content_type_counts": {'
+    - '"faq": 0}'
+  evidence: 'Fixed by TC-651: the gap is stated up front, in one call, as faq 0 (getting_started 1, developer_guide 15,
+    troubleshooting 1); every miss repeats the counts (TC-677). The pinned repository at 1a6004af has no FAQ section or file.'
+- id: EMAIL-PY-007
+  row: RD2-137
+  pilot: email/python
+  disposition: DISCLOSED
+  probe:
+    tool: search_docs
+    args:
+      query: error
+      content_type: troubleshooting
+  expect:
+    result_contains:
+    - no troubleshooting documents match 'error'
+    - '"troubleshooting": 1, "faq": 0}'
+  evidence: 'Disclosed by the served statement of the surface the finding is about: the miss and report_index_freshness say
+    troubleshooting 1 and faq 0. The one chunk is the README Scope and Limitations section, and the pinned repository at
+    10a906b4 has no other troubleshooting or FAQ text (headings and git grep over md and txt files).'
+- id: HTML-PY-008
+  row: RD2-145
+  pilot: html/python
+  disposition: ACCEPTED(P3)
+  probe:
+    tool: search_docs
+    args:
+      query: quickjs
+      content_type: troubleshooting
+  expect:
+    min_results: 1
+    max_results: 1
+    result_contains:
+    - 'FQN: Doc: Scope and Limitations'
+    - requires the optional quickjs extra
+  evidence: 'Accepted: every troubleshooting hit is still the single README Scope and Limitations chunk and faq holds 0 chunks;
+    the pinned repository at bf0f1e7a has no FAQ section and no further troubleshooting text. report_index_freshness and
+    every miss state the counts 1 and 0 (TC-651, TC-677); a hit does not repeat them.'
+- id: PDF-CPP-006
+  row: RD2-181
+  pilot: pdf/cpp
+  disposition: FIXED
+  probe:
+    tool: report_index_freshness
+    args: {}
+  expect:
+    result_contains:
+    - '"documentation_content_type_counts": {'
+    - '"faq": 0}'
+  evidence: 'Fixed by TC-651: one call states faq 0 (getting_started 3, developer_guide 13, troubleshooting 1); every faq miss
+    carries the counts (TC-677). The pinned repository at 4b83c9fe has no FAQ section or file.'
+- id: PDF-CPP-007
+  row: RD2-182
+  pilot: pdf/cpp
+  disposition: OPEN
+  probe:
+    tool: search_docs
+    args:
+      query: crash
+      content_type: troubleshooting
+  expect:
+    result_contains:
+    - no troubleshooting documents match 'crash'
+    - '"troubleshooting": 1, "faq": 0}'
+    result_not_contains:
+    - AESx256
+  evidence: 'Still reproduces: one troubleshooting chunk (README Scope and Limitations); crash, error, AES-256 and a TextFragment
+    compile-error query all miss. Registry entry PDF-CPP-001 reaches lookup, find_examples and report_index_freshness, not a
+    troubleshooting search.'
+- id: PDF-GO-005
+  row: RD2-192
+  pilot: pdf/go
+  disposition: FIXED
+  probe:
+    tool: search_docs
+    args:
+      query: FAQ
+      content_type: faq
+      top_k: 5
+  expect:
+    result_contains:
+    - no documents classified content_type='faq'
+    - '"content_type_counts": {'
+    - '"faq": 0}'
+  evidence: 'Fixed by TC-677 and TC-651: the miss states faq 0 across the whole generation and report_index_freshness states it
+    before any query. The pinned repository at cdf43df1 has no FAQ section or file.'
+- id: PDF-NET-004
+  row: RD2-205
+  pilot: pdf/net
+  disposition: FIXED
+  probe:
+    tool: report_index_freshness
+    args: {}
+  expect:
+    result_contains:
+    - '"documentation_content_type_counts": {'
+    - '"faq": 0}'
+  evidence: 'Fixed by TC-651, the remedy the finding asked for: documentation chunks split by content_type in one call
+    (getting_started 1, developer_guide 23, troubleshooting 1, faq 0). The pinned repository at b7172877 has no FAQ section or
+    file.'
+- id: PDF-TS-008
+  row: RD2-224
+  pilot: pdf/typescript
+  disposition: OPEN
+  probe:
+    tool: search_docs
+    args:
+      query: install
+      content_type: getting_started
+  expect:
+    result_contains:
+    - no documents classified content_type='getting_started'
+    - '"getting_started": 0'
+    - '"troubleshooting": 0'
+  evidence: 'Still reproduces: getting_started and troubleshooting hold 0 chunks although the README at 155bfc7a has
+    Installation, Quick Start and Scope and Limitations sections; the served documentation comes from the aspose.org product
+    page tests/fixtures/furnished/pdf_typescript, which has none of them.'
+- id: SLIDES-CPP-007
+  row: RD2-233
+  pilot: slides/cpp
+  disposition: FIXED
+  probe:
+    tool: search_docs
+    args:
+      query: license
+      content_type: faq
+  expect:
+    result_contains:
+    - no documents classified content_type='faq'
+    - '"content_type_counts": {'
+    - '"faq": 0}'
+  evidence: 'Fixed by TC-677 and TC-651: the first miss states faq 0 and report_index_freshness states it before any query. The
+    pinned repository at 469ce77a has no FAQ section or file (it only links an external knowledge base and a code of conduct
+    FAQ).'
+- id: TEX-PYTHON-005
+  row: RD2-262
+  pilot: tex/python
+  disposition: FIXED
+  probe:
+    tool: search_docs
+    args:
+      query: license
+      content_type: faq
+  expect:
+    result_contains:
+    - no documents classified content_type='faq'
+    - '"content_type_counts": {'
+    - '"faq": 0}'
+  evidence: 'Fixed by TC-677 and TC-651: the category is stated as empty (faq 0) in the miss and in report_index_freshness. The
+    pinned repository at 07db3203 has no FAQ, AGENTS or CONTRIBUTING file, so the agent_guidance and contributing answers (not
+    present in this repository) are true; get_product_reference(license) answers MIT.'
+- id: WORDS-NET-007
+  row: RD2-271
+  pilot: words/net
+  disposition: OPEN
+  probe:
+    tool: search_docs
+    args:
+      query: DocumentBuilder
+      content_type: developer_guide
+  expect:
+    min_results: 2
+    result_contains:
+    - 'FQN: Doc: Key Capabilities and API Reference'
+    result_not_contains:
+    - 'FQN: Doc: Document and DocumentBuilder'
+  evidence: 'Partly fixed: troubleshooting serves the README section on what is not included (TC-817), faq is counted as 0 and
+    developer_guide answers differ by query. Still reproduces: 19 of the 20 developer_guide chunks share the one title Key
+    Capabilities and API Reference, so DocumentBuilder hits carry no per-topic title.'

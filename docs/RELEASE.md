@@ -529,6 +529,29 @@ the oracle covers, and the real result of covering it, is now stated here rather
   "Contradiction disclosed" sentences in formats notices (27 of them across 14 pilots) include pairs that do not
   contradict each other, as seen on `page/python`, `pdf/cpp`, `pdf/python`, `pdf/typescript`, `slides/java` and
   `words/python`.
+- **Round-2 ledger closure, part 5 (workstream I, documentation categories; G3/TC-865, 2026-11-25).** Sixteen rows
+  re-measured live in-process over `infra/demo-manifests` (through `serve_stdio.build_stdio_server` and an MCP client),
+  with ground truth read statically from the upstream repositories at the pinned commits (nothing upstream was built or
+  run). How many documentation chunks each category holds is served, with an explicit 0 for an empty one: every
+  `search_docs` miss carries `content_type_counts` and `report_index_freshness` carries
+  `documentation_content_type_counts` (TC-677, TC-651). Why a category is empty is not served: there is no
+  `upstream_has_none` or `not_extracted` reason, so a 0 does not by itself mean that the repository has no such text
+  (`pdf/typescript` below is a case where it has). For the 14 pilots of these rows whose `faq` is 0, the pinned
+  repository has no FAQ section or file; their READMEs only link an external how-to and FAQ site on kb.aspose.org, and
+  apart from one `words/net` `developer_guide` chunk neither a documentation chunk nor a `get_product_reference`
+  section carries that link. `FIXED`: RD2-010, RD2-025, RD2-075, RD2-089, RD2-101, RD2-181, RD2-192, RD2-205, RD2-233
+  and RD2-262 (the empty `faq` category is now visible in one call instead of only through repeated misses).
+  `DISCLOSED`: RD2-137 (`email/python` has one troubleshooting chunk, its README Scope and Limitations section, and no
+  FAQ; the pinned repository has no other such text, and the served counts say 1 and 0). `ACCEPTED(P3)`: RD2-045
+  (`3d/typescript` still offers `faq` as a `content_type` value although it holds nothing) and RD2-145 (every
+  `html/python` troubleshooting hit is the same single chunk, its README Scope and Limitations section, and `faq` is
+  empty). `OPEN`, each with its reason and next action in its row and its probe in `tests/audit/probes/ws_i.yaml`:
+  RD2-182 (a `pdf/cpp` troubleshooting search finds neither of the two defects the audit reproduced), RD2-224
+  (`pdf/typescript` serves no `getting_started` or `troubleshooting` chunk although its README has those sections) and
+  RD2-271 (19 of the 20 `words/net` `developer_guide` chunks share one title). One further defect seen while measuring
+  is not fixed here and needs its own card: the `pdf/typescript` documentation chunks come from an aspose.org product
+  page, and the text checked from them is nowhere in the repository at 155bfc7a, yet each chunk carries that commit as
+  its `Source-Commit`; its install FAQ also points to an "install section above" that `search_docs` does not serve.
 - **The independent extraction-fidelity oracle program (`O1`-`O10`, REQ-G3-012) is closed** (G3/TC-781, O10's own
   closure action; every figure below re-verified directly against `docs/ORACLE_TRIAGE.md` and the real commits
   named, not transcribed from any card's prose). Nine implementation cards each fixed one real, distinct
