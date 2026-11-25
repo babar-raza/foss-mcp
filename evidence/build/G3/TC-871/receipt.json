@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "card": "TC-871",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-11-25T18:47:16Z",
+  "base_rev": "9ab2cf20edf6b4bd61c0aa8b15a88a0fab3b2f3c",
+  "head_rev": "1a14da94c8a020f9cad716e1a4c099523d192c42",
+  "card_sha256": "89ca32eccd7ef9a6dac568af1dd7f77887a416ce1d760f92fa66f8085badc9c4",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "docs/RELEASE.md",
+      "scripts/audit/replay.py",
+      "tests/audit/__init__.py",
+      "tests/audit/probes/_unprobed.yaml",
+      "tests/audit/test_probe_files.py",
+      "tests/audit/test_replay_inprocess.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/audit tests/deploy/test_round2_ledger.py tests/deploy/test_round3_closure.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 47.685,
+          "stdout_sha256": "ec993af73c5346acb151ff76e7df3e56a9bc77c004790dc8e74a072dd99b1805",
+          "tests": 891,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/audit tests/deploy/test_round2_ledger.py tests/deploy/test_round3_closure.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 55.9,
+          "stdout_sha256": "ec993af73c5346acb151ff76e7df3e56a9bc77c004790dc8e74a072dd99b1805",
+          "tests": 891,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import subprocess; paths = ['scripts/audit']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the runner is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "0fedd67d1aa1f1bb5e6a043939636e86d5440827d449ac7376e4c120a25f90e5",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      2
+    ],
+    "tree_changed": [
+      "D scripts/audit/replay.py",
+      "?? .junit-0.xml"
+    ]
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
