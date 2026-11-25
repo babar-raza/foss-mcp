@@ -66,6 +66,12 @@ def test_other_checks_are_left_alone(command: str) -> None:
     assert PAR.parallelize_command(command, "py", ready=_ready) == command
 
 
+def test_a_small_check_stays_serial_and_a_large_one_is_parallel() -> None:
+    command = "python -m pytest tests/conformance -q"
+    assert PAR.parallelize_command(command, "py", min_tests=92, ready=_ready) == command
+    assert PAR.parallelize_command(command, "py", min_tests=3000, ready=_ready).endswith("--dist loadfile")
+
+
 def test_the_plugin_is_installed_once_when_missing_and_pinned_by_hash() -> None:
     calls: list[list[str]] = []
 
@@ -87,7 +93,7 @@ def test_the_full_selection_covers_both_test_trees_without_container_or_recursiv
     tests = {
         "tests/deploy/test_a.py": "x = 1",
         "tests/e2e/test_live.py": "x = 1",
-        "tests/infra/test_hook.py": "run(['bash', 'scripts/ci_check.sh'])",
+        "tests/infra/test_hook.py": "run([" + C.CL.CI_HINTS[0] + "])",
         "ops/tests/test_b.py": "x = 1",
     }
     assert C.full_suite_selection(tests) == [
@@ -103,3 +109,10 @@ def test_review_and_card_checks_use_the_parallel_runner() -> None:
     review = inspect.getsource(C._review_related_tests)
     assert "full_suite_selection(texts)" in review
     assert "PAR.parallel_args(" in inspect.getsource(C._run_related_once)
+
+
+def test_only_a_card_that_can_change_the_product_runs_the_whole_suite() -> None:
+    assert C.touches_product(["docs/ROUND2_REVIEW.md", "tests/audit/probes/ws_i.yaml"]) is False
+    for path in ("src/x.py", "infra/demo-manifests/a/**", "config/known_defects/a.yaml", "scripts/audit/**"):
+        assert C.touches_product(["docs/a.md", path]) is True
+    assert "touches_product(" in inspect.getsource(C._review_related_tests)

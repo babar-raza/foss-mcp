@@ -977,6 +977,14 @@ def related_offline_tests(write_paths: list[str], tests: dict[str, str]) -> list
     return out
 
 
+PRODUCT_ROOTS = ("src/", "infra/", "config/", "schemas/", "scripts/", "ops/")
+
+
+def touches_product(write_paths: list[str]) -> bool:
+    """True when a card may change code, served data or configuration. Pure, so the rule is testable."""
+    return any(p.startswith(PRODUCT_ROOTS) for p in write_paths)
+
+
 def full_suite_selection(tests: dict[str, str]) -> list[str]:
     """The pytest arguments for the whole offline suite: both test trees, without the container tests (they
     cannot share the machine with a copy of themselves) and without any test that runs the CI or a hook
@@ -1011,7 +1019,9 @@ def _review_related_tests(card: str, head: str, issue: str) -> tuple[bool, str]:
     # 2026-11-25: running only the related files let a card land with `main` red (TC-853), and every worker
     # therefore ran the whole suite serially, about 70 minutes per card. In parallel the gate itself can run
     # all of it in a fraction of that, so it does, and the result is the gate's evidence, not a worker's claim.
-    if PAR.parallel_args(G.venv_python()):
+    # A card that can only change documents and tests keeps the related selection: the whole suite took more than
+    # half an hour on the loaded host, and a push still runs all of it.
+    if touches_product(data.get("write_paths", [])) and PAR.parallel_args(G.venv_python()):
         related = full_suite_selection(texts)
     if not related:
         return True, "no related offline tests"

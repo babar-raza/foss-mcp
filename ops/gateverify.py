@@ -126,7 +126,9 @@ def run_checks(card, wt: Path, py: Path, log_lines, runner: str = "host"):
 
     results, all_passed = [], True
     for idx, chk in enumerate(card["checks"]):
-        cmd = PAR.parallelize_command(chk["command"].replace("{python}", str(py)), py)
+        cmd = PAR.parallelize_command(
+            chk["command"].replace("{python}", str(py)), py, min_tests=card.get("min_tests")
+        )
         junit = None
         if chk.get("junitxml"):
             junit = wt / f".junit-{idx}.xml"

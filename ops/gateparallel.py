@@ -24,6 +24,9 @@ DEFAULT_WORKERS = 12
 DISTRIBUTION = "loadfile"
 # These start containers under fixed compose project names and ports: two at once collide.
 SERIAL_ONLY_HINTS = ("tests/e2e",)
+# A card check below this many tests (its own ``min_tests``) stays serial: starting the workers costs more than
+# they save. First measurement: a 92-test check took 9.0 and 6.3 minutes in parallel against about 4.5 serially.
+SMALL_CHECK_TESTS = 500
 
 
 def worker_count(environ: dict[str, str] | None = None) -> int:
@@ -71,13 +74,18 @@ def parallel_args(py: Path | str, ready: Callable[[Path | str], bool] = plugin_r
 
 
 def parallelize_command(
-    command: str, py: Path | str, ready: Callable[[Path | str], bool] = plugin_ready
+    command: str,
+    py: Path | str,
+    min_tests: int | None = None,
+    ready: Callable[[Path | str], bool] = plugin_ready,
 ) -> str:
     """A card check command with the parallel arguments appended.
 
-    Left unchanged when it is not a ``-m pytest`` command, already names a worker count, or runs the
-    container tests that cannot share a machine with a copy of themselves.
+    Left unchanged when it is not a ``-m pytest`` command, already names a worker count, is a small check,
+    or runs the container tests that cannot share a machine with a copy of themselves.
     """
+    if min_tests is not None and min_tests < SMALL_CHECK_TESTS:
+        return command
     tokens = command.split()
     if "-m pytest" not in command or "-n" in tokens or any(h in command for h in SERIAL_ONLY_HINTS):
         return command
