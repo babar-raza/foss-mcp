@@ -1,0 +1,77 @@
+id: TC-879
+gate: G3
+lane: storage-retrieval
+purpose: 'Fix the two search/lookup findings TC-861 left OPEN with an exact failing probe (tests/audit/probes/ws_abh.yaml). RD2-028 (P1, 3d/python): get_product_reference(section=''limitations'') tells the caller to use the path aspose.threed.formats.collada.ColladaSaveOptions, but get_symbol on that FQN (and on ...ColladaLoadOptions) answers found:false; only the module.Class form ...collada.ColladaSaveOptions.ColladaSaveOptions resolves. FIRST establish from the upstream package at the pinned commit (read its __init__.py files) whether the short path is a real import path. If it is, get_symbol must resolve it: only when there is no exact match, only for the python platform, only when exactly one indexed symbol equals <requested>.<last segment of requested> (a module named after its class), answering with that symbol, its canonical_fqn and an honest note saying how the path was resolved; an exact match always wins; measure how many served FQNs across all python pilots have that shape and
+  show that no other lookup changes. If it is NOT a real import path, do not invent the alias: correct the served limitations wording instead and say so (the row then ends DEFINITIONAL or DISCLOSED with that evidence). RD2-222 (P2, pdf/typescript): search_symbols(query=''Signature'', top_k=10) ranks revocation.Crl, revocation.OcspResponse and sigverify.SignatureReport (matched only through a property named ''signature'') above types whose own name contains the word (for example signature.SignatureField). A type whose own name contains the query word at a word boundary must rank above a hit that matched only through a member (match_kind member_declared); exact type-name hits stay first. Measure before and after on all 32 pilots: the symbol self-retrieval conformance numbers, hit@3, wrong-confident rate, forgiveness 23/14 and every search ratchet must be unchanged or better, and list every query whose rank-1 changes with a one-line judgement. If a general rule makes any pilot worse, report
+  the numbers and stop for that row (leave it OPEN) rather than special-casing one query. Then set both rows'' Status in docs/ROUND2_REVIEW.md to what the evidence supports and update their probes in ws_abh.yaml so they assert the fixed behaviour.'
+depends_on:
+- TC-840
+- TC-871
+- TC-878
+write_paths:
+- src/foss_mcp/mcp/tools/get_symbol.py
+- src/foss_mcp/mcp/tools/search_symbols.py
+- tests/mcp/tools/test_get_symbol_module_class_path.py
+- tests/mcp/tools/test_search_symbols_type_over_member.py
+- tests/mcp/tools/test_search_symbols_canonical_identity_collapse.py
+- tests/mcp/tools/test_search_symbols_digit_words.py
+- tests/mcp/tools/test_search_symbols_forgiveness.py
+- tests/mcp/tools/test_search_symbols_match_kind.py
+- tests/mcp/tools/test_search_symbols_memberless_last.py
+- tests/mcp/tools/test_search_symbols_plural_and_prefix_precedence.py
+- tests/mcp/tools/test_search_symbols_prefix_tier.py
+- tests/mcp/tools/test_search_symbols_query_normalization.py
+- tests/mcp/tools/test_search_symbols_suggestions_and_fragments.py
+- tests/mcp/tools/test_search_symbols_tiebreak_hashseed.py
+- tests/mcp/tools/test_search_symbols_word_aware_suggestions.py
+- tests/mcp/tools/test_get_symbol_canonical_identity_dedup.py
+- tests/mcp/tools/test_get_symbol_raw_text_opt_in.py
+- tests/mcp/tools/test_get_symbol_shell_resolution.py
+- tests/mcp/tools/test_symbol_tools.py
+- tests/mcp/tools/test_member_lookup.py
+- tests/mcp/tools/test_member_lookup_baked.py
+- tests/mcp/tools/test_known_defects_in_get_symbol.py
+- tests/mcp/tools/test_known_defects_in_search_symbols.py
+- tests/mcp/tools/test_post_regen_retrieval_ratchets.py
+- tests/mcp/tools/post_regen_simulation.py
+- tests/mcp/tools/test_forgiveness_acceptance.py
+- tests/conformance/*
+- tests/fixtures/conformance/*
+- docs/ROUND2_REVIEW.md
+- docs/RELEASE.md
+- tests/audit/probes/ws_abh.yaml
+satisfies:
+- REQ-G3-011
+- REQ-G3-012
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-11-14 — TC-790 (chunk-truncation API-Coverage preservation) lands, plus 2 more pre-existing stale-fixture breaks'
+  sha256: 13bbc08926dd377f4940bfa06350eeff74eb1c324787a81d3a2d8b8bdd76e3da
+inputs:
+- 'READ FIRST: the RD2-028 and RD2-222 rows of docs/ROUND2_REVIEW.md and their probes in tests/audit/probes/ws_abh.yaml, src/foss_mcp/mcp/tools/get_symbol.py (_resolve_name, _owners, alias handling), src/foss_mcp/mcp/tools/search_symbols.py (tiers, match_kind, ordering), src/foss_mcp/indexing/symbol_identity.py, tests/mcp/tools/post_regen_simulation.py. REPRODUCE FIRST with failing tests against the committed infra/demo-manifests.'
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any test run. No venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. GITHUB_TOKEN / GPT_OSS_* exist in the environment: NEVER print, echo, log or write their values. If the auto-mode classifier denies an action do not work around it: report it. DEFINITION OF DONE: after your final edit run the FULL directory sweeps WITHOUT -x, one directory at a time (tests/mcp tests/indexing tests/extraction tests/conformance tests/config tests/release tests/infra tests/deploy tests/poc tests/normalization tests/audit tests/test_unwired_modules.py); the card check must report 0 skipped; fix stale pins inside write_paths to confirmed real values (never loosen/skip/delete); a failure outside write_paths: report file + test + what it pins and stop. One commit with FOSS_MCP_WORKER=TC-879; report once with before/after output
+  of every row, the measured ratchet numbers and the sweep results.'
+actions:
+- Resolve the module-named-after-class path honestly and rank type-name hits above member-only hits.
+checks:
+- command: '{python} -m pytest tests/mcp/tools/test_search_symbols_forgiveness.py tests/mcp/tools/test_search_symbols_canonical_identity_collapse.py tests/mcp/tools/test_search_symbols_digit_words.py tests/mcp/tools/test_search_symbols_match_kind.py tests/mcp/tools/test_search_symbols_memberless_last.py tests/mcp/tools/test_search_symbols_plural_and_prefix_precedence.py tests/mcp/tools/test_search_symbols_prefix_tier.py tests/mcp/tools/test_search_symbols_query_normalization.py tests/mcp/tools/test_search_symbols_suggestions_and_fragments.py tests/mcp/tools/test_search_symbols_tiebreak_hashseed.py tests/mcp/tools/test_search_symbols_word_aware_suggestions.py tests/mcp/tools/test_get_symbol_canonical_identity_dedup.py tests/mcp/tools/test_get_symbol_raw_text_opt_in.py tests/mcp/tools/test_get_symbol_shell_resolution.py tests/mcp/tools/test_symbol_tools.py tests/mcp/tools/test_member_lookup.py tests/mcp/tools/test_member_lookup_baked.py tests/mcp/tools/test_known_defects_in_get_symbol.py tests/mcp/tools/test_known_defects_in_search_symbols.py
+    tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/deploy/test_round2_ledger.py -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 2400
+  junitxml: true
+  proves:
+  - REQ-G3-011
+min_tests: 350
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''src'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverse-applies the worker's own commit restricted to src (the two serving fixes), keeping the new tests; they must then fail. The worker must commit exactly one commit.
+evidence:
+- evidence/build/G3/TC-879/receipt.json
+closeout:
+- The 3d/python COLLADA path resolves (or its wording is corrected on evidence) and a type-name hit outranks a member-only hit, with every ratchet held.
+recovery: Re-run from a clean tree.

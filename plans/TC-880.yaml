@@ -1,0 +1,81 @@
+id: TC-880
+gate: G3
+lane: storage-retrieval
+purpose: 'Disclose the four findings TC-861 left OPEN that are real limits, not code defects of this server, so each ends DISCLOSED with something a caller actually sees. RD2-017 (P1, 3d/net): report_index_freshness answers in_sync because it compares version strings only, but the published Aspose.3D.FOSS 26.1.0 assembly exports 196 public types while the index serves 297 and 105 served FQNs are not in it (for example Aspose.ThreeD.Formats.A3dwSaveOptions). RE-MEASURE this yourself from the public NuGet package (assembly metadata; do not copy TC-861''s numbers), then add the known_defects entry 3D-NET-007 so that get_symbol on an absent type carries the disclosure AND get_product_reference(section=''limitations'') or report_index_freshness states how many served types are not in the published package; follow the 3D-JAVA-001 shape and the completeness lock''s documented additive allowlist (never weaken the lock). RD2-206 (P2, pdf/net): the index is at manifest 26.9.0 while the registry serves
+  26.11.0 and get_symbol(Aspose.Pdf.Page) gives no hint that the newer package adds members (for example AddLuminositySoftMask, AddShading). Verify against the published package, then add a version-scoped entry PDF-NET-005 so get_symbol on the affected types says so. RD2-091 (P2, cells/python): freshness already answers stale / package_ahead_of_index (26.7.0 indexed, 26.10.0 published) but no registry entry or limitation id covers it. Add the entry CELLS-PY-009 shown in get_product_reference(section=''limitations'') and a numbered L- limitation in docs/RELEASE.md. RD2-230 (P2, slides/cpp): search_symbols labels unrelated hits match_quality=''exact'' for queries about unsupported features (''transition'', ''hyperlink''). TC-856 measured that every narrower rule flips correct exact answers on the 729-case corpus (widest 96 flips of which 29 intended correct; synonym-only 92/29; partly-explained 69/13; see tests/mcp/tools/test_exact_label_synonym_only.py). Record it as a numbered L- limitation
+  in docs/RELEASE.md with those measurements and add it to the tuple in tests/deploy/test_release_known_limitations.py. Record in docs/DECISION_LOG.md why the two lagging indexes are disclosed instead of re-pinned now (a re-pin is a refresh-inputs data change; cells/python''s 33 adopted samples are pinned to the indexed commit and would all need re-verification; upstream keeps moving). Set each row''s Status in docs/ROUND2_REVIEW.md and update its probe in ws_abh.yaml to assert the disclosure.'
+depends_on:
+- TC-879
+write_paths:
+- config/known_defects/3d__net.yaml
+- config/known_defects/pdf__net.yaml
+- config/known_defects/cells__python.yaml
+- src/foss_mcp/mcp/tools/report_index_freshness.py
+- tests/deploy/test_release_known_limitations.py
+- tests/mcp/tools/test_index_lag_disclosures.py
+- tests/indexing/test_known_defects.py
+- tests/indexing/test_known_defects_completeness.py
+- tests/indexing/test_known_defects_data_3d.py
+- tests/indexing/test_known_defects_data_cells.py
+- tests/indexing/test_known_defects_data_cells_round2_gaps.py
+- tests/indexing/test_known_defects_data_cells_typescript_013.py
+- tests/indexing/test_known_defects_data_pdf_net_ocsp.py
+- tests/indexing/test_known_defects_data_pdf_slides.py
+- tests/indexing/test_known_defects_data_remaining.py
+- tests/indexing/test_known_defects_data_wave_b.py
+- tests/indexing/test_known_defects_data_wave_c.py
+- tests/indexing/test_known_defects_sibling_refs_round3.py
+- tests/mcp/tools/test_known_defects_3d_typescript_stl.py
+- tests/mcp/tools/test_known_defects_alias_aware.py
+- tests/mcp/tools/test_known_defects_in_find_examples.py
+- tests/mcp/tools/test_known_defects_in_freshness.py
+- tests/mcp/tools/test_known_defects_in_get_symbol.py
+- tests/mcp/tools/test_known_defects_in_product_reference.py
+- tests/mcp/tools/test_known_defects_in_search_symbols.py
+- tests/mcp/tools/test_known_defects_multi_ref.py
+- tests/mcp/tools/test_known_defects_refs_population.py
+- tests/mcp/tools/test_known_defects_round3_siblings.py
+- tests/mcp/tools/test_known_defects_words_python_documentbuilder.py
+- tests/mcp/tools/test_report_index_freshness_content_type_counts.py
+- tests/mcp/tools/test_freshness_provenance.py
+- tests/mcp/tools/test_freshness_registry_version.py
+- tests/mcp/tools/test_freshness_tristate.py
+- tests/mcp/tools/test_member_note_ordering.py
+- docs/ROUND2_REVIEW.md
+- docs/RELEASE.md
+- docs/DECISION_LOG.md
+- tests/audit/probes/ws_abh.yaml
+satisfies:
+- REQ-G3-015
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-11-14 — TC-790 (chunk-truncation API-Coverage preservation) lands, plus 2 more pre-existing stale-fixture breaks'
+  sha256: 13bbc08926dd377f4940bfa06350eeff74eb1c324787a81d3a2d8b8bdd76e3da
+inputs:
+- 'READ FIRST: the four rows in docs/ROUND2_REVIEW.md and their probes in tests/audit/probes/ws_abh.yaml, schemas/product/known_defects.schema.json, src/foss_mcp/mcp/tools/known_defects.py, config/known_defects/3d__java.yaml (3D-JAVA-001 shape), tests/indexing/test_known_defects_completeness.py (allowlist convention), docs/RELEASE.md section 8, tests/deploy/test_release_known_limitations.py. Network is needed only to read the public packages from NuGet/PyPI; download into a scratch directory outside the repository and delete it afterwards.'
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any test run. No venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. GITHUB_TOKEN / GPT_OSS_* exist in the environment: NEVER print, echo, log or write their values. If the auto-mode classifier denies an action do not work around it: report it. DEFINITION OF DONE: after your final edit run the FULL directory sweeps WITHOUT -x, one directory at a time (tests/mcp tests/indexing tests/extraction tests/conformance tests/config tests/release tests/infra tests/deploy tests/poc tests/normalization tests/audit tests/test_unwired_modules.py); the card check must report 0 skipped; fix stale pins inside write_paths to confirmed real values (never loosen/skip/delete); a failure outside write_paths: report file + test + what it pins and stop. One commit with FOSS_MCP_WORKER=TC-880; report once with before/after output
+  of every row, the measured ratchet numbers and the sweep results.'
+actions:
+- Disclose the package gap, the two index lags and the exact-label limit.
+checks:
+- command: '{python} -m pytest tests/indexing/test_known_defects.py tests/indexing/test_known_defects_completeness.py tests/indexing/test_known_defects_data_3d.py tests/indexing/test_known_defects_data_cells.py tests/indexing/test_known_defects_data_cells_round2_gaps.py tests/indexing/test_known_defects_data_cells_typescript_013.py tests/indexing/test_known_defects_data_pdf_net_ocsp.py tests/indexing/test_known_defects_data_pdf_slides.py tests/indexing/test_known_defects_data_remaining.py tests/indexing/test_known_defects_data_wave_b.py tests/indexing/test_known_defects_data_wave_c.py tests/indexing/test_known_defects_sibling_refs_round3.py tests/mcp/tools/test_known_defects_3d_typescript_stl.py tests/mcp/tools/test_known_defects_alias_aware.py tests/mcp/tools/test_known_defects_in_find_examples.py tests/mcp/tools/test_known_defects_in_freshness.py tests/mcp/tools/test_known_defects_in_get_symbol.py tests/mcp/tools/test_known_defects_in_product_reference.py tests/mcp/tools/test_known_defects_in_search_symbols.py
+    tests/mcp/tools/test_known_defects_multi_ref.py tests/mcp/tools/test_known_defects_refs_population.py tests/mcp/tools/test_known_defects_round3_siblings.py tests/mcp/tools/test_known_defects_words_python_documentbuilder.py tests/mcp/tools/test_report_index_freshness_content_type_counts.py tests/mcp/tools/test_freshness_provenance.py tests/mcp/tools/test_freshness_registry_version.py tests/mcp/tools/test_freshness_tristate.py tests/deploy/test_release_known_limitations.py tests/deploy/test_round2_ledger.py -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 2400
+  junitxml: true
+  proves:
+  - REQ-G3-015
+min_tests: 900
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''config/known_defects'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverse-applies the worker's own commit restricted to config/known_defects (the disclosures), keeping the tests; the new disclosure tests must then fail. The worker must commit exactly one commit.
+evidence:
+- evidence/build/G3/TC-880/receipt.json
+closeout:
+- RD2-017, RD2-091, RD2-206 and RD2-230 are DISCLOSED with text a caller sees or a numbered limitation.
+recovery: Re-run from a clean tree.
