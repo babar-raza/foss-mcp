@@ -94,15 +94,31 @@ _ALL_PLATFORMS = ("go", "java", "net", "python", "rust", "typescript")
 # the "findings that need an entry" union total below (both 14) - TC-656 attempt 3 closed the
 # CELLS-GO-012 gap attempt 2 found and reported rather than working around.
 # G3/TC-858: python 2 -> 3 (CELLS-PY-004), rust 1 -> 2 (CELLS-RUST-006); total 16 -> 18.
-_EXPECTED_COUNTS = {"go": 3, "java": 1, "net": 1, "python": 3, "rust": 2, "typescript": 8}
+# G3/TC-884: go 3 -> 5 (CELLS-GO-002, CELLS-GO-014), net 1 -> 2 (CELLS-NET-010), python 3 -> 5 (CELLS-PY-002,
+# CELLS-PY-009); total 18 -> 23.
+_EXPECTED_COUNTS = {"go": 5, "java": 1, "net": 2, "python": 5, "rust": 2, "typescript": 8}
 # G3/TC-796: two more written typescript entries (typescript 6 -> 8, total 14 -> 16) whose real
 # ledger category is not "upstream-library-bug", so they are not in the category-filtered union
 # below; see this module's docstring.
 # G3/TC-858 adds ``CELLS-PY-004`` (RD2-086, ledger category ``mcp-content-missing``) and ``CELLS-RUST-006``
 # (RD2-099, ``mcp-docs-quality``), the same shape: real round-2 ledger ids, not ``upstream-library-bug``.
+# G3/TC-884 adds ``CELLS-GO-002`` (RD2-062, ``mcp-docs-quality``), ``CELLS-PY-002`` (RD2-084, ``coverage-gap``) and
+# ``CELLS-PY-009`` (RD2-091, ``coverage-gap``), the same shape.
 _ROUND2_GAP_DISCLOSURE_IDS = frozenset(
-    {"CELLS-TYPESCRIPT-006", "CELLS-TYPESCRIPT-009", "CELLS-PY-004", "CELLS-RUST-006"}
+    {
+        "CELLS-TYPESCRIPT-006",
+        "CELLS-TYPESCRIPT-009",
+        "CELLS-PY-004",
+        "CELLS-RUST-006",
+        "CELLS-GO-002",
+        "CELLS-PY-002",
+        "CELLS-PY-009",
+    }
 )
+# G3/TC-884: ids this project minted for defects no audit round recorded, reproduced by a program on 2026-11-26
+# (``CELLS-GO-014``: CSV export writes formula cells empty; ``CELLS-NET-010``: formulas are written with no cached
+# result). An explicit, additive list, as ``test_known_defects_completeness.py``'s own allowlist is.
+_PROJECT_MINTED_IDS = frozenset({"CELLS-GO-014", "CELLS-NET-010"})
 
 
 def _load_schema() -> dict:
@@ -194,14 +210,16 @@ def test_load_known_defects_returns_the_real_written_count_for_this_pilot(platfo
 
 
 def test_sixteen_entries_total_across_all_six_cells_pilots() -> None:
-    """18 real written entries (the test name keeps its history): 14 as of TC-656 attempt 3 (the 12 round-2
+    """23 real written entries (the test name keeps its history): 14 as of TC-656 attempt 3 (the 12 round-2
     findings TC-645 wrote, plus ``CELLS-TYPESCRIPT-013`` and ``CELLS-GO-012``) - equal to the real "findings
     needing an entry" union total (also 14, see
-    ``test_every_real_cells_upstream_library_bug_finding_has_a_written_entry`` below) - plus G3/TC-796's
-    two and G3/TC-858's two ``_ROUND2_GAP_DISCLOSURE_IDS`` entries."""
+    ``test_every_real_cells_upstream_library_bug_finding_has_a_written_entry`` below) - plus the seven
+    ``_ROUND2_GAP_DISCLOSURE_IDS`` entries (TC-796, TC-858, TC-884) and TC-884's two ``_PROJECT_MINTED_IDS``."""
     total = sum(len(load_known_defects("cells", platform)) for platform in _ALL_PLATFORMS)
-    assert total == 18
-    assert total == len(_real_cells_upstream_library_bug_ids()) + len(_ROUND2_GAP_DISCLOSURE_IDS)
+    assert total == 23
+    assert total == len(_real_cells_upstream_library_bug_ids()) + len(_ROUND2_GAP_DISCLOSURE_IDS) + len(
+        _PROJECT_MINTED_IDS
+    )
 
 
 def test_no_duplicate_ids_across_the_entire_cells_family() -> None:
@@ -227,10 +245,12 @@ def test_every_written_defect_id_is_a_real_cells_upstream_library_bug_finding() 
         issue["id"] for issue in _real_round2_issues() if str(issue.get("pilot", "")).startswith("cells/")
     }
     assert _ROUND2_GAP_DISCLOSURE_IDS <= ledger_ids
-    assert written_ids <= expected_ids | _ROUND2_GAP_DISCLOSURE_IDS, (
+    # A minted id never reuses an audit's own id.
+    assert not _PROJECT_MINTED_IDS & (ledger_ids | {issue["id"] for issue in _real_round3_issues()})
+    assert written_ids <= expected_ids | _ROUND2_GAP_DISCLOSURE_IDS | _PROJECT_MINTED_IDS, (
         f"written ids not found among real cells upstream-library-bug findings (round2 union round3) "
-        f"or the explicit round-2-gap disclosure ids: "
-        f"{written_ids - expected_ids - _ROUND2_GAP_DISCLOSURE_IDS}"
+        f"or the explicit round-2-gap disclosure and project-minted ids: "
+        f"{written_ids - expected_ids - _ROUND2_GAP_DISCLOSURE_IDS - _PROJECT_MINTED_IDS}"
     )
 
 
@@ -250,9 +270,9 @@ def test_every_real_cells_upstream_library_bug_finding_has_a_written_entry() -> 
         f"real cells upstream-library-bug findings (round2 union round3) with no written entry: "
         f"{expected_ids - written_ids}"
     )
-    # The written set equals the union (14 members, the real count as of 2026-11-02) PLUS exactly
-    # the four round-2-gap disclosure ids (G3/TC-796's two, G3/TC-858's two) - nothing more, nothing less.
-    assert expected_ids | _ROUND2_GAP_DISCLOSURE_IDS == written_ids
+    # The written set equals the union (14 members, the real count as of 2026-11-02) PLUS exactly the seven
+    # round-2-gap disclosure ids and the two project-minted ids - nothing more, nothing less.
+    assert expected_ids | _ROUND2_GAP_DISCLOSURE_IDS | _PROJECT_MINTED_IDS == written_ids
     assert len(expected_ids) == 14
 
 
@@ -328,8 +348,8 @@ def test_every_entry_is_status_open_and_scoped_by_package_versions_only() -> Non
 def test_every_subject_kind_is_method_or_package() -> None:
     """This card used only ``method`` (one specific implicated symbol - 11 of the 12 findings
     name a specific type/function whose behavior is wrong) or ``package`` (a whole-library
-    capability-gap claim - CELLS-RUST-011, the only finding about the crate's format support as a
-    whole) - never ``class``/``commit``."""
+    claim, which is what ``get_product_reference``'s limitations answer shows) - never
+    ``class``/``commit``."""
     for platform in _ALL_PLATFORMS:
         for defect in load_known_defects("cells", platform):
             assert defect.subject.kind in ("method", "package"), (
@@ -338,13 +358,16 @@ def test_every_subject_kind_is_method_or_package() -> None:
 
 
 def test_exactly_one_package_scoped_entry_the_rust_capability_gap() -> None:
+    """The test name keeps its history. The package-scoped entries are exactly the library-wide claims: Rust's
+    format capability gap, and, since G3/TC-884, cells/go's wrong upstream agent guidance (CELLS-GO-002) and
+    cells/python's registry lag (CELLS-PY-009), which a caller must meet in the limitations answer."""
     package_scoped = [
         defect.id
         for platform in _ALL_PLATFORMS
         for defect in load_known_defects("cells", platform)
         if defect.subject.kind == "package"
     ]
-    assert package_scoped == ["CELLS-RUST-011"]
+    assert package_scoped == ["CELLS-GO-002", "CELLS-PY-009", "CELLS-RUST-011"]
 
 
 # --------------------------------------------------------------------------------------------

@@ -62,6 +62,17 @@ STANDALONE_IDS = (
     "L-140",
     "L-142",
     "L-143",
+    "L-144",
+    "L-145",
+    "L-146",
+    "L-147",
+    "L-148",
+    "L-149",
+    "L-150",
+    "L-151",
+    "L-152",
+    "L-153",
+    "L-154",
 )
 # Kubernetes chart only.
 KUBERNETES_IDS = ("L-115", "L-116", "L-117", "L-118", "L-134", "L-135", "L-141")
@@ -70,8 +81,19 @@ NOT_DEFECT_IDS = ("L-104", "L-130", "L-131", "L-132", "L-136")
 
 ACCEPTED_LEDGER_IDS = STANDALONE_IDS + KUBERNETES_IDS + NOT_DEFECT_IDS
 
-# One phrase each of the ten ids this card adds, that the id's bullet text must contain.
+# One phrase for some ids (the ten of G3/TC-489 and the eleven of G3/TC-884) that the id's bullet text must contain.
 KEY_PHRASES = {
+    "L-144": "aspose_pdf.Permissions",
+    "L-145": "ai.OpenAIClient",
+    "L-146": "definedNames",
+    "L-147": "PDF-CPP-001",
+    "L-148": "getting_started",
+    "L-149": "products.aspose.org",
+    "L-150": "19 of the 20",
+    "L-151": "CELLS-PY-009",
+    "L-152": "96 flips",
+    "L-153": "28845 to 27405 of 30417",
+    "L-154": "CELLS-GO-002",
     "L-022": "2026-07-28",
     "L-054": "find_examples",
     "L-071": "limitations",

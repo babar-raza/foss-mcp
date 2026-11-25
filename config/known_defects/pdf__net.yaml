@@ -9,23 +9,30 @@ defects:
     - Aspose.Pdf.Table
   applies_to:
     package_versions:
+    - 26.9.0
     - 26.10.0
-  summary: TableAbsorber in Aspose.PDF.FOSS 26.10.0 silently reports 0 tables found for a real
-    Table added to a page with no explicit visible border set, with no error or warning.
-  user_action: Do not trust TableAbsorber in Aspose.PDF.FOSS 26.10.0 to find every real Table on
-    a page; a Table with no Border/DefaultCellBorder set is invisible to it. Set a visible
-    BorderInfo on the table (or its DefaultCellBorder) before relying on TableAbsorber to detect
-    it, and do not treat a 0-tables result as proof no table exists.
+    - 26.11.0
+  summary: 'TableAbsorber in Aspose.PDF.FOSS 26.9.0 to 26.11.0 silently reports 0 tables for a
+    borderless Table (no Border, no DefaultCellBorder); with only an outer table Border it finds
+    the table but reports 1 row. No error or warning.'
+  user_action: Do not treat a 0-tables result of TableAbsorber in Aspose.PDF.FOSS 26.9.0 to 26.11.0
+    as proof that no table exists. Set a visible BorderInfo as the table's DefaultCellBorder before
+    relying on TableAbsorber; an outer table Border alone is not enough, because only 1 row is
+    then reported.
   evidence:
     repro: Added a 2x3 Table to a page with no Border/DefaultCellBorder set and ran TableAbsorber.Visit()
       on that page - TableList.Count was 0, with no exception or warning, even though the table
       object was genuinely added to the page. Setting table.Border and table.DefaultCellBorder to
       a visible BorderInfo and rerunning the identical TableAbsorber made it report 1 table found,
-      with rows/cells extracted correctly.
+      with rows/cells extracted correctly. Re-run 2026-11-26 with 3-row and 6-row two-column
+      tables against the published 26.9.0, 26.10.0 and 26.11.0 packages and a build of the indexed
+      commit b7172877, with the same result on all four - borderless 0 tables; outer table Border
+      only 1 table with 1 row; DefaultCellBorder (with or without the outer Border) 1 table with
+      every row.
     verified_on:
       package: Aspose.PDF.FOSS
-      version: 26.10.0
-      date: '2026-11-02'
+      version: 26.11.0
+      date: '2026-11-26'
   status: open
 - id: PDF-NET-009
   subject:
@@ -62,4 +69,63 @@ defects:
       package: Aspose.PDF.FOSS
       version: 26.11.0
       date: '2026-11-14'
+  status: open
+- id: PDF-NET-005
+  subject:
+    kind: package
+    refs:
+    - Aspose.PDF.FOSS
+    - Aspose.Pdf.Page
+    - Aspose.Pdf.Annotations.Rendition
+    - Aspose.Pdf.AutoTaggingSettings
+    - Aspose.Pdf.Cell
+    - Aspose.Pdf.Content.ContentStreamBuilder
+    - Aspose.Pdf.Content.ExtGState
+    - Aspose.Pdf.Drawing.GradientAxialShading
+    - Aspose.Pdf.Facades.BDCProperties
+    - Aspose.Pdf.Facades.PdfViewer
+    - Aspose.Pdf.FileSpecification
+    - Aspose.Pdf.Forms.Signature
+    - Aspose.Pdf.Functions.SampledFunction
+    - Aspose.Pdf.GraphInfo
+    - Aspose.Pdf.Image
+    - Aspose.Pdf.LogicalStructure.OBJRElement
+    - Aspose.Pdf.LogicalStructure.StructureElement
+    - Aspose.Pdf.Operators.SetGlyphsPositionShowText
+    - Aspose.Pdf.Operators.ShowText
+    - Aspose.Pdf.Optimization.OptimizationOptions
+    - Aspose.Pdf.PaginationArtifact
+    - Aspose.Pdf.Printing.PageSettings
+    - Aspose.Pdf.Printing.PaperSize
+    - Aspose.Pdf.Printing.PrinterSettings
+    - Aspose.Pdf.Row
+    - Aspose.Pdf.Security.HashAlgorithmFactory
+    - Aspose.Pdf.Stamp
+    - Aspose.Pdf.Text.TabStop
+    - Aspose.Pdf.Text.TextFormattingOptions
+    - Aspose.Pdf.Text.TextSegment
+    - Aspose.Pdf.TextStamp
+    - Aspose.Pdf.Vector.GraphicElement
+    - Aspose.Pdf.Vector.GraphicsAbsorber
+  applies_to:
+    indexed_commit: b7172877651413cff57a8bfe41fb8a8befb2406b
+    package_versions:
+    - 26.11.0
+  summary: 'NuGet serves Aspose.PDF.FOSS 26.11.0, newer than this index (26.9.0): it adds public members
+    this index does not list, e.g. Page.AddShading, Page.AddLuminositySoftMask, Table.CornerRadii and
+    TextFragment.BlockBorder.'
+  user_action: 'Do not conclude that a member is absent from the installed package because this answer
+    omits it: check the 26.11.0 assembly (IntelliSense or reflection), or pin Aspose.PDF.FOSS 26.9.0 to
+    stay close to the indexed source.'
+  evidence:
+    repro: '2026-11-26, assembly metadata: against a build of b7172877 (same public member names as published
+      26.9.0), 26.11.0 adds public methods or properties on 36 indexed types, e.g. Page (AddLuminositySoftMask,
+      AddPattern, AddShading, ColumnInfo, GetArtifactContent, ProcessSpecialSymbols); a further 53 public
+      types with members are not indexed. This entry names 32 of the 36: the other four are left out because
+      pdf/net examples that use no missing member name them or read a member of that name, and would carry
+      this line.'
+    verified_on:
+      package: Aspose.PDF.FOSS
+      version: 26.11.0
+      date: '2026-11-26'
   status: open

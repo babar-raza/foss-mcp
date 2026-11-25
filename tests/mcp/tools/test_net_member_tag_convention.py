@@ -239,7 +239,14 @@ def test_real_pdf_net_types_with_events_and_static_readonly_fields_explain_the_t
     assert "[static, readonly] = static readonly field" in scheme.notes[0]
     members = list_members(corpus.store, pilot.scope, "Aspose.Pdf.Page")
     assert not isinstance(members, NotFound)
-    assert members[0] == page.notes[0] and members[1:] == page.methods + page.properties + page.members
+    # G3/TC-884 (RD2-206): Page carries exactly one known-defect line, the registry-lag note PDF-NET-005; it leads,
+    # then the tag note, then every member line (TC-840: a tag note never precedes a known-defect line).
+    assert not page.limitations and len(page.known_defects) == 1
+    assert page.known_defects[0].startswith(
+        "Known defect: NuGet serves Aspose.PDF.FOSS 26.11.0, newer than this index (26.9.0)"
+    )
+    assert members[:2] == (page.known_defects[0], page.notes[0])
+    assert members[2:] == page.methods + page.properties + page.members
     # a real .NET type with no tagged property: unchanged
     plain = get_symbol(corpus.store, pilot.scope, "Aspose.Pdf.Annotations.PopupAnnotation")
     assert isinstance(plain, SymbolSignature) and "notes" not in _to_jsonable(plain)

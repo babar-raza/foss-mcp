@@ -27,3 +27,28 @@ defects:
       version: 26.10.0
       date: '2026-10-29'
   status: open
+- id: CELLS-NET-010
+  subject:
+    kind: method
+    refs:
+    - Aspose.Cells_FOSS.Cell
+  applies_to:
+    package_versions:
+    - 26.10.0
+  summary: 'A formula set with Cell.Formula is written with no cached result: after writing and reloading
+    the file, that cell''s value reads null and its text is empty. Aspose.Cells.FOSS 26.10.0 has no calculation
+    engine.'
+  user_action: 'Do not read a result back from a formula cell in Aspose.Cells.FOSS 26.10.0: compute it
+    in your own code (and store the number instead of the formula if the number itself is needed), or
+    open the file in an application that recalculates.'
+  evidence:
+    repro: 'A .NET 8 console program, run 2026-11-26 against the NuGet package 26.10.0 and again against
+      the sources at the indexed commit 941814fd: with A1=2, B1=3 and C1.Formula="=A1+B1", the cell''s
+      value was null and its string value empty both before writing and after reloading; sheet1.xml holds
+      <f>A1+B1</f> with no <v>. No public method of the assembly calculates formulas, and the Formula
+      documentation says formulas are not recalculated.'
+    verified_on:
+      package: Aspose.Cells.FOSS
+      version: 26.10.0
+      date: '2026-11-26'
+  status: open

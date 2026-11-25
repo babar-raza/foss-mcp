@@ -99,7 +99,8 @@ def test_pdf_net_registry_file_parses_and_validates_against_schema() -> None:
     assert errors == [], f"pdf/net registry file failed schema validation: {errors}"
     assert document["schema_version"] == 1
     assert document["pilot"] == "pdf_net"
-    assert len(document["defects"]) == 2
+    # PDF-NET-003, PDF-NET-009 and, since G3/TC-884, the registry-lag entry PDF-NET-005.
+    assert len(document["defects"]) == 3
 
 
 # --------------------------------------------------------------------------------------------
@@ -124,7 +125,9 @@ def test_load_known_defects_returns_pdf_net_003_with_the_real_shape() -> None:
     # TC-811 added the sibling ``Table`` (the type whose borderless instances TableAbsorber misses).
     assert defect.subject.refs == ("Aspose.Pdf.Text.TableAbsorber", "Aspose.Pdf.Table")
     assert defect.status == "open"
-    assert defect.applies_to.package_versions == ("26.10.0",)
+    # G3/TC-884: the borderless-table behaviour was reproduced on the indexed 26.9.0 source and package, on 26.10.0
+    # and on 26.11.0, so the scope names all three.
+    assert defect.applies_to.package_versions == ("26.9.0", "26.10.0", "26.11.0")
     assert defect.evidence.verified_on.package == "Aspose.PDF.FOSS"
 
 

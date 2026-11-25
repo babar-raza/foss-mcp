@@ -79,3 +79,52 @@ defects:
       version: 26.10.0
       date: '2026-10-29'
   status: open
+- id: CELLS-PY-002
+  subject:
+    kind: method
+    refs:
+    - aspose.cells_foss.SaveFormat
+    - aspose.cells_foss.workbook.SaveFormat
+  applies_to:
+    package_versions:
+    - 26.10.0
+  summary: 'This SaveFormat (indexed 26.7.0 source) has no PDF member, but published aspose-cells-foss
+    26.10.0 adds SaveFormat.PDF, PdfSaveOptions and Workbook.save_as_pdf(): not finding PDF export here
+    does not mean it is absent.'
+  user_action: With the installed 26.10.0 package use SaveFormat.PDF or Workbook.save_as_pdf(); PDF export
+    also needs skia-python (pip install skia-python), which the package does not declare. Check signatures
+    with help(), because this index does not describe them.
+  evidence:
+    repro: '2026-11-26: workbook.py at the indexed commit 4f6768a7 lists SaveFormat AUTO, XLSX, CSV, TSV,
+      MARKDOWN and JSON. The PyPI wheel aspose_cells_foss-26.10.0 (the latest release) lists the same
+      plus PDF = auto(), has pdf_options.py with class PdfSaveOptions, exports it, and defines Workbook.save_as_pdf(file_path,
+      options=None); its metadata requires only pycryptodome and olefile. Read statically; no upstream
+      code was executed.'
+    verified_on:
+      package: aspose-cells-foss
+      version: 26.10.0
+      date: '2026-11-26'
+  status: open
+- id: CELLS-PY-009
+  subject:
+    kind: package
+    refs:
+    - aspose-cells-foss
+  applies_to:
+    package_versions:
+    - 26.10.0
+  summary: 'This index lags the registry: it describes aspose-cells-foss 26.7.0 (commit 4f6768a7) while
+    PyPI serves 26.10.0, so pip install gives a newer package with API, for example PDF export, that no
+    symbol here describes.'
+  user_action: Treat the symbols, signatures and examples here as describing 26.7.0. To use exactly that
+    API pin pip install aspose-cells-foss==26.7.0; with 26.10.0 confirm names and signatures in the installed
+    package (help(), dir()).
+  evidence:
+    repro: '2026-11-26: the PyPI JSON API reports latest version 26.10.0 (uploaded 2026-10-11) and still
+      offers 26.7.0; the manifest at the indexed commit 4f6768a7 declares 26.7.0, and report_index_freshness
+      answers stale / package_ahead_of_index.'
+    verified_on:
+      package: aspose-cells-foss
+      version: 26.10.0
+      date: '2026-11-26'
+  status: open

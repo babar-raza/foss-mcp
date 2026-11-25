@@ -78,10 +78,11 @@ _FILES_BY_PILOT = {
 }
 # The real entry count this card wrote per pilot (1 + 2 + 1 + 1 + 1 = 6, matching the 6 real
 # round-2 findings selected below), plus G3/TC-859's three ``_ROUND2_GAP_DISCLOSURE_IDS`` entries
-# (slides/cpp 1 -> 2, slides/net 1 -> 2, slides/python 1 -> 2; total 6 -> 9).
+# (slides/cpp 1 -> 2, slides/net 1 -> 2, slides/python 1 -> 2; total 6 -> 9), plus G3/TC-884's
+# ``PDF-JAVA-009`` (pdf/java 2 -> 3; total 9 -> 10).
 _EXPECTED_COUNTS = {
     ("pdf", "cpp"): 1,
-    ("pdf", "java"): 2,
+    ("pdf", "java"): 3,
     ("slides", "cpp"): 2,
     ("slides", "net"): 2,
     ("slides", "python"): 2,
@@ -91,6 +92,9 @@ _EXPECTED_COUNTS = {
 # RD2-256 ``mcp-docs-quality``), so they are not in the category-filtered union below; see
 # ``tests/indexing/test_known_defects_completeness.py``'s ``_ADDITIONAL_DISCLOSABLE_IDS`` for their re-verification.
 _ROUND2_GAP_DISCLOSURE_IDS = frozenset({"SLIDES-CPP-003", "SLIDES-NET-007", "SLIDES-PY-005"})
+# G3/TC-884: a project-minted id (no audit round recorded it): Maven Central lists a pdf/java release newer than the
+# index and than the registry check the answers quote. An explicit, additive list.
+_PROJECT_MINTED_IDS = frozenset({"PDF-JAVA-009"})
 
 
 def _load_schema() -> dict:
@@ -152,11 +156,13 @@ def test_load_known_defects_returns_the_real_written_count_for_this_pilot(family
 
 
 def test_six_entries_total_across_all_five_pdf_slides_pilots() -> None:
-    """9 real written entries (the test name keeps its history): the 6 round-2 upstream-library-bug findings plus
-    G3/TC-859's three ``_ROUND2_GAP_DISCLOSURE_IDS`` entries."""
+    """10 real written entries (the test name keeps its history): the 6 round-2 upstream-library-bug findings,
+    G3/TC-859's three ``_ROUND2_GAP_DISCLOSURE_IDS`` entries and G3/TC-884's one ``_PROJECT_MINTED_IDS`` entry."""
     total = sum(len(load_known_defects(family, platform)) for family, platform in _PILOTS)
-    assert total == 9
-    assert total == len(_real_round2_pdf_slides_upstream_library_bug_ids()) + len(_ROUND2_GAP_DISCLOSURE_IDS)
+    assert total == 10
+    assert total == len(_real_round2_pdf_slides_upstream_library_bug_ids()) + len(
+        _ROUND2_GAP_DISCLOSURE_IDS
+    ) + len(_PROJECT_MINTED_IDS)
 
 
 def test_no_duplicate_ids_across_the_entire_pdf_slides_scope() -> None:
@@ -174,9 +180,10 @@ def test_no_duplicate_ids_across_the_entire_pdf_slides_scope() -> None:
 def test_every_written_defect_id_is_a_real_round2_pdf_slides_upstream_library_bug_finding() -> None:
     expected_ids = _real_round2_pdf_slides_upstream_library_bug_ids()
     written_ids = {defect.id for defect in _all_written_defects()}
-    assert written_ids - _ROUND2_GAP_DISCLOSURE_IDS <= expected_ids, (
+    admitted = _ROUND2_GAP_DISCLOSURE_IDS | _PROJECT_MINTED_IDS
+    assert written_ids - admitted <= expected_ids, (
         f"written ids not found among real round-2 pdf/slides upstream-library-bug findings: "
-        f"{written_ids - _ROUND2_GAP_DISCLOSURE_IDS - expected_ids}"
+        f"{written_ids - admitted - expected_ids}"
     )
 
 
@@ -188,8 +195,8 @@ def test_every_real_round2_pdf_slides_upstream_library_bug_finding_has_a_written
         f"{expected_ids - written_ids}"
     )
     # The written set equals the 6 real findings named in this card PLUS exactly the three G3/TC-859
-    # round-2-gap disclosure ids - nothing more, nothing less.
-    assert expected_ids | _ROUND2_GAP_DISCLOSURE_IDS == written_ids
+    # round-2-gap disclosure ids and G3/TC-884's one project-minted id - nothing more, nothing less.
+    assert expected_ids | _ROUND2_GAP_DISCLOSURE_IDS | _PROJECT_MINTED_IDS == written_ids
     assert len(expected_ids) == 6
 
 

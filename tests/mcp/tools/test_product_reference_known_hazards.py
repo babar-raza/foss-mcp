@@ -191,7 +191,7 @@ def test_other_pilots_manifest_carries_no_known_hazards(path: Path) -> None:
 
 @pytest.mark.parametrize(
     "family,platform",
-    [("pdf", "net"), ("pdf", "go"), ("cells", "java"), ("cells", "net")],
+    [("email", "net"), ("pdf", "go"), ("cells", "java"), ("cells", "net")],
 )
 def test_other_pilot_limitations_answer_is_unchanged_by_the_known_hazards_field(
     tmp_path: Path, family: str, platform: str
@@ -218,7 +218,11 @@ def test_other_pilot_limitations_answer_is_unchanged_by_the_known_hazards_field(
     G3/TC-815: ``words/python`` now genuinely carries a ``known_hazards`` entry (WORDS-PY-009, the
     private ``Paragraph(children=[...])`` idiom), so it was replaced with ``pdf/go``, independently
     confirmed (a ``known_hazards_from_manifest`` call on its real committed manifest, and a
-    ``load_known_defects`` call on its registry) to carry neither."""
+    ``load_known_defects`` call on its registry) to carry neither.
+
+    G3/TC-884: ``pdf/net`` now carries a library-level ``known_defects`` entry (PDF-NET-005, the registry lag),
+    which "limitations" merges through the same paragraph mechanism, so it was replaced with ``email/net``,
+    independently confirmed the same way to carry neither; the next test pins what ``pdf/net`` gained."""
     inputs, readme = _load_baked(tmp_path, family, platform)
     manifest = _real_manifest(family, platform)
     hazards_from_manifest = known_hazards_from_manifest(manifest)
@@ -232,6 +236,27 @@ def test_other_pilot_limitations_answer_is_unchanged_by_the_known_hazards_field(
     assert after == before
     if isinstance(before, ReferenceContent):
         assert KNOWN_HAZARD_LEAD not in before.text
+
+
+def test_pdf_net_limitations_states_that_the_newer_package_adds_members(tmp_path: Path) -> None:
+    """G3/TC-884 (RD2-206): pdf/net's manifest still carries no ``known_hazards``; its LIVE limitations answer (the
+    real baked sidecar and README) says through the registry entry PDF-NET-005 that 26.11.0 adds members, as this
+    project's own paragraph after the README text, which stays marked as untrusted upstream content."""
+    inputs, readme = _load_baked(tmp_path, "pdf", "net")
+    assert known_hazards_from_manifest(_real_manifest("pdf", "net")) == ()
+
+    result = get_product_reference(inputs, "limitations", readme=readme)
+
+    assert isinstance(result, ReferenceContent)
+    assert result.text.count(KNOWN_HAZARD_LEAD) == 1
+    paragraph = result.text[result.text.index(KNOWN_HAZARD_LEAD) :]
+    assert paragraph.startswith(
+        f"{KNOWN_HAZARD_LEAD}, 2026-11-26: Known defect (Aspose.PDF.FOSS, Aspose.Pdf.Page, "
+    )
+    for phrase in ("NuGet serves Aspose.PDF.FOSS 26.11.0", "it adds public members", "Page.AddShading"):
+        assert phrase in paragraph, phrase
+    assert result.untrusted_upstream_content is True
+    assert result.notice is not None and "Disclosed by this project itself" in result.notice
 
 
 def test_limitations_answer_unchanged_when_known_hazards_defaults_to_empty() -> None:

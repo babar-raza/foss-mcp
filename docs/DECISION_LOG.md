@@ -5228,3 +5228,43 @@ The TC-865 review passed its checks and was rejected because one related test, w
 under a 280-second limit, exceeded it while twelve workers shared a loaded host; it failed the same way on the
 retry. The second attempt of the related step now runs only the files that failed, without parallelism (all related
 files when they cannot be named). A test that fails alone still rejects the card.
+
+## 2026-11-26 — lagging indexes are disclosed, not re-pinned, for this release (TC-884)
+
+Three indexes are older than what their registry serves: cells/python (26.7.0, commit 4f6768a7; PyPI 26.10.0), pdf/net
+(26.9.0, commit b7172877; NuGet 26.11.0) and pdf/java (26.9.0, commit 736cedaa; Maven Central 26.11.0, listed
+2026-11-12, after the registry check of 2026-11-11 that the answers still quote). All three are disclosed with
+version-scoped registry entries (CELLS-PY-009 and CELLS-PY-002, PDF-NET-005, PDF-JAVA-009) and limitation L-151
+instead of being re-pinned now, because:
+
+- a re-pin is a refresh-inputs data change (new sidecars and a regenerated generation per pilot), not a disclosure,
+  and it re-opens every measurement taken against the pinned commit;
+- cells/python's 33 adopted upstream samples are pinned to the indexed commit and would all need to be re-verified
+  against the new one before they could be served again;
+- upstream keeps moving, so a re-pin only shortens the lag until the next release.
+
+A card that re-pins one of these pilots re-verifies and removes its entry. The pdf entries also name the indexed
+commit, so they leave the symbol answers by themselves after a re-pin; the cells entries are scoped by package version
+only, as that family's registry requires. pdf/python's lag (indexed commit older than the published 0.1.0 wheel,
+RD2-210) is disclosed the same way (PDF-PYTHON-001, L-144): the missing `Permissions` class is not in the indexed
+commit, so there is no extraction defect to fix.
+
+PDF-NET-005 is a library-level (`package`) entry, so the statement that 26.11.0 adds members reaches pdf/net's
+limitations answer, the freshness answer and `get_symbol` / `list_members` on `Page` without a `known_hazards` block:
+a manifest hazard would make `_serving_product_reference_inputs` answer for a pilot with no sidecar, which
+`tests/infra/test_serve_http.py` pins as `None` for pdf/net, outside this card's write paths.
+
+A registry entry cannot say where it applies: the tool that serves examples attaches an entry to every example whose
+code names one of the entry's refs, exactly as `get_symbol` matches them. Two entries were therefore narrowed so that
+they do not follow examples that rely on nothing they describe. PDF-NET-005 names `Page` and 31 of the other 35 types
+that gained members, not `Document`, `Table`, `TextFragment` or `TextState`, which pdf/net examples name or use; their
+`get_symbol` answers carry no note. 3D-NET-016 names the COLLADA export types, not `Scene` or `Transform`, which the
+3d/net examples name; no served example exports COLLADA, so none carries it, and the limitations and freshness answers
+state it. An export through `Scene.Save("x.dae")` alone, without those option types, would not carry the entry either.
+Saying where an entry applies needs a change in `find_examples`.
+
+One disclosure is still not in a product answer: pdf/go's `ai` package statement (RD2-191). Its only route inside this
+card's write paths is a `known_hazards` block in `config/products/pdf/go.yaml`, and
+`tests/infra/test_serve_sidecar_tolerance.py::test_an_absent_product_reference_sidecar_is_still_none` pins pdf/go as a
+pilot whose answer is `None` without a sidecar, which such a block changes. A follow-up needs that test file; until
+then limitation L-145 states it.

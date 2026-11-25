@@ -256,6 +256,15 @@ re-verification against the real pinned packages and commits). The real new unio
 assertions above still hold exactly, just against this slightly wider set; the real registry file count is unchanged at
 27 (all five land in already-existing files: ``page__python.yaml``, ``slides__cpp.yaml``, ``words__python.yaml``,
 ``slides__net.yaml``, ``slides__python.yaml``).
+
+**Widened again (G3/TC-884, 2026-11-26):** eleven disclosures of limits of the indexed snapshot or of the upstream
+library, none categorized ``"upstream-library-bug"``: the round-2 findings ``PDF-PYTHON-001`` (RD2-210),
+``CELLS-GO-002`` (RD2-062), ``CELLS-PY-002`` (RD2-084), ``CELLS-PY-009`` (RD2-091), ``3D-NET-007`` (RD2-017) and
+``PDF-NET-005`` (RD2-206), and the project-minted ``3D-NET-016``, ``3D-NET-017``, ``CELLS-GO-014``, ``CELLS-NET-010``
+and ``PDF-JAVA-009`` (see that frozenset's own in-code comment for the verification of each). The real new union count
+is 89 (not 78): both equality assertions above still hold exactly, just against this slightly wider set; the real
+registry file count is now 28 (not 27): ``PDF-PYTHON-001`` lands in a brand-new ``pdf__python.yaml`` file, this
+pilot's first known-defects entry.
 """
 
 from __future__ import annotations
@@ -512,6 +521,20 @@ def _real_round3_issues() -> list[dict[str, Any]]:
 #   commit ``4e63447b``: ``IShape.placeholder`` is a bare stub, so ``shape.placeholder`` is ``None`` for the real layout
 #   placeholders of a slide made with ``add_empty_slide(layout)``, which are told apart only by ``shape.name``; their
 #   ``text_frame.text`` round-trips through save and reload. Not disclosed anywhere else. Disclosure-only.
+# - G3/TC-884 (REQ-G3-015), verified on 2026-11-26 against the pinned upstream commits and the public packages; each
+#   entry's ``evidence.repro`` states exactly what was read or run. All are disclosure-only.
+#   ``PDF-PYTHON-001`` (round-2 ``"coverage-gap"``; RD2-210): no ``Permissions`` class at ``c391ee72``; the PyPI 0.1.0
+#   wheel has ``aspose_pdf.permissions.Permissions``. ``CELLS-GO-002`` (``"mcp-docs-quality"``; RD2-062): the served
+#   AGENTS.md names files, ``SaveFormat``, ``DataValidations.Add`` and ``ws.Cells[...]`` absent at ``fa4e890e``.
+#   ``CELLS-PY-002`` (``"coverage-gap"``; RD2-084): the 26.10.0 wheel adds ``SaveFormat.PDF`` and ``save_as_pdf``.
+#   ``CELLS-PY-009`` (``"coverage-gap"``; RD2-091): PyPI serves 26.10.0, the index is 26.7.0. ``3D-NET-007``
+#   (``"coverage-gap"``; RD2-017): 104 served types are not in the published 26.1.0 assembly. ``PDF-NET-005``
+#   (``"coverage-gap"``; RD2-206): 26.11.0 adds public members to 36 indexed types.
+#   Project-minted ids with no round-2/round-3 audit record, reproduced by a program or read from the public registry
+#   before recording: ``3D-NET-016`` (COLLADA export writes ``scale 0 0 0``), ``3D-NET-017``
+#   (``PbrMaterial.FromMaterial`` ignores its argument), ``CELLS-GO-014`` (CSV export writes formula cells empty),
+#   ``CELLS-NET-010`` (formulas are saved with no cached value) and ``PDF-JAVA-009`` (Maven Central lists 26.11.0,
+#   the index and the registry check say 26.9.0).
 _ADDITIONAL_DISCLOSABLE_IDS: frozenset[str] = frozenset(
     {
         "3D-JAVA-001",
@@ -540,6 +563,17 @@ _ADDITIONAL_DISCLOSABLE_IDS: frozenset[str] = frozenset(
         "WORDS-PY-009",
         "SLIDES-NET-007",
         "SLIDES-PY-005",
+        "PDF-PYTHON-001",
+        "CELLS-GO-002",
+        "CELLS-PY-002",
+        "CELLS-PY-009",
+        "3D-NET-007",
+        "PDF-NET-005",
+        "3D-NET-016",
+        "3D-NET-017",
+        "CELLS-GO-014",
+        "CELLS-NET-010",
+        "PDF-JAVA-009",
     }
 )
 
@@ -650,7 +684,9 @@ def test_registry_entry_count_equals_upstream_library_bug_issue_count() -> None:
         f"issue count ({len(upstream_issue_ids)})"
     )
 
-    # Sanity anchor only, not a floor on the future: as of G3/TC-859 (2026-11-23) this real count is
+    # Sanity anchor only, not a floor on the future: as of G3/TC-884 (2026-11-26) this real count is
+    # 89 (78 as of TC-859, plus TC-884's own eleven additive ids named in ``_ADDITIONAL_DISCLOSABLE_IDS``'s comment);
+    # earlier, as of G3/TC-859 (2026-11-23) it was
     # 78 (73 as of TC-858, plus TC-859's own additive ``PAGE-PYTHON-005``, ``SLIDES-CPP-003``, ``WORDS-PY-009``,
     # ``SLIDES-NET-007`` and ``SLIDES-PY-005``); earlier, as of G3/TC-858 (2026-11-23) it was
     # 73 (70 as of TC-857, plus TC-858's own additive ``CELLS-PY-004``, ``CELLS-RUST-006`` and ``EMAIL-CPP-004``);
@@ -677,7 +713,7 @@ def test_registry_entry_count_equals_upstream_library_bug_issue_count() -> None:
     # upstream-library-bug finding (and its matching entry) is expected to move both sides
     # together and may need to update this comment and number; the equality assertion above is
     # the one that must hold forever.
-    assert len(upstream_issue_ids) == 78
+    assert len(upstream_issue_ids) == 89
 
 
 # --------------------------------------------------------------------------------------------
@@ -696,7 +732,8 @@ def test_glob_finds_the_real_current_registry_file_count() -> None:
     # re-pinned by TC-853: 27 -> 26 (config/known_defects/tex__python.yaml was deleted: its only entry, TEX-PYTHON-001, was
     # re-verified fixed at the new pin 07db3203, see ``_RETIRED_FIXED_UPSTREAM_IDS``).
     # re-pinned by TC-857: 26 -> 27 (config/known_defects/cells__cpp.yaml is new: CELLS-CPP-004, cells/cpp's first entry).
-    assert len(files) == 27, f"expected 27 real registry files today, found {len(files)}: {files}"
+    # re-pinned by TC-884: 27 -> 28 (config/known_defects/pdf__python.yaml is new: PDF-PYTHON-001, pdf/python's first entry).
+    assert len(files) == 28, f"expected 28 real registry files today, found {len(files)}: {files}"
 
 
 # --------------------------------------------------------------------------------------------

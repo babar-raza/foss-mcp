@@ -1,0 +1,34 @@
+schema_version: 1
+pilot: pdf_python
+defects:
+- id: PDF-PYTHON-001
+  subject:
+    kind: package
+    refs:
+    - aspose-pdf-foss-for-python
+    - aspose_pdf.permissions.Permissions
+    - aspose_pdf.Permissions
+    - aspose_pdf.facades.PdfFileSecurity
+  applies_to:
+    indexed_commit: c391ee72ca153070e5ba0c62d42484861070debc
+    package_versions:
+    - 0.1.0
+  summary: 'aspose_pdf.Permissions is not in this index: commit c391ee72 has no such class, but the published
+    0.1.0 wheel adds aspose_pdf.permissions.Permissions, an int subclass of named permission flags. A
+    miss here does not mean absent.'
+  user_action: With the installed 0.1.0 wheel use `from aspose_pdf import Permissions` (for example Permissions.all().without("copy",
+    "modify")) and check help(Permissions) for its members. Against source built from the indexed commit
+    pass permissions as a raw /P integer (Document.encrypt defaults to -4).
+  evidence:
+    repro: 'Checked 2026-11-26: at c391ee72 the word Permissions appears in src, README.md, CHANGELOG.md
+      and supported-features.md only in one docstring line of engine/encryption.py; no tracked .py file
+      defines such a class and aspose_pdf does not export one. The only PyPI release, the wheel aspose_pdf_foss_for_python-0.1.0-py3-none-any.whl,
+      holds aspose_pdf/permissions.py with class Permissions(int) (PRINT, MODIFY, COPY, ANNOTATE, FILL_FORMS,
+      ACCESSIBILITY, ASSEMBLE, PRINT_HIGH_RESOLUTION; all, none, allowing, denying, of, without and can_*
+      predicates) and exports it from aspose_pdf. Read statically; no upstream code was executed. The
+      commit does not hold the class, so this is not an extraction defect.'
+    verified_on:
+      package: aspose-pdf-foss-for-python
+      version: 0.1.0
+      date: '2026-11-26'
+  status: open

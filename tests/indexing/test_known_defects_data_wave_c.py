@@ -423,8 +423,9 @@ def test_no_other_pilots_limitations_answer_mentions_a_wave_c_hazard(
 
 
 def test_no_registry_entry_was_added_for_the_wave_c_hazards() -> None:
-    """The disclosures are manifest hazards, not registry entries: the 3d/python registry keeps exactly
-    its seven pre-existing ids and no pdf/python or other new registry file appears."""
+    """The wave-C disclosures are manifest hazards, not registry entries: the 3d/python registry keeps exactly
+    its seven pre-existing ids. The pdf/python registry did not exist until G3/TC-884 added it for the round-2
+    row this wave only covered with a hazard (RD2-210), and it holds that one entry and nothing else."""
     ids = [
         defect["id"]
         for defect in yaml.safe_load(
@@ -440,7 +441,10 @@ def test_no_registry_entry_was_added_for_the_wave_c_hazards() -> None:
         "3D-PYTHON-013",
         "3D-PYTHON-009",
     ]
-    assert not (REPO_ROOT / "config" / "known_defects" / "pdf__python.yaml").exists()
+    pdf_python = yaml.safe_load(
+        (REPO_ROOT / "config" / "known_defects" / "pdf__python.yaml").read_text(encoding="utf-8")
+    )
+    assert [defect["id"] for defect in pdf_python["defects"]] == ["PDF-PYTHON-001"]
 
 
 # --------------------------------------------------------------------------------------------

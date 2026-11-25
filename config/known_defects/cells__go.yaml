@@ -81,3 +81,55 @@ defects:
       version: v26.7.1
       date: '2026-11-02'
   status: open
+- id: CELLS-GO-002
+  subject:
+    kind: package
+    refs:
+    - github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26
+  applies_to:
+    package_versions:
+    - v26.7.1
+  summary: 'agent_guidance serves the upstream AGENTS.md, wrong at commit fa4e890e: 9 files it lists are
+    absent (e.g. sparkline.go, chart.go), and there is no SaveFormat, no ws.DataValidations.Add and no
+    ws.Cells[...] map.'
+  user_action: Do not write code from agent_guidance. Use ws.Cells().Set(ref, value) and Get(ref), ws.AddDataValidation(ref,
+    dv) and wb.Save(path) (which writes .xlsx), and check any file or symbol name with get_symbol or search_symbols.
+  evidence:
+    repro: 'Static read 2026-11-26 of the repository at the indexed commit fa4e890e, whose AGENTS.md and
+      Go sources are the same as at tag v26.7.1 (only README.md differs): AGENTS.md lists under aspose/cells_foss
+      the files chart.go, shape.go, sparkline.go, autofilter.go, documentproperties.go, workbookproperties.go,
+      csvhandler.go (the tracked file is csv_handler.go), markdownhandler.go and jsonhandler.go, none
+      of which is tracked; no .go file declares SaveFormat; Worksheet.DataValidations is a []*DataValidation
+      field with no Add method (AddDataValidation exists); Cells is a method, func (ws *Worksheet) Cells()
+      *Cells, so ws.Cells["A1"] does not compile.'
+    verified_on:
+      package: github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26
+      version: v26.7.1
+      date: '2026-11-26'
+  status: open
+- id: CELLS-GO-014
+  subject:
+    kind: method
+    refs:
+    - Workbook
+    - Worksheet
+  applies_to:
+    package_versions:
+    - v26.7.1
+  summary: 'CSV export (ExportToCSV and ToCSV) writes only what a cell stores and never evaluates a formula:
+    a cell holding only a formula is exported as an empty field, also after the workbook is written to
+    a file and loaded again.'
+  user_action: Before a CSV export, compute each formula cell and store the result in it, for example
+    c.Value, err = cells_foss.CalculateFormula(c.GetFormula(), ws) (SUM, AVERAGE, MAX and MIN only, written
+    without a leading '='), or compute it in your own code.
+  evidence:
+    repro: 'Go program (go1.26.4), run 2026-11-26 against the repository at fa4e890e (twice) and the published
+      module v26.7.1: with A1=2, B1=3 and C1.SetFormula("SUM(A1:B1)"), ExportToCSV wrote "2,3,\r\n" and
+      ToCSV returned ["2" "3" ""]; a file written from that workbook and read back with LoadWorkbook held
+      a nil C1.Value and exported the same; after storing the CalculateFormula result in C1 the export
+      was "2,3,5\r\n". csv_handler.go writes CellToString(cell.Value).'
+    verified_on:
+      package: github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26
+      version: v26.7.1
+      date: '2026-11-26'
+  status: open

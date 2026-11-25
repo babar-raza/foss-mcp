@@ -435,6 +435,72 @@ the oracle covers, and the real result of covering it, is now stated here rather
   needs a Cloudflare named tunnel or a dedicated host, which only an owner can provision (OWNER-17), and the public
   URL proof is to be repeated on the internal cluster ingress instead. A peer who runs the container directly, or
   behind their own ingress, does not go through this hop. (G3/TC-860.)
+- **L-144** pdf/python has no `aspose_pdf.Permissions`. The indexed commit c391ee72 holds no such class (the word
+  appears once, in a docstring), so this is not an extraction defect: the only published release, the 0.1.0 wheel,
+  adds `aspose_pdf.permissions.Permissions`, an `int` subclass of named permission flags. `get_symbol` on that name
+  answers a plain miss; the statement that a miss does not mean absent is registry entry PDF-PYTHON-001, served by
+  `get_product_reference(limitations)`, by `report_index_freshness` and on the `PdfFileSecurity` symbol, beside the
+  earlier project note in the same limitations answer. Accepted until pdf/python is re-pinned to a commit that holds
+  the class. (Round-2 finding RD2-210; G3/TC-884.)
+- **L-145** pdf/go's `ai` package (`github.com/aspose-pdf-foss/aspose-pdf-foss-for-go/ai`: summary, OCR, chat and
+  image-description copilots, `OpenAIClient`, `LLMOCREngine`) is found by name but has no verified example. It runs no
+  model itself: its one bundled AI client, `ai.OpenAIClient`, calls an OpenAI-compatible HTTP endpoint (by default
+  api.openai.com; a local server such as Ollama also works), so summaries, chat, image descriptions and the bundled
+  OCR engine need such a service, and `NewOcrCopilot` also accepts your own `ai.OCREngine`. `find_examples` answers
+  that no verified example matches, and `get_product_reference` does not yet carry this project's own statement: the
+  README's AI privacy bullet in the limitations section is all it says about the package's service. (Round-2 finding
+  RD2-191, read at commit cdf43df1; G3/TC-884.)
+- **L-146** cells/typescript: the README statement 'Add hyperlinks and defined names' (and its diagram's 'Hyperlinks
+  and defined names') is not backed by an API. At commit fc186507 the only code for defined names is an always-empty
+  `definedNames` element in the workbook writer. `search_docs` serves the upstream statement with no caveat;
+  `get_product_reference(limitations)` says there is no defined-name or named-range API, so check there before
+  planning on one. (Round-2 finding RD2-116; G3/TC-884.)
+- **L-147** pdf/cpp: a `search_docs` search with content_type='troubleshooting' does not reach known defects. The
+  category holds one chunk, the README section 'Scope and Limitations', so 'crash', 'error' or 'AES-256' miss there
+  although registry entry PDF-CPP-001 records that AES-256 output cannot be decrypted. That entry is served on
+  `Aspose::Pdf::Document`, `Aspose::Pdf::CryptoAlgorithm` and `Aspose::Pdf::Text::TextAbsorber` by `get_symbol` and
+  by `report_index_freshness`; ask there for defects. (Round-2 finding RD2-182; G3/TC-884.)
+- **L-148** pdf/typescript has no `getting_started` and no `troubleshooting` documentation chunks, so `search_docs`
+  answers no install, quick-start or limitations text under those categories, although the README at the indexed commit
+  155bfc7a has 'Installation', 'Quick Start' and 'Scope and Limitations' sections. The documentation `search_docs`
+  serves comes from the product page, which has none of them. Use `get_product_reference(install)` and
+  `get_product_reference(limitations)`, which quote the README. (Round-2 finding RD2-224; G3/TC-884.)
+- **L-149** pdf/typescript documentation chunks are not text of the indexed repository: they come from the aspose.org
+  product page (`content/products.aspose.org/en/pdf/typescript`, Aspose/aspose.org commit 6e6b6ac0), yet each carries
+  the library's `Source-Commit` 155bfc7a. The install FAQ there says 'See the install section above for the current
+  install command', and `search_docs` serves no such section. Read the Source-Commit line as the library the page
+  describes, not as where the text comes from, and take install steps from `get_product_reference(install)`.
+  (Found while closing RD2-224; G3/TC-884.)
+- **L-150** words/net: 19 of the 20 `developer_guide` chunks carry the one title 'Key Capabilities and API Reference',
+  because that long section is indexed in parts that all keep its title. A `search_docs` hit's title therefore does not
+  say which part it is: read the chunk text, or use `search_symbols` and `get_symbol` for a type. (Round-2 finding
+  RD2-271; G3/TC-884.)
+- **L-151** Three indexes lag their package registry and are disclosed instead of re-pinned: cells/python describes
+  26.7.0 while PyPI serves 26.10.0 (entries CELLS-PY-009 and, on `SaveFormat`, CELLS-PY-002), pdf/java describes
+  26.9.0 while Maven Central lists 26.11.0 (PDF-JAVA-009), and pdf/net describes 26.9.0 while NuGet serves 26.11.0
+  (PDF-NET-005, in the limitations and freshness answers and on `get_symbol` and `list_members` of `Page` and 31 other
+  types that gained public members). `Document`, `Table`, `TextFragment` and `TextState` gained members too, for
+  example `Document.EncryptMetadata`, `Table.CornerRadii`, `TextFragment.BlockBorder` and `TextState.LineBoxAscentEm`,
+  but their own symbol answers carry no note, because it would then follow examples that use no missing member. The
+  newer packages hold types and members no answer here describes. The reason is recorded in `docs/DECISION_LOG.md`.
+  (Round-2 findings RD2-091 and RD2-206; G3/TC-884.)
+- **L-152** slides/cpp `search_symbols` can label a hit for a feature word `exact` although the hit does not provide the
+  feature: 'transition' answers `EffectFormat`, admitted only through the synonym 'effect', and 'hyperlink' answers the
+  interface `IHyperlinkContainer`. Every narrower rule measured on the 729-case retrieval corpus also flips correct
+  exact answers (widest: 96 flips, 29 of them intended answers; synonym-only: 92 and 29; partly explained: 69 and 13),
+  so no ranking change was made. Read `exact` here as a name or synonym match and check the limitations section.
+  (Round-2 finding RD2-230; measured in G3/TC-856, recorded in G3/TC-884.)
+- **L-153** pdf/typescript `search_symbols` for 'Signature' ranks types that only declare a member named `signature`
+  (`revocation.Crl`, `revocation.OcspResponse`) above types such as `signature.SignatureField`. The narrowest rule that
+  fixes it (own-name hits above member-only hits for one-word queries) moved declaring types out of rank 1 for member
+  searches (28845 to 27405 of 30417 bare member-name queries) and out of the top 10 entirely in 179 queries on 24
+  pilots, so no ranking change was made. Search the qualified name, or read past the first hits. (Round-2 finding
+  RD2-222; measured in G3/TC-879, recorded in G3/TC-884.)
+- **L-154** cells/go `get_product_reference(agent_guidance)` serves the upstream AGENTS.md as written and that answer
+  carries no correction, although it names nine files, a `SaveFormat`, `ws.DataValidations.Add` and a `ws.Cells[...]`
+  map that do not exist at the indexed commit fa4e890e. The correction is registry entry CELLS-GO-002, served by
+  `get_product_reference(limitations)` and `report_index_freshness`; ask one of them before writing code from the
+  guidance. (Round-2 finding RD2-062; G3/TC-884.)
 - **tex/python** serves one verified example, not two. The pinned upstream library (aspose-tex-foss, commit 181015d2,
   which is also the upstream head) does not import: `src/aspose_tex/_input/catcode.py` has an IndentationError at line
   66, so no example that imports `aspose_tex` can run and none can be verified. The rest of the tex/python content is
