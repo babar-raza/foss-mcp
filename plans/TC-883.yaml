@@ -1,0 +1,109 @@
+id: TC-883
+gate: G3
+lane: extraction
+purpose: 'Fix the three extraction/rendering findings TC-862 left OPEN (probes in tests/audit/probes/ws_ef.yaml) plus one TC-862 found beside them, then regenerate only the four affected pilots. (1) RD2-043 (P2, 3d/typescript): ''150 of 150 types'' includes 9 file-private, non-exported Gltf* interfaces (8 in GltfExporter.ts, GltfData in GltfImporter.ts; upstream at 66cb26df exports 140 distinct declarations). A declaration that its module does not export must not be indexed or counted as a public type. (2) RD2-047 (P2, barcode/python): the 9 public functions are each indexed and counted twice (aspose_barcode_foss.<f> and aspose_barcode_foss.api.<f>), ''18 of 18 functions''; tex/python shows the same defect for create_input_source (''8 of 8 functions''). A re-exported function must be one function counted once, with both public paths still resolving, the way TC-612/TC-686 treat re-exported types. (3) RD2-208 (P2, pdf/net): a C# const field (Aspose.Pdf.BuildVersionInfo.Product, fixture kind
+  ''constant'') is rendered under Properties like a read-only property; render it with an honest tag, as TC-822 did for [event] and [static, readonly]. REPRODUCE FIRST with failing tests against the committed fixtures. Measure the effect of each rule on EVERY pilot before regenerating (which pilots change, which symbols appear or disappear); a rule that removes a genuinely exported symbol anywhere is wrong. Then regenerate the extraction fixtures at the pinned commits (method: TC-841/TC-842) and only the affected pilots with scripts/release/regenerate_local.py --only, and compare with generation_diff.py and answer_diff.py: the only removed entries allowed are the 9 non-exported interfaces and duplicate function entries whose public paths still resolve; no lost answer, no removed or fewer verified example, every retrieval ratchet held, baked-tree budgets re-pinned only to measured values (never raise LEAN_CEILING_BYTES 55_000_000). If the extraction change would alter another pilot''s data,
+  report it and regenerate that pilot too only if it is in write_paths, else stop and report. Finally set the three rows'' Status and probes.'
+depends_on:
+- TC-878
+- TC-882
+write_paths:
+- src/foss_mcp/extraction/**
+- src/foss_mcp/indexing/chunk_builder.py
+- src/foss_mcp/indexing/symbol_identity.py
+- src/foss_mcp/mcp/tools/coverage_note.py
+- infra/demo-manifests/3d__typescript__self_extracted/**
+- tests/fixtures/verified_examples/3d_typescript.json
+- infra/demo-inputs/embeddings/3d__typescript.json
+- tests/fixtures/3d_typescript/*
+- tests/indexing/test_authored_examples_3d_typescript.py
+- infra/demo-manifests/barcode__python__self_extracted/**
+- tests/fixtures/verified_examples/barcode_python.json
+- infra/demo-inputs/embeddings/barcode__python.json
+- tests/fixtures/barcode_python/*
+- tests/indexing/test_authored_examples_barcode_python.py
+- infra/demo-manifests/tex__python__self_extracted/**
+- tests/fixtures/verified_examples/tex_python.json
+- infra/demo-inputs/embeddings/tex__python.json
+- tests/fixtures/tex_python/*
+- tests/indexing/test_authored_examples_tex_python.py
+- infra/demo-manifests/pdf__net__self_extracted/**
+- tests/fixtures/verified_examples/pdf_net.json
+- infra/demo-inputs/embeddings/pdf__net.json
+- tests/fixtures/pdf_net/*
+- tests/indexing/test_authored_examples_pdf_net.py
+- tests/extraction/*
+- tests/indexing/test_chunk_builder.py
+- tests/indexing/test_symbol_identity.py
+- tests/indexing/test_function_reexport_pairing.py
+- tests/deploy/test_served_coverage_matches_fixtures.py
+- tests/deploy/test_served_provenance.py
+- tests/deploy/test_regenerated_after_extraction_fixes.py
+- tests/deploy/test_fleet_consistency.py
+- tests/poc/*
+- tests/furnished_content/*
+- tests/conformance/*
+- tests/fixtures/conformance/*
+- tests/mcp/tools/test_post_regen_retrieval_ratchets.py
+- tests/mcp/tools/post_regen_simulation.py
+- tests/mcp/tools/test_find_examples_generic_title_lead_in.py
+- tests/mcp/tools/test_find_examples_symbol_aware_matching.py
+- tests/mcp/tools/test_find_examples_round2_recall_ratchet.py
+- tests/mcp/tools/test_find_examples_title_anchor.py
+- tests/mcp/tools/test_find_examples_verification_record.py
+- tests/mcp/tools/test_forgiveness_acceptance.py
+- tests/mcp/tools/test_relevance_doc_scope_weights.py
+- tests/mcp/tools/test_relevance_doc_scope_weights_enabled.py
+- tests/mcp/tools/test_relevance_doc_scope_weights_timeout_budget.py
+- tests/indexing/test_cached_embedding_provider.py
+- tests/indexing/test_example_titles_description_derived.py
+- tests/indexing/test_round3_example_runtime_truth.py
+- tests/release/test_claims_ledger.py
+- tests/mcp/tools/test_find_examples_verification_level_label.py
+- tests/mcp/tools/test_find_examples_rare_code_word.py
+- tests/mcp/tools/test_relevance_floor.py
+- tests/deploy/test_compact_demo_manifests.py
+- tests/deploy/test_demo_manifests_sidecars.py
+- tests/deploy/test_regenerated_cohort_c0.py
+- tests/deploy/test_regenerated_cohort_c1.py
+- tests/deploy/test_regenerated_cohort_c2.py
+- tests/deploy/test_regenerated_cohort_c3.py
+- tests/deploy/test_regenerated_cohort_c4.py
+- tests/deploy/test_regenerated_cohort_c5.py
+- tests/deploy/test_regenerated_tex_python_repin.py
+- tests/deploy/test_verified_examples_coverage.py
+- docs/ROUND2_REVIEW.md
+- docs/RELEASE.md
+- tests/audit/probes/ws_ef.yaml
+satisfies: &id001
+- REQ-G3-012
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-11-14 — TC-790 (chunk-truncation API-Coverage preservation) lands, plus 2 more pre-existing stale-fixture breaks'
+  sha256: 13bbc08926dd377f4940bfa06350eeff74eb1c324787a81d3a2d8b8bdd76e3da
+inputs:
+- 'READ FIRST: the rows RD2-043, RD2-047, RD2-208 in docs/ROUND2_REVIEW.md and their probes in tests/audit/probes/ws_ef.yaml, src/foss_mcp/extraction/run_extraction.py (re-export handling), src/foss_mcp/extraction/tree_sitter_engine/ (TypeScript export handling, Python surface, C# member kinds), src/foss_mcp/indexing/chunk_builder.py and symbol_identity.py, plans/TC-841.yaml and TC-842.yaml (fixture regeneration), plans/TC-873.yaml (regeneration and gateway lessons), plans/TC-877.yaml inputs (embedding-gateway relay constraints apply unchanged).'
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any docker/helm/test run. Build the ingestion image from YOUR worktree (docker build -f Dockerfile.ingestion -t foss-mcp-ingestion:regen-ex883 .) and remove it afterwards. No venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. Clone upstream repositories at the pinned commits (infra/helm/foss-mcp/values.yaml) into scratch directories outside the repo and OneDrive, delete them afterwards. GITHUB_TOKEN / GPT_OSS_* exist in the environment: NEVER print, echo, log or write their values. If the auto-mode classifier denies an action do not work around it: report it.'
+- 'DEFINITION OF DONE: after your final edit run the FULL directory sweeps WITHOUT -x, one directory at a time (tests/mcp tests/indexing tests/extraction tests/conformance tests/config tests/release tests/infra tests/deploy tests/poc tests/normalization tests/audit tests/test_unwired_modules.py), then tests/e2e ALONE and LAST; 0 skipped in the card check; fix stale pins inside write_paths to confirmed real values (never loosen/skip/delete); a failure outside write_paths: report file + test + what it pins and stop. One commit with FOSS_MCP_WORKER=TC-883; report per-pilot before/after counts, the removed and added entries, diff results, ratchet numbers, tree size and sweep results. The card check runs tests/extraction, tests/indexing and the named deploy and ratchet files: put the new unit tests for the three rules under tests/extraction or tests/indexing so that they run in the check and fail when src is reverted.'
+actions:
+- Stop counting non-exported and duplicated symbols, tag C# constants, and regenerate only the affected pilots.
+checks:
+- command: '{python} -m pytest tests/extraction tests/indexing tests/deploy/test_served_coverage_matches_fixtures.py tests/deploy/test_served_provenance.py tests/deploy/test_compact_demo_manifests.py tests/deploy/test_demo_manifests_sidecars.py tests/mcp/tools/test_post_regen_retrieval_ratchets.py -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 3600
+  junitxml: true
+  proves: *id001
+min_tests: 5500
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''src'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverse-applies the worker's own commit restricted to src (the extraction and rendering fixes), keeping the new tests; they must then fail. The worker must commit exactly one commit.
+evidence:
+- evidence/build/G3/TC-883/receipt.json
+closeout:
+- 3d/typescript, barcode/python, tex/python and pdf/net count only public symbols once and show constants as constants.
+recovery: Re-run from a clean tree.
