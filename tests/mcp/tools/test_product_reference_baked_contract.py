@@ -32,11 +32,14 @@ from foss_mcp.mcp.tools.get_product_reference import (
     ProductReferenceInputs,
     ReferenceContent,
     _hazards_for_limitations,
+    _logical_items,
     get_product_reference,
 )
 from foss_mcp.mcp.tools.readme_sections import (
     ReadmeSections,
     merge_sections,
+    occurs_in_readme,
+    pinned_sections,
     read_readme_sections,
     sections_from_markdown,
 )
@@ -158,9 +161,19 @@ def _effective_sections(inputs: ProductReferenceInputs, readme: ReadmeSections) 
     document = inputs.readme_document
     if not isinstance(document, DocumentPresent):
         return readme
-    return (
-        merge_sections(readme, sections_from_markdown(document.content, commit=inputs.source_ref)) or readme
-    )
+    # G3/TC-887: each index section is first held against the sidecar README (``pinned_sections``).
+    held = pinned_sections(readme, document.content, commit=inputs.source_ref)
+    return merge_sections(held, sections_from_markdown(document.content, commit=inputs.source_ref)) or held
+
+
+def _said(text: str) -> str:
+    """*text* without backticks, whitespace collapsed (G3/TC-887: the README's backticks are restored)."""
+    return " ".join(text.replace("`", "").split())
+
+
+# G3/TC-887: the only page statements the answer may leave out: the README itself speaks of the commercial
+# edition, and pdf/java's page names version 26.8.0 while the manifest at the indexed commit says 26.9.0.
+_LEFT_OUT = re.compile(r"enterprise|commercial|version 26\.8\.0", re.IGNORECASE)
 
 
 @pytest.mark.parametrize("pilot", PILOTS)
@@ -206,10 +219,27 @@ def test_limitations_is_never_no_data_source_when_the_index_has_the_section(
         # and the README text after it is kept (since TC-517 the lead-in and the real text are ONE chunk)
         bodies = [body for body in (_after_lead_in(_body(text)) for text in chunks) if body]
         assert bodies, pilot
-        # A sentence of the chunks the index holds is in the answer; when nothing was truncated, all of them are.
-        assert any(body in result.text for body in bodies), pilot
-        if "[truncated:" not in result.text:  # G3/TC-678: new marker shape, no longer "...search_docs..."
-            assert all(body in result.text for body in bodies), pilot
+        # What the chunks the index holds say is in the answer; when nothing was truncated, all of it is.
+        # G3/TC-887 re-pin: the answer quotes the README's own characters, and where the index chunk is a
+        # generated page the README does not hold, each of its statements is either one the README makes or
+        # is quoted under the page lead-in.
+        document = inputs.readme_document
+        assert isinstance(document, DocumentPresent)
+        if effective.limitations is not None and effective.limitations.superseded is None:
+            assert any(_said(body) in _said(result.text) for body in bodies), pilot
+            if "[truncated:" not in result.text:  # G3/TC-678: new marker shape, no longer "...search_docs..."
+                assert all(_said(body) in _said(result.text) for body in bodies), pilot
+        else:
+            statements = [item for body in bodies for item in _logical_items(body)]
+            assert statements, pilot
+            missing = [
+                item
+                for item in statements
+                if not occurs_in_readme(item, document.content)
+                and _said(item) not in _said(result.text)
+                and not _LEFT_OUT.search(item)
+            ]
+            assert missing == [], (pilot, missing)
     elif effective.limitations is None and not hazards:
         # neither the index nor the README the sidecar carries has the section: an honest, specific reason
         assert result == NotAvailable(

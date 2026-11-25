@@ -36,6 +36,14 @@ least one real heading-based chunk still wins exactly as before, and the origina
 content ONLY ever available as an FAQ chunk, no sidecar README, or a sidecar README with no heading
 section) is unaffected either way.
 
+G3/TC-887 (provenance): the index is built from a furnished documentation page, and five pilots' pages
+hold a rewritten summary that is not in the README at all, others drop the README's backticks. Answers
+quote these sections as README text, so ``pinned_sections`` holds every index section against the README
+the sidecar carries: a section whose every line is in it (backticks aside) is returned with the README's
+own characters; a section with other text is replaced by the README's section (``superseded`` keeps the
+page text so the answer can quote what the README does not say, under its true source); and one the README
+has no counterpart for is marked ``unpinned`` so no notice calls it README text.
+
 The module is pure apart from ``read_readme_sections``, which touches the generation store and never
 raises: any failure yields the empty ``ReadmeSections``.
 """
@@ -44,7 +52,8 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -72,7 +81,12 @@ class ReadmeSection:
     chunks were indexed from (None when no chunk records one), whether the chunks could be put back in
     ``ordered`` README order, how many chunks (``parts``) it was assembled from, and (G3/TC-659)
     whether EVERY one of those chunks was an FAQ-promoted chunk rather than a real heading-based one
-    (``all_faq``) - a weaker signal than a genuine heading section; see ``merge_sections``."""
+    (``all_faq``) - a weaker signal than a genuine heading section; see ``merge_sections``.
+
+    G3/TC-887 (all set only by ``pinned_sections``): ``superseded`` is the index's own text of a section
+    this README section replaced because the index's text is not in the README; ``unpinned`` is True for
+    an index section whose text is not in the README and that the README has no counterpart for;
+    ``restored`` counts the backtick characters given back to a section, which no length cap counts."""
 
     title: str
     text: str
@@ -80,6 +94,9 @@ class ReadmeSection:
     ordered: bool
     parts: int
     all_faq: bool = False
+    superseded: str | None = None
+    unpinned: bool = False
+    restored: int = 0
 
 
 @dataclass(frozen=True)
@@ -92,6 +109,9 @@ class ReadmeSections:
     formats: ReadmeSection | None = None
     # G3/TC-561: the sentence group of an Extraction notice chunk that states the library cannot be imported.
     import_warning: str | None = None
+    # G3/TC-887: the README's prose between its title and its first section heading, which is where many
+    # READMEs say what the library reads and writes. Read only from the README markdown.
+    introduction: ReadmeSection | None = None
 
 
 @dataclass(frozen=True)
@@ -387,6 +407,165 @@ def sections_from_markdown(text: str, *, commit: str | None = None) -> ReadmeSec
         install=pick("install"),
         capabilities=pick("capabilities"),
         formats=pick("formats"),
+        introduction=_markdown_introduction(lines, headings, commit),
+    )
+
+
+# A line of a README's head that is decoration, not prose: a badge or image, raw HTML, a quote, a table.
+_DECORATION_LINE = re.compile(r"^(?:\[!\[|!\[|<|>|\|)")
+
+
+def _markdown_introduction(
+    lines: list[str], headings: list[tuple[int, int, str]], commit: str | None
+) -> ReadmeSection | None:
+    """G3/TC-887: the prose between the README's ``#`` title and its next heading - or None when the README
+    has no level-1 title or no prose there. Code fences, badges, images, HTML and quotes are left out."""
+    if not headings or headings[0][1] != 1:
+        return None
+    start = headings[0][0] + 1
+    end = headings[1][0] if len(headings) > 1 else len(lines)
+    kept: list[str] = []
+    in_fence = False
+    for line in lines[start:end]:
+        if _MARKDOWN_FENCE.match(line):
+            in_fence = not in_fence
+        elif not in_fence and not _DECORATION_LINE.match(line.strip()):
+            kept.append(line)
+    body = "\n".join(kept).strip("\n")
+    if not body.strip():
+        return None
+    return ReadmeSection(title="introduction", text=body, commit=commit, ordered=True, parts=1)
+
+
+# ---------------------------------------------------------------------
+# G3/TC-887: hold the index's sections against the pinned README.
+# ---------------------------------------------------------------------
+
+# Lines the page generator writes itself: chunk markers, its note about upstream counts. Not README text.
+_GENERATOR_LINE = re.compile(r"^(?:Part:\s*\d+\s+of\s+\d+|Note: counts stated in this section)")
+
+# The README headings that make up the counterpart of an index section the page rewrote.
+_COUNTERPART_PATTERNS: dict[str, re.Pattern[str]] = {
+    "capabilities": re.compile(r"capabilit|what it can do|^api reference$", re.IGNORECASE),
+    "install": re.compile(
+        r"^(?:installation|install|dependencies|quick start|getting started)\b", re.IGNORECASE
+    ),
+    "limitations": _MARKDOWN_PATTERNS["limitations"],
+}
+
+
+def _squash(text: str) -> str:
+    return " ".join(text.split())
+
+
+class _PinnedText:
+    """A README text that finds a line in itself: exactly (whitespace-normalised), or with its backticks
+    ignored, in which case the README's own characters are given back."""
+
+    def __init__(self, readme: str) -> None:
+        self.exact = _squash(readme)
+        positions = [index for index, char in enumerate(self.exact) if char != "`"]
+        self.bare = "".join(self.exact[index] for index in positions)
+        self.positions = positions
+
+    def find(self, line: str) -> str | None:
+        """The README's text for *line* (which may differ from it in backticks only), or None."""
+        squashed = _squash(line)
+        if squashed in self.exact:
+            return squashed
+        key = _squash(line.replace("`", ""))
+        start = self.bare.find(key) if key else -1
+        if start < 0:
+            return None
+        first, last = self.positions[start], self.positions[start + len(key) - 1] + 1
+        # A code span that opens just before the match, or closes just after it, belongs to the match.
+        opens = self.exact[:first].endswith("`")
+        closes = self.exact[last:].startswith("`")
+        if self.exact[first:last].count("`") % 2:
+            first, last = (first - 1, last) if opens else (first, last + 1 if closes else last)
+        elif opens and closes:
+            first, last = first - 1, last + 1
+        return self.exact[first:last]
+
+
+@lru_cache(maxsize=8)
+def _pinned_text(readme: str) -> _PinnedText:
+    return _PinnedText(readme)
+
+
+def _loose(text: str) -> str:
+    """*text* without link targets, list markers, backticks and emphasis marks, in lower case on one line."""
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"(?m)^\s*(?:[-*+]|\d+[.)])\s+", "", text)
+    return _squash(re.sub(r"[`*]", "", text)).lower()
+
+
+_loose_readme = lru_cache(maxsize=8)(_loose)
+
+
+def occurs_in_readme(fragment: str, readme: str) -> bool:
+    """True when *fragment* is in *readme*, ignoring whitespace runs, backticks, emphasis marks, link
+    targets and letter case: used to tell a statement the README makes from one it does not."""
+    return _loose(fragment).rstrip(".") in _loose_readme(readme)
+
+
+def _held_text(text: str, pinned: _PinnedText) -> tuple[str, bool]:
+    """``(text in the README's own characters, True when some line of it is not in the README)``. A table
+    row or a generator line the README does not hold is left out: neither is a README statement."""
+    held: list[str] = []
+    foreign = False
+    for line in text.split("\n"):
+        stripped = line.strip()
+        if not stripped or _squash(stripped) in pinned.exact:
+            held.append(line)
+            continue
+        if _GENERATOR_LINE.match(stripped):
+            continue
+        found = pinned.find(stripped)
+        if found is not None:
+            held.append(line[: len(line) - len(line.lstrip())] + found)
+        elif not stripped.startswith("|"):
+            foreign = True
+            held.append(line)
+    return "\n".join(held), foreign
+
+
+def _same_commit(first: str | None, second: str | None) -> bool:
+    if not first or not second:
+        return True
+    return first.lower().startswith(second.lower()) or second.lower().startswith(first.lower())
+
+
+@lru_cache(maxsize=96)
+def _pin_section(name: str, section: ReadmeSection, readme: str, commit: str | None) -> ReadmeSection:
+    if not _same_commit(section.commit, commit):
+        return section  # a section of another commit is not comparable with this README
+    held, foreign = _held_text(section.text, _pinned_text(readme))
+    if not foreign:
+        if held == section.text:
+            return section
+        return replace(section, text=held, restored=max(0, held.count("`") - section.text.count("`")))
+    lines = readme.splitlines()
+    counterpart = _pick_markdown_section(
+        lines, _markdown_headings(lines), _COUNTERPART_PATTERNS[name], commit
+    )
+    if counterpart is None:
+        return replace(section, unpinned=True)
+    if section.all_faq:
+        return section  # merge_sections gives a FAQ answer up for the README's own installation section
+    return replace(counterpart, superseded=section.text)
+
+
+def pinned_sections(index: ReadmeSections, readme: str, *, commit: str | None = None) -> ReadmeSections:
+    """*index* (the index's sections) held against *readme*, the repository README at *commit*: see the
+    module docstring. Pure."""
+
+    def pin(name: str) -> ReadmeSection | None:
+        section = getattr(index, name)
+        return None if section is None else _pin_section(name, section, readme, commit)
+
+    return replace(
+        index, limitations=pin("limitations"), install=pin("install"), capabilities=pin("capabilities")
     )
 
 
@@ -417,4 +596,5 @@ def merge_sections(primary: ReadmeSections | None, fallback: ReadmeSections | No
         capabilities=primary.capabilities or fallback.capabilities,
         formats=primary.formats or fallback.formats,
         import_warning=primary.import_warning or fallback.import_warning,
+        introduction=primary.introduction or fallback.introduction,
     )

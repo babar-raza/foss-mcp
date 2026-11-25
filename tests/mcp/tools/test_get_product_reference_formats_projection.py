@@ -201,7 +201,12 @@ def test_when_only_a_later_clause_names_a_format_that_clause_is_served() -> None
 
     (line,) = _lines("- " + statement)
 
-    assert line == "- " + ELLIPSIS + "and export to non-PPTX formats (PDF, HTML, SVG)."
+    # G3/TC-887 re-pin: the clause is taken from a negative list, so its label comes with it (it read as a
+    # capability without it).
+    assert (
+        line
+        == "- **Not in the public API**: " + ELLIPSIS + "and export to non-PPTX formats (PDF, HTML, SVG)."
+    )
 
 
 # ---- the Enterprise-edition tail is not a format claim ---------------------------------------------
@@ -395,8 +400,11 @@ def answers(corpus: ConformanceCorpus) -> dict[str, _Answer]:
         result = get_product_reference(inputs, "formats", readme=index)
         effective = gpr._effective_readme(inputs, index)
         assert effective is not None
-        sources = " ".join(
-            _flow(section.text) for section in (effective.capabilities, effective.limitations) if section
+        # G3/TC-887: the README introduction is a third source of statements.
+        sources = f" {_BREAK} ".join(
+            _flow(section.text)
+            for section in (effective.capabilities, effective.limitations, effective.introduction)
+            if section
         )
         out[name] = _Answer(name, result, sources)
     return out
@@ -436,6 +444,9 @@ def _is_whole(line: str, sources: str) -> bool:
     sentences of one item is not quoted, as before this card), or carries the ellipsis that marks an honest
     cut; a table-fallback row is checked cell by cell."""
     body = line[2:]
+    label, marker, clause = body.partition(": " + ELLIPSIS)
+    if marker:  # G3/TC-887: "<label>: ...<later clause>" - the label opens an item, the clause is quoted
+        return f"{_BREAK} {label}:" in f"{_BREAK} {sources}" and clause.strip(ELLIPSIS) in sources
     if body.startswith(ELLIPSIS) or body.endswith(ELLIPSIS):
         return body.strip(ELLIPSIS) in sources
     position = sources.find(body)
@@ -523,7 +534,12 @@ def test_the_whole_readme_section_answers_are_unchanged_in_kind(answers: dict[st
 
 # The five pilots the triage found clean must not get worse: still whole statements, no ellipsis cut, and
 # (pdf/java, the one of them that quoted a sentence about the commercial edition) no Enterprise-edition tail.
-# Measured: cells/net, cells/rust, email/net and pdf/go are byte-identical before and after this card.
+# G3/TC-887: cells/rust and pdf/go quoted a generated documentation page as README text; their statements now
+# come from the README itself, whose sentences can be longer than the cap, so those two may carry a marked cut
+# (still whole or marked, checked above every other assertion).
+README_SOURCED_SINCE_TC887 = frozenset({"cells__rust", "pdf__go"})
+
+
 @pytest.mark.parametrize("pilot", CLEAN_BEFORE)
 def test_the_already_clean_pilots_are_still_clean(answers: dict[str, _Answer], pilot: str) -> None:
     answer = answers[pilot]
@@ -531,5 +547,8 @@ def test_the_already_clean_pilots_are_still_clean(answers: dict[str, _Answer], p
 
     assert len(answer.lines) >= 3
     assert all(_is_whole(line, answer.sources) for line in answer.lines), answer.lines
-    assert not any(ELLIPSIS in line for line in answer.lines), "a clean pilot must not need an ellipsis cut"
+    if pilot not in README_SOURCED_SINCE_TC887:
+        assert not any(ELLIPSIS in line for line in answer.lines), (
+            "a clean pilot must not need an ellipsis cut"
+        )
     assert "commercial edition" not in answer.result.text.lower()
