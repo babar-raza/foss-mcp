@@ -5,6 +5,11 @@ against the real public API of Aspose.Imaging FOSS for .NET at the pinned commit
 are well-formed, labelled and use only symbols that resolve in the pilot's extraction. Whether they
 compile or run is decided by the ingestion verifier in the cluster, never here.
 
+TC-876 adds 1 ``kind: upstream-sample`` entry adapted from the pinned repository's own test suite (``ImageProbeTests.cs``).
+Their own test is tests/deploy/test_adopted_samples_876.py. They carry a ``source`` block instead of the
+``Authored example`` header, so only the rules about that header (and the authored assertion style) are scoped to
+the authored entries.
+
 Every rule and constant is imported from ``foss_mcp.indexing.authored_examples``; nothing is retyped.
 Nothing here reaches a network.
 """
@@ -92,15 +97,21 @@ def _code_without_comments(code: str) -> str:
     return "\n".join(line.split("//", 1)[0] for line in code.splitlines())
 
 
-INDEXES = [0, 1, 2]
+AUTHORED_COUNT = 3
+UPSTREAM_SAMPLE_COUNT = 1  # TC-876
+INDEXES = list(range(AUTHORED_COUNT + UPSTREAM_SAMPLE_COUNT))
+AUTHORED_INDEXES = list(range(AUTHORED_COUNT))
 
 
-def test_the_sidecar_loads_and_yields_exactly_three_authored_candidates() -> None:
+def test_the_sidecar_loads_and_yields_the_authored_and_the_adopted_upstream_sample_candidates() -> None:
     candidates = _load()
-    assert len(candidates) == 3
-    assert {candidate.provenance for candidate in candidates} == {"authored"}
+    assert len(candidates) == len(INDEXES)
+    # the authored entries come first, the adopted samples after them
+    assert [candidate.provenance for candidate in candidates] == (
+        ["authored"] * AUTHORED_COUNT + ["upstream-sample"] * UPSTREAM_SAMPLE_COUNT
+    )
     assert {candidate.language for candidate in candidates} == {"csharp"}
-    assert len({candidate.title for candidate in candidates}) == 3
+    assert len({candidate.title for candidate in candidates}) == len(INDEXES)
 
 
 def test_the_sidecar_is_tied_to_the_charts_pinned_library() -> None:
@@ -110,7 +121,7 @@ def test_the_sidecar_is_tied_to_the_charts_pinned_library() -> None:
     assert document["library_repository"] == library["repository"]
     assert document["library_commit"] == library["commit"]
     assert document["language"] == "csharp"
-    assert len(document["examples"]) == 3
+    assert len(document["examples"]) == len(INDEXES)
     assert AUTHORED_LABEL.startswith("Authored example")
 
 
@@ -121,7 +132,7 @@ def test_the_code_hash_matches(index: int) -> None:
     assert _load()[index].code_sha256 == example["code_sha256"]
 
 
-@pytest.mark.parametrize("index", INDEXES)
+@pytest.mark.parametrize("index", AUTHORED_INDEXES)
 def test_the_label_comment_is_the_first_non_blank_line(index: int) -> None:
     code = _document()["examples"][index]["code"]
     first = next(line.strip() for line in code.splitlines() if line.strip())

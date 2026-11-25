@@ -197,7 +197,16 @@ def test_every_simulated_authored_chunk_is_a_current_sidecar_entry_in_the_real_c
             if kind == "upstream-sample":
                 assert any(
                     line.startswith(
-                        ("Sample-Source: examples/", "Sample-Source: samples/", "Sample-Source: _examples/")
+                        (
+                            "Sample-Source: examples/",
+                            "Sample-Source: samples/",
+                            "Sample-Source: _examples/",
+                            # TC-876: pdf/net and pdf/java ship no sample directory (their docs/*.md code fences);
+                            # 3d/net and imaging/net adapt their own test suites.
+                            "Sample-Source: docs/",
+                            "Sample-Source: tests/",
+                            "Sample-Source: src/test/",
+                        )
                     )
                     for line in lines[:12]
                 ), (

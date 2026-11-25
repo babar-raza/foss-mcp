@@ -233,3 +233,84 @@ examples:
         throw new Exception("expected exactly two exported meshes");
     }
   code_sha256: b73d75ca3dfb48cf82d09f11e83153a112d24a69e6908877b95ab1d649b6478e
+- kind: upstream-sample
+  title: Assign Lambert and Phong materials to scene objects
+  description: Creates a red LambertMaterial and a glossy green PhongMaterial, assigns one when a box node is created and the other through Node.Material on a sphere node, then prints the material type and name each node holds; the scene is not saved to a file.
+  symbols:
+  - Scene
+  - LambertMaterial
+  - PhongMaterial
+  - Material.Name
+  - PhongMaterial.Shininess
+  - Node.Material
+  - Node.CreateChildNode
+  - Box.ToMesh
+  code: |
+    using Aspose.ThreeD;
+    using Aspose.ThreeD.Entities;
+    using Aspose.ThreeD.Shading;
+    using Aspose.ThreeD.Utilities;
+
+    var scene = new Scene();
+
+    var lambert = new LambertMaterial("RedMatte");
+    lambert.DiffuseColor = new Vector3(1.0, 0.0, 0.0);
+
+    var phong = new PhongMaterial("GreenGloss");
+    phong.DiffuseColor = new Vector3(0.0, 1.0, 0.0);
+    phong.SpecularColor = new Vector3(0.8, 0.8, 0.8);
+    phong.Shininess = 50.0;
+
+    var boxNode = scene.RootNode.CreateChildNode("Box", new Box(2, 2, 2).ToMesh(), lambert);
+    var sphereNode = scene.RootNode.CreateChildNode("Sphere", new Sphere(1.0).ToMesh());
+    sphereNode.Material = phong;
+
+    foreach (var node in new[] { boxNode, sphereNode })
+    {
+        var material = node.Material;
+        Console.WriteLine(node.Name + ": " + material.GetType().Name + " '" + material.Name + "'");
+    }
+    Console.WriteLine("shininess: " + ((PhongMaterial)sphereNode.Material).Shininess);
+  code_sha256: 2f21119bbe360a94aef561b7ff6fc2e0201d32a23b2964f7fd7dee0882179179
+  source:
+    path: src/test/Aspose.ThreeD.Tests/roundtrip/MaterialRoundTripTests.cs
+    commit: 52b0f00ebf28a0b4173921725ff170685ec2c502
+    license: MIT
+    adaptation: Turned the material creation tests into one console program that assigns the materials to nodes and prints them instead of asserting.
+- kind: upstream-sample
+  title: Convert box, cylinder, sphere and torus primitives to meshes
+  description: Calls ToMesh on a box, a cylinder, a sphere and a torus, attaches each mesh to a child node of a scene and prints its control point and polygon counts.
+  symbols:
+  - Box.ToMesh
+  - Cylinder.ToMesh
+  - Sphere.ToMesh
+  - Torus.ToMesh
+  - Mesh.ControlPoints
+  - Mesh.PolygonCount
+  - Node.CreateChildNode
+  code: |
+    using Aspose.ThreeD;
+    using Aspose.ThreeD.Entities;
+
+    var primitives = new (string Name, Mesh Mesh)[]
+    {
+        ("Box", new Box(10, 20, 30).ToMesh()),
+        ("Cylinder", new Cylinder(5, 5, 20).ToMesh()),
+        ("Sphere", new Sphere(10, 32, 16).ToMesh()),
+        ("Pyramid", new Pyramid(10, 10, 20).ToMesh()),
+        ("Torus", new Torus(10, 3).ToMesh()),
+    };
+
+    var scene = new Scene();
+    foreach (var (name, mesh) in primitives)
+    {
+        scene.RootNode.CreateChildNode(name, mesh);
+        Console.WriteLine(name + ": " + mesh.ControlPoints.Count + " control points, " + mesh.PolygonCount + " polygons");
+    }
+    Console.WriteLine("nodes added: " + scene.RootNode.ChildNodes.Count);
+  code_sha256: 8235c10fb8109f261707c7db63729a8a4ca618d96ea06199d4457ac4c731a864
+  source:
+    path: src/test/Aspose.ThreeD.Tests/GeometryToMeshTests.cs
+    commit: 52b0f00ebf28a0b4173921725ff170685ec2c502
+    license: MIT
+    adaptation: Merged the primitive conversion tests into one console program that prints the mesh sizes instead of asserting and writing OBJ files.

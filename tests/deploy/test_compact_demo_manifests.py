@@ -97,7 +97,13 @@ EXPECTED_SCOPES = 32
 # 131_638 bytes (about 44 KB per example). The committed tree measures 52_876_641 bytes (generation files, pointers and sidecars). Same rule as
 # TC-848..TC-873: the measurement rounded up to the next 10_000. The margin under the 55_000_000 lean ceiling is 2_123_359 bytes (2_120_000
 # from the budget).
-TREE_BYTES_BUDGET = 52_880_000
+# re-pinned by TC-876: 52_880_000 -> 53_780_000. pdf/net, cells/net, 3d/net, pdf/java and imaging/net were regenerated with 22 adopted upstream
+# samples (7, 5, 2, 7 and 1; focused programs adapted from their own docs/*.md code fences, samples/ projects and test suites) to reach their
+# Appendix C minimums: 8 -> 15, 13 -> 18, 6 -> 8, 8 -> 15 and 3 -> 4 example chunks, each with one gateway 4096-dim example vector point; their five
+# generation files grew by 278_034, 207_817, 81_062, 294_497 and 40_285 bytes (about 41 KB per example). The committed tree measures 53_778_336 bytes
+# (generation files, pointers and sidecars). Same rule as TC-848..TC-875: the measurement rounded up to the next 10_000. The margin under the
+# 55_000_000 lean ceiling is 1_221_664 bytes (1_220_000 from the budget).
+TREE_BYTES_BUDGET = 53_780_000
 # re-pinned by TC-778: 6_060_000 -> 7_390_000 (the largest generation file is pdf/java again, now
 # 7_031_594 bytes, after the supervisor's TC-743/TC-744/TC-748 authored-examples re-ingest finally
 # caught pdf/java's own generation up to the per-member documentation rendering already present on
@@ -105,7 +111,10 @@ TREE_BYTES_BUDGET = 52_880_000
 # symbol/doc/example chunk COUNTS stayed exactly 1,239/20 before growing to 7 examples - confirmed
 # real content, not duplication (stats.duplicate_chunk_ids stays 0). 7_031_594 x 1.05 = 7_383_173.7,
 # rounded up to the next 10_000, same rule as TC-503/553/536.
-LARGEST_FILE_BYTES_BUDGET = 7_390_000
+# re-pinned by TC-876: 7_390_000 -> 7_630_000. pdf/java (the largest generation file) was regenerated with 7 adopted upstream samples (8 -> 15
+# example chunks, 7 more 4096-dim vector points): it measures 7_629_116 bytes. The measurement rounded up to the next 10_000 (a re-pin only
+# upward, never the usual x 1.05).
+LARGEST_FILE_BYTES_BUDGET = 7_630_000
 # re-pinned by TC-536: 810_000 -> 810_000 (median re-measured at 763_382.5 bytes; 763_382.5 x 1.05 = 801_551.6,
 # which still rounds up to 810_000, so the pinned number does not move)
 # re-pinned by TC-849: 810_000 -> 890_000. Cohort C2's regenerated pilots carry 4096-dim example vectors, which moved the median

@@ -314,9 +314,17 @@ def test_the_new_fields_reach_the_tools_call_json(tmp_path: Path) -> None:
     # honest one for THAT chunk ("compiled and ran, produced N bytes (verified with <toolchain>); ..."), no longer the fixed
     # compiled-only sentence a legacy chunk renders.
     expected_note = _verification_note(text)
-    assert expected_note.startswith(
-        ("compiled and ran, produced", "Authored for this index; compiled and ran, produced")
-    ), expected_note
+    if "\nProvenance: upstream-sample\n" in text:
+        # TC-876: pdf/net now serves upstream samples too (the first example of its generation is one): their honest note names the
+        # upstream file and commit before the same run verdict.
+        assert re.match(
+            r"Adapted from \S+ at [0-9a-f]{7} of the upstream repository \(MIT\); compiled and ran, produced ",
+            expected_note,
+        ), expected_note
+    else:
+        assert expected_note.startswith(
+            ("compiled and ran, produced", "Authored for this index; compiled and ran, produced")
+        ), expected_note
     assert RUNTIME_LABEL_COMPILED_ONLY not in expected_note
     server = create_server(
         DeploymentConfig(family="pdf", platform="net"), manifest_store=GenerationManifestStore(root)

@@ -450,9 +450,12 @@ def test_real_tree_pdf_net_is_pinned_to_the_measured_chunks(real_ledger: dict[st
     # re-pinned by TC-778: served_chunks 3 -> 8 (this session's own authored-examples campaign,
     # TC-760/TC-762/TC-763, added 5 new verified examples to pdf/net; re-measured directly from the
     # committed generation: symbols and documentation are unchanged at 915/25)
+    # re-pinned by TC-876: served_chunks 8 -> 15 (pdf/net was regenerated with 7 upstream samples adopted from the code fences of its
+    # own docs/*.md pages, to reach its Appendix C minimum of 15 served examples; re-measured directly from the committed generation:
+    # symbols and documentation are unchanged at 915/25)
     assert p["symbols"]["total"] == 915
     assert p["documentation"]["total"] == 25
-    assert p["examples"]["served_chunks"] == 8
+    assert p["examples"]["served_chunks"] == 15
     # TC-558: fixture symbol_counts types 901 -> 915; the re-ingest above now makes the baked chunk figures agree.
     assert p["fixture"]["symbol_counts"] == {"functions": 0, "types": 915}
 

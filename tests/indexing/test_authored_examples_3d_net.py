@@ -31,6 +31,11 @@ options not implemented for ...") - the plain extension-based ``Scene.Save(path)
 ``Node.Entity`` property can be empty even when ``Node.Entities`` (the collection) correctly holds the
 real entity, so both examples that reload a scene read back through ``Node.Entities``.
 
+TC-876 adds 2 ``kind: upstream-sample`` entries adapted from the pinned repository's own test suite (``src/test/``).
+Their own test is tests/deploy/test_adopted_samples_876.py. They carry a ``source`` block instead of the
+``Authored example`` header, so only the rules about that header (and the authored assertion style) are scoped to
+the authored entries.
+
 Every rule and constant is imported from ``foss_mcp.indexing.authored_examples`` rather than retyped.
 """
 
@@ -68,8 +73,11 @@ API_SURFACE = FIXTURES / PILOT / "api_surface.json"
 CHART_VALUES = REPO_ROOT / "infra" / "helm" / "foss-mcp" / "values.yaml"
 
 # TC-849: 5 -> 6 (one authored example was added to this sidecar to win back an answer a crashing README example lost).
-EXPECTED_EXAMPLES = 6
-EXAMPLE_NUMBERS = [1, 2, 3, 4, 5, 6]
+EXPECTED_AUTHORED_EXAMPLES = 6
+EXPECTED_UPSTREAM_SAMPLES = 2  # TC-876
+EXPECTED_EXAMPLES = EXPECTED_AUTHORED_EXAMPLES + EXPECTED_UPSTREAM_SAMPLES
+EXAMPLE_NUMBERS = list(range(1, EXPECTED_EXAMPLES + 1))
+AUTHORED_NUMBERS = list(range(1, EXPECTED_AUTHORED_EXAMPLES + 1))
 
 #  A true using-DIRECTIVE (``using Namespace;``), never a using-DECLARATION (``using var x = ...;``):
 #  the token right after ``using`` must be a bare dotted identifier followed directly by ``;``.
@@ -115,10 +123,13 @@ def _readme_titles() -> set[str]:
     return titles
 
 
-def test_the_sidecar_loads_and_yields_exactly_six_authored_candidates() -> None:
+def test_the_sidecar_loads_and_yields_the_authored_and_the_adopted_upstream_sample_candidates() -> None:
     candidates = _candidates()
     assert len(candidates) == EXPECTED_EXAMPLES
-    assert {candidate.provenance for candidate in candidates} == {"authored"}
+    # the authored entries come first, the adopted samples after them
+    assert [candidate.provenance for candidate in candidates] == (
+        ["authored"] * EXPECTED_AUTHORED_EXAMPLES + ["upstream-sample"] * EXPECTED_UPSTREAM_SAMPLES
+    )
     assert {candidate.language for candidate in candidates} == {"csharp"}
 
 
@@ -151,6 +162,7 @@ def test_the_example_titles_are_unique_and_each_has_at_least_two_symbols() -> No
     assert len(set(titles)) == len(titles)
     for example in examples:
         assert len(example["symbols"]) >= 2, example["title"]
+        assert len(example["title"].split()) <= 12, example["title"]
 
 
 @pytest.mark.parametrize("number", EXAMPLE_NUMBERS)
@@ -159,7 +171,7 @@ def test_the_code_hash_matches(number: int) -> None:
     assert example["code_sha256"] == normalised_code_sha256(example["code"])
 
 
-@pytest.mark.parametrize("number", EXAMPLE_NUMBERS)
+@pytest.mark.parametrize("number", AUTHORED_NUMBERS)
 def test_the_label_comment_is_the_first_non_blank_line(number: int) -> None:
     code = _example(number)["code"]
     first = next(line.strip() for line in code.splitlines() if line.strip())

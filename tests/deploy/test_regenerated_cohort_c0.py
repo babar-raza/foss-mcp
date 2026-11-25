@@ -10,7 +10,8 @@ pins, offline from the committed files only:
 * every Example chunk carries ``Verification-Level:`` and ``Verified-With:`` lines and no chunk holds two examples;
 * the pilot's tests/fixtures/verified_examples cache file exists;
 * the three examples are published at the honest ``ran-produced-output`` level and none was dropped (TC-802 would drop one
-  whose run failed or printed nothing; none did);
+  whose run failed or printed nothing; none did); TC-876 adopted one upstream sample (the animated-GIF frame count, adapted
+  from the pilot's own tests) at the same level, which brings the pilot to its minimum of four;
 * all 32 baked pilots are stamped: no pilot is legacy or unregenerated any more.
 """
 
@@ -104,8 +105,10 @@ def test_the_verified_examples_cache_file_exists(key: str) -> None:
 
 
 # TC-802 publishes no example whose run failed or printed nothing. All three imaging/net examples (authored for this index) ran to
-# exit 0 and wrote output, so none was dropped and each is published at the strongest level.
+# exit 0 and wrote output, so none was dropped and each is published at the strongest level. TC-876 added the fourth, an upstream
+# sample adapted from the pilot's own test suite, which ran and printed output too.
 EXPECTED_EXAMPLE_TITLES = (
+    "Count the frames of an animated GIF",
     "Detect an image format from PNG signature bytes",
     "Probe a PNG stream asynchronously",
     "Read the size of a one-pixel BMP file",
@@ -113,7 +116,7 @@ EXPECTED_EXAMPLE_TITLES = (
 
 
 @pytest.mark.parametrize("key", COHORT_C0)
-def test_all_three_examples_are_published_at_the_ran_produced_output_level(key: str) -> None:
+def test_all_examples_are_published_at_the_ran_produced_output_level(key: str) -> None:
     chunks = _example_chunks(_active_generation(key))
     titles = sorted(
         re.search(r"^FQN: Example: (.+)$", text, re.MULTILINE).group(1) for text in chunks.values()

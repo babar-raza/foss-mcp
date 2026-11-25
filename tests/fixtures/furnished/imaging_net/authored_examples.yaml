@@ -90,3 +90,35 @@ examples:
     ImageInfo info = await ImageProbe.ProbeAsync(stream, CancellationToken.None);
     Console.WriteLine($"{info.Format}: {info.Width}x{info.Height}, {info.BitDepth}-bit");
   code_sha256: c4af202efa5e88e9dd946876152eae547c84ce2a31d890c0261f276462fcc987
+- kind: upstream-sample
+  title: Count the frames of an animated GIF
+  description: Builds a five-frame 64 by 48 GIF byte by byte, passes it to ImageProbe.Probe and prints the format, size and frame count it reports without decoding any pixels.
+  symbols:
+  - ImageProbe
+  - ImageProbe.Probe
+  - ImageInfo
+  - ImageInfo.FrameCount
+  - ImageInfo.Width
+  code: |
+    using Aspose.Imaging.Foss;
+
+    // A 64 x 48 GIF with five frames, built byte by byte: signature, screen descriptor, then one image block per frame.
+    var bytes = new List<byte> { (byte)'G', (byte)'I', (byte)'F', (byte)'8', (byte)'9', (byte)'a', 64, 0, 48, 0, 0, 0, 0 };
+    for (var frame = 0; frame < 5; frame++)
+    {
+        bytes.AddRange(new byte[] { 0x2C, 0, 0, 0, 0, 64, 0, 48, 0, 0 }); // image descriptor
+        bytes.AddRange(new byte[] { 2, 1, 0x00, 0 }); // LZW code size, one data sub-block, terminator
+    }
+    bytes.Add(0x3B); // trailer
+
+    ImageInfo info = ImageProbe.Probe(bytes.ToArray());
+
+    Console.WriteLine("format: " + info.Format);
+    Console.WriteLine("size: " + info.Width + " x " + info.Height);
+    Console.WriteLine("frames: " + info.FrameCount);
+  code_sha256: cd53fbf1392fd808b366d19a1191d5e211bec39a2d6a94b6403793c0813f5558
+  source:
+    path: tests/Aspose.Imaging.Foss.Tests/ImageProbeTests.cs
+    commit: c5e77bdc7b4a5c19190b6dfae5ae9d420b5886fa
+    license: MIT
+    adaptation: Inlined the test helper that builds a multi-frame GIF as a byte list and printed the probe results instead of asserting them.

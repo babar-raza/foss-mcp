@@ -284,3 +284,353 @@ examples:
         }
     }
   code_sha256: bc186a8eea83e5e2268d7065c74c3496b67007bdc20e85cf4caebce9abc37718
+- kind: upstream-sample
+  title: Merge two PDF documents into one file
+  description: Builds two one-page documents in memory, joins them into a third with PdfFileEditor.concatenate, reloads the merged bytes and prints the page count and the text of each page.
+  symbols:
+  - PdfFileEditor
+  - PdfFileEditor.concatenate
+  - Document
+  - Document.getPages
+  - Document.save
+  - TextAbsorber
+  - TextAbsorber.getText
+  code: |
+    import java.io.ByteArrayInputStream;
+    import java.io.ByteArrayOutputStream;
+    import org.aspose.pdf.Document;
+    import org.aspose.pdf.Page;
+    import org.aspose.pdf.facades.PdfFileEditor;
+    import org.aspose.pdf.text.TextAbsorber;
+    import org.aspose.pdf.text.TextFragment;
+
+    public class MergeDocumentsExample {
+        private static byte[] onePage(String text) throws Exception {
+            try (Document doc = new Document()) {
+                Page page = doc.getPages().add();
+                page.getParagraphs().add(new TextFragment(text));
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                doc.save(out);
+                return out.toByteArray();
+            }
+        }
+
+        public static void main(String[] args) throws Exception {
+            ByteArrayOutputStream merged = new ByteArrayOutputStream();
+            try (Document first = new Document(new ByteArrayInputStream(onePage("First report")));
+                 Document second = new Document(new ByteArrayInputStream(onePage("Second report")));
+                 Document result = new Document()) {
+                PdfFileEditor editor = new PdfFileEditor();
+                boolean ok = editor.concatenate(new Document[] { first, second }, result);
+                System.out.println("concatenated: " + ok);
+                result.save(merged);
+            }
+
+            try (Document reloaded = new Document(new ByteArrayInputStream(merged.toByteArray()))) {
+                System.out.println("merged page count: " + reloaded.getPages().getCount());
+                for (int i = 1; i <= reloaded.getPages().getCount(); i++) {
+                    TextAbsorber absorber = new TextAbsorber();
+                    absorber.visit(reloaded.getPages().get(i));
+                    System.out.println("page " + i + ": " + absorber.getText().trim());
+                }
+            }
+        }
+    }
+  code_sha256: 5eb0a88907b3774d587536c1f8160b0d92f4264af6150e24c078aaec659d50a1
+  source:
+    path: docs/page-operations.md
+    commit: 736cedaa2922e4952f429364bdb9a4bbb1d97863
+    license: MIT
+    adaptation: Used the document-array form of the facade with two documents built in memory instead of a.pdf and b.pdf, saved to a byte stream and printed each merged page's text.
+- kind: upstream-sample
+  title: Attach a CSV file to a PDF from memory
+  description: Embeds an in-memory CSV payload in a new document with a FileSpecification carrying a description and MIME type, reloads the document and lists the attachment's name, description and MIME type.
+  symbols:
+  - FileSpecification
+  - FileSpecification.setDescription
+  - FileSpecification.setMimeType
+  - Document.getEmbeddedFiles
+  - EmbeddedFileCollection.getCount
+  code: |
+    import java.io.ByteArrayInputStream;
+    import java.io.ByteArrayOutputStream;
+    import java.nio.charset.StandardCharsets;
+    import org.aspose.pdf.Document;
+    import org.aspose.pdf.EmbeddedFileCollection;
+    import org.aspose.pdf.FileSpecification;
+
+    public class AttachFromStreamExample {
+        public static void main(String[] args) throws Exception {
+            byte[] payload = "id,name\n1,Alice\n".getBytes(StandardCharsets.UTF_8);
+            ByteArrayOutputStream saved = new ByteArrayOutputStream();
+            try (Document doc = new Document()) {
+                doc.getPages().add();
+                FileSpecification spec = new FileSpecification(new ByteArrayInputStream(payload), "people.csv");
+                spec.setDescription("Generated at runtime");
+                spec.setMimeType("text/csv");
+                doc.getEmbeddedFiles().add(spec);
+                doc.save(saved);
+            }
+
+            try (Document reloaded = new Document(new ByteArrayInputStream(saved.toByteArray()))) {
+                EmbeddedFileCollection files = reloaded.getEmbeddedFiles();
+                System.out.println("attachments: " + files.getCount());
+                for (int i = 1; i <= files.getCount(); i++) {
+                    FileSpecification spec = files.get(i);
+                    System.out.println("name: " + spec.getName());
+                    System.out.println("description: " + spec.getDescription());
+                    System.out.println("MIME type: " + spec.getMIMEType());
+                }
+            }
+        }
+    }
+  code_sha256: 479b0b6697f7606f86a9b512ce750ebb23a56bcfee276a97154bfba933cfbbc5
+  source:
+    path: docs/attachments.md
+    commit: 736cedaa2922e4952f429364bdb9a4bbb1d97863
+    license: MIT
+    adaptation: Added a page to a new document instead of loading input.pdf, saved to a byte stream and listed the attachment after reloading.
+- kind: upstream-sample
+  title: Add nested bookmarks to a PDF outline
+  description: Adds a chapter bookmark with a nested section bookmark, each pointing at a page, saves to memory, reloads and prints the outline tree with the page number of every entry.
+  symbols:
+  - OutlineItemCollection
+  - OutlineItemCollection.setTitle
+  - OutlineItemCollection.setDestination
+  - OutlineCollection
+  - XYZExplicitDestination
+  - Document.getOutlines
+  code: |
+    import java.io.ByteArrayInputStream;
+    import java.io.ByteArrayOutputStream;
+    import org.aspose.pdf.Document;
+    import org.aspose.pdf.OutlineCollection;
+    import org.aspose.pdf.OutlineItemCollection;
+    import org.aspose.pdf.XYZExplicitDestination;
+
+    public class NestedBookmarkExample {
+        public static void main(String[] args) throws Exception {
+            ByteArrayOutputStream saved = new ByteArrayOutputStream();
+            try (Document doc = new Document()) {
+                doc.getPages().add();
+                doc.getPages().add();
+                OutlineCollection outlines = doc.getOutlines();
+
+                OutlineItemCollection chapter = new OutlineItemCollection(outlines);
+                chapter.setTitle("Chapter 1");
+                chapter.setDestination(new XYZExplicitDestination(doc.getPages().get(1), Double.NaN, Double.NaN, 0));
+                outlines.add(chapter);
+
+                OutlineItemCollection section = new OutlineItemCollection(outlines);
+                section.setTitle("1.1 Overview");
+                section.setDestination(new XYZExplicitDestination(doc.getPages().get(2), Double.NaN, Double.NaN, 0));
+                chapter.add(section);
+
+                doc.save(saved);
+            }
+
+            try (Document reloaded = new Document(new ByteArrayInputStream(saved.toByteArray()))) {
+                OutlineCollection outlines = reloaded.getOutlines();
+                System.out.println("top-level bookmarks: " + outlines.getCount());
+                for (OutlineItemCollection item : outlines) {
+                    System.out.println(item.getTitle() + " -> page " + item.getDestination().getPageNumber());
+                    for (OutlineItemCollection child : item) {
+                        System.out.println("  " + child.getTitle() + " -> page " + child.getDestination().getPageNumber());
+                    }
+                }
+            }
+        }
+    }
+  code_sha256: 247757fe675c5d5333be3e7a809c3f566f5b167ea737a07c26ca7c2b69f4cf8b
+  source:
+    path: docs/navigation.md
+    commit: 736cedaa2922e4952f429364bdb9a4bbb1d97863
+    license: MIT
+    adaptation: Built a two-page document in memory instead of loading input.pdf and added a save to memory, a reload and a printout of the outline tree.
+- kind: upstream-sample
+  title: Encrypt a PDF with AES-256 and open it by password
+  description: Encrypts a document with user and owner passwords and print and copy permissions using CryptoAlgorithm.AESx256, opens the bytes with the user password, reads the text and shows that a wrong password is rejected.
+  symbols:
+  - Document.encrypt
+  - CryptoAlgorithm
+  - DocumentPrivilege
+  - Document.save
+  - TextAbsorber
+  code: |
+    import java.io.ByteArrayInputStream;
+    import java.io.ByteArrayOutputStream;
+    import java.nio.charset.StandardCharsets;
+    import org.aspose.pdf.CryptoAlgorithm;
+    import org.aspose.pdf.Document;
+    import org.aspose.pdf.facades.DocumentPrivilege;
+    import org.aspose.pdf.text.TextAbsorber;
+    import org.aspose.pdf.text.TextFragment;
+
+    public class EncryptDocumentExample {
+        public static void main(String[] args) throws Exception {
+            ByteArrayOutputStream encrypted = new ByteArrayOutputStream();
+            try (Document doc = new Document()) {
+                doc.getPages().add().getParagraphs().add(new TextFragment("Payroll summary"));
+                int permissions = DocumentPrivilege.ALLOW_PRINT | DocumentPrivilege.ALLOW_COPY;
+                doc.encrypt("userPwd", "ownerPwd", permissions, CryptoAlgorithm.AESx256);
+                doc.save(encrypted);
+            }
+            String raw = new String(encrypted.toByteArray(), StandardCharsets.ISO_8859_1);
+            System.out.println("has /Encrypt entry: " + raw.contains("/Encrypt"));
+
+            try (Document doc = new Document(new ByteArrayInputStream(encrypted.toByteArray()), "userPwd")) {
+                TextAbsorber absorber = new TextAbsorber();
+                doc.getPages().accept(absorber);
+                System.out.println("pages: " + doc.getPages().getCount());
+                System.out.println("text after unlocking: " + absorber.getText().trim());
+            }
+
+            try (Document doc = new Document(new ByteArrayInputStream(encrypted.toByteArray()), "wrong")) {
+                System.out.println("wrong password opened the file, pages: " + doc.getPages().getCount());
+            } catch (Exception rejected) {
+                System.out.println("wrong password rejected: " + rejected.getClass().getSimpleName());
+            }
+        }
+    }
+  code_sha256: d438bc105d7d732e2fe5b8eb2574b08fbc273e8b9faf2cc3cb0c0503e6e2cf26
+  source:
+    path: docs/security.md
+    commit: 736cedaa2922e4952f429364bdb9a4bbb1d97863
+    license: MIT
+    adaptation: Built the plain document in memory instead of loading plain.pdf, added the password open and wrong-password checks and printed the outcome.
+- kind: upstream-sample
+  title: Extract all the text from a PDF document
+  description: Builds a two-page document, extracts the text of each page with a TextAbsorber and then of the whole document with getPages().accept, printing the per-page text and the total length.
+  symbols:
+  - TextAbsorber
+  - TextAbsorber.visit
+  - TextAbsorber.getText
+  - Document.getPages
+  - PageCollection.accept
+  code: |
+    import java.io.ByteArrayInputStream;
+    import java.io.ByteArrayOutputStream;
+    import org.aspose.pdf.Document;
+    import org.aspose.pdf.Page;
+    import org.aspose.pdf.text.TextAbsorber;
+    import org.aspose.pdf.text.TextFragment;
+
+    public class ExtractTextExample {
+        public static void main(String[] args) throws Exception {
+            ByteArrayOutputStream saved = new ByteArrayOutputStream();
+            try (Document doc = new Document()) {
+                Page first = doc.getPages().add();
+                first.getParagraphs().add(new TextFragment("Invoice 1001 issued"));
+                Page second = doc.getPages().add();
+                second.getParagraphs().add(new TextFragment("Invoice 1002 issued"));
+                doc.save(saved);
+            }
+
+            try (Document doc = new Document(new ByteArrayInputStream(saved.toByteArray()))) {
+                for (int i = 1; i <= doc.getPages().getCount(); i++) {
+                    TextAbsorber absorber = new TextAbsorber();
+                    absorber.visit(doc.getPages().get(i));
+                    System.out.println("--- Page " + i + " ---");
+                    System.out.println(absorber.getText().trim());
+                }
+
+                TextAbsorber everything = new TextAbsorber();
+                doc.getPages().accept(everything);
+                System.out.println("whole document characters: " + everything.getText().trim().length());
+            }
+        }
+    }
+  code_sha256: c64034c8a9b38272f46aaae15250ebc928b3640c0e3dc8340660358dfc0a6655
+  source:
+    path: docs/text-extraction.md
+    commit: 736cedaa2922e4952f429364bdb9a4bbb1d97863
+    license: MIT
+    adaptation: Replaced input.pdf with a two-page document built in memory and printed each page's text and the whole-document length instead of using the text elsewhere.
+- kind: upstream-sample
+  title: Add a highlight annotation and list annotations
+  description: Adds a HighlightAnnotation with a comment to a new page, saves to memory, reloads and prints the number of annotations with each one's subtype, rectangle and contents.
+  symbols:
+  - HighlightAnnotation
+  - AnnotationCollection.add
+  - Page.getAnnotations
+  - Annotation.getContents
+  - Rectangle
+  code: |
+    import java.io.ByteArrayInputStream;
+    import java.io.ByteArrayOutputStream;
+    import org.aspose.pdf.Document;
+    import org.aspose.pdf.Page;
+    import org.aspose.pdf.Rectangle;
+    import org.aspose.pdf.annotations.Annotation;
+    import org.aspose.pdf.annotations.HighlightAnnotation;
+
+    public class HighlightAnnotationExample {
+        public static void main(String[] args) throws Exception {
+            ByteArrayOutputStream saved = new ByteArrayOutputStream();
+            try (Document doc = new Document()) {
+                Page page = doc.getPages().add();
+                HighlightAnnotation highlight = new HighlightAnnotation(page, new Rectangle(100, 700, 400, 720));
+                highlight.setContents("Check this line");
+                page.getAnnotations().add(highlight);
+                doc.save(saved);
+            }
+
+            try (Document doc = new Document(new ByteArrayInputStream(saved.toByteArray()))) {
+                Page page = doc.getPages().get(1);
+                System.out.println("annotations on page 1: " + page.getAnnotations().getCount());
+                for (Annotation annotation : page.getAnnotations()) {
+                    System.out.println(annotation.getSubtype() + " at " + annotation.getRect()
+                        + " contents: " + annotation.getContents());
+                }
+            }
+        }
+    }
+  code_sha256: b24c67162e722a6a74f978e6c2b9f03fc5d6db5625c45d85a84ad820b6068cca
+  source:
+    path: docs/annotations.md
+    commit: 736cedaa2922e4952f429364bdb9a4bbb1d97863
+    license: MIT
+    adaptation: Combined the highlight and annotation-listing snippets, created the page in memory instead of loading input.pdf and added a comment so the read-back shows it.
+- kind: upstream-sample
+  title: Render PDF content to JPEG images at 150 DPI
+  description: Renders every page of a two-page document to its own JPEG image with a JpegDevice at 150 DPI in memory, checks the JPEG signature and prints each image's byte count.
+  symbols:
+  - JpegDevice
+  - JpegDevice.process
+  - Resolution
+  - Document.getPages
+  code: |
+    import java.io.ByteArrayInputStream;
+    import java.io.ByteArrayOutputStream;
+    import org.aspose.pdf.Document;
+    import org.aspose.pdf.devices.JpegDevice;
+    import org.aspose.pdf.devices.Resolution;
+    import org.aspose.pdf.text.TextFragment;
+
+    public class RenderJpegImagesExample {
+        public static void main(String[] args) throws Exception {
+            ByteArrayOutputStream saved = new ByteArrayOutputStream();
+            try (Document doc = new Document()) {
+                doc.getPages().add().getParagraphs().add(new TextFragment("First sheet"));
+                doc.getPages().add().getParagraphs().add(new TextFragment("Second sheet"));
+                doc.save(saved);
+            }
+
+            try (Document doc = new Document(new ByteArrayInputStream(saved.toByteArray()))) {
+                JpegDevice device = new JpegDevice(new Resolution(150));
+                for (int i = 1; i <= doc.getPages().getCount(); i++) {
+                    ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
+                    device.process(doc.getPages().get(i), jpeg);
+                    byte[] bytes = jpeg.toByteArray();
+                    boolean isJpeg = bytes.length > 2 && (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8;
+                    System.out.println("image " + i + ": JPEG signature " + isJpeg + ", " + bytes.length + " bytes");
+                }
+            }
+        }
+    }
+  code_sha256: 4b8ee20b5d24d7c8a185abadaa157c467c259641a9686a59392f8b54b259482a
+  source:
+    path: docs/rasterization.md
+    commit: 736cedaa2922e4952f429364bdb9a4bbb1d97863
+    license: MIT
+    adaptation: Used the JpegDevice listed beside PngDevice, rendered a two-page document built in memory into byte streams instead of page files and printed each image's byte count.

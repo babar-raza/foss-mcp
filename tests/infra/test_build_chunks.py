@@ -53,6 +53,9 @@ _DISTINCTIVE_CODE_MARKER = {
     "Installation, Dependencies, and Quick Start": "Document.Create()",
 }
 
+# the two provenance lines of a chunk published from the pilot's authored_examples.yaml sidecar
+_SIDECAR_PROVENANCE = ("\nProvenance: authored\n", "\nProvenance: upstream-sample\n")
+
 
 def _load_real_page() -> dict:
     text = FURNISHED_PAGE.read_text(encoding="utf-8")
@@ -227,7 +230,8 @@ def test_furnished_page_adds_real_compile_verified_example_chunks(
     # verdicts, and one of them legitimately uses the same type as a README candidate (the authored "Extract Text
     # Fragments from a Saved Page" example calls TextFragmentAbsorber, as the README example does). The correspondence
     # below is about the README-derived chunks only, so the authored chunks are excluded ON PURPOSE.
-    authored_example_chunks = [c for c in example_chunks if "\nProvenance: authored\n" in c["text"]]
+    # TC-876: the sidecar also publishes adopted upstream samples (``Provenance: upstream-sample``), the same separate path.
+    authored_example_chunks = [c for c in example_chunks if any(p in c["text"] for p in _SIDECAR_PROVENANCE)]
     readme_example_text = "\n".join(c["text"] for c in example_chunks if c not in authored_example_chunks)
     for candidate in candidates:
         marker = _DISTINCTIVE_CODE_MARKER[candidate.title]
@@ -274,7 +278,7 @@ def test_furnished_page_adds_real_compile_verified_example_chunks(
     # examples (each marked ``Provenance: authored``), so the README candidates are counted apart
     # from them: exactly one chunk per compile-verified README candidate, one chunk per authored
     # example, and nothing else.
-    authored_chunks = [c for c in example_chunks if "\nProvenance: authored\n" in c["text"]]
+    authored_chunks = [c for c in example_chunks if any(p in c["text"] for p in _SIDECAR_PROVENANCE)]
     readme_chunks = [c for c in example_chunks if c not in authored_chunks]
     assert len(readme_chunks) == len(ground_truth_verified_titles), (
         "expected exactly ONE chunk per real verified README candidate (chunk fragmentation "

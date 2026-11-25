@@ -303,3 +303,236 @@ examples:
         throw new Exception("expected exactly one merged region");
     }
   code_sha256: b5bac481598e310b3d60919a8b1a63c2b1172687e07e5cad0fe5d399e63f34f4
+- kind: upstream-sample
+  title: Add charts for monthly sales and profit data
+  description: Fills twelve months of sales and profit values, adds a column chart and a line chart with Worksheet.Charts.Add, saves the workbook to memory, reloads it and prints each chart's name, type and anchor cells.
+  symbols:
+  - Workbook
+  - Worksheet.Charts
+  - ChartCollection.Add
+  - ChartCollection.Count
+  - ChartType.Column
+  - ChartType.Line
+  - Chart.ChartType
+  - Chart.UpperLeftRow
+  code: |
+    using Aspose.Cells_FOSS;
+
+    var workbook = new Workbook();
+    var sheet = workbook.Worksheets[0];
+    sheet.Name = "Charts";
+
+    sheet.Cells["A1"].PutValue("Month");
+    sheet.Cells["B1"].PutValue("Sales");
+    sheet.Cells["C1"].PutValue("Profit");
+    for (var month = 1; month <= 12; month++)
+    {
+        sheet.Cells[month, 0].PutValue("Month " + month);
+        sheet.Cells[month, 1].PutValue(month * 1050);
+        sheet.Cells[month, 2].PutValue(month * 320);
+    }
+
+    var salesIndex = sheet.Charts.Add(ChartType.Column, "Charts!$B$1:$B$13", 0, 4, 18, 8);
+    var profitIndex = sheet.Charts.Add(ChartType.Line, "Charts!$C$1:$C$13", 0, 9, 18, 13);
+    Console.WriteLine("added: " + sheet.Charts[salesIndex].Name + " and " + sheet.Charts[profitIndex].Name);
+
+    using var stream = new MemoryStream();
+    workbook.Save(stream, SaveFormat.Xlsx);
+    stream.Position = 0;
+    var loaded = new Workbook(stream);
+    var charts = loaded.Worksheets["Charts"].Charts;
+
+    Console.WriteLine("chart count: " + charts.Count);
+    for (var index = 0; index < charts.Count; index++)
+    {
+        var chart = charts[index];
+        Console.WriteLine(chart.Name + " (" + chart.ChartType + ") anchored from R" + chart.UpperLeftRow + "C" + chart.UpperLeftColumn
+            + " to R" + chart.LowerRightRow + "C" + chart.LowerRightColumn);
+    }
+  code_sha256: 45f0dd68c19c039420dd07116da73e896765f1c589b93e41cabd9b9117a35ffb
+  source:
+    path: samples/Aspose.Cells_FOSS.Samples.Charts/Program.cs
+    commit: 941814fd138dc28cf47123d48194f329f283498d
+    license: MIT
+    adaptation: Replaced the namespace and Main wrapper with top-level statements, saved to a memory stream instead of a file beside the program and printed the chart names instead of writing them into cells.
+- kind: upstream-sample
+  title: Configure landscape A4 print layout with margins and page breaks
+  description: Sets orientation, paper size, margins, fit-to-pages, print area, repeated title rows, header and footer text and manual page breaks through Worksheet.PageSetup, then saves to memory, reloads and prints the stored settings.
+  symbols:
+  - Worksheet.PageSetup
+  - PageSetup.Orientation
+  - PageSetup.PaperSize
+  - PageSetup.LeftMarginInch
+  - PageSetup.PrintArea
+  - PageSetup.CenterHeader
+  - PageSetup.AddHorizontalPageBreak
+  - PageSetup.AddVerticalPageBreak
+  - PageOrientationType.Landscape
+  - PaperSizeType.PaperA4
+  code: |
+    using Aspose.Cells_FOSS;
+
+    var workbook = new Workbook();
+    var sheet = workbook.Worksheets[0];
+    sheet.Name = "Print Sheet";
+    sheet.Cells["A1"].PutValue("Title");
+    sheet.Cells["C10"].PutValue(42);
+
+    var pageSetup = sheet.PageSetup;
+    pageSetup.Orientation = PageOrientationType.Landscape;
+    pageSetup.PaperSize = PaperSizeType.PaperA4;
+    pageSetup.LeftMarginInch = 0.25d;
+    pageSetup.RightMarginInch = 0.4d;
+    pageSetup.TopMarginInch = 0.5d;
+    pageSetup.BottomMarginInch = 0.6d;
+    pageSetup.FitToPagesWide = 1;
+    pageSetup.FitToPagesTall = 2;
+    pageSetup.PrintArea = "$A$1:$C$10";
+    pageSetup.PrintTitleRows = "$1:$2";
+    pageSetup.CenterHeader = "Quarterly Figures";
+    pageSetup.RightFooter = "Confidential";
+    pageSetup.PrintGridlines = true;
+    pageSetup.AddHorizontalPageBreak(4);
+    pageSetup.AddVerticalPageBreak(2);
+
+    using var stream = new MemoryStream();
+    workbook.Save(stream, SaveFormat.Xlsx);
+    stream.Position = 0;
+    var reloaded = new Workbook(stream).Worksheets[0].PageSetup;
+
+    Console.WriteLine("orientation: " + reloaded.Orientation);
+    Console.WriteLine("paper size: " + reloaded.PaperSize);
+    Console.WriteLine("print area: " + reloaded.PrintArea);
+    Console.WriteLine("center header: " + reloaded.CenterHeader);
+    Console.WriteLine("right footer: " + reloaded.RightFooter);
+    Console.WriteLine("horizontal breaks: " + string.Join(", ", reloaded.HorizontalPageBreaks));
+    Console.WriteLine("vertical breaks: " + string.Join(", ", reloaded.VerticalPageBreaks));
+  code_sha256: 6f70a539934cfd9ff83407ee6451d7d7f4687216906b279e3c03c097436f907b
+  source:
+    path: samples/Aspose.Cells_FOSS.Samples.PageSetup/Program.cs
+    commit: 941814fd138dc28cf47123d48194f329f283498d
+    license: MIT
+    adaptation: Kept a subset of the page-setup settings, replaced the namespace and Main wrapper with top-level statements, saved to a memory stream instead of a file and printed the reloaded values.
+- kind: upstream-sample
+  title: Store text, integers, booleans, dates and a formula in cells
+  description: Writes a string, an integer, a boolean, a decimal and a date with PutValue, sets a cell formula, round-trips the workbook through memory and prints each reloaded value with its type; the formula text is stored and the library does not calculate a result for it.
+  symbols:
+  - Cell.PutValue
+  - Cell.Formula
+  - Cell.StringValue
+  - Cell.Value
+  - Workbook.Save
+  - Worksheet.Cells
+  code: |
+    using Aspose.Cells_FOSS;
+
+    var timestamp = new DateTime(2024, 5, 6, 7, 8, 9, DateTimeKind.Utc);
+
+    var workbook = new Workbook();
+    var sheet = workbook.Worksheets[0];
+    sheet.Cells["A1"].PutValue("Hello");
+    sheet.Cells["B1"].PutValue(123);
+    sheet.Cells["C1"].PutValue(true);
+    sheet.Cells["D1"].PutValue(12.5m);
+    sheet.Cells["E1"].PutValue(timestamp);
+    sheet.Cells["F1"].PutValue(10);
+    sheet.Cells["G1"].Formula = "=F1*2";
+
+    using var stream = new MemoryStream();
+    workbook.Save(stream, SaveFormat.Xlsx);
+    stream.Position = 0;
+    var loaded = new Workbook(stream);
+    var cells = loaded.Worksheets[0].Cells;
+
+    foreach (var address in new[] { "A1", "B1", "C1", "D1", "E1" })
+    {
+        var cell = cells[address];
+        Console.WriteLine(address + " " + cell.Value?.GetType().Name + ": " + cell.StringValue);
+    }
+    Console.WriteLine("G1 formula: " + cells["G1"].Formula);
+    Console.WriteLine("G1 stored value: '" + cells["G1"].StringValue + "'");
+  code_sha256: 2ea07fbe258577083e5aede4fd651f4fa1d64cfc10c014c4fa83de4106fd338e
+  source:
+    path: samples/Aspose.Cells_FOSS.Samples.Basic/Program.cs
+    commit: 941814fd138dc28cf47123d48194f329f283498d
+    license: MIT
+    adaptation: Replaced the namespace and Main wrapper with top-level statements, saved to a memory stream, removed the preset number under the formula cell and printed the formula and its stored value separately.
+- kind: upstream-sample
+  title: Apply bold font and solid yellow fill to a cell
+  description: Reads a cell's style with GetStyle, makes the font bold, sets a solid fill with a foreground colour, applies it with SetStyle and checks the bold flag, fill pattern and colour after a save and reload.
+  symbols:
+  - Cell.GetStyle
+  - Cell.SetStyle
+  - Style.Font
+  - Font.IsBold
+  - Style.Pattern
+  - Style.ForegroundColor
+  - FillPattern.Solid
+  - Color.FromArgb
+  code: |
+    using Aspose.Cells_FOSS;
+
+    var workbook = new Workbook();
+    var cell = workbook.Worksheets[0].Cells["A1"];
+    cell.PutValue("Styled");
+
+    var style = cell.GetStyle();
+    style.Font.IsBold = true;
+    style.Pattern = FillPattern.Solid;
+    style.ForegroundColor = Color.FromArgb(255, 241, 196, 15);
+    cell.SetStyle(style);
+
+    using var stream = new MemoryStream();
+    workbook.Save(stream, SaveFormat.Xlsx);
+    stream.Position = 0;
+    var reloaded = new Workbook(stream).Worksheets[0].Cells["A1"];
+    var reloadedStyle = reloaded.GetStyle();
+
+    Console.WriteLine("value: " + reloaded.StringValue);
+    Console.WriteLine("bold: " + reloadedStyle.Font.IsBold);
+    Console.WriteLine("fill pattern: " + reloadedStyle.Pattern);
+    Console.WriteLine("fill color: R=" + reloadedStyle.ForegroundColor.R + " G=" + reloadedStyle.ForegroundColor.G + " B=" + reloadedStyle.ForegroundColor.B);
+  code_sha256: d9ea33836c1a95e7476a5dc9c8639e8478fa73f590fb6588a12591358fe36ae9
+  source:
+    path: samples/Aspose.Cells_FOSS.Samples.Styles/Program.cs
+    commit: 941814fd138dc28cf47123d48194f329f283498d
+    license: MIT
+    adaptation: Replaced the namespace and Main wrapper with top-level statements and added a memory-stream save and reload that prints the stored style.
+- kind: upstream-sample
+  title: Hide a worksheet and choose the active sheet
+  description: Hides one worksheet with VisibilityType.Hidden, adds a second sheet, makes it the active sheet by name, round-trips the workbook through memory and prints the active sheet and each sheet's visibility.
+  symbols:
+  - Worksheet.VisibilityType
+  - VisibilityType.Hidden
+  - WorksheetCollection.Add
+  - WorksheetCollection.ActiveSheetName
+  - WorksheetCollection.Count
+  code: |
+    using Aspose.Cells_FOSS;
+
+    var workbook = new Workbook();
+    var layout = workbook.Worksheets[0];
+    layout.Name = "Layout";
+    layout.Cells["A1"].PutValue("Internal notes");
+    layout.VisibilityType = VisibilityType.Hidden;
+
+    var visibleIndex = workbook.Worksheets.Add("Summary");
+    workbook.Worksheets[visibleIndex].Cells["A1"].PutValue("Report");
+    workbook.Worksheets.ActiveSheetName = "Summary";
+
+    using var stream = new MemoryStream();
+    workbook.Save(stream, SaveFormat.Xlsx);
+    stream.Position = 0;
+    var loaded = new Workbook(stream);
+
+    Console.WriteLine("sheet count: " + loaded.Worksheets.Count);
+    Console.WriteLine("active sheet: " + loaded.Worksheets.ActiveSheetName);
+    Console.WriteLine("Layout visibility: " + loaded.Worksheets["Layout"].VisibilityType);
+    Console.WriteLine("Summary visibility: " + loaded.Worksheets["Summary"].VisibilityType);
+    Console.WriteLine("hidden cell kept: " + loaded.Worksheets["Layout"].Cells["A1"].StringValue);
+  code_sha256: 5b397322f74be1eb026b826ef46dd97ca123f12e7964ddbe88944da5609dcbda
+  source:
+    path: samples/Aspose.Cells_FOSS.Samples.WorksheetSettings/Program.cs
+    commit: 941814fd138dc28cf47123d48194f329f283498d
+    license: MIT
+    adaptation: Reduced the worksheet-settings sample to sheet visibility and the active sheet, saved to a memory stream and printed the reloaded states.

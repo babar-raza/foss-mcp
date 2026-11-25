@@ -270,3 +270,289 @@ examples:
         throw new Exception("expected exactly two text fragments");
     }
   code_sha256: e162826beb8e8b369eb119f77dcc45f4f6de0dd48469870d5d23f27e64457963
+- kind: upstream-sample
+  title: Add a bordered table to a page and read its rows
+  description: Builds a three-column table with a header row, a visible border and cell borders, adds it to a page, round-trips the document through a byte array and prints the rows TableAbsorber finds; a table drawn without a border is not detected.
+  symbols:
+  - Table
+  - Table.ColumnWidths
+  - Table.DefaultCellBorder
+  - BorderInfo
+  - TableAbsorber
+  - TableAbsorber.Visit
+  - Page.AddTable
+  code: |
+    using Aspose.Pdf;
+    using Aspose.Pdf.Text;
+
+    using var doc = Document.Create();
+    var page = doc.Pages.Add();
+
+    // A visible border matters: TableAbsorber does not detect a table drawn without one.
+    var table = new Table
+    {
+        ColumnWidths = "100 200 100",
+        Border = new BorderInfo(BorderSide.All, 0.5f, Color.Black),
+        DefaultCellBorder = new BorderInfo(BorderSide.All, 0.25f, Color.Gray),
+    };
+    var header = table.Rows.Add();
+    header.Cells.Add("ID");
+    header.Cells.Add("Name");
+    header.Cells.Add("Price");
+    var row1 = table.Rows.Add();
+    row1.Cells.Add("1");
+    row1.Cells.Add("Widget");
+    row1.Cells.Add("$9.99");
+    var row2 = table.Rows.Add();
+    row2.Cells.Add("2");
+    row2.Cells.Add("Gadget");
+    row2.Cells.Add("$24.99");
+    page.AddTable(table);
+
+    using var reloaded = Document.Open(doc.ToArray());
+    var absorber = new TableAbsorber();
+    absorber.Visit(reloaded.Pages[1]);
+
+    Console.WriteLine("tables found: " + absorber.Tables.Count);
+    foreach (var found in absorber.Tables)
+    {
+        foreach (var row in found.Rows)
+        {
+            var cells = new List<string>();
+            foreach (var cell in row.Cells)
+            {
+                cells.Add(cell.Text);
+            }
+            Console.WriteLine(string.Join(" | ", cells));
+        }
+    }
+  code_sha256: cb0d7546044a3c509746a4944496458cf457c38f5f663d07ce0e84a079ea33f2
+  source:
+    path: docs/working-with-tables.md
+    commit: b7172877651413cff57a8bfe41fb8a8befb2406b
+    license: MIT
+    adaptation: Combined the table creation and extraction snippets, built the document in memory instead of reading report.pdf and added visible borders so the absorber detects the table.
+- kind: upstream-sample
+  title: Convert PDF headings and paragraphs to Markdown
+  description: Builds a page with a large heading and a body line, converts it with PdfToMarkdownConverter using font-size thresholds for headings and prints the Markdown text.
+  symbols:
+  - PdfToMarkdownConverter
+  - PdfToMarkdownConverter.SaveAsMarkdown
+  - MarkdownConverterOptions
+  - MarkdownConverterOptions.H1Threshold
+  - TextFragment
+  code: |
+    using Aspose.Pdf;
+    using Aspose.Pdf.Converters;
+    using Aspose.Pdf.Text;
+
+    using var doc = Document.Create();
+    var page = doc.Pages.Add();
+    var heading = new TextFragment("Annual Report");
+    heading.TextState.FontSize = 28;
+    page.Paragraphs.Add(heading);
+    page.Paragraphs.Add(new TextFragment("Revenue grew in every region."));
+    using var source = Document.Open(doc.ToArray());
+
+    var options = new MarkdownConverterOptions { H1Threshold = 24, H2Threshold = 18, H3Threshold = 14 };
+    var converter = new PdfToMarkdownConverter(options);
+    string markdown = converter.SaveAsMarkdown(source);
+
+    Console.WriteLine(markdown);
+  code_sha256: 0afe35d7a0a74de8aa0e2095aee6923eada98a0e02759e6e4be2bc831a5a16ef
+  source:
+    path: docs/converters.md
+    commit: b7172877651413cff57a8bfe41fb8a8befb2406b
+    license: MIT
+    adaptation: Built the input document in memory instead of loading one, kept the heading thresholds and printed the Markdown instead of writing it to a file.
+- kind: upstream-sample
+  title: Merge two PDF documents into one
+  description: Creates two one-page documents in memory, appends the second document's pages to the first with Pages.Add, reopens the merged bytes and prints the page count and the text of each page.
+  symbols:
+  - Document.Pages
+  - PageCollection.Add
+  - Document.ToArray
+  - Document.PageCount
+  - TextAbsorber
+  - TextAbsorber.Visit
+  code: |
+    using Aspose.Pdf;
+    using Aspose.Pdf.Text;
+
+    static byte[] OnePage(string text)
+    {
+        using var part = Document.Create();
+        part.Pages.Add().Paragraphs.Add(new TextFragment(text));
+        return part.ToArray();
+    }
+
+    using var doc = Document.Open(OnePage("First report"));
+    using (var second = Document.Open(OnePage("Second report")))
+    {
+        doc.Pages.Add(second.Pages);
+    }
+
+    using var reloaded = Document.Open(doc.ToArray());
+    Console.WriteLine("merged page count: " + reloaded.PageCount);
+    for (int number = 1; number <= reloaded.PageCount; number++)
+    {
+        var absorber = new TextAbsorber();
+        absorber.Visit(reloaded.Pages[number]);
+        Console.WriteLine("page " + number + ": " + absorber.Text.Trim());
+    }
+  code_sha256: 83b519f395ecd60424a22ca6da119eea1649c272b5079cc7913b521e57573800
+  source:
+    path: docs/working-with-pages.md
+    commit: b7172877651413cff57a8bfe41fb8a8befb2406b
+    license: MIT
+    adaptation: Replaced the input file names of the merging snippet with two documents built in memory and printed the merged page text.
+- kind: upstream-sample
+  title: Render a PDF page to a PNG image at 150 DPI
+  description: Renders the first page of a document with PngDevice at 150 DPI into a byte array, checks the PNG signature and prints the pixel width and height and the page size in points.
+  symbols:
+  - PngDevice
+  - PngDevice.Process
+  - Resolution
+  - Page.Rect
+  code: |
+    using Aspose.Pdf;
+    using Aspose.Pdf.Devices;
+    using Aspose.Pdf.Text;
+
+    using var doc = Document.Create();
+    var page = doc.Pages.Add();
+    page.Paragraphs.Add(new TextFragment("Preview me"));
+    using var source = Document.Open(doc.ToArray());
+
+    var device = new PngDevice(new Resolution(150));
+    byte[] png = device.Process(source.Pages[1]);
+
+    bool isPng = png.Length > 24 && png[0] == 0x89 && png[1] == 'P' && png[2] == 'N' && png[3] == 'G';
+    int width = (png[16] << 24) | (png[17] << 16) | (png[18] << 8) | png[19];
+    int height = (png[20] << 24) | (png[21] << 16) | (png[22] << 8) | png[23];
+    Console.WriteLine("PNG signature: " + isPng);
+    Console.WriteLine("pixel size: " + width + " x " + height);
+    Console.WriteLine("page size in points: " + source.Pages[1].Rect);
+  code_sha256: ea167559de3dd6629e389a9130f75ec33a8bbe0f99c9e3fa6107149417026415
+  source:
+    path: docs/rendering.md
+    commit: b7172877651413cff57a8bfe41fb8a8befb2406b
+    license: MIT
+    adaptation: Built the input page in memory instead of loading input.pdf, rendered at 150 DPI instead of 300 into a byte array and printed the image dimensions from the PNG header instead of writing a file.
+- kind: upstream-sample
+  title: Write standard and custom document info metadata
+  description: Sets the title, author, subject, keywords and two custom properties on Document.Info, round-trips the document through a byte array and prints each value from the reopened file.
+  symbols:
+  - DocumentInfo
+  - Document.Info
+  - DocumentInfo.Title
+  - DocumentInfo.Author
+  - DocumentInfo.Subject
+  - DocumentInfo.Keywords
+  - Document.ToArray
+  code: |
+    using Aspose.Pdf;
+
+    using var doc = Document.Create();
+    doc.Pages.Add();
+
+    DocumentInfo info = doc.Info;
+    info.Title = "Quarterly Report";
+    info.Author = "Finance Team";
+    info.Subject = "Q3 results";
+    info.Keywords = "finance, q3, report";
+    info["Company"] = "Contoso";
+    info["Department"] = "Research";
+
+    using var reloaded = Document.Open(doc.ToArray());
+    Console.WriteLine("title: " + reloaded.Info.Title);
+    Console.WriteLine("author: " + reloaded.Info.Author);
+    Console.WriteLine("subject: " + reloaded.Info.Subject);
+    Console.WriteLine("keywords: " + reloaded.Info.Keywords);
+    Console.WriteLine("company: " + reloaded.Info["Company"]);
+    Console.WriteLine("department: " + reloaded.Info["Department"]);
+  code_sha256: fcae74f1c0ef7547dc7ad9ad004dc4a2655dbeaf23715f9445e027d6b85ee229
+  source:
+    path: docs/metadata-and-xmp.md
+    commit: b7172877651413cff57a8bfe41fb8a8befb2406b
+    license: MIT
+    adaptation: Built a one-page document in memory instead of loading input.pdf and read the standard and custom values back after reopening instead of saving a file.
+- kind: upstream-sample
+  title: Add a sticky note and a highlight annotation
+  description: Adds a text annotation with contents and a reviewer title and a yellow highlight annotation to a page, reopens the saved bytes and prints each annotation's type, rectangle and contents.
+  symbols:
+  - AnnotationCollection.AddTextAnnotation
+  - AnnotationCollection.AddHighlightAnnotation
+  - Page.Annotations
+  - TextAnnotation
+  - TextAnnotation.Open
+  - HighlightAnnotation
+  - Rectangle
+  code: |
+    using Aspose.Pdf;
+    using Aspose.Pdf.Annotations;
+
+    using var doc = Document.Create();
+    var page = doc.Pages.Add();
+    page.Annotations.AddTextAnnotation(
+        new Rectangle(100, 700, 130, 730),
+        contents: "Review this section",
+        title: "Reviewer",
+        open: true);
+    page.Annotations.AddHighlightAnnotation(
+        new Rectangle(100, 480, 400, 500),
+        color: new double[] { 1, 1, 0 });
+
+    using var reloaded = Document.Open(doc.ToArray());
+    foreach (var annotation in reloaded.Pages[1].Annotations)
+    {
+        Console.WriteLine(annotation.AnnotationType + " at " + annotation.Rect + " contents='" + annotation.Contents + "'");
+        if (annotation is TextAnnotation note)
+        {
+            Console.WriteLine("  note title=" + note.Title + ", open=" + note.Open);
+        }
+        else if (annotation is HighlightAnnotation)
+        {
+            Console.WriteLine("  highlight read back");
+        }
+    }
+  code_sha256: 19f00ed0ea4b5fe868f5465c672350024b8307df19dc6cbd75ffd021648970d1
+  source:
+    path: docs/working-with-annotations.md
+    commit: b7172877651413cff57a8bfe41fb8a8befb2406b
+    license: MIT
+    adaptation: Created the page in memory instead of using an existing document, kept the sticky note and highlight calls and listed the annotations after reopening.
+- kind: upstream-sample
+  title: Create a PDF that says hello from scratch
+  description: Creates a new document with one page, adds a bold 20 point text fragment that says hello, round-trips the document through a byte array and prints the page count and the extracted text.
+  symbols:
+  - Document.Pages
+  - TextFragment
+  - TextFragment.TextState
+  - TextState.FontSize
+  - TextState.IsBold
+  - TextAbsorber
+  code: |
+    using Aspose.Pdf;
+    using Aspose.Pdf.Text;
+
+    using var doc = Document.Create();
+    var page = doc.Pages.Add();
+
+    var fragment = new TextFragment("Hello from Aspose.PDF FOSS!");
+    fragment.TextState.FontSize = 20f;
+    fragment.TextState.IsBold = true;
+    page.Paragraphs.Add(fragment);
+
+    using var reloaded = Document.Open(doc.ToArray());
+    var absorber = new TextAbsorber();
+    absorber.Visit(reloaded.Pages[1]);
+
+    Console.WriteLine("pages: " + reloaded.PageCount);
+    Console.WriteLine("text: " + absorber.Text.Trim());
+  code_sha256: e0c1eab521f2ad124c5b35ec72e737273a9ba048afca159310701b30f6d8677c
+  source:
+    path: docs/getting-started.md
+    commit: b7172877651413cff57a8bfe41fb8a8befb2406b
+    license: MIT
+    adaptation: Used Document.Create, round-tripped through a byte array instead of saving hello.pdf and extracted the text to show what was written.
