@@ -484,6 +484,27 @@ the oracle covers, and the real result of covering it, is now stated here rather
   events and static readonly fields with a note since TC-822, but a `const` field such as `BuildVersionInfo.Product` is
   still shown as a plain property) and RD2-210 (`pdf/python` still lacks `Permissions`; a `known_hazards` paragraph says
   so, but no registry entry or limitation id covers it).
+- **Round-2 ledger closure, part 3 (workstream G, reference-content truth; G3/TC-863, 2026-11-25).** Eighteen rows
+  re-measured live in-process over `infra/demo-manifests` (through `serve_stdio.build_stdio_server` and an MCP client),
+  with ground truth read statically from the upstream repositories at the pinned commits (nothing upstream was built or
+  run). `FIXED`: RD2-005 (TC-812 ends the `3d/java` agent guidance with a correction note naming the indexed `License`
+  and `Metered`), RD2-053 (TC-786 and TC-798: `cells/cpp` answers formats and limitations from the README), RD2-069
+  (the TC-796 `known_hazards` paragraph of `config/products/cells/go.yaml` now names the missing `cells/go` features in
+  limitations), RD2-074 and RD2-122 (TC-798 serves whole statements or marked excerpts) and RD2-083 (TC-652 and TC-816:
+  the `cells/python` compatibility answer warns that the registry serves 26.10.0 while the index describes 26.7.0).
+  `ACCEPTED(P3)`: RD2-049 (`barcode/python` spells its repository `Barcode` in support and `BarCode` in install, as
+  upstream does; both links resolve to the same repository), RD2-050 (no guidance maps a pixel size or margin to the
+  `RenderOptions` fields, which are listed truthfully), and RD2-092 and RD2-103 (the `cells/python` and `cells/rust`
+  agent guidance is the upstream contributor guide, served unchanged and marked as untrusted upstream content).
+  `OPEN`, each with its reason and next action in its row and its probe in `tests/audit/probes/ws_g_a.yaml`: RD2-015
+  and RD2-021 (the `3d/net` agent guidance still contradicts itself about 3MF and FBX, repeats a block and joins two
+  tables), RD2-056 (the generated `cells/cpp` recipe has `SOURCE_SUBDIR`, but the drift notice of the same install
+  answer still gives a FetchContent recipe without it, and the repository has no root `CMakeLists.txt`), RD2-062 (the
+  `cells/go` agent guidance still names absent files and APIs), RD2-068 (`cells/go` formats never says `.xlsx` is the
+  read/write format), RD2-084 (`cells/python` formats and limitations warn of the newer registry release, but the
+  indexed `SaveFormat` answer carries no flag that 26.10.0 adds PDF export), RD2-111 (`cells/typescript` formats omits
+  CSV, JSON and Markdown export and says nothing about PDF) and RD2-116 (`search_docs` still serves the
+  `cells/typescript` defined-names claim without the caveat that limitations carries).
 - **The independent extraction-fidelity oracle program (`O1`-`O10`, REQ-G3-012) is closed** (G3/TC-781, O10's own
   closure action; every figure below re-verified directly against `docs/ORACLE_TRIAGE.md` and the real commits
   named, not transcribed from any card's prose). Nine implementation cards each fixed one real, distinct
