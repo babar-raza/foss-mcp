@@ -136,11 +136,12 @@ def test_every_example_chunk_carries_the_honest_level_of_its_pilot(key: str) -> 
 # the last two gave (see below), so pdf/go (11) and pdf/cpp (8) keep their old counts; cells/go goes from 13 to 12.
 # TC-875: cells/rust, pdf/go and cells/go were regenerated with 11, 6 and 3 adopted upstream samples (Appendix C minimums 15, 16 and 14):
 # 6 -> 17, 11 -> 17 and 12 -> 15 example chunks; the four C++ pilots are untouched.
+# TC-877: pdf/cpp was regenerated with 3 adopted upstream samples (Appendix C minimum 11): 8 -> 11 example chunks.
 EXPECTED_EXAMPLE_COUNTS = {
     "pdf_go": 17,
     "cells_go": 15,
     "cells_rust": 17,
-    "pdf_cpp": 8,
+    "pdf_cpp": 11,
     "cells_cpp": 5,
     "slides_cpp": 7,
     "email_cpp": 7,

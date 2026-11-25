@@ -12,6 +12,11 @@ to the chart's pinned commit and use only symbols that resolve in the pilot's ex
 they run is decided later by the ingestion verifier, never here: nothing in this file imports the
 library, runs an example, or reaches a network.
 
+TC-877 adds 1 ``kind: upstream-sample`` entry adapted from ``tests/test_stamps.py`` of the pinned repository.
+Their own test is tests/deploy/test_adopted_samples_877.py. It carries a ``source`` block instead of the
+``Authored example`` header, so only the rule about that header is scoped to
+the authored entries; every other rule here holds for all of them.
+
 Every rule and constant is imported from ``foss_mcp.indexing.authored_examples`` rather than
 retyped.
 """
@@ -49,8 +54,11 @@ PAGE = FIXTURES / "furnished" / PILOT / "pages" / "_index.md"
 API_SURFACE = FIXTURES / PILOT / "api_surface.json"
 CHART_VALUES = REPO_ROOT / "infra" / "helm" / "foss-mcp" / "values.yaml"
 
-EXPECTED_EXAMPLES = 5
+EXPECTED_AUTHORED_EXAMPLES = 5
+EXPECTED_UPSTREAM_SAMPLES = 1  # TC-877
+EXPECTED_EXAMPLES = EXPECTED_AUTHORED_EXAMPLES + EXPECTED_UPSTREAM_SAMPLES
 EXAMPLE_INDEXES = list(range(EXPECTED_EXAMPLES))
+AUTHORED_INDEXES = list(range(EXPECTED_AUTHORED_EXAMPLES))
 
 _IMPORT_RE = re.compile(r"(?m)^[ \t]*(?:import\s+([^\s#]+)|from\s+([^\s#]+)\s+import\b)")
 
@@ -94,10 +102,13 @@ def _readme_titles() -> set[str]:
     return titles
 
 
-def test_the_sidecar_loads_and_yields_exactly_five_authored_candidates() -> None:
+def test_the_sidecar_loads_and_yields_the_authored_and_the_adopted_upstream_sample_candidates() -> None:
     candidates = _candidates()
     assert len(candidates) == EXPECTED_EXAMPLES
-    assert {candidate.provenance for candidate in candidates} == {"authored"}
+    # the authored entries come first, the adopted samples after them
+    assert [candidate.provenance for candidate in candidates] == (
+        ["authored"] * EXPECTED_AUTHORED_EXAMPLES + ["upstream-sample"] * EXPECTED_UPSTREAM_SAMPLES
+    )
     assert {candidate.language for candidate in candidates} == {"python"}
 
 
@@ -147,6 +158,7 @@ def test_the_example_titles_are_unique_and_differ_from_every_readme_title() -> N
     assert not set(titles) & readme_titles
     for example in examples:
         assert len(example["symbols"]) >= 2, example["title"]
+        assert len(example["title"].split()) <= 12, example["title"]
 
 
 @pytest.mark.parametrize("index", EXAMPLE_INDEXES)
@@ -155,7 +167,7 @@ def test_the_code_hash_matches(index: int) -> None:
     assert example["code_sha256"] == normalised_code_sha256(example["code"])
 
 
-@pytest.mark.parametrize("index", EXAMPLE_INDEXES)
+@pytest.mark.parametrize("index", AUTHORED_INDEXES)
 def test_the_label_comment_is_the_first_non_blank_line(index: int) -> None:
     code = _example(index)["code"]
     first = next(line.strip() for line in code.splitlines() if line.strip())

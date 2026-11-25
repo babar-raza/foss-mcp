@@ -16,6 +16,11 @@ only symbols that resolve in the pilot's extraction. Whether they compile or run
 by the ingestion verifier, never here: nothing in this file imports the library, compiles a
 translation unit, runs an example, or reaches a network.
 
+TC-877 adds 3 ``kind: upstream-sample`` entries adapted from the ``examples/*.cpp`` programs of the pinned repository.
+Their own test is tests/deploy/test_adopted_samples_877.py. They carry a ``source`` block instead of the
+``Authored example`` header, so only the rules about that header and the authored save,
+reload and ``assert`` style are scoped to the authored entries; every other rule here holds for all of them.
+
 Every rule and constant is imported from ``foss_mcp.indexing.authored_examples`` rather than
 retyped.
 """
@@ -52,8 +57,11 @@ PAGE = FIXTURES / "furnished" / PILOT / "pages" / "_index.md"
 API_SURFACE = FIXTURES / PILOT / "api_surface.json"
 CHART_VALUES = REPO_ROOT / "infra" / "helm" / "foss-mcp" / "values.yaml"
 
-EXPECTED_EXAMPLES = 6
+EXPECTED_AUTHORED_EXAMPLES = 6
+EXPECTED_UPSTREAM_SAMPLES = 3  # TC-877
+EXPECTED_EXAMPLES = EXPECTED_AUTHORED_EXAMPLES + EXPECTED_UPSTREAM_SAMPLES
 EXAMPLE_INDEXES = list(range(EXPECTED_EXAMPLES))
+AUTHORED_INDEXES = list(range(EXPECTED_AUTHORED_EXAMPLES))
 
 _INCLUDE_RE = re.compile(r'^\s*#\s*include\s*([<"])([^>"]+)[>"]', re.MULTILINE)
 
@@ -95,10 +103,13 @@ def _readme_titles() -> set[str]:
     return titles
 
 
-def test_the_sidecar_loads_as_six_authored_candidates() -> None:
+def test_the_sidecar_loads_as_the_authored_and_the_adopted_upstream_sample_candidates() -> None:
     candidates = _load()
     assert len(candidates) == EXPECTED_EXAMPLES
-    assert {candidate.provenance for candidate in candidates} == {"authored"}
+    # the authored entries come first, the adopted samples after them
+    assert [candidate.provenance for candidate in candidates] == (
+        ["authored"] * EXPECTED_AUTHORED_EXAMPLES + ["upstream-sample"] * EXPECTED_UPSTREAM_SAMPLES
+    )
     assert {candidate.language for candidate in candidates} == {"cpp"}
 
 
@@ -145,6 +156,8 @@ def test_titles_are_unique_and_differ_from_every_readme_title() -> None:
     readme_titles = _readme_titles()
     assert readme_titles, "the committed page must carry at least one README candidate"
     assert not set(titles) & readme_titles
+    for title in titles:
+        assert len(title.split()) <= 12, title
 
 
 @pytest.mark.parametrize("index", EXAMPLE_INDEXES)
@@ -153,7 +166,7 @@ def test_the_code_hash_matches(index: int) -> None:
     assert example["code_sha256"] == normalised_code_sha256(example["code"])
 
 
-@pytest.mark.parametrize("index", EXAMPLE_INDEXES)
+@pytest.mark.parametrize("index", AUTHORED_INDEXES)
 def test_the_label_comment_is_the_first_non_blank_line(index: int) -> None:
     code = _document()["examples"][index]["code"]
     first = next(line.strip() for line in code.splitlines() if line.strip())
@@ -191,6 +204,11 @@ def test_the_program_has_main_and_includes_at_least_one_library_header(index: in
 
 
 @pytest.mark.parametrize("index", EXAMPLE_INDEXES)
+def test_every_example_prints_its_result(index: int) -> None:
+    assert "std::cout" in _document()["examples"][index]["code"]
+
+
+@pytest.mark.parametrize("index", AUTHORED_INDEXES)
 def test_every_example_builds_its_own_document_from_scratch_and_saves_before_reloading(index: int) -> None:
     # None of the real upstream examples/*.cpp programs are self-contained (every one of them
     # takes an existing input PDF by path via argv, and no such fixture file is bundled here), so
@@ -205,7 +223,7 @@ def test_every_example_builds_its_own_document_from_scratch_and_saves_before_rel
     assert reload_match.start() > save_index, "the reload must come after the save"
 
 
-@pytest.mark.parametrize("index", EXAMPLE_INDEXES)
+@pytest.mark.parametrize("index", AUTHORED_INDEXES)
 def test_every_example_asserts_something_about_the_reloaded_state(index: int) -> None:
     # Every example is a save/reload round trip, so every one of them must assert on state read
     # back from the reloaded Document, not merely on state observed before Save() ran.

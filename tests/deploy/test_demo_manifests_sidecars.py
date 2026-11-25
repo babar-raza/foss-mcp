@@ -106,7 +106,13 @@ NO_REGISTRY_PLATFORM = "cpp"
 # generation files grew by 278_034, 207_817, 81_062, 294_497 and 40_285 bytes (about 41 KB per example). The committed tree measures 53_778_336 bytes
 # (generation files, pointers and sidecars). Same rule as TC-848..TC-875: the measurement rounded up to the next 10_000. The margin under the
 # 55_000_000 lean ceiling is 1_221_664 bytes (1_220_000 from the budget).
-TREE_BYTES_BUDGET = 53_780_000
+# re-pinned by TC-877: 53_780_000 -> 54_320_000. pdf/typescript, cells/typescript, pdf/cpp and pdf/python were regenerated with 13
+# adopted upstream samples (5, 4, 3 and 1; focused programs adapted from their own examples/ directories and, for pdf/python, one
+# test) to reach their Appendix C minimums: 7 -> 12, 6 -> 10, 8 -> 11 and 19 -> 20 example chunks, each with one gateway 4096-dim
+# example vector point; their four generation files grew by 204_831, 159_917, 128_860 and 39_562 bytes (about 41 KB per example). The
+# committed tree measures 54_311_506 bytes (generation files, pointers and sidecars). Same rule as TC-848..TC-876: the measurement
+# rounded up to the next 10_000. The margin under the 55_000_000 lean ceiling is 688_494 bytes (680_000 from the budget).
+TREE_BYTES_BUDGET = 54_320_000
 
 # The same credential shapes ops/secretscan.py refuses in a commit.
 CREDENTIAL_SHAPES: dict[str, re.Pattern[str]] = {

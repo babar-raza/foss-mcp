@@ -285,3 +285,184 @@ examples:
 
     main();
   code_sha256: d3286876f12f76535a705b5567c9ee6d05f5e94d001f4e08519a0bc875ce8327
+- kind: upstream-sample
+  title: Add an auto filter to a data range and save
+  description: Fills a small table, sets an auto filter over its header and data rows with Worksheet.setAutoFilter, reads it back from the autoFilter property, removes and sets it again, and saves the .xlsx, whose sheet XML carries the filter range.
+  symbols:
+  - Workbook
+  - Worksheet.putValue
+  - Worksheet.setAutoFilter
+  - Worksheet.autoFilter
+  - Worksheet.removeAutoFilter
+  - Workbook.save
+  code: |
+    import { Workbook } from "./aspose_cells";
+
+    async function main() {
+      const workbook = new Workbook();
+      const worksheet = workbook.worksheets.get(0)!;
+
+      const rows: [string, number, string][] = [
+        ["Alice", 25, "New York"],
+        ["Bob", 30, "London"],
+        ["Charlie", 35, "Paris"],
+      ];
+      worksheet.putValue("A1", "Name");
+      worksheet.putValue("B1", "Age");
+      worksheet.putValue("C1", "City");
+      rows.forEach(([name, age, city], index) => {
+        worksheet.putValue(`A${index + 2}`, name);
+        worksheet.putValue(`B${index + 2}`, age);
+        worksheet.putValue(`C${index + 2}`, city);
+      });
+
+      // The filter covers the header row and the data rows.
+      worksheet.setAutoFilter("A1:C4");
+      console.log("auto filter range:", JSON.stringify(worksheet.autoFilter));
+      if (worksheet.autoFilter?.endRow !== 3 || worksheet.autoFilter.endCol !== 2) {
+        throw new Error("the auto filter does not cover A1:C4");
+      }
+
+      worksheet.removeAutoFilter();
+      console.log("after removeAutoFilter:", worksheet.autoFilter);
+
+      worksheet.setAutoFilter("A1:C4");
+      await workbook.save("outputfiles/auto_filter.xlsx");
+      console.log("saved outputfiles/auto_filter.xlsx with an auto filter on A1:C4");
+    }
+
+    main();
+  code_sha256: 9dabc70f17d8f11172f5fa5dbb846c3ff7d7c2b625be4ed5dac9cb94058d94c1
+  source:
+    path: examples/auto_filter.ts
+    commit: fc186507e5b7124f4664aa6035f25cfd3112367d
+    license: MIT
+    adaptation: Merged the module's setup into one program that also reads the filter back and removes it once, without the random-data variant and the main guard.
+- kind: upstream-sample
+  title: Turn cell data into an HTML table string
+  description: Fills a worksheet with names, ages and cities and turns it into an HTML table string with worksheetToHtml, without writing a file.
+  symbols:
+  - Workbook
+  - worksheetToHtml
+  - Worksheet.putValue
+  code: |
+    import { Workbook } from "./aspose_cells";
+    import { worksheetToHtml } from "./aspose_cells/html";
+
+    function main() {
+      const workbook = new Workbook();
+      const worksheet = workbook.worksheets.get(0)!;
+
+      worksheet.putValue("A1", "Name");
+      worksheet.putValue("B1", "Age");
+      worksheet.putValue("C1", "City");
+      worksheet.putValue("A2", "Alice");
+      worksheet.putValue("B2", 25);
+      worksheet.putValue("C2", "New York");
+      worksheet.putValue("A3", "Bob");
+      worksheet.putValue("B3", 30);
+      worksheet.putValue("C3", "London");
+
+      const html = worksheetToHtml(worksheet);
+      console.log(html);
+
+      for (const text of ["<table", "Alice", "25", "London"]) {
+        if (!html.includes(text)) throw new Error(`expected ${text} in the HTML table`);
+      }
+    }
+
+    main();
+  code_sha256: a201826c31d91642a76d3c4928f84bd23721a92bebb914aa017566c21b56bdc2
+  source:
+    path: examples/html_export.ts
+    commit: fc186507e5b7124f4664aa6035f25cfd3112367d
+    license: MIT
+    adaptation: Kept only the worksheet to HTML string part of the export function, without saving a workbook, and checked the output.
+- kind: upstream-sample
+  title: Import an HTML table into a workbook
+  description: Parses an HTML table with HtmlDocument.parse, converts it into a workbook with toWorkbook and prints each imported row from the first worksheet.
+  symbols:
+  - HtmlDocument
+  - HtmlDocument.parse
+  - HtmlDocument.toWorkbook
+  - Worksheet.getCell
+  - Cell.value
+  - Worksheet.name
+  code: |
+    import { Workbook } from "./aspose_cells";
+    import { HtmlDocument } from "./aspose_cells/html";
+
+    function main() {
+      const html = `
+    <table>
+      <thead>
+        <tr><th>Name</th><th>Age</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Alice</td><td>25</td></tr>
+        <tr><td>Bob</td><td>30</td></tr>
+      </tbody>
+    </table>
+    `;
+
+      const workbook: Workbook = HtmlDocument.parse(html).toWorkbook();
+      const worksheet = workbook.worksheets.get(0)!;
+      console.log("worksheets:", workbook.worksheets.length, "name:", worksheet.name);
+      for (let row = 0; row < 3; row++) {
+        const name = worksheet.getCell(row, 0)?.value;
+        const age = worksheet.getCell(row, 1)?.value;
+        console.log(`row ${row + 1}:`, JSON.stringify(name), JSON.stringify(age));
+      }
+      if (String(worksheet.getCell(1, 0)?.value) !== "Alice") throw new Error("A2 was not imported");
+    }
+
+    main();
+  code_sha256: a0f1fa151babcdca2477d86f7d7bcc8567fb086fd082581948372ef36abc6415
+  source:
+    path: examples/html_export.ts
+    commit: fc186507e5b7124f4664aa6035f25cfd3112367d
+    license: MIT
+    adaptation: Turned the HTML import function into a standalone program that prints the imported cell values, without the table-model lines that return nothing.
+- kind: upstream-sample
+  title: Save a workbook as an HTML file and load it back
+  description: Saves a small table with Workbook.save to a .html path, loads that file again with Workbook.load and prints the cell values read from it.
+  symbols:
+  - Workbook
+  - Workbook.save
+  - Workbook.load
+  - Worksheet.putValue
+  - Worksheet.getCell
+  - Cell.value
+  code: |
+    import { Workbook } from "./aspose_cells";
+
+    async function main() {
+      const workbook = new Workbook();
+      const worksheet = workbook.worksheets.get(0)!;
+
+      worksheet.putValue("A1", "Name");
+      worksheet.putValue("B1", "Age");
+      worksheet.putValue("A2", "Alice");
+      worksheet.putValue("B2", 25);
+      worksheet.putValue("A3", "Bob");
+      worksheet.putValue("B3", 30);
+
+      await workbook.save("outputfiles/report.html");
+      console.log("saved outputfiles/report.html");
+
+      const loaded = await Workbook.load("outputfiles/report.html");
+      const sheet = loaded.worksheets.get(0)!;
+      console.log("worksheets:", loaded.worksheets.length);
+      if (sheet.getCell(1, 0)?.value !== "Alice") throw new Error("A2 was not read back from the HTML file");
+      for (let row = 0; row < 3; row++) {
+        console.log(`row ${row + 1}:`, JSON.stringify(sheet.getCell(row, 0)?.value), JSON.stringify(sheet.getCell(row, 1)?.value));
+      }
+    }
+
+    main();
+  code_sha256: d2a877a51c4d872f2142f922f4ec4277b15dbb49a69fc4f4d310bb67adcf112a
+  source:
+    path: examples/export.ts
+    commit: fc186507e5b7124f4664aa6035f25cfd3112367d
+    license: MIT
+    adaptation: Joined the HTML export and HTML import functions into one program that saves and reloads the same file.

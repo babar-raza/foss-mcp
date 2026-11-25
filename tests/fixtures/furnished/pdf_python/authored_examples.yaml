@@ -239,3 +239,40 @@ examples:
     os.remove(second_path)
     print("OK")
   code_sha256: 006def011bf6fc7e9ca3766c8f52f8aa8511792313645362296836b6015c58dc
+- kind: upstream-sample
+  title: Stamp a background watermark across a whole document
+  description: Creates three pages with a line of text, adds a background TextStamp to the whole document with Document.add_stamp, saves it to memory and shows that each reloaded page still holds both the text and the watermark.
+  symbols:
+  - Document
+  - TextStamp
+  - Document.add_stamp
+  - Page.add_text
+  - Page.extract_text
+  - Document.save
+  code: |
+    import os
+    import tempfile
+
+    from aspose_pdf import Document, TextStamp
+
+    document = Document()
+    for _ in range(3):
+        document.pages.add().add_text("Quarterly report", 40, 740, font_size=14)
+
+    # A background stamp goes behind what each page already draws.
+    document.add_stamp(TextStamp("CONFIDENTIAL", background=True))
+
+    path = os.path.join(tempfile.gettempdir(), "watermarked.pdf")
+    document.save(path)
+    saved = Document(path)
+    for number, page in enumerate(saved.pages, start=1):
+        text = page.extract_text()
+        print(f"page {number}: {' '.join(text.split())}")
+        assert "CONFIDENTIAL" in text and "Quarterly report" in text
+    os.remove(path)
+  code_sha256: a969c0175f269e046dfa4ad1d1518c27db73261cca4409397162c4ca3ebbafdb
+  source:
+    path: tests/test_stamps.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: Rewrote the background text stamp test as a standalone program that builds its pages with the public Document API and prints the extracted text.

@@ -274,3 +274,270 @@ examples:
 
     main();
   code_sha256: 0927ddd9e29ad1ced76e5925158005847843dced0065302662c604ea2fd15e13
+- kind: upstream-sample
+  title: Draw vector shapes and a radial gradient on a page
+  description: Draws a dashed line, a rounded rectangle, a circle filled with a radial gradient and a star polygon through Page.Graphics, commits them with apply, saves the document and counts the painted paths with Page.GetPaths on the reloaded page.
+  symbols:
+  - Document
+  - Document.New
+  - PageFormat
+  - Page.Graphics
+  - PageGraphics.drawLine
+  - PageGraphics.roundedRect
+  - PageGraphics.circle
+  - PageGraphics.polygon
+  - PageGraphics.setFillGradient
+  - PageGraphics.setDash
+  - PageGraphics.apply
+  - Page.GetPaths
+  - Document.WriteTo
+  - Document.OpenFile
+  code: |
+    import { Document, PageFormat } from "@asposefoss/pdf";
+
+    function main(): void {
+      const doc = Document.New(PageFormat.A4);
+      const page = doc.Pages[0];
+      const g = page.Graphics();
+
+      // A dashed line, a rounded rectangle, a gradient circle and a star polygon.
+      g.save().setStrokeColor([0.2, 0.3, 0.7]).setLineWidth(2.5).setDash([8, 5])
+        .drawLine(72, 740, 320, 740).stroke().restore();
+      g.save().setFillColor([0.82, 0.88, 1.0]).setStrokeColor([0.2, 0.3, 0.7]).setLineWidth(1.2)
+        .roundedRect(72, 600, 180, 100, 14).fillStroke().restore();
+      g.save()
+        .setFillGradient({
+          kind: "radial",
+          cx: 360,
+          cy: 650,
+          r: 50,
+          stops: [
+            { offset: 0, color: [0.98, 0.95, 1.0] },
+            { offset: 1, color: [0.55, 0.25, 0.7] },
+          ],
+        })
+        .circle(360, 650, 50).fillStroke().restore();
+
+      const star: Array<[number, number]> = [];
+      for (let i = 0; i < 10; i++) {
+        const angle = Math.PI / 2 - (i * Math.PI) / 5;
+        const radius = i % 2 === 1 ? 20 : 50;
+        star.push([150 + radius * Math.cos(angle), 500 + radius * Math.sin(angle)]);
+      }
+      g.save().setFillColor([0.96, 0.66, 0.12]).polygon(star).fill().restore();
+      g.apply();
+
+      const path = "outputfiles/vector.pdf";
+      doc.WriteTo(path);
+
+      const paths = Document.OpenFile(path).Pages[0].GetPaths();
+      console.log("paths painted on the page:", paths.length);
+      if (paths.length < 4) throw new Error(`expected at least 4 painted paths, got ${paths.length}`);
+    }
+
+    main();
+  code_sha256: 521dad3f6f1ba66fde63d0a5399d988a02203f0e79a02accdcf0f8b48ed29dfd
+  source:
+    path: examples/feature-showcase/vector.ts
+    commit: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
+    license: MIT
+    adaptation: Took the dashed line, rounded rectangle, gradient circle and star from the showcase page, placed them on a new A4 document without the showcase card grid, and verified the saved page's paths.
+- kind: upstream-sample
+  title: Redact sensitive text so it can no longer be extracted
+  description: Writes two lines of text, marks the bonus amount with Page.AddRedact, applies it with Page.ApplyRedactions, saves and reopens the file, and shows with Page.GetText that the amount is gone while the other line remains.
+  symbols:
+  - Document
+  - Document.New
+  - Page.AddText
+  - Page.AddRedact
+  - Page.ApplyRedactions
+  - Page.GetText
+  - Document.WriteTo
+  - Document.OpenFile
+  code: |
+    import { Document, PageFormat } from "@asposefoss/pdf";
+
+    function main(): void {
+      const doc = Document.New(PageFormat.A4);
+      const page = doc.Pages[0];
+
+      page.AddText("Retention bonus:", 60, 700, { font: "Helvetica-Bold", fontSize: 12 });
+      page.AddText("$185,000.00", 220, 700, { fontSize: 12 });
+      page.AddText("Effective date: 2026-04-15", 60, 670, { fontSize: 12 });
+
+      // Mark the sensitive area, then apply: the glyphs inside it are removed from the page.
+      page.AddRedact({
+        rect: [216, 696, 360, 716],
+        fill: [0, 0, 0],
+        overlayText: "[REDACTED]",
+        align: "center",
+        fontSize: 9,
+        textColor: [1, 1, 1],
+      });
+      const applied = page.ApplyRedactions();
+
+      const path = "outputfiles/redacted.pdf";
+      doc.WriteTo(path);
+
+      const text = Document.OpenFile(path).Pages[0].GetText();
+      console.log("redactions applied:", applied);
+      console.log("text left on the page:", JSON.stringify(text));
+      if (text.includes("185,000")) throw new Error("the redacted value is still extractable");
+      if (!text.includes("Effective date")) throw new Error("unrelated text was removed");
+    }
+
+    main();
+  code_sha256: d74d6e4721dea9034ef62020e29c52ec6421fb9e7d43eff0a4e6a2ebed801e28
+  source:
+    path: examples/feature-showcase/redaction.ts
+    commit: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
+    license: MIT
+    adaptation: Reduced the showcase redaction page to one applied redaction on a new document and added a save, reload and text extraction check.
+- kind: upstream-sample
+  title: Add optional-content layers with one hidden by default
+  description: Creates two optional-content layers through Document.OptionalContent, one of them hidden by default, draws shapes into each between BeginLayer and EndLayer, and lists the saved layers with their default visibility.
+  symbols:
+  - Document
+  - Document.OptionalContent
+  - OptionalContent.AddLayer
+  - OptionalContent.Layers
+  - Layer.Name
+  - Layer.Visible
+  - PageGraphics.BeginLayer
+  - PageGraphics.EndLayer
+  - Page.Graphics
+  code: |
+    import { Document, PageFormat } from "@asposefoss/pdf";
+
+    function main(): void {
+      const doc = Document.New(PageFormat.A4);
+      const page = doc.Pages[0];
+
+      const oc = doc.OptionalContent;
+      const walls = oc.AddLayer("Walls");
+      const grid = oc.AddLayer("Grid", { visible: false });
+
+      const g = page.Graphics();
+      g.BeginLayer(grid);
+      g.save().setStrokeColor([0.72, 0.76, 0.88]).setLineWidth(0.4);
+      for (let x = 80; x <= 520; x += 40) g.drawLine(x, 300, x, 640);
+      g.stroke().restore();
+      g.EndLayer();
+
+      g.BeginLayer(walls);
+      g.save().setStrokeColor([0.1, 0.15, 0.4]).setLineWidth(3).rect(80, 300, 440, 340).stroke().restore();
+      g.EndLayer();
+      g.apply();
+
+      const path = "outputfiles/layers.pdf";
+      doc.WriteTo(path);
+
+      const layers = Document.OpenFile(path).OptionalContent.Layers;
+      for (const layer of layers) {
+        console.log(`layer ${layer.Name}: visible by default = ${layer.Visible}`);
+      }
+      if (layers.length !== 2) throw new Error(`expected 2 layers, got ${layers.length}`);
+    }
+
+    main();
+  code_sha256: 468ce399b318bff245e9903fb819237af72d72095a9daa72bc46a0fd8ee0a2fc
+  source:
+    path: examples/feature-showcase/layers.ts
+    commit: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
+    license: MIT
+    adaptation: Kept two of the showcase floor-plan layers (walls and a hidden grid), removed the images, barcode and legend, and added a reload that lists the layers.
+- kind: upstream-sample
+  title: Flatten form fields and a free-text note into the page
+  description: Creates a text field, a checkbox and a free-text annotation, bakes each into the page content with its Flatten method, saves and reopens the document, and confirms that no form field or annotation is left while the text stays extractable.
+  symbols:
+  - Document
+  - Document.Form
+  - Form.AddTextField
+  - Form.AddCheckbox
+  - Page.AddFreeText
+  - TextField.Flatten
+  - Form.Fields
+  - Page.Annotations
+  - Page.GetText
+  - Document.WriteTo
+  - Document.OpenFile
+  code: |
+    import { Document, PageFormat } from "@asposefoss/pdf";
+
+    function main(): void {
+      const doc = Document.New(PageFormat.A4);
+      const page = doc.Pages[0];
+      const form = doc.Form;
+
+      const name = form.AddTextField({
+        page: 1, rect: [210, 660, 460, 680], name: "FlattenName", value: "Alice Sample",
+        borderWidth: 1, font: "Helvetica", fontSize: 12,
+      });
+      const subscribe = form.AddCheckbox({
+        page: 1, rect: [210, 620, 238, 638], name: "FlattenCheck", checked: true, borderWidth: 1,
+      });
+      const note = page.AddFreeText({
+        rect: [210, 535, 470, 590], contents: "Sticky note flattened into the page.", fontSize: 11,
+      });
+
+      // Bake each interactive object into static page content.
+      name.Flatten();
+      subscribe.Flatten();
+      note.Flatten();
+
+      const path = "outputfiles/flattened.pdf";
+      doc.WriteTo(path);
+
+      const reloaded = Document.OpenFile(path);
+      const first = reloaded.Pages[0];
+      console.log("fields left:", reloaded.Form.Fields.length);
+      console.log("annotations left:", first.Annotations.length);
+      console.log("page text:", JSON.stringify(first.GetText()));
+      if (reloaded.Form.Fields.length !== 0 || first.Annotations.length !== 0) {
+        throw new Error("flattening left interactive objects behind");
+      }
+    }
+
+    main();
+  code_sha256: f5e9b8fcd1f9ca28bee38e07cc6f60a427aa6452eea75d4f1b120412071fa6eb
+  source:
+    path: examples/feature-showcase/flatten.ts
+    commit: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
+    license: MIT
+    adaptation: Removed the showcase headings and styling, kept the field, checkbox and note with their Flatten calls, and added a reload check.
+- kind: upstream-sample
+  title: Render a PDF page to a PNG image
+  description: Adds a line of text to a new document, rasterizes the page at 96 DPI with Page.ToImage and reads the PNG signature and pixel dimensions from the returned bytes.
+  symbols:
+  - Document
+  - Document.New
+  - Page.AddText
+  - Page.ToImage
+  code: |
+    import { Document, PageFormat } from "@asposefoss/pdf";
+
+    function main(): void {
+      const doc = Document.New(PageFormat.A4);
+      const page = doc.Pages[0];
+      page.AddText("Rendered by the pure-TypeScript renderer", 72, 760, { fontSize: 16 });
+
+      // Rasterize the page at 96 DPI; ToImage returns PNG bytes.
+      const png = page.ToImage({ scale: 96 / 72 });
+      const signature = Array.from(png.slice(0, 8));
+      const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
+      const width = view.getUint32(16);
+      const height = view.getUint32(20);
+
+      console.log("png bytes:", png.length);
+      console.log("png size in pixels:", width, "x", height);
+      console.log("png signature:", signature.join(","));
+      if (signature.join(",") !== "137,80,78,71,13,10,26,10") throw new Error("not a PNG");
+    }
+
+    main();
+  code_sha256: 79d64aec1c264d1db932cb8279c26f97cc1cc5d6ddbec8095f1c8412ff323780
+  source:
+    path: examples/feature-showcase/render.ts
+    commit: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
+    license: MIT
+    adaptation: Took the page thumbnail rendering call, dropped the imposition grid and printed the PNG signature and size instead.

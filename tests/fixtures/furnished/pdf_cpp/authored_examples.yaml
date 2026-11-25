@@ -366,3 +366,199 @@ examples:
         return 0;
     }
   code_sha256: dd7d118c966c7c22135500c19c44e0a38b50dd3c715c421ba651e86142a6a202
+- kind: upstream-sample
+  title: Update a document's title, author and subject and read them back
+  description: Writes a tiny one-page PDF that has an Info dictionary, reads its title and author through Document::Info, changes the title, author and subject plus a custom key, saves with an incremental update and reads the new values from the saved file.
+  symbols:
+  - Document
+  - Document.Info
+  - Document.SetTitle
+  - Document.Save
+  - DocumentInfo.Title
+  - DocumentInfo.Author
+  - DocumentInfo.Subject
+  - DocumentInfo.Add
+  code: |
+    #include <aspose/pdf/document.hpp>
+    #include <aspose/pdf/document_info.hpp>
+
+    #include <cstdio>
+    #include <fstream>
+    #include <iostream>
+    #include <string>
+    #include <vector>
+
+    // A minimal one-page PDF with an /Info dictionary: DocumentInfo setters patch an
+    // existing /Info object, so the input must already carry one.
+    static void WriteInput(const std::string& path) {
+        const std::vector<std::string> objects = {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+            "<< /Title (Draft report) /Author (Unknown) >>",
+        };
+        std::string pdf = "%PDF-1.4\n";
+        std::vector<std::size_t> offsets;
+        for (std::size_t i = 0; i < objects.size(); ++i) {
+            offsets.push_back(pdf.size());
+            pdf += std::to_string(i + 1) + " 0 obj\n" + objects[i] + "\nendobj\n";
+        }
+        const std::size_t xref = pdf.size();
+        pdf += "xref\n0 5\n0000000000 65535 f \n";
+        for (std::size_t offset : offsets) {
+            char entry[32];
+            std::snprintf(entry, sizeof(entry), "%010zu 00000 n \n", offset);
+            pdf += entry;
+        }
+        pdf += "trailer\n<< /Size 5 /Root 1 0 R /Info 4 0 R >>\nstartxref\n" + std::to_string(xref) + "\n%%EOF\n";
+        std::ofstream(path, std::ios::binary) << pdf;
+    }
+
+    int main() {
+        WriteInput("report.pdf");
+        {
+            Aspose::Pdf::Document doc("report.pdf");
+            std::cout << "before: title='" << doc.Info().Title() << "' author='" << doc.Info().Author() << "'\n";
+
+            doc.SetTitle("Quarterly report");
+            auto& info = doc.Info();
+            info.Author("Finance team");
+            info.Subject("Revenue summary");
+            info.Add("Department", "Finance");
+            doc.Save("report-updated.pdf");
+        }
+
+        Aspose::Pdf::Document saved("report-updated.pdf");
+        auto& info = saved.Info();
+        std::cout << "title:   " << info.Title() << "\n"
+                  << "author:  " << info.Author() << "\n"
+                  << "subject: " << info.Subject() << "\n";
+        return info.Title() == "Quarterly report" && info.Author() == "Finance team" ? 0 : 1;
+    }
+  code_sha256: 889dba10202dbd11b3c08f899815021801ba98bc0992708dfffef768e7d2d884
+  source:
+    path: examples/03_write_metadata.cpp
+    commit: 4b83c9fec1e37fd205156770161f6843bac00ceb
+    license: MIT
+    adaptation: Replaced the input path argument with a generated one-page PDF that carries an Info dictionary, like the repository's with_info.pdf, and added a read-back of the saved file.
+- kind: upstream-sample
+  title: Rasterize a PDF into a PNG file
+  description: Builds and saves a one-page document, reopens it and rasterizes page 1 at 72 DPI into a PNG file with PngDevice::Process, then checks the PNG signature and size of the written file.
+  symbols:
+  - PngDevice
+  - PngDevice.Process
+  - Resolution
+  - Document.Pages
+  - PageCollection.Add
+  - TextBuilder
+  - TextBuilder.AppendText
+  - TextFragment
+  - Document.Save
+  code: |
+    #include <aspose/pdf/document.hpp>
+    #include <aspose/pdf/page.hpp>
+    #include <aspose/pdf/page_collection.hpp>
+    #include <aspose/pdf/png_device.hpp>
+    #include <aspose/pdf/position.hpp>
+    #include <aspose/pdf/resolution.hpp>
+    #include <aspose/pdf/text_builder.hpp>
+    #include <aspose/pdf/text_fragment.hpp>
+
+    #include <fstream>
+    #include <iostream>
+    #include <iterator>
+    #include <string>
+
+    int main() {
+        {
+            Aspose::Pdf::Document doc;
+            auto page = doc.Pages().Add();
+            Aspose::Pdf::Text::TextFragment text("Rendered to PNG by Aspose.PDF FOSS for C++");
+            text.Position(Aspose::Pdf::Text::Position(72.0, 700.0));
+            Aspose::Pdf::Text::TextBuilder{page}.AppendText(text);
+            doc.Save("page.pdf");
+        }
+
+        Aspose::Pdf::Document doc("page.pdf");
+        auto page = doc.Pages()[1];
+
+        Aspose::Pdf::Devices::PngDevice png(Aspose::Pdf::Devices::Resolution(72));
+        std::ofstream out("page.png", std::ios::binary | std::ios::trunc);
+        png.Process(page, out);
+        out.close();
+
+        std::ifstream in("page.png", std::ios::binary);
+        const std::string bytes((std::istreambuf_iterator<char>(in)), {});
+        const bool is_png = bytes.size() > 8 && bytes.compare(1, 3, "PNG") == 0;
+        std::cout << "page 1 rendered at 72 DPI: " << bytes.size() << " bytes, PNG signature "
+                  << (is_png ? "present" : "missing") << "\n";
+        return is_png ? 0 : 1;
+    }
+  code_sha256: c4a8e603b71e44027987afcabd5cbcb58200b4de61685168302302597603d9cb
+  source:
+    path: examples/07_render_png.cpp
+    commit: 4b83c9fec1e37fd205156770161f6843bac00ceb
+    license: MIT
+    adaptation: Replaced the command-line input with a document created in the program, rendered at 72 DPI to a fixed file name and added a signature check.
+- kind: upstream-sample
+  title: Draw a rectangle, line, circle and ellipse in a PDF
+  description: Adds a Drawing::Graph holding a rectangle, a line, a circle and an ellipse to a new page through Page::Paragraphs, saves the document and reopens it.
+  symbols:
+  - Graph
+  - Graph.Shapes
+  - Graph.Left
+  - Graph.Top
+  - Line
+  - Rectangle
+  - Circle
+  - Ellipse
+  - Page.Paragraphs
+  - Paragraphs.Add
+  - Document.Save
+  code: |
+    #include <aspose/pdf/document.hpp>
+    #include <aspose/pdf/page.hpp>
+    #include <aspose/pdf/page_collection.hpp>
+    #include <aspose/pdf/paragraphs.hpp>
+    #include <aspose/pdf/drawing/graph.hpp>
+    #include <aspose/pdf/drawing/line.hpp>
+    #include <aspose/pdf/drawing/rectangle.hpp>
+    #include <aspose/pdf/drawing/circle.hpp>
+    #include <aspose/pdf/drawing/ellipse.hpp>
+
+    #include <filesystem>
+    #include <iostream>
+    #include <memory>
+    #include <vector>
+
+    int main() {
+        namespace draw = Aspose::Pdf::Drawing;
+
+        Aspose::Pdf::Document doc;
+        auto page = doc.Pages().Add();
+
+        // The page keeps the graph by reference, so it must stay alive until Save().
+        draw::Graph graph(500.0, 420.0);
+        graph.Left(40.0);
+        graph.Top(40.0);
+        auto& shapes = graph.Shapes();
+        shapes.push_back(std::make_unique<draw::Rectangle>(60.0f, 320.0f, 460.0f, 360.0f));
+        shapes.push_back(std::make_unique<draw::Line>(std::vector<float>{60.0f, 320.0f, 520.0f, 680.0f}));
+        shapes.push_back(std::make_unique<draw::Circle>(180.0f, 500.0f, 70.0f));
+        shapes.push_back(std::make_unique<draw::Ellipse>(320.0, 460.0, 180.0, 90.0));
+        page.Paragraphs().Add(graph);
+
+        doc.Save("shapes.pdf");
+
+        Aspose::Pdf::Document saved("shapes.pdf");
+        std::cout << "shapes in the graph: " << graph.Shapes().size() << "\n"
+                  << "saved pages: " << saved.Pages().Count() << ", file size: "
+                  << std::filesystem::file_size("shapes.pdf") << " bytes\n";
+        return saved.Pages().Count() == 1 ? 0 : 1;
+    }
+  code_sha256: 23f52dc44e6f0a6ed4ace1f6294e9cd0953aad7bbd4b2d47e25aa692e389b6f5
+  source:
+    path: examples/12_create_features.cpp
+    commit: 4b83c9fec1e37fd205156770161f6843bac00ceb
+    license: MIT
+    adaptation: Extracted the vector graphics page of the showcase program into a standalone program that keeps one diagonal line.

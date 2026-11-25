@@ -103,7 +103,13 @@ EXPECTED_SCOPES = 32
 # generation files grew by 278_034, 207_817, 81_062, 294_497 and 40_285 bytes (about 41 KB per example). The committed tree measures 53_778_336 bytes
 # (generation files, pointers and sidecars). Same rule as TC-848..TC-875: the measurement rounded up to the next 10_000. The margin under the
 # 55_000_000 lean ceiling is 1_221_664 bytes (1_220_000 from the budget).
-TREE_BYTES_BUDGET = 53_780_000
+# re-pinned by TC-877: 53_780_000 -> 54_320_000. pdf/typescript, cells/typescript, pdf/cpp and pdf/python were regenerated with 13
+# adopted upstream samples (5, 4, 3 and 1; focused programs adapted from their own examples/ directories and, for pdf/python, one
+# test) to reach their Appendix C minimums: 7 -> 12, 6 -> 10, 8 -> 11 and 19 -> 20 example chunks, each with one gateway 4096-dim
+# example vector point; their four generation files grew by 204_831, 159_917, 128_860 and 39_562 bytes (about 41 KB per example). The
+# committed tree measures 54_311_506 bytes (generation files, pointers and sidecars). Same rule as TC-848..TC-876: the measurement
+# rounded up to the next 10_000. The margin under the 55_000_000 lean ceiling is 688_494 bytes (680_000 from the budget).
+TREE_BYTES_BUDGET = 54_320_000
 # re-pinned by TC-778: 6_060_000 -> 7_390_000 (the largest generation file is pdf/java again, now
 # 7_031_594 bytes, after the supervisor's TC-743/TC-744/TC-748 authored-examples re-ingest finally
 # caught pdf/java's own generation up to the per-member documentation rendering already present on
@@ -135,7 +141,10 @@ LARGEST_FILE_BYTES_BUDGET = 7_630_000
 # re-pinned by TC-875: 1_220_000 -> 1_240_000. cells/rust, pdf/go and cells/go were regenerated with 20 adopted upstream samples, which moved
 # the middle of the 32 scopes up: the median generation file (over the 32 scopes) is now 1_235_879 bytes. The measurement rounded up to the next
 # 10_000 (a re-pin only upward).
-MEDIAN_FILE_BYTES_BUDGET = 1_240_000
+# re-pinned by TC-877: 1_240_000 -> 1_340_000. The pdf/typescript generation file grew from 1_215_025 to 1_419_856 bytes with its 5
+# adopted samples, moving it from below to above the middle of the 32 scopes: the median generation file (over the 32 scopes) is now
+# 1_338_294.5 bytes. The measurement rounded up to the next 10_000 (a re-pin only upward).
+MEDIAN_FILE_BYTES_BUDGET = 1_340_000
 # The lean standalone image was agreed with the operator at 45 MB for the baked tree. Raised to 55 MB by TC-854 on 2026-11-14,
 # recorded as OQ-029 (PROVISIONAL_ACCEPT, decided by the supervisor under the standing directive; the operator can still overrule it).
 # Why: gateway-dimension (4096) example vectors make find_examples hybrid instead of permanently lexical-only, at about 33 KB per
