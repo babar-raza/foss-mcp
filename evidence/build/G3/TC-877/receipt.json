@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "card": "TC-877",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-11-25T22:58:20Z",
+  "base_rev": "aaeac00848252ae5c998899e6c5f59e274219630",
+  "head_rev": "162ebf7c5d10ad0626b403baebe61c515a5a969d",
+  "card_sha256": "53b8b05f891bc2f4644e06ebc4ed47b30439117838abfc4134fa8759e58e6dde",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "infra/demo-inputs/embeddings/cells__typescript.json",
+      "infra/demo-inputs/embeddings/pdf__cpp.json",
+      "infra/demo-inputs/embeddings/pdf__python.json",
+      "infra/demo-inputs/embeddings/pdf__typescript.json",
+      "infra/demo-manifests/cells__typescript__self_extracted/active_pointer.json",
+      "infra/demo-manifests/cells__typescript__self_extracted/generation__20261114T000000000000Z-812e2f30.json",
+      "infra/demo-manifests/cells__typescript__self_extracted/generation__20261114T000000000000Z-bdc621ab.json",
+      "infra/demo-manifests/pdf__cpp__self_extracted/active_pointer.json",
+      "infra/demo-manifests/pdf__cpp__self_extracted/generation__20261114T000000000000Z-2b174ca8.json",
+      "infra/demo-manifests/pdf__cpp__self_extracted/generation__20261114T000000000000Z-2e5eb305.json",
+      "infra/demo-manifests/pdf__python__self_extracted/active_pointer.json",
+      "infra/demo-manifests/pdf__python__self_extracted/generation__20261114T000000000000Z-0709d2fa.json",
+      "infra/demo-manifests/pdf__python__self_extracted/generation__20261114T000000000000Z-ca48653c.json",
+      "infra/demo-manifests/pdf__typescript__self_extracted/active_pointer.json",
+      "infra/demo-manifests/pdf__typescript__self_extracted/generation__20261114T000000000000Z-04ae12d4.json",
+      "infra/demo-manifests/pdf__typescript__self_extracted/generation__20261114T000000000000Z-926790ea.json",
+      "tests/deploy/test_adopted_samples_877.py",
+      "tests/deploy/test_compact_demo_manifests.py",
+      "tests/deploy/test_demo_manifests_sidecars.py",
+      "tests/deploy/test_regenerated_cohort_c5.py",
+      "tests/fixtures/conformance/baseline_sentence_wrapped_retrieval.json",
+      "tests/fixtures/conformance/baseline_symbol_self_retrieval.json",
+      "tests/fixtures/furnished/cells_typescript/authored_examples.yaml",
+      "tests/fixtures/furnished/pdf_cpp/authored_examples.yaml",
+      "tests/fixtures/furnished/pdf_python/authored_examples.yaml",
+      "tests/fixtures/furnished/pdf_typescript/authored_examples.yaml",
+      "tests/fixtures/verified_examples/cells_typescript.json",
+      "tests/fixtures/verified_examples/pdf_cpp.json",
+      "tests/fixtures/verified_examples/pdf_python.json",
+      "tests/fixtures/verified_examples/pdf_typescript.json",
+      "tests/indexing/test_authored_examples_cells_typescript.py",
+      "tests/indexing/test_authored_examples_pdf_cpp.py",
+      "tests/indexing/test_authored_examples_pdf_python.py",
+      "tests/indexing/test_authored_examples_pdf_typescript.py",
+      "tests/indexing/test_example_artifact_validators.py",
+      "tests/mcp/tools/test_find_examples_generic_title_lead_in.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/deploy tests/poc tests/furnished_content tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/indexing/test_authored_examples_pdf_typescript.py tests/indexing/test_authored_examples_cells_typescript.py tests/indexing/test_authored_examples_pdf_cpp.py tests/indexing/test_authored_examples_pdf_python.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 252.541,
+          "stdout_sha256": "b63ef72b014c08dd86d8c714b28347cf573cf58ad60469bbe6cc1d1e33909e7d",
+          "tests": 3764,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/deploy tests/poc tests/furnished_content tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/indexing/test_authored_examples_pdf_typescript.py tests/indexing/test_authored_examples_cells_typescript.py tests/indexing/test_authored_examples_pdf_cpp.py tests/indexing/test_authored_examples_pdf_python.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 227.508,
+          "stdout_sha256": "b63ef72b014c08dd86d8c714b28347cf573cf58ad60469bbe6cc1d1e33909e7d",
+          "tests": 3764,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import subprocess; paths = ['infra/demo-manifests', 'tests/fixtures/verified_examples', 'infra/demo-inputs']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "9b90507dff01754371e3eafd104cccf5302888e66c31456381c2367e6d2e58cf",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M infra/demo-inputs/embeddings/cells__typescript.json",
+      "M infra/demo-inputs/embeddings/pdf__cpp.json",
+      "M infra/demo-inputs/embeddings/pdf__python.json",
+      "M infra/demo-inputs/embeddings/pdf__typescript.json",
+      "M infra/demo-manifests/cells__typescript__self_extracted/active_pointer.json",
+      "D infra/demo-manifests/cells__typescript__self_extracted/generation__20261114T000000000000Z-812e2f30.json",
+      "M infra/demo-manifests/pdf__cpp__self_extracted/active_pointer.json",
+      "D infra/demo-manifests/pdf__cpp__self_extracted/generation__20261114T000000000000Z-2b174ca8.json",
+      "M infra/demo-manifests/pdf__python__self_extracted/active_pointer.json",
+      "D infra/demo-manifests/pdf__python__self_extracted/generation__20261114T000000000000Z-0709d2fa.json",
+      "M infra/demo-manifests/pdf__typescript__self_extracted/active_pointer.json",
+      "D infra/demo-manifests/pdf__typescript__self_extracted/generation__20261114T000000000000Z-04ae12d4.json",
+      "M tests/fixtures/verified_examples/cells_typescript.json",
+      "M tests/fixtures/verified_examples/pdf_cpp.json",
+      "M tests/fixtures/verified_examples/pdf_python.json",
+      "M tests/fixtures/verified_examples/pdf_typescript.json",
+      "?? .junit-0.xml",
+      "?? infra/demo-manifests/cells__typescript__self_extracted/generation__20261114T000000000000Z-bdc621ab.json",
+      "?? infra/demo-manifests/pdf__cpp__self_extracted/generation__20261114T000000000000Z-2e5eb305.json",
+      "?? infra/demo-manifests/pdf__python__self_extracted/generation__20261114T000000000000Z-ca48653c.json",
+      "?? infra/demo-manifests/pdf__typescript__self_extracted/generation__20261114T000000000000Z-926790ea.json"
+    ]
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
