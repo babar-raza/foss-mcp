@@ -5192,3 +5192,23 @@ examples without a Verification-Level line. `TC-868` regenerates it.
 
 **(k) Chunker preamble loss.** The chunker discards text before a document's first heading. It was found by the
 `TC-853` worker on tex/python; `TC-870` measures and fixes it.
+
+## 2026-11-25 — supervision change for throughput: parallel gate, gate-run full suite, fewer cards
+
+**Why.** Measured on 2026-11-25: one full test sweep is about 70 minutes on one core of a 32-core host; every worker
+ran it, and the review then ran the card's check twice more, the falsifier and the related tests. A documents-only
+card took about 110 minutes, of which the real work was a few tens of minutes.
+
+**What changed.** `ops/gateparallel.py` runs the gate's card checks and the review's tests with pytest-xdist (twelve
+workers, one file per worker; the plugin is pinned by hash in `ops/parallel-requirements.txt`). When it can run in
+parallel, `gatectl review` now runs the whole offline suite (`tests` and `ops/tests`, without `tests/e2e`), not only
+the files related to the card. Workers therefore no longer run full directory sweeps; they run the card's check once
+and the tests they touched, in parallel, and a card that changes served data still runs `tests/e2e` once, alone.
+
+**What did not change.** The same tests run, a skip is still rejected, two clean runs must still agree on exit codes,
+the falsifier must still make the checks fail, and `FOSS_MCP_GATE_WORKERS=0` restores serial runs. First measurement
+under load: `tests/mcp` 4266 tests, 0 failures, 0 skipped, 8.4 minutes against 18.4 serially.
+
+**Queue.** Undispatched closure cards are merged where they covered the same files, and the truth fix (`TC-887`) no
+longer waits for the whole closure chain, so that a review image can be built before the paperwork is finished.
+No finding, check or floor is dropped.

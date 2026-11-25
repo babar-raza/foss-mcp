@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 import containerrun
+import gateparallel as PAR
 import release
 from capabilities import missing as capabilities_missing
 from gatectl import (
@@ -125,7 +126,7 @@ def run_checks(card, wt: Path, py: Path, log_lines, runner: str = "host"):
 
     results, all_passed = [], True
     for idx, chk in enumerate(card["checks"]):
-        cmd = chk["command"].replace("{python}", str(py))
+        cmd = PAR.parallelize_command(chk["command"].replace("{python}", str(py)), py)
         junit = None
         if chk.get("junitxml"):
             junit = wt / f".junit-{idx}.xml"

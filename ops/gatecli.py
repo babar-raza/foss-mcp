@@ -20,6 +20,7 @@ from pathlib import Path
 import cardlint as CL
 import cardpreflight as PF
 import gatectl as G
+import gateparallel as PAR
 import gateverify as V
 import release as R
 import secretscan as S
@@ -976,8 +977,26 @@ def related_offline_tests(write_paths: list[str], tests: dict[str, str]) -> list
     return out
 
 
+def full_suite_selection(tests: dict[str, str]) -> list[str]:
+    """The pytest arguments for the whole offline suite: both test trees, without the container tests (they
+    cannot share the machine with a copy of themselves) and without any test that runs the CI or a hook
+    (it would recurse into this gate).
+
+    Pure, so the rule is testable without git.
+    """
+    roots = [r for r in ("tests", "ops/tests") if any(p.startswith(f"{r}/") for p in tests)]
+    ignored = ["tests/e2e"]
+    ignored += sorted(
+        p
+        for p, text in tests.items()
+        if not p.startswith("tests/e2e/") and any(h in text for h in CL.CI_HINTS)
+    )
+    return [*roots, *(f"--ignore={p}" for p in ignored)]
+
+
 def _review_related_tests(card: str, head: str, issue: str) -> tuple[bool, str]:
-    """Run the offline tests related to the card's write_paths at the head, in a throwaway worktree.
+    """Run the offline tests at the head, in a throwaway worktree: the whole offline suite when it can run
+    in parallel, otherwise the tests related to the card's write_paths.
 
     Returns (passed, output). The worktree is removed afterwards, so the main checkout is not touched.
     """
@@ -989,6 +1008,11 @@ def _review_related_tests(card: str, head: str, issue: str) -> tuple[bool, str]:
             _, text, _ = G.run(["git", "show", f"{head}:{p}"])
             texts[p] = text
     related = related_offline_tests(data.get("write_paths", []), texts)
+    # 2026-11-25: running only the related files let a card land with `main` red (TC-853), and every worker
+    # therefore ran the whole suite serially, about 70 minutes per card. In parallel the gate itself can run
+    # all of it in a fraction of that, so it does, and the result is the gate's evidence, not a worker's claim.
+    if PAR.parallel_args(G.venv_python()):
+        related = full_suite_selection(texts)
     if not related:
         return True, "no related offline tests"
     # 2026-10-17: three reviews (TC-549, TC-530, TC-550) were rejected here with failures that matched the
@@ -1030,7 +1054,16 @@ def _run_related_once(related: list[str], head: str) -> tuple[bool, str]:
             )
         # G.run kills the whole process tree on a timeout (d7f5e846), so a hung related test cannot hang a review.
         prc, pout, perr = G.run(
-            [str(G.venv_python()), "-m", "pytest", *related, "-q", "-p", "no:cacheprovider"],
+            [
+                str(G.venv_python()),
+                "-m",
+                "pytest",
+                *related,
+                *PAR.parallel_args(G.venv_python()),
+                "-q",
+                "-p",
+                "no:cacheprovider",
+            ],
             cwd=tmp,
             timeout=3000,
         )
