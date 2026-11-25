@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "card": "TC-875",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-11-25T13:59:12Z",
+  "base_rev": "52d342fdb8536214bdd1782ab6420213bcd33bc1",
+  "head_rev": "da44b4169f78e134268391665cf5aae83287acb0",
+  "card_sha256": "d3f236338f768382595469f6bad73056e0c3d4f8525e8565a17ff98157199295",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "infra/demo-inputs/embeddings/cells__go.json",
+      "infra/demo-inputs/embeddings/cells__rust.json",
+      "infra/demo-inputs/embeddings/pdf__go.json",
+      "infra/demo-manifests/cells__go__self_extracted/active_pointer.json",
+      "infra/demo-manifests/cells__go__self_extracted/generation__20261114T000000000000Z-1cd89479.json",
+      "infra/demo-manifests/cells__go__self_extracted/generation__20261114T000000000000Z-7af6bdda.json",
+      "infra/demo-manifests/cells__rust__self_extracted/active_pointer.json",
+      "infra/demo-manifests/cells__rust__self_extracted/generation__20261114T000000000000Z-ce71ab93.json",
+      "infra/demo-manifests/cells__rust__self_extracted/generation__20261114T000000000000Z-f082ff34.json",
+      "infra/demo-manifests/pdf__go__self_extracted/active_pointer.json",
+      "infra/demo-manifests/pdf__go__self_extracted/generation__20261114T000000000000Z-7830805d.json",
+      "infra/demo-manifests/pdf__go__self_extracted/generation__20261114T000000000000Z-a5569bf4.json",
+      "tests/deploy/test_adopted_samples_875.py",
+      "tests/deploy/test_compact_demo_manifests.py",
+      "tests/deploy/test_demo_manifests_sidecars.py",
+      "tests/deploy/test_regenerated_cohort_c5.py",
+      "tests/fixtures/conformance/baseline_sentence_wrapped_retrieval.json",
+      "tests/fixtures/conformance/baseline_symbol_self_retrieval.json",
+      "tests/fixtures/furnished/cells_go/authored_examples.yaml",
+      "tests/fixtures/furnished/cells_rust/authored_examples.yaml",
+      "tests/fixtures/furnished/pdf_go/authored_examples.yaml",
+      "tests/fixtures/verified_examples/cells_go.json",
+      "tests/fixtures/verified_examples/cells_rust.json",
+      "tests/fixtures/verified_examples/pdf_go.json",
+      "tests/indexing/test_authored_examples_cells_go.py",
+      "tests/indexing/test_authored_examples_cells_rust.py",
+      "tests/indexing/test_authored_examples_pdf_go.py",
+      "tests/indexing/test_published_program_is_verified_program.py",
+      "tests/mcp/tools/test_find_examples_generic_title_lead_in.py",
+      "tests/mcp/tools/test_post_regen_retrieval_ratchets.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/deploy tests/poc tests/furnished_content tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/indexing/test_authored_examples_cells_rust.py tests/indexing/test_authored_examples_pdf_go.py tests/indexing/test_authored_examples_cells_go.py tests/indexing/test_published_program_is_verified_program.py tests/conformance -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 693.478,
+          "stdout_sha256": "c86b501fd16108b24ef70bc7a4b1bc3e7201c27f0aec1ac37d936129beaed751",
+          "tests": 3740,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/deploy tests/poc tests/furnished_content tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/indexing/test_authored_examples_cells_rust.py tests/indexing/test_authored_examples_pdf_go.py tests/indexing/test_authored_examples_cells_go.py tests/indexing/test_published_program_is_verified_program.py tests/conformance -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 699.185,
+          "stdout_sha256": "c86b501fd16108b24ef70bc7a4b1bc3e7201c27f0aec1ac37d936129beaed751",
+          "tests": 3740,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import subprocess; paths = ['infra/demo-manifests', 'tests/fixtures/verified_examples', 'infra/demo-inputs']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "9b90507dff01754371e3eafd104cccf5302888e66c31456381c2367e6d2e58cf",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M infra/demo-inputs/embeddings/cells__go.json",
+      "M infra/demo-inputs/embeddings/cells__rust.json",
+      "M infra/demo-inputs/embeddings/pdf__go.json",
+      "M infra/demo-manifests/cells__go__self_extracted/active_pointer.json",
+      "D infra/demo-manifests/cells__go__self_extracted/generation__20261114T000000000000Z-7af6bdda.json",
+      "M infra/demo-manifests/cells__rust__self_extracted/active_pointer.json",
+      "D infra/demo-manifests/cells__rust__self_extracted/generation__20261114T000000000000Z-f082ff34.json",
+      "M infra/demo-manifests/pdf__go__self_extracted/active_pointer.json",
+      "D infra/demo-manifests/pdf__go__self_extracted/generation__20261114T000000000000Z-a5569bf4.json",
+      "M tests/fixtures/verified_examples/cells_go.json",
+      "M tests/fixtures/verified_examples/cells_rust.json",
+      "M tests/fixtures/verified_examples/pdf_go.json",
+      "?? .junit-0.xml",
+      "?? infra/demo-manifests/cells__go__self_extracted/generation__20261114T000000000000Z-1cd89479.json",
+      "?? infra/demo-manifests/cells__rust__self_extracted/generation__20261114T000000000000Z-ce71ab93.json",
+      "?? infra/demo-manifests/pdf__go__self_extracted/generation__20261114T000000000000Z-7830805d.json"
+    ]
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
