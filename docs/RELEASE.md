@@ -505,6 +505,30 @@ the oracle covers, and the real result of covering it, is now stated here rather
   indexed `SaveFormat` answer carries no flag that 26.10.0 adds PDF export), RD2-111 (`cells/typescript` formats omits
   CSV, JSON and Markdown export and says nothing about PDF) and RD2-116 (`search_docs` still serves the
   `cells/typescript` defined-names claim without the caveat that limitations carries).
+- **Round-2 ledger closure, part 4 (workstream G, reference-content truth; G3/TC-864, 2026-11-25).** Seventeen rows
+  re-measured live in-process over `infra/demo-manifests` (through `serve_stdio.build_stdio_server` and an MCP client),
+  with ground truth read from the committed `tests/fixtures/round3_readmes` READMEs and static clones at the pinned
+  commits (nothing upstream was built or run). `FIXED`: RD2-150 (TC-561 and TC-786: `imaging/net` formats serves the
+  README Supported formats section, and limitations is no longer empty), RD2-221 (TC-561 and TC-786: `pdf/typescript`
+  answers formats and limitations from the README), RD2-243, RD2-244 and RD2-245 (TC-561 and TC-787: `slides/net`
+  serves the README limitations and Save formats sections) and RD2-279 (TC-798: `words/python` formats serves whole
+  sentences). `ACCEPTED(P3)`: RD2-155 (`imaging/net` support links the manifest's old repository name, which answers a
+  301 to the current one), RD2-187 (`pdf/cpp` compatibility states only C++20; the compiler floor is on install),
+  RD2-194 (`pdf/go` compatibility is the bare value 1.24) and RD2-251 (the `slides/net` agent guidance lists group
+  shapes among API absences; limitations gives the precise statement). `OPEN`, each with its reason and next action in
+  its row and its probe in `tests/audit/probes/ws_g_b.yaml`: RD2-168 (the `page/python` formats notice asserts a PDF
+  contradiction that is not one), RD2-185 (`pdf/cpp` formats has 2 statements and omits raster output), RD2-200
+  (`pdf/java` sections disagree on the version), RD2-214 (`pdf/python` formats omits HTML and Markdown export and serves
+  an orphan sentence), RD2-232 (`slides/cpp` formats serves a clause cut from the README bullet about what is not in
+  the public API, so PDF, HTML and SVG export reads as available, which the README says it is not), RD2-240
+  (`slides/java` formats serves clipped clauses too) and RD2-263 (`tex/python` formats never names DVI output). Two
+  further defects seen while measuring are not fixed here and need their own cards. First, for `pdf/go`, `pdf/java`,
+  `pdf/net`, `slides/python` and `cells/rust` the formats and limitations text is not the upstream README at the pinned
+  commit (it comes from the TC-119 sealed candidate pages; of the units checked, only 2, both on `pdf/go` limitations,
+  were found there), although the served notice calls it verbatim README text at that commit. Second, the
+  "Contradiction disclosed" sentences in formats notices (27 of them across 14 pilots) include pairs that do not
+  contradict each other, as seen on `page/python`, `pdf/cpp`, `pdf/python`, `pdf/typescript`, `slides/java` and
+  `words/python`.
 - **The independent extraction-fidelity oracle program (`O1`-`O10`, REQ-G3-012) is closed** (G3/TC-781, O10's own
   closure action; every figure below re-verified directly against `docs/ORACLE_TRIAGE.md` and the real commits
   named, not transcribed from any card's prose). Nine implementation cards each fixed one real, distinct

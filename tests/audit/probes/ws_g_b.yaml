@@ -1,0 +1,314 @@
+# TC-864 (G3, R7 part 4 of 5): replayable probes for the 17 workstream G (reference-content truth) rows of
+# docs/ROUND2_REVIEW.md dispositioned (or deliberately left OPEN) by this card. Each entry's probe runs in-process
+# against infra/demo-manifests (and against a running container); `expect` describes the CURRENT served behaviour
+# that justifies the disposition (for an OPEN row: the symptom as it still reproduces). result_contains /
+# result_not_contains substrings are checked against the tool result serialised as JSON (ensure_ascii=False), so none of
+# them spans a line break or holds a double quote. `pilot` is the deployment the probe runs against: for SLIDES-JAVA-009,
+# a slides/java ledger row about slides/net, it is slides/net. Observed 2026-11-25 through serve_stdio.build_stdio_server
+# and an MCP client. README ground truth is the committed tests/fixtures/round3_readmes copies and, for page/python,
+# pdf/python and pdf/go (no README there), static clones at the pinned commits; nothing upstream was built or run.
+- id: IMAGING-NET-005
+  row: RD2-150
+  pilot: imaging/net
+  disposition: FIXED
+  probe:
+    tool: get_product_reference
+    args:
+      section: formats
+  expect:
+    result_contains:
+    - '| Format | Detect | Width / Height | Bit depth | Frame count |'
+    - it stops rather than guesses if it hits a sequence or encapsulated pixel data
+    - 'Planned: CDR, DjVu.'
+    - Verbatim README section 'Supported formats'
+    result_not_contains:
+    - no file-format statement was found
+    - has no data source in this project yet
+  evidence: 'Fixed by TC-561 with the TC-786 sidecar README: formats serves the whole README Supported formats section at
+    c5e77bdc (table, DICOM boundary, Planned line), all verbatim; limitations is no longer NotAvailable either, it serves the
+    project-verified known defect (that README has no limitations section). Without readme_document the table comes back as
+    keyword-selected rows.'
+- id: IMAGING-NET-010
+  row: RD2-155
+  pilot: imaging/net
+  disposition: ACCEPTED(P3)
+  probe:
+    tool: get_product_reference
+    args:
+      section: support
+  expect:
+    result_contains:
+    - https://github.com/aspose-imaging-foss/Aspose.Imaging.Foss
+    result_not_contains:
+    - Aspose.Imaging-FOSS-for-.NET
+  evidence: 'Accepted. support still serves the csproj PackageProjectUrl (Aspose.Imaging.Foss) while install names
+    Aspose.Imaging-FOSS-for-.NET. On 2026-11-25 the first answered HTTP 301 to the second and git ls-remote returned the same
+    HEAD 0f8899ff for both, so either link works. Verbatim upstream value; cosmetic only.'
+- id: PAGE-PYTHON-002
+  row: RD2-168
+  pilot: page/python
+  disposition: OPEN
+  probe:
+    tool: get_product_reference
+    args:
+      section: formats
+  expect:
+    result_contains:
+    - Contradiction disclosed, not resolved, for PDF
+    - Write PDF 1.4 output with `PdfWriter`
+    - it does not read existing PDF files (there is no PDF import/parsing API).
+    result_not_contains:
+    - coverage, including PDF reading
+  evidence: 'Half fixed. All 6 statements are whole or marked excerpts and verbatim in the README at 43cef367, and the Enterprise
+    tail is gone (TC-798), but the notice asserts a PDF contradiction between writing PDF 1.4 and not reading PDF files, which
+    is not a contradiction and repeats the confusion the finding reported.'
+- id: PDF-CPP-010
+  row: RD2-185
+  pilot: pdf/cpp
+  disposition: OPEN
+  probe:
+    tool: get_product_reference
+    args:
+      section: formats
+  expect:
+    result_contains:
+    - selected by keyword, not an exhaustive list
+    - including byte-verbatim round-trips
+    - are enforced by the consuming PDF viewer, not by this library
+    - Contradiction disclosed, not resolved, for PDF
+    result_not_contains:
+    - PngDevice
+    - TiffDevice
+    - developer_guide
+  evidence: 'Still reproduces: two statements only, no raster output although the README at 4b83c9fe lists PNG, JPEG, BMP and TIFF
+    rendering, no pointer to the richer developer_guide table, and a contradiction note between the two that is not one.'
+- id: PDF-CPP-012
+  row: RD2-187
+  pilot: pdf/cpp
+  disposition: ACCEPTED(P3)
+  probe:
+    tool: get_product_reference
+    args:
+      section: compatibility
+  expect:
+    result_contains:
+    - C++20
+    - The manifest declares package version 1.0.1.
+    result_not_contains:
+    - clang
+    - MSVC
+  evidence: 'Accepted. compatibility still states only the language standard, which is correct. The compiler floor (clang 16+, gcc
+    13+, MSVC 2022 17.5+) and CMake 3.20 are served by the install section of the same pilot, verbatim from the README at
+    4b83c9fe; contributing serves the upstream CONTRIBUTING.md, which says CMake 3.22 or later.'
+- id: PDF-GO-007
+  row: RD2-194
+  pilot: pdf/go
+  disposition: ACCEPTED(P3)
+  probe:
+    tool: get_product_reference
+    args:
+      section: compatibility
+  expect:
+    result_contains:
+    - '1.24'
+    result_not_contains:
+    - Go 1.24
+    - go directive
+  evidence: 'Accepted. The text is still the bare value 1.24. It is correct (go.mod at cdf43df1 says go 1.24 and the README says Go
+    1.24 or newer) and is served under the pdf/go scope; only the unit label is missing. Cosmetic.'
+- id: PDF-JAVA-006
+  row: RD2-200
+  pilot: pdf/java
+  disposition: OPEN
+  probe:
+    tool: get_product_reference
+    args:
+      section: formats
+  expect:
+    result_contains:
+    - Aspose.PDF FOSS for Java version 26.8.0 provides a Java library
+    - as indexed from the repository at commit 736cedaa2922
+    - each line is verbatim upstream text
+    result_not_contains:
+    - 26.9.0
+  evidence: 'Still reproduces: install and compatibility say 26.9.0 while formats and limitations say 26.8.0. The 26.8.0 sentence
+    comes from the furnished page built from a repository-presenter sealed candidate (doc_source_commit db2d3f0), not from the
+    README at 736cedaa, although the notice calls it verbatim upstream text at that commit.'
+- id: PDF-PYTHON-005
+  row: RD2-214
+  pilot: pdf/python
+  disposition: OPEN
+  probe:
+    tool: get_product_reference
+    args:
+      section: formats
+  expect:
+    result_contains:
+    - '- For a facsimile, export SVG instead.'
+    - selected by keyword, not an exhaustive list
+    - Contradiction disclosed, not resolved, for SVG
+    result_not_contains:
+    - to_markdown
+    - to_html
+    - PDF/UA
+  evidence: 'Still reproduces: the closing sentence of the to_html()/to_markdown() README bullet is served as an orphan without
+    the sentence before it, so HTML and Markdown export are absent, as are PDF/A and PDF/UA.'
+- id: PDF-TS-005
+  row: RD2-221
+  pilot: pdf/typescript
+  disposition: FIXED
+  probe:
+    tool: get_product_reference
+    args:
+      section: formats
+  expect:
+    result_contains:
+    - File-format statements quoted from the README
+    - export a whole document to reflowable or fixed-layout HTML, Markdown, DOCX or EPUB
+    - PNG/JPEG/TIFF/BMP/GIF
+    result_not_contains:
+    - has no data source in this project yet
+  evidence: 'Fixed by TC-561 with the TC-786 sidecar README: formats (8 statements) and limitations (the first 5674 of 69189
+    characters of Scope and Limitations, marked truncated) are served, verbatim in the README at 155bfc7a; without
+    readme_document both answer no data source again. The formats notice carries contradiction notes that are reported
+    separately.'
+- id: SLIDES-CPP-006
+  row: RD2-232
+  pilot: slides/cpp
+  disposition: OPEN
+  probe:
+    tool: get_product_reference
+    args:
+      section: formats
+  expect:
+    result_contains:
+    - '- …and export to non-PPTX-family formats (PDF, HTML, SVG, images), VBA macros, and digital signatures'
+    - masters().add_clone() does not reach the file.
+    result_not_contains:
+    - Not in the public API
+  evidence: 'Still reproduces, and one clipped statement lost its negation: the PDF/HTML/SVG export clause belongs to the README
+    bullet Not in the public API at 469ce77a, but is served without that lead-in; the unrelated add_clone defect line is still
+    listed.'
+- id: SLIDES-JAVA-006
+  row: RD2-240
+  pilot: slides/java
+  disposition: OPEN
+  probe:
+    tool: get_product_reference
+    args:
+      section: formats
+  expect:
+    result_contains:
+    - Everything below was exercised through the public API and then confirmed by reading the XML
+    - '- …and rendering or conversion of any kind (no PDF, HTML, SVG, image, or text export)'
+    - The package registry serves version 26.7.0
+    result_not_contains:
+    - Not in the public API
+    - Known hazard (verified by this project)
+  evidence: 'Still reproduces: the README XML-confirmation claim opens the section and clipped clauses are served without their
+    lead-in; only the registry version notice qualifies them (the save() hazard is on limitations, not here).'
+- id: SLIDES-JAVA-009
+  row: RD2-243
+  pilot: slides/net
+  disposition: FIXED
+  probe:
+    tool: get_product_reference
+    args:
+      section: limitations
+  expect:
+    result_contains:
+    - '### Not in the public API'
+    - Verbatim README section 'What it cannot do'
+    result_not_contains:
+    - has no data source in this project yet
+  evidence: 'Fixed by TC-787 (the slides/net sidecar carries readme_document) with the TC-561 fallback: slides/net answers
+    limitations like its java, python and cpp siblings, and all eight of its reference sections answer content. Without
+    readme_document limitations answers no data source again.'
+- id: SLIDES-NET-001
+  row: RD2-244
+  pilot: slides/net
+  disposition: FIXED
+  probe:
+    tool: get_product_reference
+    args:
+      section: limitations
+  expect:
+    result_contains:
+    - '| Charts | `IShapeCollection.AddChart` does not exist |'
+    - '| Group shapes | no `AddGroupShape`.'
+    - '| Animations and slide transitions |'
+    - '| Adding or cloning a layout |'
+    - '| Threaded comments |'
+    - '| Rendering and conversion | no PDF, HTML, SVG, image or text export of any kind |'
+    result_not_contains:
+    - has no data source in this project yet
+    - 'truncated: showing'
+  evidence: 'Fixed by TC-787 with the TC-561 fallback: the README What it cannot do section at 86c441b5 is served untruncated
+    with every item the finding listed; all 44 checked units are verbatim in that README.'
+- id: SLIDES-NET-002
+  row: RD2-245
+  pilot: slides/net
+  disposition: FIXED
+  probe:
+    tool: get_product_reference
+    args:
+      section: formats
+  expect:
+    result_contains:
+    - '`SaveFormat` declares **21** values.'
+    - '| `Pptx`, `Ppsx`, `Potx` |'
+    - Verbatim README section
+    result_not_contains:
+    - selected by keyword
+  evidence: 'Fixed by TC-561 with the TC-787 sidecar README: formats is the whole README Save formats subsection (three written
+    values, eighteen refused), verbatim at 86c441b5. Without readme_document the keyword-selected lines come back.'
+- id: SLIDES-NET-008
+  row: RD2-251
+  pilot: slides/net
+  disposition: ACCEPTED(P3)
+  probe:
+    tool: get_product_reference
+    args:
+      section: agent_guidance
+  expect:
+    result_contains:
+    - These are absences in the API today, not a schedule.
+    - Group shapes, animations, slide transitions, hyperlinks
+    - What it cannot do
+  evidence: 'Accepted. The summary still lists Group shapes among API absences and defers to the README list, which limitations
+    serves precisely (no AddGroupShape, IGroupShape unimplemented, GroupShape adds nothing to Shape) and get_symbol confirms
+    both types. Static read at 86c441b5: no group can be created or its children read, and IShapeCollection.ParentGroup is never
+    assigned, so the working navigation property the finding cites does not exist.'
+- id: TEX-PYTHON-006
+  row: RD2-263
+  pilot: tex/python
+  disposition: OPEN
+  probe:
+    tool: get_product_reference
+    args:
+      section: formats
+  expect:
+    result_contains:
+    - so the rendered SVG needs no external fonts
+    - Plain TeX is the supported format
+    result_not_contains:
+    - DVI
+    - PdfDevice
+    - OutputFormat
+  evidence: 'Still reproduces in substance: five whole statements, none naming DVI output or stating that PDF, DVI and SVG are the
+    outputs, although the README introduction and its OutputFormat table at 07db3203 say so.'
+- id: WORDS-PY-005
+  row: RD2-279
+  pilot: words/python
+  disposition: FIXED
+  probe:
+    tool: get_product_reference
+    args:
+      section: formats
+  expect:
+    result_contains:
+    - preserving headers/footers, inline shapes and images, bookmarks, and custom paragraph styles.
+    - configurable through `PdfSaveOptions`.
+  evidence: 'Fixed by TC-798: all 8 statements are whole sentences ending in a full stop, verbatim in the README at 2d2efee2; the
+    reported line now ends with images, bookmarks, and custom paragraph styles. The contradiction notes in the same notice are
+    reported separately.'
