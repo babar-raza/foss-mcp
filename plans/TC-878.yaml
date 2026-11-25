@@ -1,0 +1,141 @@
+id: TC-878
+gate: G3
+lane: verification
+purpose: 'P4-B adoption, the two pilots no adoption card covered: measured 2026-11-25 on the committed generations, 3d/java serves 4 examples against its Appendix C minimum of 10 and slides/java 13 against 14 (both were at or above 8 and 14 before the cohort regenerations; 3d/java is also BELOW the 8 the pushed demo-ce89954 image serves, which the ''No pilot ever gets worse'' rule treats as a defect to repair, not to accept). Cause for 3d/java (tests/fixtures/verified_examples/3d_java.json): the README examples ''Build a Scene From a Primitive'', "Define a NURBS Curve''s Control Points" and ''Detect a Format From a Stream and Load It'' compile and exit 0 but write 0 bytes, so the honest-publish rule (TC-802) correctly withholds them; one more README example fails. Do NOT weaken that rule and do NOT edit README example code. Instead adopt focused, verified `kind: upstream-sample` sidecar entries (TC-872 shape, TC-874 serving; plans/TC-873.yaml and its commit are the worked example) adapted
+  from the pinned upstream repositories'' tests, each printing a result that proves the capability (for the three withheld capabilities first: a program that does the same task and reads the result back). 3d/java must reach at least 10 served examples, slides/java at least 14 (at most 2 spare each; honest drops reported, floors never lowered). 3d/java has no sidecar file: its 2 authored examples live in src/foss_mcp/indexing/authored_examples.py (_BUILTIN_PILOTS, TC-565) and infra/build_chunks.py `_load_authored_candidates` uses them ONLY when no sidecar file exists, so naively adding tests/fixtures/furnished/3d_java/authored_examples.yaml would silently drop the 2 STL examples. Handle that explicitly and keep one production-proven path: either make the build publish the built-in examples AND the sidecar''s upstream samples (preferred: additive, caps and duplicate-code rules applied to the union, TC-565''s integration proof stays real) or move the 2 built-ins verbatim into the sidecar and
+  retire the built-in mechanism with its tests re-pinned to equally strong statements; justify the choice, add a test that fails if the 2 STL examples disappear, and prove the call site in the real entrypoint infra/build_chunks.py. Add at most 12 examples in total (about 38 KB each; report the remaining margin under the operator-approved 55,000,000 byte ceiling - a worker never raises LEAN_CEILING_BYTES). Regenerate ONLY 3d_java and slides_java with scripts/release/regenerate_local.py --only, compare with generation_diff.py and answer_diff.py (no removed symbol, lost answers 0), keep every retrieval ratchet (measure with the 729-case corpus), forgiveness 23/14, recall pairs, nonsense-miss, title-anchor; DG-1 baselines only prefix-3 / probe-artefact / sample-key churn with 0 pass->fail (tc878_rationale key, strict unchanged); budgets re-pinned only upward to the measured value rounded up to the next 10k.'
+depends_on:
+- TC-537
+- TC-575
+- TC-576
+- TC-579
+- TC-597
+- TC-602
+- TC-615
+- TC-678
+- TC-695
+- TC-698
+- TC-699
+- TC-730
+- TC-731
+- TC-739
+- TC-759
+- TC-774
+- TC-776
+- TC-777
+- TC-778
+- TC-792
+- TC-799
+- TC-808
+- TC-809
+- TC-813
+- TC-820
+- TC-829
+- TC-831
+- TC-839
+- TC-841
+- TC-842
+- TC-846
+- TC-848
+- TC-849
+- TC-850
+- TC-851
+- TC-852
+- TC-853
+- TC-855
+- TC-856
+- TC-857
+- TC-866
+- TC-868
+- TC-869
+- TC-870
+- TC-872
+- TC-873
+- TC-874
+- TC-876
+- TC-877
+write_paths:
+- infra/demo-manifests/3d__java__self_extracted/**
+- tests/fixtures/verified_examples/3d_java.json
+- infra/demo-inputs/embeddings/3d__java.json
+- tests/fixtures/furnished/3d_java/authored_examples.yaml
+- tests/indexing/test_authored_examples_3d_java.py
+- infra/demo-manifests/slides__java__self_extracted/**
+- tests/fixtures/verified_examples/slides_java.json
+- infra/demo-inputs/embeddings/slides__java.json
+- tests/fixtures/furnished/slides_java/authored_examples.yaml
+- tests/indexing/test_authored_examples_slides_java.py
+- tests/deploy/test_adopted_samples_878.py
+- infra/build_chunks.py
+- src/foss_mcp/indexing/authored_examples.py
+- tests/indexing/test_authored_examples.py
+- tests/infra/test_build_chunks.py
+- tests/infra/test_build_chunks_upstream_samples.py
+- tests/deploy/test_fleet_consistency.py
+- tests/poc/*
+- tests/furnished_content/*
+- tests/conformance/*
+- tests/fixtures/conformance/*
+- tests/mcp/tools/test_post_regen_retrieval_ratchets.py
+- tests/mcp/tools/post_regen_simulation.py
+- tests/mcp/tools/test_find_examples_generic_title_lead_in.py
+- tests/mcp/tools/test_find_examples_symbol_aware_matching.py
+- tests/mcp/tools/test_find_examples_round2_recall_ratchet.py
+- tests/mcp/tools/test_find_examples_title_anchor.py
+- tests/mcp/tools/test_find_examples_verification_record.py
+- tests/mcp/tools/test_forgiveness_acceptance.py
+- tests/mcp/tools/test_relevance_doc_scope_weights.py
+- tests/mcp/tools/test_relevance_doc_scope_weights_enabled.py
+- tests/mcp/tools/test_relevance_doc_scope_weights_timeout_budget.py
+- tests/indexing/test_cached_embedding_provider.py
+- tests/indexing/test_example_titles_description_derived.py
+- tests/indexing/test_round3_example_runtime_truth.py
+- tests/release/test_claims_ledger.py
+- tests/mcp/tools/test_find_examples_verification_level_label.py
+- tests/mcp/tools/test_find_examples_rare_code_word.py
+- tests/mcp/tools/test_relevance_floor.py
+- tests/deploy/test_compact_demo_manifests.py
+- tests/deploy/test_demo_manifests_sidecars.py
+- tests/deploy/test_regenerated_cohort_c0.py
+- tests/deploy/test_regenerated_cohort_c1.py
+- tests/deploy/test_regenerated_cohort_c2.py
+- tests/deploy/test_regenerated_cohort_c3.py
+- tests/deploy/test_regenerated_cohort_c4.py
+- tests/deploy/test_regenerated_cohort_c5.py
+- tests/deploy/test_regenerated_tex_python_repin.py
+- tests/deploy/test_verified_examples_coverage.py
+- tests/indexing/test_authored_examples_upstream_samples.py
+satisfies:
+- REQ-G3-014
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-11-14 — TC-790 (chunk-truncation API-Coverage preservation) lands, plus 2 more pre-existing stale-fixture breaks'
+  sha256: 13bbc08926dd377f4940bfa06350eeff74eb1c324787a81d3a2d8b8bdd76e3da
+inputs:
+- 'READ FIRST: plans/TC-873.yaml and its commit (git log --grep TC-873), plans/TC-877.yaml inputs (environment, embedding-gateway relay constraints and definition of done apply UNCHANGED to this card), docs/P4B_YIELD.md, src/foss_mcp/indexing/authored_examples.py (_BUILTIN_PILOTS, has_builtin_authored_examples, load_builtin_authored_examples, caps), infra/build_chunks.py _load_authored_candidates, tests/indexing/test_authored_examples.py (the built-in tests near line 1240), tests/fixtures/verified_examples/3d_java.json, scripts/release/regenerate_local.py.'
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any docker/helm/test run. Build the ingestion image from YOUR worktree (docker build -f Dockerfile.ingestion -t foss-mcp-ingestion:regen-ad878 .) and remove it afterwards. No venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. Clone upstream repositories at the pinned commits (infra/helm/foss-mcp/values.yaml) into scratch directories outside the repo and OneDrive, delete them afterwards. GITHUB_TOKEN / GPT_OSS_* exist in the environment: NEVER print, echo, log or write their values. If the auto-mode classifier denies an action do not work around it: report it.'
+- 'DEFINITION OF DONE: after your final edit run the FULL directory sweeps WITHOUT -x, one directory at a time (tests/mcp tests/indexing tests/extraction tests/conformance tests/config tests/release tests/infra tests/deploy tests/poc tests/normalization tests/test_container_build.py tests/test_unwired_modules.py), then tests/e2e ALONE and LAST with no other docker work; the card check must report 0 skipped and finish within its timeout; fix stale pins inside write_paths to confirmed real values (never loosen/skip/delete); a failure outside write_paths: report file + test + what it pins and stop. Add tests/deploy/test_adopted_samples_878.py (offline, committed files only): both pilots meet their minimum or the measured shortfall is pinned with its reason, the 2 STL authored examples are still served by 3d/java, every adopted entry has its source block, every example chunk has Verification-Level / Verified-With, one example per chunk, a 4096-dim vector per example chunk. One commit with FOSS_MCP_WORKER=TC-878;
+  report once with before/after counts, adopted titles with source paths, honest losses, diff results, wrong-confident before/after, DG-1 churn, tree size and margin, check and sweep results.'
+actions:
+- Bring 3d/java to at least 10 and slides/java to at least 14 verified examples without dropping any example they serve today.
+checks:
+- command: '{python} -m pytest tests/deploy tests/poc tests/furnished_content tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/indexing/test_authored_examples.py tests/indexing/test_authored_examples_slides_java.py tests/infra/test_build_chunks.py -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 3600
+  junitxml: true
+  proves:
+  - REQ-G3-014
+min_tests: 1000
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''infra/demo-manifests'', ''tests/fixtures/verified_examples'', ''infra/demo-inputs'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverse-applies the worker's own commit restricted to the production data paths, keeping the tests; the adopted-samples test must then fail. Anchored on the real committed diff. The worker must commit exactly one commit.
+evidence:
+- evidence/build/G3/TC-878/receipt.json
+closeout:
+- 3d/java serves at least 10 and slides/java at least 14 verified examples, with nothing they served before removed.
+recovery: Re-run from a clean tree.
