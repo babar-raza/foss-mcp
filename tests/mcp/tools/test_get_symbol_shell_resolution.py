@@ -182,6 +182,25 @@ def test_a_chain_of_pointers_is_followed_and_a_cycle_is_not() -> None:
     assert looped.fqn == "pkg.X" and looped.methods == ()
 
 
+@pytest.mark.parametrize("name", ["ColladaSaveOptions", "ColladaLoadOptions"])
+def test_the_collada_module_path_resolves_on_the_committed_3d_python_data(
+    corpus: ConformanceCorpus, name: str
+) -> None:
+    """TC-879 (RD2-028): the path the 3d/python limitations text names is the module holding the class
+    (the full set of cases is in ``test_get_symbol_module_class_path.py``)."""
+    scope = corpus.pilots["3d__python"].scope
+    module = f"aspose.threed.formats.collada.{name}"
+
+    answer = get_symbol(corpus.store, scope, module)
+
+    assert isinstance(answer, ResolvedSignature), answer
+    assert (answer.fqn, answer.canonical_fqn) == (f"{module}.{name}", f"{module}.{name}")
+    assert answer.resolved_from == module
+    assert f"'from {module} import {name}'" in answer.notes[0]  # type: ignore[attr-defined]
+    members = list_members(corpus.store, scope, module)
+    assert isinstance(members, tuple) and answer.notes[0] in members  # type: ignore[attr-defined]
+
+
 def test_the_exact_match_contract_is_unchanged_no_fuzzy_fallback() -> None:
     store = _InMemoryStore(
         (

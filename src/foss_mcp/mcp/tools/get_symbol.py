@@ -17,7 +17,7 @@ from __future__ import annotations
 import difflib
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from typing import Final
 
 from foss_mcp.indexing.generation_manifest import GenerationManifestStore
@@ -46,6 +46,7 @@ _ENUM_VALUE_SEPARATOR = " = "
 _NAME_END = re.compile(r"[\s\[]")
 _ASYNC_SUFFIX = "async"
 _SUGGESTION_LIMIT = 5
+_PYTHON_PLATFORM = "python"
 # TC-559: the type-level line of a chunk whose type is not implemented, and the member-line marker that follows
 # an enum value (``  - Pdf  (not implemented in this build: ...)``), which is no part of the value's name.
 _TYPE_LIMITATION_PREFIX = "Limitation:"
@@ -299,8 +300,8 @@ class NotedSignature(SymbolSignature):
 
 @dataclass(frozen=True)
 class NotedResolvedSignature(ResolvedSignature):
-    """The ``ResolvedSignature`` twin of ``NotedSignature`` (a resolved .NET name whose answer contains tagged
-    members)."""
+    """The ``ResolvedSignature`` twin of ``NotedSignature``: a resolved .NET name whose answer contains tagged
+    members, or (TC-879) a python module path, whose ``notes`` line says how the path was resolved."""
 
     notes: tuple[str, ...] = ()
 
@@ -747,6 +748,59 @@ def _resolve_name(
     )
 
 
+def _module_path_signature(
+    scope: Scope,
+    generation_id: str,
+    documents: Mapping[str, Mapping[str, str]],
+    symbols: Sequence[_SymbolChunk],
+    requested: str,
+    *,
+    include_raw_text: bool = False,
+) -> NotedResolvedSignature | None:
+    """TC-879 (RD2-028, G3/REQ-G3-012): *requested* read as the path of a python module named after what it
+    defines - ``a.b.Name`` for the class indexed as ``a.b.Name.Name``.
+
+    Only a python scope, and only when exactly one indexed symbol's FQN equals
+    ``<requested>.<last segment of requested>``; ``None`` otherwise. The answer is that symbol (``fqn``),
+    with ``canonical_fqn`` (its definition's FQN: itself, or the target of its ``Defined-In:`` line),
+    ``resolved_from`` = *requested* and one ``notes`` line saying how the path was resolved. The caller
+    has already ruled out an exact match.
+    """
+    if scope.platform != _PYTHON_PLATFORM:
+        return None
+    last = requested.rpartition(".")[2]
+    if not last:
+        return None
+    target = f"{requested}.{last}"
+    found = [chunk for chunk in symbols if chunk.fqn == target]
+    if len(found) != 1:
+        return None
+    chunk = found[0]
+    definition = _canonical_chunk(documents, chunk.text) if chunk.is_reexport_shell else None
+    if definition is not None:
+        answer = _canonical_signature(
+            scope, generation_id, target, chunk.text, definition, include_raw_text=include_raw_text
+        )
+    else:
+        answer = _parse_signature(
+            scope,
+            generation_id,
+            chunk.doc_id,
+            chunk.chunk_id,
+            chunk.text,
+            include_raw_text=include_raw_text,
+        )
+        if not chunk.is_reexport_shell:
+            answer = replace(answer, canonical_fqn=target)
+    kind = answer.kind if answer.kind in ("class", "function") else "symbol"
+    note = (
+        f"Note: '{requested}' is not an indexed symbol name: it is the module named after the {kind} in "
+        f"it. This answer is '{target}'; import it with 'from {requested} import {last}'."
+    )
+    values = {field.name: getattr(answer, field.name) for field in fields(answer)}
+    return NotedResolvedSignature(**values, resolved_from=requested, notes=(note,))
+
+
 def _lookup_symbol(
     store: GenerationManifestStore,
     scope: Scope,
@@ -764,6 +818,11 @@ def _lookup_symbol(
     substring, never a ranked search, never a fallback to a similarly-named symbol. Example and
     documentation chunks (``Example: ...`` / ``Doc: ...`` pseudo-FQNs) are not symbols: they
     never match, and they are never offered as suggestions (TC-386).
+
+    A name with no exact match may still resolve by name alone: as a short type name or ``Type.member``
+    (TC-540, ``_resolve_name``) and, TC-879, on python as a module path named after its class
+    (``_module_path_signature``), which only ever replaces a miss, never an answer ``_resolve_name``
+    already gives.
 
     TC-688 (3D-NET-014, RT3): *include_raw_text* defaults to ``False`` - the FULL duplicate chunk
     text (already available, field for field, through ``methods``/``properties``/``members``) is
@@ -822,6 +881,18 @@ def _lookup_symbol(
         coverage_note,
         include_raw_text=include_raw_text,
     )
+    # TC-879 (RD2-028): a python module path named after its class fills a miss, never replaces a hit.
+    if not isinstance(resolved, ResolvedSignature):
+        by_module = _module_path_signature(
+            scope,
+            active_generation_id,
+            documents,
+            symbols,
+            fqn,
+            include_raw_text=include_raw_text,
+        )
+        if by_module is not None:
+            return by_module
     if resolved is not None:
         return resolved
     return NotFound(
