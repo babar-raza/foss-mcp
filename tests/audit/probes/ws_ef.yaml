@@ -1,0 +1,350 @@
+# TC-862 (G3, R7 part 2 of 5): replayable probes for the 19 workstream E (identity and honesty) and F (extractor
+# fidelity) rows of docs/ROUND2_REVIEW.md dispositioned (or deliberately left OPEN) by this card. Each entry's probe
+# runs in-process against infra/demo-manifests (and against a running container); `expect` describes the CURRENT served
+# behaviour that justifies the disposition (for an OPEN row: the symptom as it still reproduces). result_contains /
+# result_not_contains substrings are checked against the tool result serialised as JSON (ensure_ascii=False), so none of
+# them spans a line break. Observed 2026-11-24 through serve_stdio.build_stdio_server and an MCP client with no embedding
+# gateway configured, so find_examples is lexical-only here. Ground truth was read from the upstream repositories at the
+# pinned commits (go doc -all and go/ast for pdf/go, `export class|interface|enum` declarations for 3d/typescript, the
+# package __all__ for barcode/python and tex/python, ast.parse of every tex/python module).
+- id: 3D-TYPESCRIPT-007
+  row: RD2-043
+  pilot: 3d/typescript
+  disposition: OPEN
+  probe:
+    tool: get_symbol
+    args:
+      fqn: aspose.threed.formats.gltf.GltfExporter.GltfPrimitive
+      include_raw_text: true
+  expect:
+    found: true
+    result_contains:
+    - aspose.threed.formats.gltf.GltfExporter.GltfPrimitive
+    - 'API-Coverage: 150 of 150 types; 3 of 3 functions'
+  evidence: 'Still reproduces, but the gap is now explained. At the pinned commit 66cb26df the upstream tree has 141 exported
+    class/abstract class/interface/enum declarations (140 distinct names, which is the audit''s own 141/140), and the index counts
+    150: the extra 9 are file-private interfaces that are not exported (GltfBufferView, GltfAccessor, GltfPrimitive, GltfMesh,
+    GltfNode, GltfMaterial, GltfScene and GltfData in GltfExporter.ts, and GltfData in GltfImporter.ts, declared without
+    `export`). get_symbol serves them as ordinary types and the 150 of 150 line counts them. Needs an extractor change (skip
+    non-exported TypeScript interfaces) or a stated counting rule; both are outside this card''s write_paths.'
+- id: BARCODE-PY-002
+  row: RD2-047
+  pilot: barcode/python
+  disposition: OPEN
+  probe:
+    tool: search_symbols
+    args:
+      query: ean13
+      top_k: 5
+  expect:
+    min_results: 3
+    result_contains:
+    - 'FQN: aspose_barcode_foss.ean13'
+    - 'FQN: aspose_barcode_foss.api.ean13'
+    - 'API-Coverage: 26 of 26 types; 18 of 18 functions'
+  evidence: 'Half fixed. The types clause is now exact: the package __all__ at the pinned commit 06eca5c0 lists 26 classes and
+    enums and 9 module-level functions, and the index says 26 of 26 types (the 52 of the audit was every class counted under
+    both its definition path and its re-export path, collapsed by TC-614/TC-620). The functions clause is still doubled: each of
+    the 9 public functions is indexed twice, as aspose_barcode_foss.ean13 and as aspose_barcode_foss.api.ean13 (different
+    chunk_id, identical signature, no Exported-As/Defined-In link), so the line says 18 of 18 functions where the public surface
+    has 9. EciHelper and Gs1Helper exist only under aspose_barcode_foss._internal (private by the project''s python public-API
+    definition) and a search_symbols miss for them carries no pointer to the README limitation that names them, although
+    search_docs EciHelper returns it. Needs an extractor/identity change for function re-exports (outside write_paths).'
+- id: CELLS-GO-006
+  row: RD2-066
+  pilot: cells/go
+  disposition: FIXED
+  probe:
+    tool: search_symbols
+    args:
+      query: AlignLeft
+      top_k: 2
+  expect:
+    min_results: 1
+    result_contains:
+    - 'API-Coverage: 14 of 14 types; 20 of 20 constants/variables; 15 of 15 functions'
+    result_not_contains:
+    - 34 of 34 types
+  evidence: 'Fixed by TC-820 (the coverage line names constants and variables apart from types) and the cells/go regeneration
+    that carries it. Re-measured in-process 2026-11-24: the line served with AlignLeft is 14 of 14 types; 20 of 20
+    constants/variables; 15 of 15 functions, so the 20 named constants are no longer counted as types (the audit''s go doc
+    count is 14 types and 20 constants).'
+- id: CELLS-GO-010
+  row: RD2-070
+  pilot: cells/go
+  disposition: DEFINITIONAL
+  probe:
+    tool: get_symbol
+    args:
+      fqn: SaveWorkbook
+  expect:
+    found: true
+    result_contains:
+    - 'SaveWorkbook(wb: *Workbook, path: string) -> error'
+  evidence: 'Load/LoadWorkbook and Save/SaveWorkbook are four separately declared public Go symbols, each served with its own
+    signature and doc. The identity model (symbol_identity.py, TC-612/TC-686) defines one symbol as one declaration reached by
+    several import paths (re-export pairing); it does not detect two declarations whose bodies delegate, so these stay separate
+    symbols by definition (docs/RELEASE.md, R7 part 2 bullet). The index serves upstream faithfully and names no canonical form.'
+- id: CELLS-RUST-005
+  row: RD2-098
+  pilot: cells/rust
+  disposition: DEFINITIONAL
+  probe:
+    tool: get_symbol
+    args:
+      fqn: CellMut
+  expect:
+    found: true
+    result_contains:
+    - put_date_time(
+    - put_value_date_time(
+    - put_datetime(
+  evidence: 'CellMut declares put_date_time, put_value_date_time and put_datetime (and put_string/put_value_string,
+    put_number/put_value_f64) as separate public methods and get_symbol lists every one. Same definition as CELLS-GO-010: the
+    identity model pairs re-exports of one declaration, not delegating methods, and no canonical-name hint is served
+    (docs/RELEASE.md, R7 part 2 bullet).'
+- id: EMAIL-PY-005
+  row: RD2-135
+  pilot: email/python
+  disposition: FIXED
+  probe:
+    tool: get_symbol
+    args:
+      fqn: aspose.email_foss.msg.MapiAttachment
+  expect:
+    found: true
+    result_contains:
+    - aspose.email_foss.msg.mapi_message.MapiAttachment
+  evidence: 'Fixed by TC-686 (alias pointer chunks and canonical-identity dedup) with the regenerated python cohort (TC-848).
+    Re-measured 2026-11-24: search_symbols(Mapi) now serves every sibling in the same shape (the definition FQN
+    aspose.email_foss.msg.mapi_message.X with an Exported-As: aspose.email_foss.msg.X line), and get_symbol on the public path
+    resolves to the one chunk with canonical_fqn naming the definition. MapiPropertyCollection has no public path because
+    upstream msg/__init__.py __all__ at the pinned commit 10a906b4 does not export it.'
+- id: PDF-CPP-003
+  row: RD2-178
+  pilot: pdf/cpp
+  disposition: DEFINITIONAL
+  probe:
+    tool: get_product_reference
+    args:
+      section: limitations
+  expect:
+    result_contains:
+    - exposes 244 public types across 5 modules
+    - 263 (187 classes, 4 structs and 72 enums)
+    - Neither number is wrong
+  evidence: 'Written definition: the known_hazards entry of config/products/pdf/cpp.yaml (TC-820), served live in
+    get_product_reference(limitations): the README and developer_guide count the 244 types its module tables list, the index
+    counts every class, struct and enum declaration it extracts from the headers (263 = 187 classes, 4 structs, 72 enums, which
+    equals the symbol kinds in the committed generation) and the 19 free functions are counted apart. The two numbers measure
+    different things. An independent regex count of the headers at 4b83c9fe did not reproduce 248 or 263 (header grepping depends
+    on the counting rule), so this is a definition, not a FIXED count.'
+- id: PDF-GO-001
+  row: RD2-188
+  pilot: pdf/go
+  disposition: FIXED
+  probe:
+    tool: search_symbols
+    args:
+      query: RotationAngle
+      top_k: 1
+  expect:
+    min_results: 1
+    result_contains:
+    - 'API-Coverage: 259 of 259 types; 26 of 26 constants/variables; 98 of 98 functions'
+    result_not_contains:
+    - 285 of 285
+  evidence: 'Fixed by TC-820 (constants and variables are no longer counted as types: the 285 was 259 types plus 26 constants and
+    variables) over the TC-535 extraction and the TC-852 regeneration. Ground truth at the pinned commit cdf43df1: go doc -all
+    and go/ast give 234 exported types and 92 functions in the root package plus 25 types and 6 functions in the ai subpackage the
+    audit did not walk, i.e. 259 types and 98 functions, exactly the served line.'
+- id: SLIDES-PY-003
+  row: RD2-254
+  pilot: slides/python
+  disposition: FIXED
+  probe:
+    tool: get_symbol
+    args:
+      fqn: aspose.slides_foss.AutoShape
+  expect:
+    found: true
+    result_contains:
+    - aspose.slides_foss.AutoShape.AutoShape
+  evidence: 'Fixed by TC-686 (alias pointer chunks, canonical-identity dedup) and TC-614/TC-620 (deduplicated coverage), served
+    from the TC-848 regeneration. Re-measured 2026-11-24: get_symbol on aspose.slides_foss.AutoShape and on
+    aspose.slides_foss.AutoShape.AutoShape return the same chunk_id with canonical_fqn naming the definition; search_symbols(Color)
+    shows each class once with its public path in aliases; report_index_freshness says 516 of 516 types (the audit counted 515
+    public classes, enums and functions), where the audit saw 1022.'
+- id: TEX-PYTHON-002
+  row: RD2-259
+  pilot: tex/python
+  disposition: FIXED
+  probe:
+    tool: report_index_freshness
+    args: {}
+  expect:
+    result_contains:
+    - is the commit of the latest release 26.11.1
+    result_not_contains:
+    - could not be parsed
+  evidence: 'Fixed by TC-853 (re-pinned to release 26.11.1, 07db3203, where the upstream indentation defect is gone) and TC-870
+    (the chunker no longer drops the text before a document''s first heading, so the Installation and API Reference preambles are
+    served). Re-measured 2026-11-24: ast.parse of every non-test module of the pinned tree parses (60 of 60, 0 failures), the
+    freshness report carries no coverage_note and no extraction notice, search_docs for ''could not be parsed'' is a clean miss,
+    and the index holds 16 of 16 types; 8 of 8 functions. Importing the published wheel was not re-run here (installing a
+    package was blocked), the parse evidence is static.'
+- id: 3D-PYTHON-009
+  row: RD2-034
+  pilot: 3d/python
+  disposition: DISCLOSED
+  probe:
+    tool: get_symbol
+    args:
+      fqn: aspose.threed.FileFormat
+  expect:
+    found: true
+    result_contains:
+    - AMF = None (read-only)
+    - 'Known defect: FileFormat in aspose-3d-foss 26.1.0 lists 48 format constants'
+  evidence: 'Disclosed by registry entry 3D-PYTHON-009 (config/known_defects/3d__python.yaml, TC-815): the entry is attached to
+    get_symbol and list_members of FileFormat and says that 48 of the constants shown as = None are None at runtime, with only
+    FBX7400ASCII(), GLTF2() and MICROSOFT_3MF_FORMAT() real (WAVEFRONT_OBJ() raises ModuleNotFoundError), and a matching
+    known_hazards paragraph is in get_product_reference(limitations). Re-measured in-process 2026-11-24.'
+- id: EMAIL-CPP-007
+  row: RD2-123
+  pilot: email/cpp
+  disposition: ACCEPTED(P3)
+  probe:
+    tool: get_symbol
+    args:
+      fqn: aspose::email::foss::msg::mapi_recipient
+  expect:
+    found: true
+    result_contains:
+    - 'recipient_type: int (writable)'
+    result_not_contains:
+    - 'recipient_type: int = 1'
+  evidence: 'P3, accepted: C++ data members are served without their default member initializers (recipient_type: int (writable)
+    where the header says {1}). Re-measured 2026-11-24, unchanged. The information is omitted, never wrong, the type, access and
+    name are right, and a caller who builds the struct by hand still has the header. Showing initializers needs an extractor
+    and chunk_builder change, outside this card.'
+- id: EML-NET-006
+  row: RD2-130
+  pilot: email/net
+  disposition: ACCEPTED(P3)
+  probe:
+    tool: get_symbol
+    args:
+      fqn: Aspose.Email.Foss.Cfb.DirectoryEntry
+  expect:
+    found: true
+    result_contains:
+    - record_declaration
+    - operator ==
+    result_not_contains:
+    - IEquatable
+  evidence: 'P3, accepted: the compiler-synthesized IEquatable<T> interface of a C# record is not listed in bases (bases is empty
+    for DirectoryEntry and Header). Re-measured 2026-11-24, unchanged. The record contract is still visible through the synthesized
+    operator ==, operator != and implicit constructor that methods already lists, and the omission cannot lead to code that does
+    not compile. Needs an extractor change, outside this card.'
+- id: NOTE-PY-007
+  row: RD2-164
+  pilot: note/python
+  disposition: FIXED
+  probe:
+    tool: get_symbol
+    args:
+      fqn: aspose.note.Page
+  expect:
+    found: true
+    result_contains:
+    - __init__(Title
+    result_not_contains:
+    - _children
+  evidence: 'Fixed by TC-819 (private dataclass fields are hidden from synthesized __init__ signatures) with the python cohort
+    regeneration TC-848. Re-measured 2026-11-24: get_symbol and list_members for Page, Outline, OutlineElement, TableRow and
+    TableCell carry no _children parameter (Page now starts at Title, TableRow and TableCell are __init__()).'
+- id: PDF-GO-004
+  row: RD2-191
+  pilot: pdf/go
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: OCR
+      top_k: 3
+  expect:
+    found: false
+    result_contains:
+    - no verified example matches this query
+  evidence: 'Still reproduces in part. The ai subpackage is findable by name (search_symbols(OCR) returns NewOcrCopilot,
+    OcrCopilot and the OCR types, search_docs(OCR) returns the developer_guide chunk that names the ai copilots, lookup finds
+    them) but get_product_reference(formats), (limitations), (agent_guidance), (install) and (support) never mention OCR, the ai
+    package or the copilots, and find_examples(OCR) is still found:false. Needs an authored example sidecar and a reference-section
+    mention, outside this card''s write_paths.'
+- id: PDF-NET-007
+  row: RD2-208
+  pilot: pdf/net
+  disposition: OPEN
+  probe:
+    tool: get_symbol
+    args:
+      fqn: Aspose.Pdf.BuildVersionInfo
+  expect:
+    found: true
+    result_contains:
+    - 'Product: string (read-only)'
+    - 'Note: [static, readonly] = static readonly field; they are listed with the properties.'
+  evidence: 'Partly fixed by TC-822, which added a notes line explaining the [event] and [static, readonly] tags (Document
+    answers Note: [event] = event; they are listed with the properties.). Still reproduces for a const field: the extraction knows
+    BuildVersionInfo.Product is kind constant, but it is rendered as Product: string (read-only), the same as a property, with no
+    tag and not covered by the note, although the field is accessed statically. Needs a chunk_builder change (tag constants),
+    outside this card.'
+- id: PDF-PYTHON-001
+  row: RD2-210
+  pilot: pdf/python
+  disposition: OPEN
+  probe:
+    tool: get_symbol
+    args:
+      fqn: aspose_pdf.permissions.Permissions
+  expect:
+    found: false
+    result_contains:
+    - no symbol with this exact FQN is in this index
+  evidence: 'Still reproduces: the class is absent at the indexed commit c391ee72 and present in the published 0.1.0 wheel (built
+    from 71670a2a). A project-authored known_hazards paragraph in get_product_reference(limitations) (TC-832, config/products/
+    pdf/python.yaml) states exactly this and names Permissions, but there is no registry entry and no L- limitation id, and
+    section 8 of docs/RELEASE.md is pinned by tests/deploy/test_release_known_limitations.py so this card cannot add one. Needs
+    a registry entry (config/known_defects/pdf__python.yaml) or a re-pin to the wheel commit.'
+- id: PDF-TS-004
+  row: RD2-220
+  pilot: pdf/typescript
+  disposition: FIXED
+  probe:
+    tool: search_symbols
+    args:
+      query: WatermarkOptions
+  expect:
+    min_results: 1
+    result_contains:
+    - Provide exactly one of `text` or `image`.
+  evidence: 'Fixed by TC-821 (the first JSDoc paragraph of a TypeScript class or interface is kept instead of its first
+    sentence). Re-measured 2026-11-24: the WatermarkOptions chunk now reads Options for {@link Document.AddWatermark}. Provide
+    exactly one of `text` or `image`.'
+- id: WORDS-NET-005
+  row: RD2-269
+  pilot: words/net
+  disposition: DISCLOSED
+  probe:
+    tool: get_symbol
+    args:
+      fqn: Aspose.Words.Document
+  expect:
+    found: true
+    result_contains:
+    - 'Known defect: Document.Save(HttpResponse, string, ContentDisposition, SaveOptions) is listed with no framework qualifier'
+  evidence: 'Disclosed by registry entry WORDS-NET-005 (config/known_defects/words__net.yaml, TC-815): the Save(HttpResponse, ...)
+    overload is compiled only into the net462 build of Aspose.Words.FOSS 26.3.0 and is absent from net8.0 and netstandard2.0. The
+    entry is served with get_symbol and list_members of Document; the overload itself is still listed (the index is not
+    TFM-qualified), which is why the row is DISCLOSED and not FIXED. Re-measured in-process 2026-11-24.'

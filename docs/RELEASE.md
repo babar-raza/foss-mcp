@@ -461,6 +461,29 @@ the oracle covers, and the real result of covering it, is now stated here rather
   `3d/net` answers `in_sync` by version string while its 26.1.0 package exports 196 types against the 297 indexed,
   and `cells/python` and `pdf/net` are indexed at an older version than the registry serves, which the freshness
   report and the install notice state in aggregate but no registry entry or limitation id yet covers.
+- **Round-2 ledger closure, part 2 (workstreams E and F; G3/TC-862, 2026-11-24).** Nineteen rows re-measured live
+  in-process over the regenerated `infra/demo-manifests` (through `serve_stdio.build_stdio_server` and an MCP client),
+  with ground truth read from the upstream repositories at the pinned commits. `FIXED`: RD2-066 and RD2-188 (TC-820
+  names constants and variables apart from types; `pdf/go` serves 259 types and 98 functions, which is exactly
+  234 + 25 types and 92 + 6 functions in the root and `ai` packages by `go doc -all` and `go/ast`), RD2-135 and RD2-254
+  (TC-686 alias pointer chunks and dedup: `slides/python` now says 516 types, not 1022), RD2-164 (TC-819), RD2-220
+  (TC-821) and RD2-259 (`tex/python` re-pinned to 26.11.1 by TC-853, where all 60 modules of the pinned tree parse, with
+  the first-heading preamble loss fixed by TC-870). `DISCLOSED`: RD2-034 (registry entry 3D-PYTHON-009) and RD2-269
+  (registry entry WORDS-NET-005). `DEFINITIONAL`: RD2-178 (the `known_hazards` entry of `config/products/pdf/cpp.yaml`
+  says what 244 and 263 each count), and RD2-070 and RD2-098, by this definition: the identity model
+  (`symbol_identity.py`, TC-612/TC-686) treats two entries as one symbol only when one declaration is reached by several
+  paths (a re-export, an `Exported-As`/`Defined-In` pair). A function or method that merely delegates to another
+  (`Load`/`LoadWorkbook`, `put_date_time`/`put_datetime`) is a separate public declaration upstream, so it is served as
+  its own symbol and no canonical name is marked. `ACCEPTED(P3)`: RD2-123 (C++ data-member default initializers are not
+  shown) and RD2-130 (a C# record's synthesized `IEquatable<T>` is not in `bases`); both omit information, neither states
+  anything wrong, and both need an extractor change. `OPEN`, each with its exact probe in
+  `tests/audit/probes/ws_ef.yaml`: RD2-043 (the 150 of 150 of `3d/typescript` includes 9 file-private `Gltf*` interfaces
+  that upstream does not export; the audit's 141 exported declarations are otherwise exact), RD2-047 (`barcode/python`
+  types are now exact at 26, but its 9 public functions are each indexed twice and counted as 18), RD2-191 (`pdf/go`'s `ai`
+  package is findable by name but absent from every reference section and has no example), RD2-208 (`pdf/net` tags
+  events and static readonly fields with a note since TC-822, but a `const` field such as `BuildVersionInfo.Product` is
+  still shown as a plain property) and RD2-210 (`pdf/python` still lacks `Permissions`; a `known_hazards` paragraph says
+  so, but no registry entry or limitation id covers it).
 - **The independent extraction-fidelity oracle program (`O1`-`O10`, REQ-G3-012) is closed** (G3/TC-781, O10's own
   closure action; every figure below re-verified directly against `docs/ORACLE_TRIAGE.md` and the real commits
   named, not transcribed from any card's prose). Nine implementation cards each fixed one real, distinct
