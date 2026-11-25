@@ -1,11 +1,19 @@
 id: TC-884
 gate: G3
 lane: verification
-purpose: 'Disclose the two findings TC-862 left OPEN that are coverage limits of the indexed data, so each ends DISCLOSED with text a caller sees. RD2-210 (P1, pdf/python): the Permissions class (int-subclass permission bit mask) is missing from the index; a known_hazards paragraph (TC-832) says so, but no registry entry or limitation id covers it and get_symbol(aspose_pdf.permissions.Permissions) just answers found:false. First establish from the pinned upstream commit why it is missing (not in that commit, or not extracted). If it exists at the pinned commit, this is an extraction defect: report it and leave the row OPEN with the exact file for a fix card. Otherwise add the entry for this finding (version scoped) and a numbered L- limitation, and make sure the miss answer or the limitations answer a caller reaches says so. RD2-191 (P2, pdf/go): the ai package (OcrCopilot, SummaryCopilot, OpenAIClient and more) is findable by name but absent from every reference section and has no example
-  (its examples need network credentials, which TC-875 excludes). Add an accurate, verified-against-source statement that a caller sees in get_product_reference (limitations or the section where capabilities are listed): what the package is, that it needs an external AI service, and that no verified example is offered; plus a numbered L- limitation. Never claim more than you read in the pinned source.'
+purpose: 'MERGED CARD (2026-11-25: two undispatched cards over the same files became one). Do both parts in one commit. PART 1: Disclose the two findings TC-862 left OPEN that are coverage limits of the indexed data, so each ends DISCLOSED with text a caller sees. RD2-210 (P1, pdf/python): the Permissions class (int-subclass permission bit mask) is missing from the index; a known_hazards paragraph (TC-832) says so, but no registry entry or limitation id covers it and get_symbol(aspose_pdf.permissions.Permissions) just answers found:false. First establish from the pinned upstream commit why it is missing (not in that commit, or not extracted). If it exists at the pinned commit, this is an extraction defect: report it and leave the row OPEN with the exact file for a fix card. Otherwise add the entry for this finding (version scoped) and a numbered L- limitation, and make sure the miss answer or the limitations answer a caller reaches says so. RD2-191 (P2, pdf/go): the ai package (OcrCopilot,
+  SummaryCopilot, OpenAIClient and more) is findable by name but absent from every reference section and has no example (its examples need network credentials, which TC-875 excludes). Add an accurate, verified-against-source statement that a caller sees in get_product_reference (limitations or the section where capabilities are listed): what the package is, that it needs an external AI service, and that no verified example is offered; plus a numbered L- limitation. Never claim more than you read in the pinned source.
+
+
+  PART 2: Disclosures for the content findings that are real limits of the indexed snapshot or of the upstream library (found by TC-863, TC-864 and TC-875). Verify each against the pinned upstream source (and the public package where the claim is about a package) before writing anything. (1) RD2-062 (P1, cells/go): agent_guidance serves upstream AGENTS.md text naming files and types that do not exist at the pinned commit (sparkline.go, SaveFormat, DataValidations.Add, ws.Cells[...]): add a version-scoped disclosure the caller sees with that answer. (2) RD2-084 (P1, cells/python): get_symbol(aspose.cells_foss.SaveFormat) has no PDF member and no hint although the published 26.10.0 package has SaveFormat.PDF / save_as_pdf: add a registry entry on SaveFormat. (3) RD2-116 (cells/go or as the row names it): search_docs serves an ''Add hyperlinks and defined names'' statement with no caveat: add a registry entry or numbered L- limitation reachable from that answer. (4) cells/go ExportToCSV: a
+  TC-875 worker saw formula cells written as empty. Reproduce it in a scratch program against the pinned commit (the Go toolchain is available through activate.ps1); if real, add a known-defect entry served on ExportToCSV with the exact reproduction; if not reproducible, report that and add nothing. (5) pdf/java: Maven Central lists 26.11.0 while the answers say the registry serves 26.9.0 (checked 2026-11-11): disclose the lag the same way TC-880 did for pdf/net and cells/python. (6) Check whether any ledger row already marked FIXED or DISCLOSED relied on the non-README text of pdf/go, pdf/java, pdf/net, slides/python or cells/rust that TC-887 changed; reopen or re-close each such row on live evidence. Also close any row TC-865 left OPEN that needs only a disclosure. Update ledger statuses and replay probes; follow the completeness lock''s additive allowlist, never weaken it.
+
+
+  ALSO (found by TC-865, 2026-11-25): disclose the three category-I rows it left OPEN, each with a numbered L- limitation or registry entry a caller can reach, after verifying them live: RD2-182 (pdf/cpp: the troubleshooting search does not reach registry entry PDF-CPP-001), RD2-224 (pdf/typescript: no getting-started, install or limitations documentation chunks although the pinned README has those sections) and RD2-271 (words/net: 19 of 20 developer_guide chunks share one title). Also verify and disclose that pdf/typescript documentation chunks come from the aspose.org product page yet carry the library''s Source-Commit, and that its install FAQ points to an install section search_docs does not serve.'
 depends_on:
 - TC-003a
 - TC-883
+- TC-887
 write_paths:
 - config/known_defects/pdf__python.yaml
 - config/products/pdf/go.yaml
@@ -44,24 +52,37 @@ write_paths:
 - docs/ROUND2_REVIEW.md
 - docs/RELEASE.md
 - tests/audit/probes/ws_ef.yaml
-satisfies: &id001
+- config/known_defects/cells__go.yaml
+- config/known_defects/cells__python.yaml
+- config/known_defects/pdf__java.yaml
+- config/products/cells/go.yaml
+- config/products/pdf/java.yaml
+- tests/mcp/tools/test_content_limit_disclosures.py
+- tests/audit/probes/*
+satisfies:
 - REQ-G3-015
 source_refs:
 - file: docs/DECISION_LOG.md
   anchor: '## 2026-11-14 — TC-790 (chunk-truncation API-Coverage preservation) lands, plus 2 more pre-existing stale-fixture breaks'
   sha256: 13bbc08926dd377f4940bfa06350eeff74eb1c324787a81d3a2d8b8bdd76e3da
 inputs:
+- 'SUPERVISION CHANGE 2026-11-25 (docs/DECISION_LOG.md; it overrides every earlier instruction about sweeps or running checks twice): do NOT run full directory sweeps, and run the card check once only. gatectl review runs the card check twice, the falsifier and the WHOLE offline suite in parallel at your commit. Before committing, run in parallel (add `-n 8 --dist loadfile` to pytest) the tests you added or changed and the test files that name the files you changed; a card that changes served data also runs tests/e2e once, alone and without -n. What the gate rejects comes back to you as rework.'
 - 'READ FIRST: rows RD2-191 and RD2-210 in docs/ROUND2_REVIEW.md and their probes in tests/audit/probes/ws_ef.yaml, config/products/pdf/go.yaml and python.yaml (known_hazards), schemas/product/known_defects.schema.json, tests/indexing/test_known_defects_completeness.py (allowlist convention), tests/deploy/test_release_known_limitations.py, docs/RELEASE.md section 8. Read upstream sources at the pinned commits in a scratch directory outside the repository.'
-- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any test run; no venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. NEVER print GITHUB_TOKEN / GPT_OSS_* values. If the auto-mode classifier denies an action do not work around it: report it. DEFINITION OF DONE: full sweeps without -x of tests/mcp tests/indexing tests/config tests/conformance tests/deploy tests/audit, 0 skipped in the card check; one commit with FOSS_MCP_WORKER=TC-884; report before/after output per row.'
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any test run; no venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. NEVER print GITHUB_TOKEN / GPT_OSS_* values. If the auto-mode classifier denies an action do not work around it: report it. DEFINITION OF DONE: no directory sweeps (see the SUPERVISION CHANGE input); one commit with FOSS_MCP_WORKER=TC-884; report before/after output per row.'
+- 'READ FIRST: the named rows and probes, schemas/product/known_defects.schema.json, config/known_defects/3d__java.yaml, tests/indexing/test_known_defects_completeness.py (allowlist convention), plans/TC-880.yaml, the TC-887 commit.'
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any test run. No venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra; do not use a deep --basetemp path (native compile tests fail on long paths). Upstream sources are read only in scratch directories outside the repository and OneDrive, run Python that reads them with -I, delete clones afterwards. Never print GITHUB_TOKEN / GPT_OSS_* values. If the auto-mode classifier denies an action do not work around it: report it. DEFINITION OF DONE: card check once with 0 skipped; no directory sweeps (see the SUPERVISION CHANGE input); fix stale pins inside write_paths to confirmed real values (never loosen/skip/delete); a failure outside write_paths: report file + test + what it pins and stop; one commit with FOSS_MCP_WORKER=TC-888; report per row and per pilot before/after served text.'
 actions:
 - Disclose the missing pdf/python Permissions class and the pdf/go AI package limits.
+- Disclose the remaining content limits where a caller meets them.
 checks:
-- command: '{python} -m pytest tests/config tests/deploy/test_release_known_limitations.py tests/deploy/test_round2_ledger.py tests/indexing/test_known_defects_completeness.py tests/mcp/tools/test_known_defects_in_product_reference.py -q -rfE -p no:cacheprovider'
+- command: '{python} -m pytest tests/config tests/deploy/test_release_known_limitations.py tests/deploy/test_round2_ledger.py tests/indexing/test_known_defects_completeness.py tests/mcp/tools/test_known_defects_in_product_reference.py tests/indexing/test_known_defects.py tests/indexing/test_known_defects_data_3d.py tests/indexing/test_known_defects_data_cells.py tests/indexing/test_known_defects_data_cells_round2_gaps.py tests/indexing/test_known_defects_data_cells_typescript_013.py tests/indexing/test_known_defects_data_pdf_net_ocsp.py tests/indexing/test_known_defects_data_pdf_slides.py tests/indexing/test_known_defects_data_remaining.py tests/indexing/test_known_defects_data_wave_b.py tests/indexing/test_known_defects_data_wave_c.py tests/indexing/test_known_defects_sibling_refs_round3.py tests/mcp/tools/test_known_defects_3d_typescript_stl.py tests/mcp/tools/test_known_defects_alias_aware.py tests/mcp/tools/test_known_defects_in_find_examples.py tests/mcp/tools/test_known_defects_in_freshness.py
+    tests/mcp/tools/test_known_defects_in_get_symbol.py tests/mcp/tools/test_known_defects_in_search_symbols.py tests/mcp/tools/test_known_defects_multi_ref.py tests/mcp/tools/test_known_defects_refs_population.py tests/mcp/tools/test_known_defects_round3_siblings.py tests/mcp/tools/test_known_defects_words_python_documentbuilder.py tests/audit -q -rfE -p no:cacheprovider'
   expect: exit 0
-  timeout_seconds: 2400
+  timeout_seconds: 3600
   junitxml: true
-  proves: *id001
-min_tests: 240
+  proves:
+  - REQ-G3-015
+min_tests: 850
 requires:
 - python
 network: true
@@ -69,9 +90,10 @@ negative_control:
   mutate: 'python -X utf8 -c "import subprocess; paths = [''config'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
 
     '
-  rationale: Reverse-applies the worker's own commit restricted to config (the disclosures), keeping the tests; the new disclosure assertions must then fail. The worker must commit exactly one commit.
+  rationale: Reverse-applies the worker's own commit restricted to config (the disclosures), keeping the tests; the new disclosure tests must then fail. The worker must commit exactly one commit.
 evidence:
 - evidence/build/G3/TC-884/receipt.json
 closeout:
 - RD2-191 and RD2-210 are DISCLOSED with text a caller sees and numbered limitations.
+- Every listed content limit is disclosed where a caller meets it, or shown not to reproduce.
 recovery: Re-run from a clean tree.

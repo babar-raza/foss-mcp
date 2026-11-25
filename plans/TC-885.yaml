@@ -1,45 +1,68 @@
 id: TC-885
 gate: G3
 lane: verification
-purpose: 'XA18a / RW-12 (REQ-G3-007, REQ-G3-014): replace the single floor MIN_VERIFIED_EXAMPLES = 2 in tests/deploy/test_verified_examples_coverage.py with a per-pilot floor so that a pilot losing a verified example fails a test. Today a pilot can fall from 8 examples to 4 without any check noticing (3d/java did, between 2026-11-18 and 2026-11-25). Add the committed accounting file tests/fixtures/example_floors.json: for each of the 32 pilots the measured served count of verified examples in the committed generation (floor), the plan minimum (Appendix C: pdf/net 15, slides/python 8, pdf/typescript 12, pdf/go 16, pdf/java 15, cells/rust 15, pdf/cpp 11, words/python 10, words/net 8, slides/java 14, cells/go 14, cells/typescript 10, cells/cpp 5, cells/net 18, cells/python 30, pdf/python 20, slides/cpp 6, slides/net 12, email/python 5, email/cpp 5, email/net 6, barcode/python 9, note/python 14, html/python 9, page/python 6, imaging/net 4, cells/java 6, 3d/python 12, 3d/typescript 6, 3d/net
-  8, 3d/java 10, tex/python 3), and, for a pilot below its plan minimum, a mandatory reason plus the L- limitation id in docs/RELEASE.md. The test must fail when (a) any pilot serves fewer verified examples than its floor, (b) a floor is below the plan minimum without reason and L- id, (c) a pilot serves more than its floor (the floor must be raised in the same change, so floors only ratchet up), (d) a pilot is missing from the file or the file names an unknown pilot. Keep every existing assertion of the module at least as strong; DOCUMENTED_EXCEPTIONS is retired only if the new file covers it more strictly.'
+purpose: 'MERGED CARD (2026-11-25: two undispatched cards over the same files became one). Do both parts in one commit. PART 1: XA18a / RW-12 (REQ-G3-007, REQ-G3-014): replace the single floor MIN_VERIFIED_EXAMPLES = 2 in tests/deploy/test_verified_examples_coverage.py with a per-pilot floor so that a pilot losing a verified example fails a test. Today a pilot can fall from 8 examples to 4 without any check noticing (3d/java did, between 2026-11-18 and 2026-11-25). Add the committed accounting file tests/fixtures/example_floors.json: for each of the 32 pilots the measured served count of verified examples in the committed generation (floor), the plan minimum (Appendix C: pdf/net 15, slides/python 8, pdf/typescript 12, pdf/go 16, pdf/java 15, cells/rust 15, pdf/cpp 11, words/python 10, words/net 8, slides/java 14, cells/go 14, cells/typescript 10, cells/cpp 5, cells/net 18, cells/python 30, pdf/python 20, slides/cpp 6, slides/net 12, email/python 5, email/cpp 5, email/net 6, barcode/python
+  9, note/python 14, html/python 9, page/python 6, imaging/net 4, cells/java 6, 3d/python 12, 3d/typescript 6, 3d/net 8, 3d/java 10, tex/python 3), and, for a pilot below its plan minimum, a mandatory reason plus the L- limitation id in docs/RELEASE.md. The test must fail when (a) any pilot serves fewer verified examples than its floor, (b) a floor is below the plan minimum without reason and L- id, (c) a pilot serves more than its floor (the floor must be raised in the same change, so floors only ratchet up), (d) a pilot is missing from the file or the file names an unknown pilot. Keep every existing assertion of the module at least as strong; DOCUMENTED_EXCEPTIONS is retired only if the new file covers it more strictly.
+
+
+  PART 2: R7 final closure and R6 release-notes refresh (RW-19 remainder, RW-22, RW-10, RW-15; REQ-G3-010, REQ-G3-018), after TC-863..TC-865 and TC-879..TC-885. (1) Add tests/deploy/test_round2_closure.py (the shape of tests/deploy/test_round3_closure.py): every row of docs/ROUND2_REVIEW.md has a non-OPEN disposition, except rows listed in a committed table of the same document (''Rows left open, with reason'') that names each such row, why it is open and the L- limitation or decision that covers it; RD2-286 (LONGQ-001) stays OPEN by the operator''s 2026-11-01 deferral. A new OPEN row without an entry fails; an entry for a row that is no longer OPEN fails. (2) Re-verify every row still OPEN at that point against the committed corpus and disposition it if the evidence now supports it; a row that cannot be honestly closed stays OPEN in the table with its concrete next action. Never force a disposition. (3) Recheck RD2-178 independently: count the public types in the pdf/cpp headers at the
+  pinned commit yourself; if the served known_hazards explanation (244 README types against 263 indexed) is not supported by your count, correct the text in config/products/pdf/cpp.yaml and the row. (4) RW-15: confirm that page/python serves a verified example that calls PsDocument.create (or state exactly what it serves instead and record it in the table / a limitation). (5) RW-10: run the extraction-oracle ratchet tests against the committed fixtures and report whether tests/fixtures/oracle/snapshot.json moved; change it only if a test proves it must and report why. (6) R6: bring docs/RELEASE.md section 8 up to date - every limitation id listed there is in the tuple of tests/deploy/test_release_known_limitations.py, figures about pilots, examples, data size and open findings match the committed data, and obsolete statements are corrected (never removed while still true). (7) Conformance baselines: for each baseline in tests/fixtures/conformance still at strict false, prune only entries
+  proven fixed in BOTH default and exhaustive mode (the TC-695 method) and set strict true only where no unattended run can then fail; otherwise record why it stays false. Append a DECISION_LOG entry with the closure counts.
+
+
+  ALSO: TC-887 fixes reference-answer rows without editing the ledger. Re-verify each of them live (RD2-015, 021, 056, 068, 111, 168, 185, 200, 214, 232, 240, 263), set its Status in docs/ROUND2_REVIEW.md on that evidence and add or update its replay probe.'
 depends_on:
 - TC-884
-- TC-888
 write_paths:
 - tests/deploy/test_verified_examples_coverage.py
 - tests/fixtures/example_floors.json
 - docs/RELEASE.md
 - tests/deploy/test_release_known_limitations.py
+- docs/ROUND2_REVIEW.md
+- docs/DECISION_LOG.md
+- tests/deploy/test_round2_closure.py
+- tests/conformance/*
+- tests/fixtures/conformance/*
+- tests/audit/probes/*
+- config/products/pdf/cpp.yaml
 satisfies:
 - REQ-G3-014
+- REQ-G3-010
+- REQ-G3-018
 source_refs:
 - file: docs/DECISION_LOG.md
   anchor: '## 2026-11-14 — TC-790 (chunk-truncation API-Coverage preservation) lands, plus 2 more pre-existing stale-fixture breaks'
   sha256: 13bbc08926dd377f4940bfa06350eeff74eb1c324787a81d3a2d8b8bdd76e3da
 inputs:
+- 'SUPERVISION CHANGE 2026-11-25 (docs/DECISION_LOG.md; it overrides every earlier instruction about sweeps or running checks twice): do NOT run full directory sweeps, and run the card check once only. gatectl review runs the card check twice, the falsifier and the WHOLE offline suite in parallel at your commit. Before committing, run in parallel (add `-n 8 --dist loadfile` to pytest) the tests you added or changed and the test files that name the files you changed; a card that changes served data also runs tests/e2e once, alone and without -n. What the gate rejects comes back to you as rework.'
 - 'READ FIRST: tests/deploy/test_verified_examples_coverage.py (counting rule for verified and authored/upstream chunks), tests/deploy/test_adopted_samples_*.py, docs/RELEASE.md section 8, tests/deploy/test_release_known_limitations.py. Measure every floor from the committed infra/demo-manifests with the module''s own counting function; never transcribe counts from prose.'
-- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any test run. No venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. Never print GITHUB_TOKEN / GPT_OSS_* values. If the auto-mode classifier denies an action do not work around it: report it. Write only inside write_paths; a failure outside them: report file + test + what it pins and stop. DEFINITION OF DONE: card check twice with 0 skipped; full sweeps without -x, one directory at a time, of tests/deploy tests/conformance tests/audit tests/indexing tests/release; one commit with FOSS_MCP_WORKER=TC-885; report once.'
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any test run. No venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. Never print GITHUB_TOKEN / GPT_OSS_* values. If the auto-mode classifier denies an action do not work around it: report it. Write only inside write_paths; a failure outside them: report file + test + what it pins and stop. DEFINITION OF DONE: card check once with 0 skipped; no directory sweeps (see the SUPERVISION CHANGE input); one commit with FOSS_MCP_WORKER=TC-885; report once.'
+- 'READ FIRST: tests/deploy/test_round3_closure.py, tests/deploy/test_round2_ledger.py, docs/ROUND2_REVIEW.md, docs/RELEASE.md section 8, the closing cards'' commits (git log --grep TC-86 and TC-88), plans/TC-695.yaml (baseline pruning method), tests/audit/ (TC-871 replay: every probe you add or change must replay as MATCH for a non-OPEN disposition). Read upstream sources only in a scratch directory outside the repository and OneDrive.'
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any test run. No venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. Never print GITHUB_TOKEN / GPT_OSS_* values. If the auto-mode classifier denies an action do not work around it: report it. Write only inside write_paths; a failure outside them: report file + test + what it pins and stop. DEFINITION OF DONE: card check once with 0 skipped; no directory sweeps (see the SUPERVISION CHANGE input); one commit with FOSS_MCP_WORKER=TC-886; report once.'
 actions:
 - Pin a per-pilot verified-example floor that only ratchets upward.
+- Close the round-2 ledger with a permanent closure test and bring the release notes up to date.
 checks:
-- command: '{python} -m pytest tests/deploy/test_verified_examples_coverage.py tests/deploy/test_release_known_limitations.py -q -rfE -p no:cacheprovider'
+- command: '{python} -m pytest tests/deploy tests/conformance tests/indexing/test_known_defects_completeness.py -q -rfE -p no:cacheprovider'
   expect: exit 0
-  timeout_seconds: 1200
+  timeout_seconds: 3600
   junitxml: true
   proves:
   - REQ-G3-014
-min_tests: 124
+  - REQ-G3-010
+  - REQ-G3-018
+min_tests: 3000
 requires:
 - python
-network: false
+network: true
 negative_control:
-  mutate: 'python -X utf8 -c "import pathlib; d = pathlib.Path(''infra/demo-manifests/cells__go__self_extracted''); fs = sorted(d.glob(''generation__*.json'')); assert len(fs) == 1, ''expected one generation file''; p = fs[0]; s = p.read_text(encoding=''utf-8''); old = ''Kind: verified_example''; assert s.count(old) >= 1, ''no verified example found''; p.write_text(s.replace(old, ''Kind: unverified_sample'', 1), encoding=''utf-8'', newline='''')"
+  mutate: 'python -X utf8 -c "import pathlib; p = pathlib.Path(''docs/ROUND2_REVIEW.md''); s = p.read_text(encoding=''utf-8''); old = ''| RD2-001 |''; assert s.count(old) == 1, ''row marker not found exactly once''; idx = s.index(old); end = s.index(chr(10), idx); line = s[idx:end]; parts = line.rsplit(''|'', 2); assert len(parts) == 3; p.write_text(s[:idx] + parts[0] + ''| OPEN |'' + parts[2] + s[end:], encoding=''utf-8'', newline='''')"
 
     '
-  rationale: Removes the verified-example mark from one chunk of cells/go's committed generation, so the pilot serves one example fewer than its floor; the per-pilot floor test must fail. The old single floor of 2 would not notice.
+  rationale: Reopens a closed row (RD2-001) without listing it in the open-rows table; the new closure test must fail, while the older ledger test (which accepts OPEN) would not.
 evidence:
 - evidence/build/G3/TC-885/receipt.json
 closeout:
 - A pilot that loses a verified example fails a test.
+- Every round-2 row is closed or listed open with its reason, enforced by a test; release notes match the committed data.
 recovery: Re-run from a clean tree.
