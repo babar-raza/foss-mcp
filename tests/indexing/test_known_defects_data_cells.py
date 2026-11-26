@@ -306,8 +306,9 @@ def test_cells_cpp_has_no_upstream_library_bug_findings_and_one_disclosure_only_
     claim), not ``"upstream-library-bug"`` - confirmed directly against the audit's own data, not
     assumed. ``cells/cpp`` has zero upstream-library-bug findings in EITHER round, so none of the
     entries this module's own card wrote is for it (until TC-857 it had no registry file at all, which
-    the loader's own docstring says is a valid, defect-free pilot); its one entry today,
-    ``CELLS-CPP-004``, is a disclosure-only addition asserted at the bottom of this test. Round3's own
+    the loader's own docstring says is a valid, defect-free pilot); its entries today,
+    ``CELLS-CPP-004`` and (G3/TC-904, the test name is kept for the record) ``CELLS-CPP-012``, are
+    disclosure-only additions asserted at the bottom of this test. Round3's own
     ``cells/cpp`` record (``CELLS-CPP-002`` through ``CELLS-CPP-011``) was read fresh and confirmed
     to carry zero ``upstream-library-bug`` category entries either."""
     round2_issues = _real_round2_issues()
@@ -335,10 +336,15 @@ def test_cells_cpp_has_no_upstream_library_bug_findings_and_one_disclosure_only_
 
     # TC-857: cells/cpp still has zero upstream-library-bug findings in either round, but it now carries ONE
     # registry file, for ``CELLS-CPP-004`` (round-2 category ``"mcp-content-missing"``: no formula-calculation
-    # engine, re-verified 2026-11-23 by a static source read at the pinned commit 9f852d0f). That id is the only
-    # entry, and it is a disclosure of a finding the audit did not classify as an upstream-library-bug.
+    # engine, re-verified 2026-11-23 by a static source read at the pinned commit 9f852d0f). That id was the only
+    # entry until TC-904, and it is a disclosure of a finding the audit did not classify as an upstream-library-bug.
+    # TC-904 adds ``CELLS-CPP-012`` (no audit record: the library at 9f852d0f does not build with g++ 13.3.0 or 14.2.0
+    # as it stands, reproduced 2026-11-26 from the served install recipe), so the file now holds these two, in order.
     assert (REGISTRY_DIR / "cells__cpp.yaml").exists()
-    assert [defect.id for defect in load_known_defects("cells", "cpp")] == ["CELLS-CPP-004"]
+    assert [defect.id for defect in load_known_defects("cells", "cpp")] == [
+        "CELLS-CPP-004",
+        "CELLS-CPP-012",
+    ]
 
 
 def test_cells_cpp_001_never_appears_among_any_written_entry_id() -> None:

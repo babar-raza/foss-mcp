@@ -3408,6 +3408,7 @@ def _write_cpp_consumer_project(
     *,
     compile_options: Sequence[str] = (),
     include_subdirs: bool = False,
+    keep_asserts: bool = False,
 ) -> None:
     """Write the consumer ``CMakeLists.txt`` and a placeholder ``candidate.cpp`` into ``consumer_dir``.
 
@@ -3417,6 +3418,9 @@ def _write_cpp_consumer_project(
     TC-455: non-empty ``compile_options`` are written as one ``add_compile_options(...)``
     line before ``add_subdirectory``; ``include_subdirs`` adds every directory directly
     under ``<library_source_dir>/include`` to the candidate's include path.
+    TC-904: ``keep_asserts`` adds ``-UNDEBUG`` to the candidate alone, after the
+    ``-DNDEBUG`` a Release configuration (this module's own, or the one a fetched
+    dependency forces) puts on the command line, so the candidate's ``assert`` calls run.
     Raises ``ValueError`` for a malformed target or a library source directory that
     does not exist.
     """
@@ -3439,6 +3443,8 @@ def _write_cpp_consumer_project(
     if relax_warnings:
         lines.append(f"target_compile_options({target} PRIVATE -Wno-error)")
     lines.append(f"add_executable({_CPP_CONSUMER_TARGET} candidate.cpp)")
+    if keep_asserts:
+        lines.append(f"target_compile_options({_CPP_CONSUMER_TARGET} PRIVATE -UNDEBUG)")
     include_root = library_source_dir / "include"
     if include_subdirs and include_root.is_dir():
         subdirs = sorted(entry.as_posix() for entry in include_root.iterdir() if entry.is_dir())
@@ -3473,6 +3479,8 @@ def _prepare_cpp_consumer(
         relax_warnings,
         compile_options=compile_options,
         include_subdirs=include_subdirs,
+        # TC-904: an example whose assert() calls are compiled out was never checked by running it.
+        keep_asserts=True,
     )
     build_dir = consumer_dir / _CPP_LINUX_BUILD_DIRNAME
     build_dir.mkdir(parents=True, exist_ok=True)

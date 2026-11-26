@@ -118,3 +118,29 @@ defects:
       version: c844a467cf7f2503819b655f4d6ceaef91056c40
       date: '2026-11-26'
   status: open
+# G3/TC-904: found 2026-11-26 by building the served install recipe verbatim, as a caller would, with g++ 13.3 and
+# 14.2 and CMake 3.28.3. The install answer's recipe now carries the option.
+- id: EMAIL-CPP-010
+  subject:
+    kind: commit
+    refs:
+    - c844a467cf7f2503819b655f4d6ceaef91056c40
+  applies_to:
+    package_versions:
+    - c844a467cf7f2503819b655f4d6ceaef91056c40
+  summary: 'Aspose.Email FOSS for C++ at c844a467 does not compile with g++ 13.3 or 14.2: its public header
+    cfb_reader.hpp declares a member function header() that changes the meaning of the type name header
+    (-Wchanges-meaning).'
+  user_action: With GCC, add target_compile_options(AsposeEmailFoss PUBLIC -Wno-changes-meaning) after
+    FetchContent_MakeAvailable (the install section's recipe carries it), or configure the library's own build with
+    -DCMAKE_CXX_FLAGS=-Wno-changes-meaning.
+  evidence:
+    repro: 'Built commit c844a467cf7f2503819b655f4d6ceaef91056c40 through the FetchContent recipe alone with g++
+      13.3.0 and 14.2.0 (CMake 3.28.3): cfb_reader.hpp:28 "declaration of ... header() const changes meaning of
+      header [-Wchanges-meaning]". With the added option the library, its tests and the served examples compiled
+      and linked.'
+    verified_on:
+      package: aspose-email-foss/Aspose.Email-FOSS-for-Cpp
+      version: c844a467cf7f2503819b655f4d6ceaef91056c40
+      date: '2026-11-26'
+  status: open

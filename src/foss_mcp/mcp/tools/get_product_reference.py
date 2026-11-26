@@ -581,6 +581,10 @@ def _ancestry_drift_notice(
                 f" With CMake FetchContent: FetchContent_Declare(<name> GIT_REPOSITORY {repository_url}.git "
                 f"GIT_TAG {commit}{source_subdir}) then FetchContent_MakeAvailable(<name>)."
             )
+            # G3/TC-904: this short form must not read as complete where the commit needs compiler options.
+            pinned = _pinned_cpp_build(inputs.source_repository, commit)
+            if pinned is not None and pinned.lines:
+                notice += " This commit also needs the compiler options the install section lists."
     return notice
 
 
@@ -2267,6 +2271,78 @@ def _nuget_package(text: str) -> str | None:
     return (match.group(1) or match.group(2)) if match is not None else None
 
 
+@dataclass(frozen=True)
+class _PinnedCppBuild:
+    """What one pinned C++ commit needs, or does to a caller's build, that its CMakeLists.txt does not show."""
+
+    # CMake lines the generated recipe places between FetchContent_MakeAvailable and target_link_libraries.
+    lines: tuple[str, ...]
+    # The sentence that follows the recipe and says why, or what the caller gets.
+    note: str
+
+
+# G3/TC-904 (REQ-G3-010): found by building each served recipe verbatim, as a caller would, on 2026-11-26 with g++ 13.3
+# and 14.2 (CMake 3.28.3). The ingestion verifier adds these compiler options itself (docker-compose.yml
+# --library-cpp-compat / --library-cpp-warnings), so the examples verified there while a caller's build failed. Keyed
+# by (repository, commit): another commit is served without them until its own recipe has been built.
+_PINNED_CPP_BUILDS: Mapping[tuple[str, str], _PinnedCppBuild] = {
+    (
+        "aspose-cells-foss/aspose.cells-foss-for-cpp",
+        "9f852d0ff1cfdad2d661556d6b87a8eff8c063a2",
+    ): _PinnedCppBuild(
+        lines=(
+            'if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")',
+            '  target_compile_options(aspose_cells_foss PRIVATE -Wno-error "SHELL:-include limits")',
+            "endif()",
+        ),
+        note=(
+            "Keep the GNU block, also after add_subdirectory: it works around an upstream defect of this commit, "
+            "which builds with -Werror and uses std::numeric_limits without including <limits>, so g++ 13.3 and "
+            "14.2 stop with errors without it (known defect CELLS-CPP-012; see the limitations section)."
+        ),
+    ),
+    (
+        "aspose-email-foss/aspose.email-foss-for-cpp",
+        "c844a467cf7f2503819b655f4d6ceaef91056c40",
+    ): _PinnedCppBuild(
+        lines=(
+            'if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")',
+            "  target_compile_options(AsposeEmailFoss PUBLIC -Wno-changes-meaning)",
+            "endif()",
+        ),
+        note=(
+            "Keep the GNU block (when you build the library by the README's own commands, pass "
+            "-DCMAKE_CXX_FLAGS=-Wno-changes-meaning instead): it works around an upstream defect of this commit, "
+            "whose public header cfb_reader.hpp names a member function header after the type header, which g++ "
+            "13.3 and 14.2 reject as -Wchanges-meaning errors (known defect EMAIL-CPP-010; see the limitations "
+            "section)."
+        ),
+    ),
+    (
+        "aspose-slides-foss/aspose.slides-foss-for-cpp",
+        "469ce77a07b988c49deb930632b8276c89ec6b66",
+    ): _PinnedCppBuild(
+        lines=(),
+        note=(
+            "What you get with this recipe: when you set no CMAKE_BUILD_TYPE, the miniz it fetches sets Release for "
+            "your whole build, so your own targets are compiled with -O3 -DNDEBUG and assert() checks nothing; to "
+            "keep asserts, add target_compile_options(your_target PRIVATE -UNDEBUG) or configure with "
+            "-DCMAKE_BUILD_TYPE=Debug."
+        ),
+    ),
+}
+
+
+def _pinned_cpp_build(repository: str, commit: str) -> _PinnedCppBuild | None:
+    """The ``_PinnedCppBuild`` recorded for this repository at this commit, or None."""
+    return _PINNED_CPP_BUILDS.get((_repository_slug(repository), commit))
+
+
+def _repository_slug(repository: str) -> str:
+    """``owner/name`` in lower case, from either that form or a GitHub URL."""
+    return _repository_url(repository).removesuffix("/").removesuffix(".git").split("github.com/")[-1].lower()
+
+
 def _cpp_build_guidance(
     inputs: ProductReferenceInputs, facts: CmakeFacts, install: ReadmeSection | None
 ) -> str | None:
@@ -2329,6 +2405,7 @@ def _cpp_build_guidance(
         declare = [f"  {name}", f"  GIT_REPOSITORY {clone_url}", f"  GIT_TAG {commit}"]
         if subdir:
             declare.append(f"  SOURCE_SUBDIR {subdir}")
+        pinned = _pinned_cpp_build(inputs.source_repository, commit)
         lines += [
             "```cmake",
             "include(FetchContent)",
@@ -2336,9 +2413,12 @@ def _cpp_build_guidance(
             *declare,
             ")",
             f"FetchContent_MakeAvailable({name})",
+            *(pinned.lines if pinned is not None else ()),
             f"target_link_libraries(your_target PRIVATE {target})",
             "```",
         ]
+        if pinned is not None:
+            lines.append(pinned.note)
         if subdir:
             lines.append(
                 f"FetchContent adds nothing without SOURCE_SUBDIR {subdir}, because the repository root has no "
@@ -2509,6 +2589,22 @@ def _java_install_text(coordinate: str, pom_version: str, served_version: str | 
     if pom_version:
         text += f" The pom at the indexed commit declares {pom_version}, which Maven Central may not serve."
     return text
+
+
+# G3/TC-904 (REQ-G3-010): commits whose build was run and found NOT to write the entry point package.json names, so
+# the manifest-derived sentence below would be false. 3d/typescript at 66cb26df, built 2026-11-26 (Node 22.23.3,
+# TypeScript 5.9.3): tsc's rootDir is src/, whose only content is aspose/threed/, so the output is dist/aspose/threed/.
+_PINNED_JS_BUILDS: Mapping[tuple[str, str], str] = {
+    ("aspose-3d-foss/aspose.3d-foss-for-typescript", "66cb26df3b031f0bf6976d4e88dc89721983afa4"): (
+        "Build steps for a clone of the repository: npm install, then npm run build. The build writes the library to "
+        "dist/aspose/threed/ and does not write dist/index.js, the entry point package.json names, so "
+        "require('@aspose/3d') and import ... from '@aspose/3d' fail, also after the built clone is installed as a "
+        "dependency (this was built and tried at this commit). To compile and run a served example, save it in the "
+        "clone's root folder, keep its import from './dist/aspose/threed', run npx tsc your-file.ts, then node "
+        "your-file.js. From another project, run npm install <path-to-clone> and import from "
+        "'@aspose/3d/dist/aspose/threed'."
+    ),
+}
 
 
 def _js_build_guidance(manifest_text: str, readme_text: str) -> str | None:
@@ -3228,7 +3324,11 @@ def _answer(
                     )
                     # G3/TC-561: for a package that is not on npm, the build steps from package.json.
                     if platform in _JS_PLATFORMS:
-                        js_steps = _js_build_guidance(
+                        # G3/TC-904: a build that was run at this commit wins over what package.json declares.
+                        pinned_steps = _PINNED_JS_BUILDS.get(
+                            (_repository_slug(inputs.source_repository), inputs.source_ref)
+                        )
+                        js_steps = pinned_steps or _js_build_guidance(
                             inputs.manifest_text,
                             inputs.readme_document.content
                             if isinstance(inputs.readme_document, DocumentPresent)

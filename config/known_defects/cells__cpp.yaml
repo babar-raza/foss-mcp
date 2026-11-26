@@ -33,3 +33,32 @@ defects:
       version: 9f852d0ff1cfdad2d661556d6b87a8eff8c063a2
       date: '2026-11-23'
   status: open
+# G3/TC-904: found 2026-11-26 by building the served install recipe verbatim, as a caller would, with g++ 13.3 and
+# 14.2 and CMake 3.28.3. The install answer's recipe now carries the two options.
+- id: CELLS-CPP-012
+  subject:
+    kind: commit
+    refs:
+    - 9f852d0ff1cfdad2d661556d6b87a8eff8c063a2
+  applies_to:
+    package_versions:
+    - 9f852d0ff1cfdad2d661556d6b87a8eff8c063a2
+  summary: >-
+    Aspose.Cells FOSS for C++ at 9f852d0f does not build with g++ 13.3 or 14.2 as it stands: it compiles with
+    -Werror, so its own warnings stop it, and one source file uses std::numeric_limits without including <limits>.
+  user_action: >-
+    With GCC, after FetchContent_MakeAvailable (or add_subdirectory) add
+    target_compile_options(aspose_cells_foss PRIVATE -Wno-error "SHELL:-include limits"); the install section's
+    recipe carries it.
+  evidence:
+    repro: >-
+      Built commit 9f852d0ff1cfdad2d661556d6b87a8eff8c063a2 through the FetchContent recipe alone with g++ 13.3.0
+      and 14.2.0 (CMake 3.28.3): errors "numeric_limits is not a member of std" in
+      XlsxWorkbookSerializerCommon.cpp, and -Werror=trigraphs (NumberFormat.cpp) and -Werror=unused-function
+      (XlsxWorkbookStyles.cpp) among others. With the one added target_compile_options line the library, its
+      porter_smoke test and the served examples compiled and linked.
+    verified_on:
+      package: aspose-cells-foss/Aspose.Cells-FOSS-for-Cpp
+      version: 9f852d0ff1cfdad2d661556d6b87a8eff8c063a2
+      date: '2026-11-26'
+  status: open

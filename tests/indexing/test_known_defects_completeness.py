@@ -561,8 +561,14 @@ def _real_round3_issues() -> list[dict[str, Any]]:
 #   ``PAGE-PYTHON-012`` (XPS without content types), ``PAGE-PYTHON-013`` (XMP breaks PostScript), ``EML-NET-008`` and
 #   ``EMAIL-CPP-009`` (MSG without named-property streams), ``SLIDES-PY-009`` and ``-010`` (schema-invalid transition
 #   and table output of the released 26.8.0).
+# - G3/TC-904 (REQ-G3-010), project-minted ids with no round-2/round-3 audit record: ``CELLS-CPP-012`` (the library
+#   compiles with ``-Werror`` and uses ``std::numeric_limits`` without ``<limits>``) and ``EMAIL-CPP-010``
+#   (``cfb_reader.hpp`` is rejected under ``-Wchanges-meaning``). Both were reproduced on 2026-11-26 by building the
+#   served install recipe verbatim with g++ 13.3 and 14.2 at the indexed commits.
 _ADDITIONAL_DISCLOSABLE_IDS: frozenset[str] = frozenset(
     {
+        "CELLS-CPP-012",
+        "EMAIL-CPP-010",
         "CELLS-JAVA-005",
         "PDF-CPP-014",
         "PDF-CPP-015",
@@ -737,7 +743,9 @@ def test_registry_entry_count_equals_upstream_library_bug_issue_count() -> None:
         f"issue count ({len(upstream_issue_ids)})"
     )
 
-    # Sanity anchor only, not a floor on the future: as of G3/TC-902 (2026-11-26) this real count is
+    # Sanity anchor only, not a floor on the future: as of G3/TC-904 (2026-11-26) this real count is
+    # 118 (116 as of TC-902, plus TC-904's two additive ids ``CELLS-CPP-012`` and ``EMAIL-CPP-010``);
+    # earlier, as of G3/TC-902 (2026-11-26), it was
     # 116 (98 as of TC-889, plus TC-902's eighteen additive ids named in ``_ADDITIONAL_DISCLOSABLE_IDS``'s comment);
     # earlier, as of G3/TC-889 (2026-11-26), it was
     # 98 (89 as of TC-884, plus TC-889's own nine additive ids named in ``_ADDITIONAL_DISCLOSABLE_IDS``'s comment);
@@ -770,7 +778,7 @@ def test_registry_entry_count_equals_upstream_library_bug_issue_count() -> None:
     # upstream-library-bug finding (and its matching entry) is expected to move both sides
     # together and may need to update this comment and number; the equality assertion above is
     # the one that must hold forever.
-    assert len(upstream_issue_ids) == 116
+    assert len(upstream_issue_ids) == 118
 
 
 # --------------------------------------------------------------------------------------------
