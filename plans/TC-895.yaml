@@ -3,7 +3,8 @@ gate: G3
 lane: storage-retrieval
 purpose: 'Fix three reference answers that still mislead (found by TC-894, 2026-11-26; REQ-G3-010). (1) RD2-214 pdf/python get_product_reference(section=formats) omits the README bullet about PDF/A and PDF/UA (validate_pdfa and the like) while serving the following PDF/X line that says ''do the same'', referring to it: a statement that refers to a neighbouring one must not be served without it (fix the formats projection in get_product_reference.py generally, verbatim from the source), then close the row. (2) 3d/net: the known hazard in config/products/3d/net.yaml advises exporting ''only to the formats this project''s own audit did not find to throw (e.g. FBX, glTF, OBJ, STL, COLLADA)'', while registered defects on get_symbol(Scene) report silent loss or corruption for FBX, glTF, COLLADA and binary STL saves. Not throwing is not working: reword it so no format is presented as safe without evidence, name the registered defect ids a caller should check, keep every statement about RVM, AMF,
   HTML5 and Universal export, and verify each claim you write against the registry entries (state nothing new you did not check). Make sure the limitations answer a caller gets shows the FBX defect or says where to find it. (3) tex/python formats serves ''parses real TeX/LaTeX source'' and, in the same answer, that LaTeX is not implemented yet: disclose the contradiction with the existing contradiction-note mechanism (never resolve it silently, never drop a source statement). No other pilot''s reference answer may change except as a direct, listed consequence of (1) or (3): compare all 32 pilots'' sections before and after and report every difference. Record RD2-214 (ledger, probe, recorded batch). ADDED 2026-11-26 (two more things this card closes, so they do not wait for the final card): (4) RD2-191 pdf/go: the ai/OCR subpackage gap is undisclosed; add the known hazard to config/products/pdf/go.yaml so a product answer carries it. A tested manifest hunk is at C:\Users\babar\AppData\Local\Temp\claude\ba7a97aae65a293e\697bcd44-50ef-4b4a-9cc0-f2541ed92371\scratchpad\tc884\pdf_go_hazard_followup.patch
-  (verify it yourself); update tests/infra/test_serve_sidecar_tolerance.py (its pdf/go case takes the shape the cells/go case already has: manifest_text is None, one hazard), add pdf/go to the hazard sets and counts in the schema and known-hazards tests, adjust the L-145 sentence, keep every other assertion as strict as it is, then close the row. (5) TC-890 changed find_examples (a last-resort loose tier) without editing the ledger: verify live and record RD2-078 and RD2-121 if they now answer as the finding asks, and correct the L-054 limitation text in docs/RELEASE.md to say what is true now (TC-890''s proposed wording is in its commit report; verify every sentence), keeping its test pinned. RD2-097, RD2-088 and RD2-203 stay OPEN for the example card.'
+  (verify it yourself); update tests/infra/test_serve_sidecar_tolerance.py (its pdf/go case takes the shape the cells/go case already has: manifest_text is None, one hazard), add pdf/go to the hazard sets and counts in the schema and known-hazards tests, adjust the L-145 sentence, keep every other assertion as strict as it is, then close the row. (5) TC-890 changed find_examples (a last-resort loose tier) without editing the ledger: verify live and record RD2-078 and RD2-121 if they now answer as the finding asks, and correct the L-054 limitation text in docs/RELEASE.md to say what is true now (TC-890''s proposed wording is in its commit report; verify every sentence), keeping its test pinned. RD2-097, RD2-088 and RD2-203 stay OPEN for the example card. REWORK 1 (2026-11-26): (6) FIX THE SERVING DEFECT YOU FOUND: in infra/serve_http.py SidecarWatcher._reload derives a sidecar''s state after the known-hazard merge, so a pilot with a hazard and no product-reference sidecar reports it as present
+  and /readyz and the metrics omit the warning (already true on main for cells/go and 3d/net). Derive the state from the value before the merge; prove it with a test per affected shape; tests/infra/test_round3_serving_robustness.py must pass unedited. (7) config/known_defects/3d__net.yaml 3D-NET-001 user_action still tells a caller to export only to formats found functional (FBX, glTF, OBJ, STL, COLLADA, 3MF, PLY), contradicting the new hazard in the same answer: reword it to claim nothing you did not verify and keep every other statement. (8) Widen the older pin tests/mcp/tools/test_reference_source_truth.py so it also sees the tex/python disclosure, and regenerate docs/REVIEW_LEDGER.md with scripts/release/build_review_ledger.py if its L-054 row is stale.'
 depends_on:
 - TC-789
 - TC-890
@@ -27,6 +28,12 @@ write_paths:
 - config/products/pdf/go.yaml
 - tests/infra/test_serve_sidecar_tolerance.py
 - tests/schemas/test_product_manifest_schema.py
+- infra/serve_http.py
+- config/known_defects/3d__net.yaml
+- tests/mcp/tools/test_reference_source_truth.py
+- tests/indexing/test_known_defects_data_3d.py
+- docs/REVIEW_LEDGER.md
+- tests/deploy/test_build_review_ledger.py
 satisfies:
 - REQ-G3-010
 source_refs:
@@ -52,7 +59,7 @@ requires:
 - python
 network: true
 negative_control:
-  mutate: 'python -X utf8 -c "import subprocess; paths = [''src'', ''config'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''src'', ''config'', ''infra/serve_http.py'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
 
     '
   rationale: Reverse-applies the worker's product and config changes, keeping the tests; the new truth tests must fail.
