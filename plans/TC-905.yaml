@@ -1,0 +1,47 @@
+id: TC-905
+gate: G3
+lane: storage-retrieval
+purpose: 'Adding examples must never take an answer away (blocks the 274 new examples; REQ-G3-014, AGENTS ''No pilot ever gets worse''). The rare-code-word tier of find_examples runs only for a pilot with at most 12 examples (_RARE_CODE_WORD_MAX_SCOPE_EXAMPLES), so adding drafted examples makes html/python lose 93 of 215 answered single words (css, htmldocument, jscontext, mutationobserver ...) and slides/python 108 of 280 (autoshape, shapetype, filltype, pictureframe ...); cells/java is limited the same way. Make answers monotonic under corpus growth: a single word answered before more examples are added is still answered afterwards, confident if the evidence still justifies it, otherwise labelled loose with its own match_basis, never invented. Hold every existing ratchet without lowering it (wrong-confident and hit@3 floors, forgiveness, recall pairs, title-anchor, nonsense and absent-feature misses stay misses, L-054 stays true); with today''s committed data no currently answered result
+  may change except by gaining a labelled answer, and no confident answer may be added by this change. Raising the number 12 alone was measured to break the floor (see the comment at the constant): do not simply raise it without proof. MEASURE with the drafted data: copy C:\Users\babar\foss-mcp-drafts\M-python\deliverables (read only) over a temporary copy of the committed corpus and show, per pilot, answered words before and after, lost 0, and every ratchet. You may re-express the existing rare-code-word test for the new rule only if what it guaranteed is still asserted. MEASUREMENT GATE: if no rule passes, ship no behaviour change and report the numbers.'
+depends_on:
+- TC-890
+- TC-893
+- TC-903
+write_paths:
+- src/foss_mcp/mcp/tools/find_examples.py
+- tests/mcp/tools/test_find_examples_corpus_growth.py
+- tests/mcp/tools/test_find_examples_rare_code_word.py
+- tests/mcp/tools/test_find_examples_loose_code_fallback.py
+satisfies:
+- REQ-G3-014
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-11-14 — TC-790 (chunk-truncation API-Coverage preservation) lands, plus 2 more pre-existing stale-fixture breaks'
+  sha256: 13bbc08926dd377f4940bfa06350eeff74eb1c324787a81d3a2d8b8bdd76e3da
+inputs:
+- 'SUPERVISION CHANGE 2026-11-25 (docs/DECISION_LOG.md; it overrides every earlier instruction about sweeps or running checks twice): do NOT run full directory sweeps, and run the card check once only. gatectl review runs the card check twice, the falsifier and the WHOLE offline suite in parallel at your commit. Before committing, run in parallel (add `-n 8 --dist loadfile` to pytest) the tests you added or changed and the test files that name the files you changed; a card that changes served data also runs tests/e2e once, alone and without -n. What the gate rejects comes back to you as rework.'
+- 'READ FIRST: src/foss_mcp/mcp/tools/find_examples.py (the rare-code-word tier, TC-672, and the last-resort tier, TC-890), tests/mcp/tools/test_find_examples_rare_code_word.py and test_find_examples_title_anchor.py.'
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any test run. No venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. No docker. The machine is short of memory: at most -n 6. A failure outside write_paths: report file + test + what it pins and stop. One commit with FOSS_MCP_WORKER=TC-905; report once.'
+actions:
+- Keep every answered word answered when a pilot gains examples.
+checks:
+- command: '{python} -m pytest tests/mcp/tools/test_find_examples_code_anchor.py tests/mcp/tools/test_find_examples_corpus_growth.py tests/mcp/tools/test_find_examples_generic_title_lead_in.py tests/mcp/tools/test_find_examples_loose_code_fallback.py tests/mcp/tools/test_find_examples_query_normalization.py tests/mcp/tools/test_find_examples_rare_code_word.py tests/mcp/tools/test_find_examples_round2_recall_ratchet.py tests/mcp/tools/test_find_examples_symbol_aware_matching.py tests/mcp/tools/test_find_examples_title_anchor.py tests/mcp/tools/test_find_examples_upstream_sample.py tests/mcp/tools/test_find_examples_vector_deadline.py tests/mcp/tools/test_find_examples_verification_level_label.py tests/mcp/tools/test_find_examples_verification_record.py tests/mcp/tools/test_find_examples_verified_only.py tests/mcp/tools/test_forgiveness_acceptance.py tests/mcp/tools/test_round3_retrieval_corpus.py tests/conformance -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 3600
+  junitxml: true
+  proves:
+  - REQ-G3-014
+min_tests: 500
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''src'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the matcher change is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverse-applies the matcher change, keeping the tests; the corpus-growth tests must fail.
+evidence:
+- evidence/build/G3/TC-905/receipt.json
+closeout:
+- A pilot that gains examples keeps every answered word.
+recovery: Re-run from a clean tree.
