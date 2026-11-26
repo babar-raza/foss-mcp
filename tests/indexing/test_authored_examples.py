@@ -1310,9 +1310,8 @@ def test_tc565_a_builtin_example_naming_an_undeclared_symbol_is_rejected() -> No
 
 
 def test_tc565_only_the_remaining_3d_pilot_carries_builtin_examples() -> None:
-    """TC-766 superseded 3d_net's builtin examples with a real sidecar file (``build_chunks.py``'s
-    ``_load_authored_candidates`` already prefers a sidecar over the builtin fallback whenever one
-    exists), so 3d_net no longer carries any; 3d_java is untouched and still does."""
+    """TC-766 moved 3d_net's builtin examples into a real sidecar file, so 3d_net no longer carries any;
+    3d_java still does (TC-878 added a sidecar of upstream samples beside them)."""
     assert not authored_examples.has_builtin_authored_examples("3d_net")
     assert authored_examples.has_builtin_authored_examples("3d_java")
     assert not authored_examples.has_builtin_authored_examples("pdf_net")
@@ -1324,10 +1323,13 @@ def test_tc565_only_the_remaining_3d_pilot_carries_builtin_examples() -> None:
 
 
 @pytest.mark.parametrize("pilot", sorted(BUILTIN_PILOTS))
-def test_tc565_build_chunks_loads_the_builtin_examples_for_a_pilot_without_a_sidecar(pilot: str) -> None:
+def test_tc565_build_chunks_loads_the_builtin_examples_for_a_pilot_without_a_sidecar(
+    pilot: str, tmp_path: Path
+) -> None:
     platform, commit, _language = BUILTIN_PILOTS[pilot]
-    pilot_dir = REPO_ROOT / "tests" / "fixtures" / "furnished" / pilot
-    assert not (pilot_dir / SIDECAR_NAME).exists()
+    pilot_dir = tmp_path / pilot
+    (pilot_dir / "pages").mkdir(parents=True)
+    (pilot_dir / "pages" / "_index.md").write_text("---\ntitle: x\n---\n", encoding="utf-8")
     args = argparse.Namespace(
         furnished_page=pilot_dir / "pages" / "_index.md",
         api_surface=REPO_ROOT / "tests" / "fixtures" / pilot / "api_surface.json",
@@ -1336,6 +1338,25 @@ def test_tc565_build_chunks_loads_the_builtin_examples_for_a_pilot_without_a_sid
     )
     loaded = build_chunks._load_authored_candidates(args)
     assert [c.title for c in loaded] == [c.title for c in _builtin(pilot)]
+    assert loaded == _builtin(pilot)
+
+
+@pytest.mark.parametrize("pilot", sorted(BUILTIN_PILOTS))
+def test_tc878_the_committed_builtin_pilot_publishes_its_builtins_and_its_sidecar(pilot: str) -> None:
+    platform, commit, _language = BUILTIN_PILOTS[pilot]
+    pilot_dir = REPO_ROOT / "tests" / "fixtures" / "furnished" / pilot
+    sidecar = yaml.safe_load((pilot_dir / SIDECAR_NAME).read_text(encoding="utf-8"))
+    args = argparse.Namespace(
+        furnished_page=pilot_dir / "pages" / "_index.md",
+        api_surface=REPO_ROOT / "tests" / "fixtures" / pilot / "api_surface.json",
+        library_platform=platform,
+        library_commit=commit,
+    )
+    loaded = build_chunks._load_authored_candidates(args)
+    built_in = [c.title for c in _builtin(pilot)]
+    assert len(built_in) >= 2 and sidecar["examples"]
+    assert [c.title for c in loaded] == built_in + [example["title"] for example in sidecar["examples"]]
+    assert loaded[: len(built_in)] == _builtin(pilot)
 
 
 def test_tc565_build_chunks_ignores_the_builtin_examples_when_the_commit_has_moved(
@@ -1352,7 +1373,7 @@ def test_tc565_build_chunks_ignores_the_builtin_examples_when_the_commit_has_mov
     assert "authored examples ignored" in capsys.readouterr().out
 
 
-def test_tc565_a_sidecar_file_still_wins_over_the_builtin_examples(tmp_path: Path) -> None:
+def test_tc878_a_sidecar_file_adds_to_the_builtin_examples_built_ins_first(tmp_path: Path) -> None:
     pilot_dir = tmp_path / "3d_java"
     (pilot_dir / "pages").mkdir(parents=True)
     (pilot_dir / "pages" / "_index.md").write_text("---\ntitle: x\n---\n", encoding="utf-8")
@@ -1380,4 +1401,7 @@ def test_tc565_a_sidecar_file_still_wins_over_the_builtin_examples(tmp_path: Pat
         library_platform="java",
         library_commit=BUILTIN_PILOTS["3d_java"][1],
     )
-    assert [c.title for c in build_chunks._load_authored_candidates(args)] == ["Own sidecar example"]
+    assert [c.title for c in build_chunks._load_authored_candidates(args)] == [
+        *(c.title for c in _builtin("3d_java")),
+        "Own sidecar example",
+    ]

@@ -491,7 +491,9 @@ def test_the_real_corpus_census_of_generic_titled_examples(tmp_path: Path) -> No
     # TC-877 re-pin (pdf/typescript, cells/typescript, pdf/cpp and pdf/python regenerated with 13 adopted upstream samples, each a
     # specific title, none a placeholder): 373 -> 386 examples (pdf/typescript 7 -> 12, cells/typescript 6 -> 10, pdf/cpp 8 -> 11,
     # pdf/python 19 -> 20); the generic-title counts below are unchanged.
-    assert len(rows) == 386
+    # TC-878 re-pin (3d/java and slides/java regenerated with 7 adopted upstream samples, each a specific title, none a
+    # placeholder): 386 -> 393 examples (3d/java 4 -> 10, slides/java 13 -> 14); the generic-title counts below are unchanged.
+    assert len(rows) == 393
     generic = [r for r in rows if is_generic_example_title((extract_fqn(r[2]) or "")[len(EXAMPLE_PREFIX) :])]
     assert len(generic) == 24
     assert len({(family, platform) for family, platform, _ in generic}) == 19

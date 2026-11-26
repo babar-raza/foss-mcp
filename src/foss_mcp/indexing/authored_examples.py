@@ -34,6 +34,12 @@ rules; an upstream sample's normalised code must not equal any other entry's; a 
 entry in total. Both go through the one verifier and the honest-publish path of TC-802: an example whose run
 failed or printed nothing is never published. A sidecar with no ``upstream-sample`` entry loads, validates
 and publishes exactly as before.
+
+Built-in examples and a sidecar (TC-878)
+----------------------------------------
+A pilot this module carries examples for (``_BUILTIN_PILOTS``) publishes them AND the entries of its sidecar
+file, built-ins first (``load_authored_examples_with_builtin``). The two lists are one document: the caps, the
+unique titles and the no-duplicate-code rule apply to the union.
 """
 
 from __future__ import annotations
@@ -60,6 +66,7 @@ __all__ = [
     "builtin_authored_document",
     "has_builtin_authored_examples",
     "load_authored_examples",
+    "load_authored_examples_with_builtin",
     "load_builtin_authored_examples",
     "upstream_sample_label",
     "validate_authored_examples",
@@ -440,6 +447,21 @@ def validate_authored_examples(
     return problems
 
 
+def _read_sidecar_document(path: Path) -> Any:
+    """The parsed YAML of the sidecar at ``path``.
+
+    Raises ``AuthoredExamplesError`` when it cannot be read or parsed.
+    """
+    try:
+        text = Path(path).read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise AuthoredExamplesError(f"cannot read {SIDECAR_NAME}: {type(exc).__name__}") from exc
+    try:
+        return yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        raise AuthoredExamplesError(f"{SIDECAR_NAME} is not valid YAML: {type(exc).__name__}") from exc
+
+
 def load_authored_examples(
     path: Path,
     *,
@@ -457,15 +479,7 @@ def load_authored_examples(
     whose message lists every problem when the file cannot be read or parsed or any rule of
     ``validate_authored_examples`` fails. The code is never imported, compiled or run here.
     """
-    try:
-        text = Path(path).read_bytes().decode("utf-8")
-    except (OSError, UnicodeDecodeError) as exc:
-        raise AuthoredExamplesError(f"cannot read {SIDECAR_NAME}: {type(exc).__name__}") from exc
-    try:
-        document = yaml.safe_load(text)
-    except yaml.YAMLError as exc:
-        raise AuthoredExamplesError(f"{SIDECAR_NAME} is not valid YAML: {type(exc).__name__}") from exc
-
+    document = _read_sidecar_document(path)
     problems = validate_authored_examples(
         document,
         pilot=pilot,
@@ -511,8 +525,8 @@ def _candidates_from_document(document: Mapping[str, Any]) -> tuple[CandidateExa
 # API shape the pilot's README quotes (``Scene``, ``Node.CreateChildNode``, ``Box.ToMesh``, ``Scene.Save``
 # with a ``.stl`` path or ``FileFormat.STLBinary``/``STLASCII``). They go through exactly the same
 # validation as a sidecar file, are verified by the same verifier (compiled AND RUN, the artefact is read
-# back), and are labelled as authored. Until the supervisor's closing run executes them, their
-# verification-cache entries carry ``ran`` unknown.
+# back), and are labelled as authored. A sidecar file of such a pilot adds to them (TC-878), it does not
+# replace them. (3d/net moved its examples into its sidecar and left this table, TC-766.)
 _BUILTIN_PILOTS: Mapping[str, Mapping[str, Any]] = {
     "3d_java": {
         "library_repository": "aspose-3d-foss/Aspose.3D-FOSS-for-Java",
@@ -609,3 +623,39 @@ def load_builtin_authored_examples(
     if problems:
         raise AuthoredExamplesError("; ".join(problems))
     return _candidates_from_document(document)
+
+
+def load_authored_examples_with_builtin(
+    path: Path,
+    *,
+    pilot: str,
+    library_platform: str,
+    library_commit: str,
+    api_types: Sequence[Mapping[str, object]],
+) -> tuple[CandidateExample, ...]:
+    """TC-878: the examples this module carries for ``pilot``, then the entries of its sidecar at ``path``.
+
+    The sidecar is validated on its own, then the union of both lists is validated again as one document, so
+    the per-kind caps, the unique titles and the duplicate code rule hold across both; no two entries of the
+    union may share normalised code, whatever their kind. Raises ``AuthoredExamplesError`` listing every problem and
+    ``KeyError`` for a pilot with no built-in examples. The code is never imported, compiled or run here.
+    """
+    built_in = builtin_authored_document(pilot)["examples"]
+    document = _read_sidecar_document(path)
+    rules: dict[str, Any] = {
+        "pilot": pilot,
+        "library_platform": library_platform,
+        "library_commit": library_commit,
+        "api_types": api_types,
+    }
+    problems = validate_authored_examples(document, **rules)
+    if problems:
+        raise AuthoredExamplesError("; ".join(problems))
+    union = {**document, "examples": [*built_in, *document["examples"]]}
+    problems = validate_authored_examples(union, **rules)
+    hashes = [normalised_code_sha256(example["code"]) for example in union["examples"]]
+    if len(set(hashes)) != len(hashes):
+        problems.append("rule 9 (duplicate code): two examples of the union share the same code")
+    if problems:
+        raise AuthoredExamplesError(f"built-in examples plus {SIDECAR_NAME}: " + "; ".join(problems))
+    return _candidates_from_document(union)

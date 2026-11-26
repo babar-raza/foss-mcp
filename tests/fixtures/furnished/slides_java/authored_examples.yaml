@@ -334,3 +334,61 @@ examples:
         }
     }
   code_sha256: e865262eebaa5b8d6b40a9b97060c9dddedcac97376269c788dcdbe7645fe8d9
+- kind: upstream-sample
+  title: Set a shape outline's width, dash style and colour, then reload
+  description: Adds a rectangle, sets its outline width, dash style and solid colour through the line format, saves to memory, reloads and reads the width, dash style and colour back from the reloaded shape.
+  symbols:
+  - IShape.getLineFormat
+  - ILineFormat.setWidth
+  - ILineFormat.setDashStyle
+  - ILineFormat.getDashStyle
+  - ILineFormat.getWidth
+  - LineDashStyle.DASH
+  - Presentation.save
+  code: |
+    import java.io.ByteArrayInputStream;
+    import java.io.ByteArrayOutputStream;
+    import org.aspose.slides.foss.FillType;
+    import org.aspose.slides.foss.IAutoShape;
+    import org.aspose.slides.foss.ILineFormat;
+    import org.aspose.slides.foss.ISlide;
+    import org.aspose.slides.foss.LineDashStyle;
+    import org.aspose.slides.foss.Presentation;
+    import org.aspose.slides.foss.ShapeType;
+    import org.aspose.slides.foss.drawing.Color;
+    import org.aspose.slides.foss.export.SaveFormat;
+
+    public class ShapeOutlineRoundtripExample {
+        public static void main(String[] args) throws Exception {
+            ByteArrayOutputStream savedBytes = new ByteArrayOutputStream();
+            try (Presentation pres = new Presentation()) {
+                ISlide slide = pres.getSlides().get(0);
+                slide.getShapes().clear();
+                IAutoShape shape = slide.getShapes().addAutoShape(ShapeType.RECTANGLE, 50, 50, 200, 100);
+                ILineFormat line = shape.getLineFormat();
+                line.setWidth(3);
+                line.setDashStyle(LineDashStyle.DASH);
+                line.getFillFormat().setFillType(FillType.SOLID);
+                line.getFillFormat().getSolidFillColor().setColor(Color.fromArgb(255, 139, 0, 0));
+                pres.save(savedBytes, SaveFormat.PPTX);
+            }
+
+            try (Presentation reloaded = new Presentation(new ByteArrayInputStream(savedBytes.toByteArray()))) {
+                ILineFormat line = reloaded.getSlides().get(0).getShapes().get(0).getLineFormat();
+                Color color = line.getFillFormat().getSolidFillColor().getColor();
+                System.out.println("outline width: " + line.getWidth());
+                System.out.println("dash style: " + line.getDashStyle());
+                System.out.println("outline colour (ARGB): " + color.getA() + ", " + color.getR() + ", " + color.getG()
+                        + ", " + color.getB());
+                if (line.getWidth() != 3 || line.getDashStyle() != LineDashStyle.DASH || color.getR() != 139) {
+                    throw new AssertionError("expected the reloaded shape to keep its outline width, dash style and colour");
+                }
+            }
+        }
+    }
+  code_sha256: 6c2d3d9b0f5adc1e789457d7cd83f88063935bf5af355824fb705ded7aa6ab23
+  source:
+    path: tests/integration/org/aspose/slides/foss/integration/LineFormatTest.java
+    commit: 620a2614418854b4a18966a361e6907ddc88c7cb
+    license: MIT
+    adaptation: Merged testLineColorAndWidth and testLineDashStyle into one program that saves to memory instead of a temporary directory and replaced the JUnit assertions with printed values and one plain check.

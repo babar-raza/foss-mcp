@@ -22,8 +22,9 @@ What is simulated, per pilot that has an authored sidecar:
   way ``lexical_index_writer.build_lexical_index`` / ``generation_manifest.payload_stats`` build them, so the
   retrieval code sees the same BM25 statistics a real ingestion would give it.
 
-A pilot with no sidecar file (3d/java and tex/python carry their examples in code or have none) is copied as
-committed. Nothing here verifies, compiles or runs an example (the real ingestion does that and may reject one);
+A pilot with no sidecar file (tex/python has none) is copied as committed. For a pilot that
+``authored_examples.py`` also carries examples for (3d/java, TC-878) the simulated entries are those built-ins
+followed by the sidecar's, exactly the list the ingestion publishes. Nothing here verifies, compiles or runs an example (the real ingestion does that and may reject one);
 the simulation assumes every sidecar example is published, which is the worst case for a ratchet. Nothing is ever
 written to ``infra/demo-manifests``: the simulated tree lives in a directory the caller supplies.
 
@@ -52,6 +53,8 @@ from foss_mcp.indexing.authored_examples import (
     AUTHORED_LABEL,
     KIND_UPSTREAM_SAMPLE,
     SIDECAR_NAME,
+    builtin_authored_document,
+    has_builtin_authored_examples,
     upstream_sample_label,
 )
 from foss_mcp.indexing.example_verifier import RuntimeRecord, legacy_verification_level
@@ -90,6 +93,16 @@ class PilotCounts:
     committed_authored: int
     simulated_authored: int
     sidecar_examples: int | None  # None: the pilot has no sidecar and is copied as committed
+    # (else the number of published entries: the sidecar's, plus the built-ins of a pilot that has them)
+
+
+def published_sidecar_entries(pilot: str, sidecar_doc: dict[str, Any]) -> list[dict[str, Any]]:
+    """The entries the next ingestion publishes for a pilot with a sidecar: the built-in examples of a pilot that
+    ``authored_examples.py`` carries some for come first (TC-878), then the sidecar's own."""
+    entries = list(sidecar_doc["examples"])
+    if has_builtin_authored_examples(pilot):
+        entries = [*builtin_authored_document(pilot)["examples"], *entries]
+    return entries
 
 
 def library_platform(platform: str) -> str:
@@ -270,7 +283,7 @@ def _rewrite_generation(scope_dir: Path, sidecar: Path | None, pilot: str, platf
     sidecar_examples: int | None = None
     if sidecar is not None:
         sidecar_doc = yaml.safe_load(sidecar.read_text(encoding="utf-8"))
-        entries = sidecar_doc["examples"]
+        entries = published_sidecar_entries(pilot, sidecar_doc)
         sidecar_examples = len(entries)
         by_title = {example_title(text): text for text in committed_authored}
         kept = {key: doc for key, doc in documents.items() if not is_authored_example_text(doc["text"])}
@@ -363,6 +376,7 @@ __all__ = [
     "is_authored_example_text",
     "is_example_text",
     "library_platform",
+    "published_sidecar_entries",
     "render_authored_chunk",
     "repointed",
     "simulated_pilot_counts",

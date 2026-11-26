@@ -109,7 +109,13 @@ EXPECTED_SCOPES = 32
 # example vector point; their four generation files grew by 204_831, 159_917, 128_860 and 39_562 bytes (about 41 KB per example). The
 # committed tree measures 54_311_506 bytes (generation files, pointers and sidecars). Same rule as TC-848..TC-876: the measurement
 # rounded up to the next 10_000. The margin under the 55_000_000 lean ceiling is 688_494 bytes (680_000 from the budget).
-TREE_BYTES_BUDGET = 54_320_000
+# re-pinned by TC-878: 54_320_000 -> 54_610_000. 3d/java and slides/java were regenerated with 7 adopted upstream samples (6 and 1;
+# focused programs adapted from their repositories' own tests) to reach their Appendix C minimums: 4 -> 10 and 13 -> 14 example
+# chunks, each with one gateway 4096-dim example vector point; their two generation files grew by 252_680 and 44_784 bytes (about
+# 42 KB per example). The committed tree measures 54_608_970 bytes (generation files, pointers and sidecars). Same rule as
+# TC-848..TC-877: the measurement rounded up to the next 10_000. The margin under the 55_000_000 lean ceiling is 391_030 bytes
+# (390_000 from the budget).
+TREE_BYTES_BUDGET = 54_610_000
 # re-pinned by TC-778: 6_060_000 -> 7_390_000 (the largest generation file is pdf/java again, now
 # 7_031_594 bytes, after the supervisor's TC-743/TC-744/TC-748 authored-examples re-ingest finally
 # caught pdf/java's own generation up to the per-member documentation rendering already present on

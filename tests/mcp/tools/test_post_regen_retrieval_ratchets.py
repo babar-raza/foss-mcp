@@ -137,9 +137,18 @@ def test_the_simulation_covers_every_baked_pilot_and_every_sidecar_example(tree:
     with_sidecar = {
         pilot: value for pilot, value in tree.counts.items() if value.sidecar_examples is not None
     }
-    assert len(with_sidecar) == 30, sorted(set(tree.counts) - set(with_sidecar))
+    # TC-878: 3d/java gained a sidecar beside its two built-in examples (30 -> 31; only tex/python has none). Its
+    # published entries are those built-ins and the sidecar's, so neither may vanish from the simulated tree.
+    assert len(with_sidecar) == 31, sorted(set(tree.counts) - set(with_sidecar))
     for pilot, value in with_sidecar.items():
         assert value.simulated_authored == value.sidecar_examples, pilot
+    java_3d = {
+        sim.example_title(document["text"])
+        for document in _documents(tree.root, "3d__java__self_extracted")["documents"].values()
+        if sim.is_authored_example_text(document["text"])
+    }
+    assert {"Save a box mesh as an STL file", "Save a sphere mesh as an ASCII STL file"} <= java_3d
+    assert with_sidecar["3d__java"].sidecar_examples == with_sidecar["3d__java"].committed_authored == 8
     committed_examples = sum(v.committed_examples for v in tree.counts.values())
     simulated_examples = sum(v.simulated_examples for v in tree.counts.values())
     assert simulated_examples >= committed_examples, (
@@ -178,12 +187,13 @@ def test_every_simulated_authored_chunk_is_a_current_sidecar_entry_in_the_real_c
             for document in _documents(tree.root, f"{pilot}__self_extracted")["documents"].values()
             if sim.is_authored_example_text(document["text"])
         ]
+        entries = sim.published_sidecar_entries(f"{family}_{platform}", sidecar)
         assert sorted(sim.example_title(text) for text in texts) == sorted(
-            entry["title"] for entry in sidecar["examples"]
+            entry["title"] for entry in entries
         ), pilot
         # TC-873: an entry of ``kind: upstream-sample`` is simulated as ``Provenance: upstream-sample`` with its
         # ``Sample-Source:`` line; every other entry as ``Provenance: authored``.
-        kind_by_title = {entry["title"]: entry.get("kind", "authored") for entry in sidecar["examples"]}
+        kind_by_title = {entry["title"]: entry.get("kind", "authored") for entry in entries}
         for text in texts:
             lines = text.split("\n")
             kind = kind_by_title[sim.example_title(text)]

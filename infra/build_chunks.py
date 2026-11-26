@@ -76,6 +76,7 @@ from foss_mcp.indexing.authored_examples import (
     AuthoredExamplesError,
     has_builtin_authored_examples,
     load_authored_examples,
+    load_authored_examples_with_builtin,
     load_builtin_authored_examples,
     upstream_sample_label,
 )
@@ -458,40 +459,44 @@ def _load_authored_candidates(args: argparse.Namespace) -> tuple[CandidateExampl
     A sidecar is looked for only when the page sits at ``<pilot dir>/pages/<page>``: then
     ``<pilot dir>/authored_examples.yaml`` is loaded (pilot = the directory's name; platform and
     commit from the arguments; api types from ``--api-surface``). No sidecar gives an empty tuple.
-    An invalid or stale sidecar never stops the build and never publishes any authored example: one
-    ``authored examples ignored: ...`` line is printed and the README candidates alone are used.
+    An invalid or stale sidecar never stops the build and never publishes any of its examples: one
+    ``authored examples ignored: ...`` line is printed and, for a pilot with only that sidecar, the README
+    candidates alone are used.
+
+    TC-878: a pilot that ``authored_examples.py`` carries examples for gets those AND the entries of its
+    sidecar, built-ins first. When that sidecar (alone or together with the built-ins) is invalid, the same
+    line is printed and none of the sidecar's entries is used; the built-in examples are still used, so a bad
+    sidecar never removes an example the pilot already served.
     """
     page_path = Path(args.furnished_page)
     if page_path.parent.name != "pages":
         return ()
     sidecar = page_path.parent.parent / SIDECAR_NAME
-    builtin_pilot = page_path.parent.parent.name
-    # TC-565: a pilot with no sidecar file may carry its authored examples in authored_examples.py itself.
-    use_builtin = not sidecar.is_file() and has_builtin_authored_examples(builtin_pilot)
-    if not sidecar.is_file() and not use_builtin:
+    pilot = page_path.parent.parent.name
+    # TC-565: a pilot may carry authored examples in authored_examples.py itself, with or without a sidecar.
+    has_builtin = has_builtin_authored_examples(pilot)
+    if not sidecar.is_file() and not has_builtin:
         return ()
+    built_in: tuple[CandidateExample, ...] = ()
     try:
         fixture = json.loads(Path(args.api_surface).read_text(encoding="utf-8"))
         api_types = fixture["types"]
         if not isinstance(api_types, list):
             raise TypeError("the api_surface types entry is not a list")
-        if use_builtin:
-            return load_builtin_authored_examples(
-                builtin_pilot,
-                library_platform=args.library_platform,
-                library_commit=args.library_commit,
-                api_types=api_types,
-            )
-        return load_authored_examples(
-            sidecar,
-            pilot=page_path.parent.parent.name,
-            library_platform=args.library_platform,
-            library_commit=args.library_commit,
-            api_types=api_types,
-        )
+        rules: dict[str, Any] = {
+            "library_platform": args.library_platform,
+            "library_commit": args.library_commit,
+            "api_types": api_types,
+        }
+        if not has_builtin:
+            return load_authored_examples(sidecar, pilot=pilot, **rules)
+        built_in = load_builtin_authored_examples(pilot, **rules)
+        if not sidecar.is_file():
+            return built_in
+        return load_authored_examples_with_builtin(sidecar, pilot=pilot, **rules)
     except (AuthoredExamplesError, OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         print(f"authored examples ignored: {str(exc)[:600]}")
-        return ()
+        return built_in
 
 
 def _page_java_imports(path: Path | None) -> tuple[str, ...]:

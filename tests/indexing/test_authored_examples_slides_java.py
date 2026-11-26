@@ -1,4 +1,4 @@
-"""Offline checks of the slides/java authored-example sidecar (TC-754, REQ-G3-014).
+"""Offline checks of the slides/java authored-example sidecar (TC-754 and TC-878, REQ-G3-014).
 
 ``tests/fixtures/furnished/slides_java/authored_examples.yaml`` holds six authored examples
 written against the real public API of ``org.aspose.slides.foss`` (Aspose.Slides FOSS for Java) at
@@ -21,6 +21,10 @@ compiles and runs it exactly as written with no wrapper and no furnished-page im
 source verbatim). Every one was built with ``mvn package -Dmaven.test.skip=true`` against the real
 pinned commit, individually compiled with ``javac`` and run with ``java`` by this card's author, and
 then passed through the real ``verify_java_example`` before being committed here.
+
+TC-878 added a seventh entry after the six authored ones: one ``kind: upstream-sample`` program adapted from the
+repository's own integration test of line formatting (a shape outline's width, dash style and colour read back after a
+save and reload), compiled and run by its author against the pinned source and the published 26.7.0 jar.
 
 This file proves the sidecar is well-formed, labelled, tied to the pinned commit and uses only
 symbols that resolve in the pilot's extraction. Whether the examples compile or run under the real
@@ -64,8 +68,12 @@ PAGE = FIXTURES / "furnished" / PILOT / "pages" / "_index.md"
 API_SURFACE = FIXTURES / PILOT / "api_surface.json"
 CHART_VALUES = REPO_ROOT / "infra" / "helm" / "foss-mcp" / "values.yaml"
 
-EXPECTED_EXAMPLES = 6
-EXAMPLE_NUMBERS = [1, 2, 3, 4, 5, 6]
+AUTHORED_NUMBERS = [1, 2, 3, 4, 5, 6]
+UPSTREAM_NUMBERS = [7]
+EXAMPLE_NUMBERS = AUTHORED_NUMBERS + UPSTREAM_NUMBERS
+EXPECTED_EXAMPLES = len(EXAMPLE_NUMBERS)
+UPSTREAM_TITLE = "Set a shape outline's width, dash style and colour, then reload"
+UPSTREAM_SOURCE = "tests/integration/org/aspose/slides/foss/integration/LineFormatTest.java"
 
 _IMPORT_LINE_RE = re.compile(r"(?m)^import\s+([^;]+);")
 _LIBRARY_IMPORT_PREFIX = "org.aspose.slides.foss"
@@ -112,11 +120,24 @@ def _readme_titles() -> set[str]:
     return titles
 
 
-def test_the_sidecar_loads_and_yields_exactly_six_authored_candidates() -> None:
+def test_the_sidecar_loads_and_yields_six_authored_candidates_then_one_upstream_sample() -> None:
     candidates = _candidates()
-    assert len(candidates) == EXPECTED_EXAMPLES
-    assert {candidate.provenance for candidate in candidates} == {"authored"}
+    assert len(candidates) == EXPECTED_EXAMPLES == 7
+    assert [candidate.provenance for candidate in candidates] == ["authored"] * 6 + ["upstream-sample"]
     assert {candidate.language for candidate in candidates} == {"java"}
+
+
+@pytest.mark.parametrize("number", UPSTREAM_NUMBERS)
+def test_the_upstream_sample_names_its_source_file_at_the_pinned_commit(number: int) -> None:
+    example = _example(number)
+    assert example["kind"] == "upstream-sample"
+    assert example["title"] == UPSTREAM_TITLE
+    source = example["source"]
+    assert set(source) == {"path", "commit", "license", "adaptation"}
+    assert source["path"] == UPSTREAM_SOURCE
+    assert source["commit"] == _pilot_library()["commit"]
+    assert source["license"] == "MIT"
+    assert source["adaptation"].strip()
 
 
 def test_the_sidecar_header_matches_the_chart_pin() -> None:
@@ -159,7 +180,7 @@ def test_the_code_hash_matches(number: int) -> None:
     assert example["code_sha256"] == normalised_code_sha256(example["code"])
 
 
-@pytest.mark.parametrize("number", EXAMPLE_NUMBERS)
+@pytest.mark.parametrize("number", AUTHORED_NUMBERS)
 def test_the_label_comment_is_the_first_non_blank_line(number: int) -> None:
     code = _example(number)["code"]
     first = next(line.strip() for line in code.splitlines() if line.strip())

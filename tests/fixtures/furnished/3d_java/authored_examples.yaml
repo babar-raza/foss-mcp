@@ -1,0 +1,294 @@
+schema_version: 1
+pilot: 3d_java
+library_repository: aspose-3d-foss/Aspose.3D-FOSS-for-Java
+library_commit: 3d2ed6be91f5abdd1c52ecbcfa192719883cb1b3
+language: java
+examples:
+- kind: upstream-sample
+  title: Build a scene from a primitive mesh and read it back
+  description: 'Builds a scene from a Cylinder primitive: converts it with toMesh, attaches the mesh to a child node of the scene root, then reads the node, its mesh and the mesh''s control point and polygon counts back from the scene graph.'
+  symbols:
+  - Scene
+  - Cylinder
+  - Cylinder.toMesh
+  - Node.createChildNode
+  - Node.getChild
+  - Node.getEntity
+  - Mesh.getPolygonCount
+  code: |
+    import com.aspose.threed.Cylinder;
+    import com.aspose.threed.Mesh;
+    import com.aspose.threed.Node;
+    import com.aspose.threed.Scene;
+
+    public class BuildSceneFromPrimitiveExample {
+        public static void main(String[] args) {
+            Scene scene = new Scene();
+            // Convert the primitive with toMesh() and attach the mesh: the primitive object itself holds no polygons.
+            Mesh mesh = new Cylinder().toMesh();
+            scene.getRootNode().createChildNode("cylinder", mesh);
+
+            Node node = scene.getRootNode().getChild("cylinder");
+            Mesh attached = (Mesh) node.getEntity();
+            System.out.println("node: " + node.getName());
+            System.out.println("root children: " + scene.getRootNode().getChildNodes().size());
+            System.out.println("control points: " + attached.getControlPoints().size());
+            System.out.println("polygons: " + attached.getPolygonCount());
+            if (attached != mesh || attached.getPolygonCount() == 0 || node.getParentNode() != scene.getRootNode()) {
+                throw new AssertionError("the scene did not hold the cylinder mesh under its root node");
+            }
+        }
+    }
+  code_sha256: e7a228040956893052b6524685fb86489b7edc8348c633738cd9e9fc2aa2fb09
+  source:
+    path: src/test/java/com/aspose/threed/SceneTest.java
+    commit: 3d2ed6be91f5abdd1c52ecbcfa192719883cb1b3
+    license: MIT
+    adaptation: Took the scene and child node construction of testNodeCreation, attached a Cylinder primitive's mesh to the node, replaced the JUnit assertions with printed values and a plain check, and wrapped it in a main method.
+- kind: upstream-sample
+  title: Define a NURBS curve's control data and read it back
+  description: Creates a degree 3 NurbsCurve, sets its type, adds four weighted control points and its knot vector, and reads the order, degree, type, control points and knots back from the curve. Sampling points along the curve is not implemented in this edition.
+  symbols:
+  - NurbsCurve
+  - NurbsCurve.setDegree
+  - NurbsCurve.getControlPoints
+  - NurbsCurve.getKnotVectors
+  - NurbsCurve.setCurveType
+  - Vector4
+  code: |
+    import com.aspose.threed.NurbsCurve;
+    import com.aspose.threed.NurbsType;
+    import com.aspose.threed.Vector4;
+
+    public class NurbsCurveControlPointsExample {
+        public static void main(String[] args) {
+            NurbsCurve curve = new NurbsCurve("profile");
+            curve.setDegree(3);
+            curve.setCurveType(NurbsType.OPEN);
+            curve.getControlPoints().add(new Vector4(0, 0, 0, 1));
+            curve.getControlPoints().add(new Vector4(1, 2, 0, 1));
+            curve.getControlPoints().add(new Vector4(2, 2, 0, 1));
+            curve.getControlPoints().add(new Vector4(3, 0, 0, 1));
+            for (double knot : new double[] {0, 0, 0, 0, 1, 1, 1, 1}) {
+                curve.getKnotVectors().add(knot);
+            }
+
+            // The curve data is read back from the object; sampling points along the curve is not implemented.
+            System.out.println("name: " + curve.getName());
+            System.out.println("order: " + curve.getOrder() + ", degree: " + curve.getDegree());
+            System.out.println("type: " + curve.getCurveType());
+            for (Vector4 point : curve.getControlPoints()) {
+                System.out.println("control point: " + point.x + " " + point.y + " " + point.z + ", weight " + point.w);
+            }
+            System.out.println("knots: " + curve.getKnotVectors());
+            if (curve.getOrder() != 4 || curve.getControlPoints().size() != 4 || curve.getKnotVectors().size() != 8) {
+                throw new AssertionError("the curve did not keep its order, control points and knots");
+            }
+        }
+    }
+  code_sha256: eb08189180a87cede1b2fbacad604bb86dab52620cd0e89c9c218e2b92f1b264
+  source:
+    path: src/test/java/com/aspose/threed/NurbsCurveTests.java
+    commit: 3d2ed6be91f5abdd1c52ecbcfa192719883cb1b3
+    license: MIT
+    adaptation: Merged the control point, knot vector, degree and curve type tests into one program that prints the values read back from the curve, with the JUnit assertions replaced by one plain check.
+- kind: upstream-sample
+  title: Detect the STL format of a file stream and load its mesh
+  description: Writes a one-triangle ASCII STL file, asks FileFormat.detect for the format of its file stream (the format is taken from the file name passed with the stream, not from the bytes), opens a second stream into a Scene with that format and reads the loaded mesh's control point and polygon counts back.
+  symbols:
+  - FileFormat.detect
+  - FileFormat.getFileFormatType
+  - Stream.wrap
+  - Scene.open
+  - Mesh.getControlPoints
+  - Mesh.getPolygonCount
+  code: |
+    import com.aspose.threed.FileFormat;
+    import com.aspose.threed.FileFormatType;
+    import com.aspose.threed.Mesh;
+    import com.aspose.threed.Scene;
+    import com.aspose.threed.Stream;
+    import java.io.FileInputStream;
+    import java.nio.file.Files;
+    import java.nio.file.Path;
+
+    public class DetectStlFormatFromStreamExample {
+        public static void main(String[] args) throws Exception {
+            Path path = Files.createTempFile("triangle", ".stl");
+            Files.writeString(path, "solid test\n"
+                    + " facet normal 0 0 1\n"
+                    + "  outer loop\n"
+                    + "   vertex 0 0 0\n"
+                    + "   vertex 1 0 0\n"
+                    + "   vertex 0 1 0\n"
+                    + "  endloop\n"
+                    + " endfacet\n"
+                    + "endsolid test\n");
+
+            // detect() takes the format from the extension of the file name; it does not inspect the stream bytes.
+            FileFormat format;
+            try (FileInputStream stream = new FileInputStream(path.toFile())) {
+                format = FileFormat.detect(Stream.wrap(stream), path.getFileName().toString());
+            }
+            Scene scene = new Scene();
+            try (FileInputStream stream = new FileInputStream(path.toFile())) {
+                scene.open(Stream.wrap(stream), format);
+            } finally {
+                Files.deleteIfExists(path);
+            }
+
+            Mesh mesh = (Mesh) scene.getRootNode().getChildNodes().get(0).getEntities().get(0);
+            System.out.println("detected format: " + format.getFileFormatType());
+            System.out.println("loaded control points: " + mesh.getControlPoints().size());
+            System.out.println("loaded polygons: " + mesh.getPolygonCount());
+            if (format.getFileFormatType() != FileFormatType.STL || mesh.getControlPoints().size() != 3
+                    || mesh.getPolygonCount() != 1) {
+                throw new AssertionError("the stream was not detected and loaded as the one-triangle STL");
+            }
+        }
+    }
+  code_sha256: 6537430f2c8b712657c950a1afc66211a0113edeb141fa59be4c849f0aa7499d
+  source:
+    path: src/test/java/com/aspose/threed/FormatDetectionTests.java
+    commit: 3d2ed6be91f5abdd1c52ecbcfa192719883cb1b3
+    license: MIT
+    adaptation: Combined detectStlFormatFromStream and openStreamWithAutoDetectionStl, replaced the repository's testdata STL file with a one-triangle file the program writes itself, and replaced the JUnit assertions with printed values and a plain check.
+- kind: upstream-sample
+  title: Attach a named child node and set translation and scaling
+  description: Creates a node under the scene root, names a second node with setName and attaches it as a child with addChildNode, sets the parent's translation and scaling through its Transform and reads the name, the parent link, the translation and the scaling back.
+  symbols:
+  - Node.createChildNode
+  - Node.addChildNode
+  - Node.getTransform
+  - Transform.setTranslation
+  - Transform.setScaling
+  - Transform.getTranslation
+  - Node.getParentNode
+  code: |
+    import com.aspose.threed.Node;
+    import com.aspose.threed.Scene;
+    import com.aspose.threed.Transform;
+    import com.aspose.threed.Vector3;
+
+    public class NodeHierarchyTransformExample {
+        public static void main(String[] args) {
+            Scene scene = new Scene();
+            Node parent = scene.getRootNode().createChildNode("TestNode");
+            Node child = new Node();
+            child.setName("ChildNode");
+            parent.addChildNode(child);
+
+            Transform transform = parent.getTransform();
+            transform.setTranslation(1, 2, 3);
+            transform.setScaling(new Vector3(2, 2, 2));
+
+            Vector3 translation = parent.getTransform().getTranslation();
+            Vector3 scaling = parent.getTransform().getScaling();
+            System.out.println("root: " + scene.getRootNode().getName());
+            System.out.println("children of root: " + scene.getRootNode().getChildNodes().size());
+            System.out.println("child node name: " + child.getName());
+            System.out.println("attached to: " + child.getParentNode().getName());
+            System.out.println("translation: " + translation.x + " " + translation.y + " " + translation.z);
+            System.out.println("scaling: " + scaling.x + " " + scaling.y + " " + scaling.z);
+            if (translation.x != 1 || translation.y != 2 || translation.z != 3 || scaling.x != 2) {
+                throw new AssertionError("the node did not keep its translation and scaling");
+            }
+            if (child.getParentNode() != parent || !parent.getChildNodes().contains(child)) {
+                throw new AssertionError("the child node was not attached to its parent");
+            }
+        }
+    }
+  code_sha256: fc9a6944bcc8f6dc8e4301ecc46de01081fcbbd95a03c06f6681e4a8aa3736ea
+  source:
+    path: src/test/java/com/aspose/threed/SceneTest.java
+    commit: 3d2ed6be91f5abdd1c52ecbcfa192719883cb1b3
+    license: MIT
+    adaptation: Combined testNodeCreation and testTransform on a node attached to the scene, added a named child node attached with addChildNode and a scaling, and replaced the JUnit assertions with printed values and plain checks.
+- kind: upstream-sample
+  title: Assign Lambert and Phong materials to nodes and read properties back
+  description: Creates a LambertMaterial with a diffuse colour and transparency and a PhongMaterial with a specular colour and shininess, assigns each to a node with Node.setMaterial and reads the properties back from the nodes.
+  symbols:
+  - LambertMaterial
+  - LambertMaterial.setDiffuseColor
+  - LambertMaterial.setTransparency
+  - PhongMaterial
+  - PhongMaterial.setSpecularColor
+  - PhongMaterial.setShininess
+  - Node.setMaterial
+  - Node.getMaterial
+  code: |
+    import com.aspose.threed.LambertMaterial;
+    import com.aspose.threed.Node;
+    import com.aspose.threed.PhongMaterial;
+    import com.aspose.threed.Scene;
+    import com.aspose.threed.Vector3;
+
+    public class LambertAndPhongMaterialExample {
+        public static void main(String[] args) {
+            Scene scene = new Scene();
+            Node matte = scene.getRootNode().createChildNode("matte");
+            Node shiny = scene.getRootNode().createChildNode("shiny");
+
+            LambertMaterial lambert = new LambertMaterial("MatteRed");
+            lambert.setDiffuseColor(new Vector3(0.5, 0.0, 0.0));
+            lambert.setTransparency(0.3);
+            matte.setMaterial(lambert);
+
+            PhongMaterial phong = new PhongMaterial("ShinyWhite");
+            phong.setSpecularColor(new Vector3(0.8, 0.8, 0.8));
+            phong.setShininess(50.0);
+            shiny.setMaterial(phong);
+
+            LambertMaterial first = (LambertMaterial) matte.getMaterial();
+            PhongMaterial second = (PhongMaterial) shiny.getMaterial();
+            System.out.println(first.getName() + " diffuse red: " + first.getDiffuseColor().x
+                    + ", transparency: " + first.getTransparency());
+            System.out.println(second.getName() + " specular red: " + second.getSpecularColor().x
+                    + ", shininess: " + second.getShininess());
+            if (first.getTransparency() != 0.3 || second.getShininess() != 50.0) {
+                throw new AssertionError("a material property was not kept on its node");
+            }
+        }
+    }
+  code_sha256: ab07704a0e09afd423064cf42874f9fbb92601380c784e5b7fd710107e0dcc46
+  source:
+    path: src/test/java/com/aspose/threed/MaterialTests.java
+    commit: 3d2ed6be91f5abdd1c52ecbcfa192719883cb1b3
+    license: MIT
+    adaptation: Merged the Lambert and Phong property tests, assigned each material to a scene node, and replaced the JUnit assertions with printed values read back from the nodes and one plain check.
+- kind: upstream-sample
+  title: Add two vectors and compute dot and cross products
+  description: Adds two Vector3 values with Vector3.add, computes their dot product and the cross product of the unit X and unit Y vectors, and prints the three results.
+  symbols:
+  - Vector3
+  - Vector3.add
+  - Vector3.dot
+  - Vector3.cross
+  - Vector3.getUnitX
+  - Vector3.getUnitY
+  code: |
+    import com.aspose.threed.Vector3;
+
+    public class Vector3MathExample {
+        public static void main(String[] args) {
+            Vector3 a = new Vector3(1, 2, 3);
+            Vector3 b = new Vector3(4, 5, 6);
+
+            Vector3 sum = Vector3.add(a, b);
+            double dot = a.dot(b);
+            Vector3 cross = Vector3.getUnitX().cross(Vector3.getUnitY());
+
+            System.out.println("sum: " + sum.x + " " + sum.y + " " + sum.z);
+            System.out.println("dot product: " + dot);
+            System.out.println("unit X cross unit Y: " + cross.x + " " + cross.y + " " + cross.z);
+            if (sum.x != 5 || sum.y != 7 || sum.z != 9 || dot != 32 || cross.z != 1) {
+                throw new AssertionError("unexpected vector arithmetic result");
+            }
+        }
+    }
+  code_sha256: 96b4a16348ce1ae31fa4d92201e069c0560e7153aca5715dd2e52c929feac9db
+  source:
+    path: src/test/java/com/aspose/threed/Vector3Test.java
+    commit: 3d2ed6be91f5abdd1c52ecbcfa192719883cb1b3
+    license: MIT
+    adaptation: Merged testAdd, testDot and testCross into one program that prints each result, with the JUnit assertions replaced by one plain check.
