@@ -194,7 +194,8 @@ def is_thin_type_chunk(text: str) -> bool:
     """A thin re-export-shell chunk carries ``chunk_builder._format_type_text``'s own ``Defined-In:``
     line (TC-686: emitted if and only if the chunk is thin, confirmed by direct read of its real
     call site inside ``build_chunks_from_api_surface``). Python-only, by construction: no other
-    platform's extractor pairs a re-export shell with the definition it points to."""
+    platform's extractor pairs a re-export shell with the definition it points to. TC-883: a
+    re-exported function is such a shell too."""
     return bool(_DEFINED_IN_LINE.search(text))
 
 
@@ -206,6 +207,28 @@ def full_type_chunks_served(texts: Iterable[str]) -> int:
     return sum(
         1 for text in symbol_texts(texts) if kind_of(text) != FUNCTION_KIND and not is_thin_type_chunk(text)
     )
+
+
+def full_function_chunks_served(texts: Iterable[str]) -> int:
+    """TC-883 (RD2-047): the number of FULL (non-thin) function chunks - the line's functions numerator counts a
+    re-exported function once, exactly as it counts a re-exported type."""
+    return sum(
+        1 for text in symbol_texts(texts) if kind_of(text) == FUNCTION_KIND and not is_thin_type_chunk(text)
+    )
+
+
+def dangling_function_pointers(texts: Iterable[str]) -> list[str]:
+    """TC-883: every thin function chunk must point at a function that is served in full, so that leaving a pointer
+    out of the count can never hide a function."""
+    functions = [text for text in symbol_texts(texts) if kind_of(text) == FUNCTION_KIND]
+    full = {fqn_of(text) for text in functions if not is_thin_type_chunk(text)}
+    problems: list[str] = []
+    for text in functions:
+        if is_thin_type_chunk(text):
+            target = text.split("Defined-In:", 1)[1].split("\n", 1)[0].strip()
+            if target not in full:
+                problems.append(f"the function pointer {fqn_of(text)} names {target}, not served in full")
+    return problems
 
 
 def non_test_entries(fixture: Mapping[str, Any]) -> list[Mapping[str, Any]]:
@@ -326,6 +349,7 @@ def coverage_problems(fixture: Mapping[str, Any], texts: Sequence[str]) -> list[
     if line is None:
         return problems or ["the generation has no symbol chunk"]
     types, functions = served_counts(texts)
+    problems.extend(dangling_function_pointers(texts))
     want_types, want_functions = fixture_counts(fixture) if has_symbol_counts(fixture) else (0, 0)
     if has_symbol_counts(fixture):
         # TC-730: the line's N is chunk_builder's own DEDUPED numerator (one full chunk per canonical
@@ -337,15 +361,16 @@ def coverage_problems(fixture: Mapping[str, Any], texts: Sequence[str]) -> list[
                 f"the line says {line.all_indexed} of {line.all_total} types (constants/variables included); "
                 f"served {full_types} full (non-thin) type chunks (of {types} total), fixture {want_types}"
             )
+        full_functions = full_function_chunks_served(texts)
         if want_functions > 0:
             if line.functions_indexed is None:
                 problems.append(
                     f"the line has no functions clause; the fixture has {want_functions} functions"
                 )
-            elif (line.functions_indexed, line.functions_total) != (functions, want_functions):
+            elif (line.functions_indexed, line.functions_total) != (full_functions, want_functions):
                 problems.append(
-                    f"the line says {line.functions_indexed} of {line.functions_total} functions; "
-                    f"served {functions}, fixture {want_functions}"
+                    f"the line says {line.functions_indexed} of {line.functions_total} functions; served "
+                    f"{full_functions} full (non-thin) function chunks (of {functions}), fixture {want_functions}"
                 )
         elif line.functions_indexed is not None or functions:
             problems.append("a functions clause or a function chunk although the fixture has no functions")
@@ -387,9 +412,10 @@ def stale_coverage_problems(texts: Sequence[str]) -> list[str]:
     else:
         if line.all_indexed != full_types:
             problems.append(f"the line says {line.all_indexed} types, the generation serves {full_types}")
-        if line.functions_indexed != functions:
+        full_functions = full_function_chunks_served(texts)
+        if line.functions_indexed != full_functions:
             problems.append(
-                f"the line says {line.functions_indexed} functions, the generation serves {functions}"
+                f"the line says {line.functions_indexed} functions, the generation serves {full_functions}"
             )
     return problems
 
@@ -676,6 +702,23 @@ def test_the_coverage_check_accepts_an_honest_line_and_flags_every_wrong_number(
             _generation(3, 2, "3 of 4 types; 2 of 2 functions"),
         )
     )
+
+
+def test_the_coverage_check_counts_a_re_exported_function_once() -> None:
+    fixture = {"type_count": 3, "truncated": False, "symbol_counts": {"types": 1, "functions": 1}}
+
+    def generation(line: str, target: str) -> list[str]:
+        pointer = f"FQN: pkg.f\nKind: function\nDefined-In: {target}\n\nAPI-Coverage: {line}"
+        return [_chunk("T", "class", line), _chunk("pkg.api.f", FUNCTION_KIND, line), pointer]
+
+    once = "1 of 1 types; 1 of 1 functions"
+    assert coverage_problems(fixture, generation(once, "pkg.api.f")) == []
+    assert stale_coverage_problems(generation(once, "pkg.api.f")) == []
+    # counted twice, and a pointer that names a function nobody serves in full
+    twice = "1 of 1 types; 2 of 2 functions"
+    assert coverage_problems(fixture, generation(twice, "pkg.api.f"))
+    assert stale_coverage_problems(generation(twice, "pkg.api.f"))
+    assert any("not served in full" in p for p in coverage_problems(fixture, generation(once, "pkg.api.g")))
 
 
 def test_the_coverage_check_reads_an_older_fixture_by_its_own_entries() -> None:

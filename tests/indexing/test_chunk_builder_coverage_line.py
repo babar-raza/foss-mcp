@@ -223,7 +223,9 @@ def test_committed_tex_python_fixture_at_26_11_1_states_no_unparsed_file() -> No
     fixture = _real("tex_python")
     texts = _texts(fixture)
     assert len(texts) == 31
-    assert all(text.splitlines()[-1] == "API-Coverage: 16 of 16 types; 8 of 8 functions" for text in texts)
+    # TC-883 (RD2-047): 8 -> 7 functions; aspose_tex.create_input_source is the re-export of
+    # aspose_tex.presentation.create_input_source and is now counted once (both entries stay served).
+    assert all(text.splitlines()[-1] == "API-Coverage: 16 of 16 types; 7 of 7 functions" for text in texts)
     assert not any("could not be parsed" in text for text in texts)
 
 

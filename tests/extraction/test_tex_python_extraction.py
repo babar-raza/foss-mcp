@@ -131,7 +131,14 @@ def test_the_fixture_counts_the_functions_and_the_types_separately() -> None:
         "tex_to_svg",
         "tex_version",
     }
-    assert data["symbol_counts"]["functions"] == len(functions) > 0
+    # TC-883 (RD2-047): create_input_source is served under its definition and under the package root, and is
+    # counted once: 8 function entries, 7 functions.
+    pointers = {
+        entry["class_import"]: entry["reexport_of"] for entry in functions if entry.get("reexport_of")
+    }
+    assert pointers == {"aspose_tex.create_input_source": "aspose_tex.presentation.create_input_source"}
+    assert len(functions) == 8
+    assert data["symbol_counts"]["functions"] == len(functions) - len(pointers) == 7
     identities = symbol_identity.compute_canonical_identities(data["types"])
     assert (
         data["symbol_counts"]["types"]

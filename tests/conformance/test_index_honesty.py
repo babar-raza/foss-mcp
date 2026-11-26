@@ -361,13 +361,18 @@ def test_alias_duplication_sub_case_most_pilots_are_zero_or_a_handful(corpus: Co
     python`, `note__python`, `page__python`, `tex__python`). ``zero_groups`` is unchanged at 9 -
     every pilot that had zero duplicate-body groups before `TC-686` still has zero now; `TC-686`
     only shrinks pilots that already had some duplication, it never introduces a new zero.
+
+    G3/TC-883 (RD2-047): 19 -> 20. barcode/python's re-exported functions are thin pointers now, so its
+    duplicate-body chunks fall from 21 (10 groups) to 3 (1 group) and it is at or below the threshold
+    again; ``zero_groups`` is unchanged at 9.
     """
     _, measurements = _alias_duplication_observations(corpus)
     at_or_below_threshold = [
         name for name, (_, chunks, _) in measurements.items() if chunks <= DUPLICATE_CHUNK_THRESHOLD
     ]
     zero_groups = [name for name, (groups, _, _) in measurements.items() if groups == 0]
-    assert len(at_or_below_threshold) == 19, sorted(at_or_below_threshold)
+    assert measurements["barcode__python"] == (1, 3, 70), measurements["barcode__python"]
+    assert len(at_or_below_threshold) == 20, sorted(at_or_below_threshold)
     assert len(zero_groups) == 9, sorted(zero_groups)
 
 

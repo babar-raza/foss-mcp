@@ -194,7 +194,9 @@ def test_the_committed_tex_fixture_at_26_11_1_raises_no_notice_and_counts_no_unp
     assert build_chunks._extraction_notice_chunks(fixture) == []
     assert build_chunks._coverage_fixture(fixture) is fixture
     lines = _coverage_lines(fixture)
-    assert lines == {"API-Coverage: 16 of 16 types; 8 of 8 functions"}
+    # TC-883 (RD2-047): 8 -> 7 functions; aspose_tex.create_input_source is the re-export of
+    # aspose_tex.presentation.create_input_source and is now counted once (both entries stay served).
+    assert lines == {"API-Coverage: 16 of 16 types; 7 of 7 functions"}
 
 
 # --- deprecation replacements (RD3-091) ------------------------------------------------------------------------------

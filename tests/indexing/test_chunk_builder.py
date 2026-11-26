@@ -538,3 +538,36 @@ def test_real_pdf_net_property_writability_bool_shape_is_unaffected() -> None:
     # pdf/net never has a bare "Kind: function" entry with a synthesized single-method list -
     # its own real fixture has no kind == "function" entries at all.
     assert not any(entry.get("kind") == "function" for entry in pdf_net_fixture["types"])
+
+
+def test_a_csharp_const_field_is_tagged_and_other_constants_are_not() -> None:
+    """TC-883 (RD2-208): a C# ``const`` field reads as a constant, never like a read-only property; the
+    ``constant`` kind of another language keeps its rendering."""
+
+    def member(name: str, file: str, kind: str | None) -> dict:
+        prop = {"name": name, "type": "string", "writable": False, "file": file}
+        if kind:
+            prop["kind"] = kind
+        return prop
+
+    fixture = {
+        "source_repository": "example/demo",
+        "source_commit": "0" * 40,
+        "type_count": 1,
+        "types": [
+            {
+                "name": "Info",
+                "class_import": "Demo.Info",
+                "kind": "class_declaration",
+                "properties": [
+                    member("Product", "src/Info.cs", "constant"),
+                    member("Title", "src/Info.cs", None),
+                    member("VERSION", "src/info.ts", "constant"),
+                ],
+            }
+        ],
+    }
+    text = "\n".join(chunk.text for chunk in build_chunks_from_api_surface(fixture, title="demo"))
+    assert "  - Product: string [const] (read-only)" in text
+    assert "  - Title: string (read-only)" in text
+    assert "  - VERSION: string (read-only)" in text

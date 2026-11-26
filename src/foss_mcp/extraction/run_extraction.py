@@ -287,6 +287,17 @@ def _python_types_from_surface(surface: python_surface.PublicSurface) -> list[di
         entries[symbol.qualified_name] = entry
         order.append(symbol.qualified_name)
 
+    # TC-883 (RD2-047): a re-exported function is one function with two public paths, exactly as a
+    # re-exported class is (TC-522): the entry the package exports names the definition it re-exports.
+    # Only a re-export whose definition is itself a served function entry is marked, so a function
+    # reachable only through a private module stays a plain entry.
+    for symbol in surface.symbols:
+        if symbol.kind != "function" or symbol.public_by != "reexport" or not symbol.reexported_from:
+            continue
+        target = entries.get(symbol.reexported_from)
+        if target is not None and target["kind"] == "function":
+            entries[symbol.qualified_name]["reexport_of"] = symbol.reexported_from
+
     for symbol in surface.symbols:
         if symbol.kind not in ("method", "property"):
             continue
@@ -712,14 +723,18 @@ def summarize_symbols(
     always, so *identities* must be indexed against *types* itself, never against the filtered
     ``entries``). ``types`` then counts each alias group ONCE (``identities[index].is_definition``)
     instead of once per entry, mirroring TC-614's exact dedup logic in
-    ``chunk_builder._coverage_line``. ``functions`` is untouched either way: a function is never
-    paired by ``chunk_builder._reexport_pairs`` (confirmed on every real, committed fixture; see
-    TC-614's closeout), so excluding ``kind == "function"`` from the dedup is a no-op for it.
+    ``chunk_builder._coverage_line``. TC-883 (RD2-047): ``functions`` counts each alias group once too
+    (a re-exported python function names its definition in ``reexport_of``).
     """
     entries = [entry for entry in types if not _is_test_entry(entry)]
     functions = sum(1 for entry in entries if entry.get("kind") == "function")
     if identities is None:
         return {"types": len(entries) - functions, "functions": functions}
+    functions = sum(
+        1
+        for index, entry in enumerate(types)
+        if not _is_test_entry(entry) and entry.get("kind") == "function" and identities[index].is_definition
+    )
     types_count = sum(
         1
         for index, entry in enumerate(types)

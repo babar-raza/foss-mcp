@@ -305,6 +305,15 @@ def _property_writability(prop: Mapping[str, object]) -> str | None:
     return None
 
 
+def _const_suffix(prop: Mapping[str, object]) -> str:
+    """TC-883 (RD2-208): `` [const]`` for a C# ``const`` field (extraction kind ``constant``, in a ``.cs``
+    file). It is implicitly static and listed with the properties, so without a tag it reads exactly like a
+    read-only property. Empty for every other member, and for another language's ``constant`` kind."""
+    if prop.get("kind") != "constant" or not str(prop.get("file") or "").endswith(".cs"):
+        return ""
+    return " [const]"
+
+
 def _property_line(prop: Mapping[str, object]) -> str:
     writability = _property_writability(prop)
     suffix = f" ({writability})" if writability is not None else ""
@@ -314,7 +323,7 @@ def _property_line(prop: Mapping[str, object]) -> str:
     literal = prop.get("value")
     valued = f" = {' '.join(str(literal).split())}" if literal is not None and str(literal).strip() else ""
     return (
-        f"  - {prop.get('name', '')}{typed}{valued}{_modifiers_suffix(prop)}{suffix}"
+        f"  - {prop.get('name', '')}{typed}{valued}{_const_suffix(prop)}{_modifiers_suffix(prop)}{suffix}"
         f"{_inherited_from_suffix(prop)}{_deprecated_suffix(prop)}{_stub_suffix(prop)}"
     )
 
@@ -793,10 +802,8 @@ def _coverage_line(
     existing two-argument caller is unaffected. When given, both the types clause and the legacy
     clause count each alias group ONCE (``identities[index].is_definition``) instead of once per
     entry, so a shell/definition pair (a Python re-export stub and the class it re-exports) no
-    longer inflates the numerator. Functions are untouched either way: they have their own clause
-    and are never paired by ``_reexport_pairs`` (confirmed against every real, committed fixture;
-    see TC-614's closeout), so excluding ``kind == "function"`` from the dedup is a no-op for them,
-    never a behaviour change.
+    longer inflates the numerator. TC-883 (RD2-047): the functions clause counts each alias group
+    once too (a re-exported python function is one function with two public paths).
     """
     type_count = fixture.get("type_count")
     if identities is None:
@@ -809,7 +816,11 @@ def _coverage_line(
     syntax_files = _syntax_error_files(fixture)
     if counts is None and failures is None and not syntax_files:
         return legacy
-    kept_functions = sum(1 for entry in entries if entry.get("kind") == "function")
+    kept_functions = sum(
+        1
+        for index, entry in enumerate(entries)
+        if entry.get("kind") == "function" and (identities is None or identities[index].is_definition)
+    )
     kept_constants = sum(
         1
         for index, entry in enumerate(entries)

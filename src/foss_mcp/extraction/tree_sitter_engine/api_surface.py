@@ -879,6 +879,70 @@ def _ts_apply_export_renames(
         renamed_once.setdefault(original, []).extend(made)
 
 
+# TC-883 (RD2-043): the TYPE declarations that can be local to a TypeScript module (functions are not
+# covered), and the nodes whose body makes a declaration local to a function.
+_TS_LOCAL_CANDIDATES = frozenset(
+    {
+        "class_declaration",
+        "abstract_class_declaration",
+        "interface_declaration",
+        "type_alias_declaration",
+        "enum_declaration",
+    }
+)
+_TS_FUNCTION_SCOPES = frozenset(
+    {"function_declaration", "function_expression", "arrow_function", "method_definition"}
+)
+
+
+def _ts_exported_local_names(root) -> set[str]:
+    """The local names a TypeScript module exports: an exported declaration, an ``export { X }`` /
+    ``export { X as Y }`` item without a ``from`` clause, ``export default X`` and ``export = X``."""
+    names: set[str] = set()
+    for stmt in root.children:
+        if stmt.type != "export_statement":
+            continue
+        declaration = child_by_field(stmt, "declaration")
+        if declaration is not None:
+            if declaration.type == "ambient_declaration":
+                declaration = next(iter(declaration.named_children), declaration)
+            name = child_by_field(declaration, "name")
+            if name is not None:
+                names.add(node_text(name))
+        if child_by_field(stmt, "source") is not None:
+            continue  # a re-export of another module's names, never of a local declaration
+        for child in stmt.named_children:
+            if child.type == "export_clause":
+                for item in child.named_children:
+                    local = child_by_field(item, "name")
+                    if local is not None:
+                        names.add(node_text(local))
+            elif child.type == "identifier":
+                names.add(node_text(child))  # export default X / export = X
+    return names
+
+
+def _ts_is_module_local(node, exported: set[str], is_module: bool) -> bool:
+    """TC-883 (RD2-043): True when nothing outside can name the type *node* declares: it is declared inside a
+    function body, or it is a top-level declaration of a module (a file with an ``import`` or ``export``)
+    that the module does not export. A declaration of a script file is a global, and one inside a
+    ``namespace`` / ``declare module`` block is left as it is."""
+    if node.type not in _TS_LOCAL_CANDIDATES:
+        return False
+    parent = node.parent
+    while parent is not None:
+        if parent.type in _TS_FUNCTION_SCOPES:
+            return True
+        parent = parent.parent
+    parent = node.parent
+    if parent is not None and parent.type == "ambient_declaration":
+        parent = parent.parent
+    if not is_module or parent is None or parent.type != "program":
+        return False
+    name = child_by_field(node, "name")
+    return name is not None and node_text(name) not in exported
+
+
 def _ts_accessor_token(mnode) -> str:
     """TC-533: ``"get"`` or ``"set"`` when the member node carries that keyword token (before its name), else
     ``""``. A method NAMED ``get`` has a ``property_identifier`` child, never the token."""
@@ -5934,6 +5998,15 @@ def extract_api_surface(
                     java_file_package = pkg_txt[len("package") :].strip()
                 break
 
+        # TC-883 (RD2-043): what this TypeScript module declares for itself only (never served).
+        ts_exported: set[str] = set()
+        ts_is_module = False
+        if language == "typescript" and not rel.endswith(".d.ts"):
+            ts_is_module = any(
+                child.type in ("import_statement", "export_statement") for child in root.children
+            )
+            ts_exported = _ts_exported_local_names(root)
+
         class_nodes = collect_nodes(root, class_types)
         # TC-534 (RD3-021): the public nested types of a C++ type are types of their own (``Outer::Inner``).
         cpp_nested: dict[tuple[int, int, str], dict[str, Any]] = {}
@@ -6678,6 +6751,8 @@ def extract_api_surface(
                 cls_record["is_abstract"] = True
             if is_enum:
                 cls_record["enum_members"] = enum_members
+            if language == "typescript" and _ts_is_module_local(cnode, ts_exported, ts_is_module):
+                cls_record["_module_local"] = True
             # TC-523: a TypeScript type alias keeps its right-hand side (one line, cut at the limit).
             if language == "typescript" and cnode.type == "type_alias_declaration":
                 alias_text = _ts_alias_text(cnode)
@@ -7154,6 +7229,22 @@ def extract_api_surface(
     if language == "csharp":
         _csharp_disambiguate_generic_types(classes)
 
+    # TC-883 (RD2-043): a module-local declaration that shares its FQN with an exported one is dropped
+    # here, so consolidation can never keep the local one in its place. The others stay until inheritance
+    # is flattened (a public class still inherits the members of a base its module does not export).
+    if language == "typescript":
+        public_fqns = {
+            entry.get("class_import") or entry.get("name")
+            for entry in classes
+            if not entry.get("_module_local")
+        }
+        classes = [
+            entry
+            for entry in classes
+            if not entry.get("_module_local")
+            or (entry.get("class_import") or entry.get("name")) not in public_fqns
+        ]
+
     # Consolidate partial classes, deduplicate enums, disambiguate same-name
     # types in different namespaces.  Must run BEFORE _flatten_inheritance so
     # the by-name dict used for inheritance resolution is correct.
@@ -7174,6 +7265,10 @@ def extract_api_surface(
             go_entry.pop("_go_pkg", None)
     else:
         _flatten_inheritance(classes)
+
+    # TC-883 (RD2-043): a type its module does not export is not indexed and not counted.
+    if language == "typescript":
+        classes = [entry for entry in classes if not entry.pop("_module_local", False)]
 
     # TC-533: a TypeScript package with an entry point serves exactly its export surface. An internal
     # type or function (pdf/typescript: 2,967 of 3,060 functions, plus every unexported interface and

@@ -433,6 +433,24 @@ def _is_thin_type_chunk(text: str) -> bool:
     return bool(_DEFINED_IN_LINE.search(text))
 
 
+def _full_function_chunks(symbol_texts: Sequence[str]) -> int:
+    """TC-883: the function chunks that are not thin re-export pointers."""
+    return sum(1 for text in symbol_texts if _is_function_chunk(text) and not _is_thin_type_chunk(text))
+
+
+def _dangling_function_pointers(symbol_texts: Sequence[str]) -> list[str]:
+    """TC-883: the thin function chunks whose ``Defined-In:`` target is not served in full."""
+    functions = [text for text in symbol_texts if _is_function_chunk(text)]
+    full = {text.split("\n", 1)[0] for text in functions if not _is_thin_type_chunk(text)}
+    problems: list[str] = []
+    for text in functions:
+        if _is_thin_type_chunk(text):
+            target = text.split("Defined-In:", 1)[1].split("\n", 1)[0].strip()
+            if f"FQN: {target}" not in full:
+                problems.append(f"the function pointer to {target} has no definition served in full")
+    return problems
+
+
 def coverage_problems(fixture: Mapping[str, Any], symbol_texts: Sequence[str]) -> list[str]:
     """Every symbol chunk states the one shared ``API-Coverage:`` line, and the line is honest about the fixture.
 
@@ -449,6 +467,10 @@ def coverage_problems(fixture: Mapping[str, Any], symbol_texts: Sequence[str]) -
     by_kind = isinstance(counts, Mapping) and _is_count(counts.get("types"))
     function_chunks = sum(1 for text in symbol_texts if _is_function_chunk(text))
     type_chunks = len(symbol_texts) - function_chunks
+    # TC-883 (RD2-047): a re-exported function is a thin pointer too and is counted once, like a re-exported
+    # type; every pointer must name a function that is served in full.
+    full_function_chunks = _full_function_chunks(symbol_texts)
+    problems.extend(_dangling_function_pointers(symbol_texts))
     # TC-730: the coverage line's N is chunk_builder's own DEDUPED count (one full chunk per canonical
     # definition, TC-614/686) - a real Python re-export shell renders as an extra, thin, non-function
     # chunk that must not inflate the comparison below. The raw ``type_chunks`` above (shells included)
@@ -496,9 +518,10 @@ def coverage_problems(fixture: Mapping[str, Any], symbol_texts: Sequence[str]) -
                         f"API-Coverage has no functions clause, the fixture has {want_functions} functions"
                     )
                 else:
-                    if nf != function_chunks:
+                    if nf != full_function_chunks:
                         problems.append(
-                            f"API-Coverage says Nf={nf}, the generation holds {function_chunks} function chunks"
+                            f"API-Coverage says Nf={nf}, the generation holds {full_function_chunks} full "
+                            f"(non-thin) function chunks (of {function_chunks} total)"
                         )
                     if mf != want_functions:
                         problems.append(
@@ -558,7 +581,7 @@ def baked_self_view(symbol_texts: Sequence[str]) -> dict[str, Any]:
             if match.group(4) is None:
                 return {"type_count": mt, "truncated": len(symbol_texts) < mt}
             mf = int(match.group(4))
-            function_chunks = sum(1 for t in symbol_texts if _is_function_chunk(t))
+            function_chunks = _full_function_chunks(symbol_texts)
             return {
                 "symbol_counts": {"types": mt, "functions": mf},
                 "type_count": mt + mf,
@@ -1107,6 +1130,22 @@ def test_coverage_grammar_rejects_a_missing_function_chunk_while_the_fixture_has
     # The line promises 2 of 2 functions but only one function chunk is served.
     problems = coverage_problems(_COUNTED, _mixed(3, 1, "3 of 3 types; 2 of 2 functions"))
     assert any("Nf=2" in p for p in problems)
+
+
+def test_coverage_grammar_counts_a_re_exported_function_once() -> None:
+    fixture = {"type_count": 3, "symbol_counts": {"types": 1, "functions": 1}, "truncated": False}
+
+    def generation(line: str, target: str) -> list[str]:
+        pointer = f"FQN: pkg.f\nKind: function\nDefined-In: {target}\n\nAPI-Coverage: {line}"
+        return [_kind_text("T", "class", line), _kind_text("pkg.api.f", "function", line), pointer]
+
+    once = generation("1 of 1 types; 1 of 1 functions", "pkg.api.f")
+    assert coverage_problems(fixture, once) == []
+    assert coverage_problems(baked_self_view(once), once) == []
+    twice = generation("1 of 1 types; 2 of 2 functions", "pkg.api.f")
+    assert any("Nf=2" in p for p in coverage_problems(fixture, twice))
+    dangling = coverage_problems(fixture, generation("1 of 1 types; 1 of 1 functions", "pkg.api.g"))
+    assert any("no definition served in full" in p for p in dangling)
 
 
 def test_baked_self_view_of_a_line_without_the_functions_clause() -> None:

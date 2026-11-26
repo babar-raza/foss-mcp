@@ -115,7 +115,12 @@ EXPECTED_SCOPES = 32
 # 42 KB per example). The committed tree measures 54_608_970 bytes (generation files, pointers and sidecars). Same rule as
 # TC-848..TC-877: the measurement rounded up to the next 10_000. The margin under the 55_000_000 lean ceiling is 391_030 bytes
 # (390_000 from the budget).
-TREE_BYTES_BUDGET = 54_610_000
+# re-pinned by TC-883: 54_610_000 -> 54_600_000 (downward). 3d/typescript, barcode/python, tex/python and pdf/net were regenerated after the
+# extraction fixes: 9 non-exported glTF interfaces are gone and 10 re-exported functions are thin pointers (their three generation files
+# shrank by 12_818, 2_509 and 229 bytes), and pdf/net's 123 const members carry a tag (+1_969 bytes). The committed tree measures
+# 54_595_383 bytes (generation files, pointers and sidecars). The measurement rounded up to the next 10_000. The margin under the
+# 55_000_000 lean ceiling is 404_617 bytes (400_000 from the budget).
+TREE_BYTES_BUDGET = 54_600_000
 # re-pinned by TC-778: 6_060_000 -> 7_390_000 (the largest generation file is pdf/java again, now
 # 7_031_594 bytes, after the supervisor's TC-743/TC-744/TC-748 authored-examples re-ingest finally
 # caught pdf/java's own generation up to the per-member documentation rendering already present on

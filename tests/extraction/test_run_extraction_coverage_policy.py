@@ -476,12 +476,13 @@ def test_extract_pinned_repository_writes_the_new_keys(
     # real TC-522 reexport_of shell/definition pair that now collapses to one canonical unit, so this
     # no longer equals the OLD one-argument summarize_symbols(artifact["types"]) (which still
     # double-counts the alias pair: {"types": 2, "functions": 2}). Measured fresh against this
-    # fixture, not assumed.
-    assert counts == {"types": 1, "functions": 2}
+    # fixture, not assumed. TC-883 (RD2-047): make's re-export pair collapses the same way.
+    assert counts == {"types": 1, "functions": 1}
+    assert run_extraction.summarize_symbols(artifact["types"]) == {"types": 2, "functions": 2}
     assert counts["types"] >= 1 and counts["functions"] >= 1  # Gadget and make (and their re-exports)
-    # one less than len(artifact["types"]) == 4: the Gadget shell/definition pair collapses to one
-    # canonical unit (make's re-export pair is NOT collapsed - functions is untouched by the dedup).
-    assert counts["types"] + counts["functions"] == 3
+    # two less than len(artifact["types"]) == 4: the Gadget and the make shell/definition pairs each
+    # collapse to one canonical unit.
+    assert counts["types"] + counts["functions"] == 2
     health = artifact["parse_failures"]
     assert health["engine"] == "ast"
     assert (health["failed"], health["total"]) == (1, 3)

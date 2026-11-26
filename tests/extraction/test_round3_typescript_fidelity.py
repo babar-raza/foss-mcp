@@ -128,7 +128,9 @@ CELLS_ORACLE = {
 # 3d (138 files); ``static_methods`` excludes the 23 static accessors, which are properties.
 D3_ORACLE = {
     "interface_readonly": 1,
-    "interface_optional": 27,
+    # TC-883 (RD2-043): 27 -> 0. All 27 optional interface members belonged to the 9 glTF interfaces their modules
+    # do not export, which are no longer served; the optional-member coverage moved to pdf/typescript below.
+    "interface_optional": 0,
     "class_properties": 105,
     "class_static_properties": 104,
     "static_methods": 68,
@@ -352,6 +354,20 @@ def test_cells_password_save_option_is_advertised_by_the_signature_and_read_nowh
 
 def test_3d_matches_the_compiler_counts() -> None:
     assert measured("3d_typescript") == D3_ORACLE
+
+
+def test_optional_interface_members_stay_covered_on_pdf_typescript() -> None:
+    """TC-883: the optional-interface-member count 3d/typescript used to carry is 0 (measured above), so a pilot
+    whose committed fixture still has such members pins that ``?`` is read: pdf/typescript."""
+    assert measured("pdf_typescript")["interface_optional"] == 859
+    # src/actions.ts:259 -- `keystroke?: PdfAction;` in `export interface FieldActions`
+    actions = entry("pdf_typescript", "actions.FieldActions")
+    assert actions["kind"] == "interface_declaration"
+    keystroke = by_name(actions, "properties")["keystroke"]
+    assert keystroke["modifiers"] == ["optional"]
+    assert keystroke["writable"] is True
+    assert keystroke["type"] == "PdfAction"
+    assert keystroke["line"] == 259
 
 
 def test_3d_readonly_class_properties_and_static_accessors() -> None:

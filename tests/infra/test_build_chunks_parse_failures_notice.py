@@ -142,7 +142,8 @@ def test_main_on_the_committed_tex_fixture_ends_symbol_chunks_with_the_coverage_
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # TC-870: the committed 26.11.1 fixture (07db3203) parses cleanly (0 of 59), so the line carries no
-    # parse-failure clause; 31 symbol chunks (16 types counted, 8 functions counted).
+    # parse-failure clause; 31 symbol chunks (16 types counted, 7 functions counted: TC-883 counts the re-exported
+    # create_input_source once).
     out = tmp_path / "chunks.json"
     monkeypatch.setattr(
         sys,
@@ -155,7 +156,7 @@ def test_main_on_the_committed_tex_fixture_ends_symbol_chunks_with_the_coverage_
     symbols = [c for c in chunks if c["text"].startswith("FQN: ") and not c["text"].startswith("FQN: Doc:")]
     assert len(symbols) == 31
     assert not any(c["text"].startswith("FQN: Doc: Extraction notice") for c in chunks)
-    expected = "API-Coverage: 16 of 16 types; 8 of 8 functions"
+    expected = "API-Coverage: 16 of 16 types; 7 of 7 functions"
     for chunk in symbols:
         lines = chunk["text"].splitlines()
         assert lines[-2] == expected

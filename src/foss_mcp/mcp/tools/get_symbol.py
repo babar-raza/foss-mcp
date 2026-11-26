@@ -307,13 +307,15 @@ class NotedResolvedSignature(ResolvedSignature):
 
 
 # TC-822 (RD2-208): the member tags a .NET property line can carry that are NOT properties - events and
-# (static) readonly fields are listed with the properties and told apart only by the bracket tag.
+# (static) readonly fields are listed with the properties and told apart only by the bracket tag. TC-883:
+# so are ``const`` fields.
 _NET_PLATFORM = "net"
 _NET_TAG_GROUP = re.compile(r"\s\[([a-z][a-z, ]*)\]")
 _NET_TAG_MEANINGS: Final = (
     ("event", "[event] = event"),
     ("static, readonly", "[static, readonly] = static readonly field"),
     ("readonly", "[readonly] = readonly field"),
+    ("const", "[const] = constant"),
 )
 
 
@@ -321,8 +323,9 @@ def net_member_tag_note(scope: Scope, member_lines: Sequence[str]) -> str | None
     """TC-822 (RD2-208): one short factual line naming the tag convention, or ``None``.
 
     Only a .NET scope, and only when *member_lines* really hold a member tagged ``[event]``,
-    ``[readonly]`` or ``[static, readonly]`` - the events and readonly fields the chunk lists among the
-    properties. Only the tags actually present are explained, so every other answer gets no line.
+    ``[readonly]``, ``[static, readonly]`` or ``[const]`` - the events, readonly fields and constants the
+    chunk lists among the properties. Only the tags actually present are explained, so every other answer
+    gets no line.
     """
     if scope.platform != _NET_PLATFORM:
         return None
@@ -914,7 +917,7 @@ def get_symbol(
     ``_lookup_symbol`` for the lookup rules (exact match, shell resolution, member resolution, raw text).
 
     TC-822 (RD2-208): a .NET answer whose members include an ``[event]`` / ``[readonly]`` /
-    ``[static, readonly]`` tagged one additionally carries ``notes``, one line naming that tag
+    ``[static, readonly]`` / ``[const]`` (TC-883) tagged one additionally carries ``notes``, one line naming that tag
     convention (additive - no key renamed or removed; every other answer is unchanged).
     """
     return _with_member_tag_note(scope, _lookup_symbol(store, scope, fqn, include_raw_text=include_raw_text))

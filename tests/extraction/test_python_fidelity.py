@@ -328,7 +328,11 @@ def test_reexported_function_keeps_defaults_and_modifiers(types: dict[str, dict[
     assert convert["return_type"] == "bytes"
     load = types["samplepkg.load"]
     assert _param(load, "encoding")["default"] == "'utf-8'"
-    assert "reexport_of" not in convert and "reexport_of" not in load
+    # TC-883 (RD2-047): ``load`` is also served under its definition (``samplepkg.util.load``), so its
+    # package-level entry names it; ``convert`` is defined in a private module, so it stays a plain entry.
+    assert load["reexport_of"] == "samplepkg.util.load"
+    assert "reexport_of" not in convert
+    assert "reexport_of" not in types["samplepkg.util.load"]
 
 
 def test_inherited_private_base_methods_keep_their_defaults(types: dict[str, dict[str, Any]]) -> None:
@@ -548,7 +552,8 @@ def _oracle_cases() -> list[Any]:
     for name in ("load", "fetch", "combine"):
         cases.append((f"samplepkg.util.{name}", util[name]))
     cases.append(("samplepkg.convert", _functions(IMPL_PY)["convert"]))
-    cases.append(("samplepkg.load", util["load"]))
+    # TC-883: "samplepkg.load" is a function re-export shell, a thin pointer like "samplepkg.Facade"; its
+    # definition "samplepkg.util.load" is measured above, the pointer in the test below.
     return [pytest.param(fqn, node, id=f"{fqn}.{node.name}") for fqn, node in cases]
 
 
@@ -636,3 +641,17 @@ def test_the_paired_facade_shell_chunk_points_at_its_definitions_own_methods(
     assert "  - bind(path = None, *, overwrite = False)" not in shell
     assert "  - encrypt(user, owner, *, permissions = 0, keysize = 128)" in definition
     assert "  - bind(path = None, *, overwrite = False)" in definition
+
+
+def test_the_paired_function_shell_chunk_points_at_its_definitions_signature(
+    chunk_texts: dict[str, str],
+) -> None:
+    # TC-883 (RD2-047): a re-exported function is a thin pointer too; both public paths stay served.
+    shell = chunk_texts["samplepkg.load"]
+    definition = chunk_texts["samplepkg.util.load"]
+    assert "Kind: function" in shell
+    assert "Defined-In: samplepkg.util.load" in shell
+    assert "Methods:" not in shell
+    assert "Exported-As: samplepkg.load" in definition
+    util_load = _functions(UTIL_PY)["load"]
+    assert _mismatch(chunk_texts, "samplepkg.util.load", util_load) is None

@@ -15,6 +15,9 @@ The real repository's full public surface is only 153 types - under the CLI's de
 complete surface, not a sub-sample: ``type_count == reduced_type_count == 153`` and
 ``truncated is False``.
 
+TC-883 (RD2-043): those 153 entries included 9 interfaces their modules do not export (the glTF
+exporter's and importer's own records). They are no longer served: the fixture holds 144 entries.
+
 The observed ``kind`` vocabulary is ``{"class_declaration", "abstract_class_declaration",
 "interface_declaration", "enum_declaration", "function"}`` - richer than cells/typescript's
 ``{"class_declaration", "function", "interface_declaration", "type_alias_declaration",
@@ -96,10 +99,11 @@ def test_the_fixture_is_non_empty_and_records_real_truncation() -> None:
     data = _load_fixture()
     assert len(data["types"]) > 0
     assert data["reduced_type_count"] == len(data["types"])
-    # The real repository's complete public surface is only 153 types - under the CLI's
+    # The real repository's complete public surface is only 144 entries - under the CLI's
     # default --max-types 300 cap - so this fixture is the full surface, not a sub-sample.
-    assert data["type_count"] == 153
-    assert data["reduced_type_count"] == 153
+    # TC-883 (RD2-043): 153 -> 144; the 9 glTF interfaces their modules do not export are not served.
+    assert data["type_count"] == 144
+    assert data["reduced_type_count"] == 144
     assert data["truncated"] is False
 
 
@@ -198,9 +202,34 @@ def test_a_real_class_a_real_function_an_interface_and_an_enum_have_real_fields(
 def test_real_classes_with_real_bases_are_common_in_this_fixture() -> None:
     data = _load_fixture()
     with_bases = [entry for entry in data["types"] if entry["bases"]]
-    # 74 of 153 reduced types carry a non-empty bases list in the real, observed output - a
+    # 74 of 144 reduced types carry a non-empty bases list in the real, observed output - a
     # genuinely inheritance-heavy pilot, not an edge case.
     assert len(with_bases) == 74
+
+
+def test_the_interfaces_the_gltf_modules_do_not_export_are_not_served() -> None:
+    """TC-883 (RD2-043): 8 interfaces of GltfExporter.ts and GltfData of GltfImporter.ts are declared without
+    ``export`` at the pin, so nothing can import them; the classes those modules export stay."""
+    data = _load_fixture()
+    served = {entry.get("class_import") for entry in data["types"]}
+    base = "aspose.threed.formats.gltf."
+    private = {
+        f"{base}GltfExporter.{name}"
+        for name in (
+            "GltfAccessor",
+            "GltfBufferView",
+            "GltfData",
+            "GltfMaterial",
+            "GltfMesh",
+            "GltfNode",
+            "GltfPrimitive",
+            "GltfScene",
+        )
+    } | {f"{base}GltfImporter.GltfData"}
+    assert len(private) == 9
+    assert not private & served
+    assert {f"{base}GltfExporter.GltfExporter", f"{base}GltfImporter.GltfImporter"} <= served
+    assert data["symbol_counts"] == {"functions": 3, "types": 141}
 
 
 def test_a_real_multilevel_inherited_from_chain_is_correctly_rooted() -> None:

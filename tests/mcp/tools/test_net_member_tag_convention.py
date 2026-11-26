@@ -5,6 +5,7 @@ bracket tag (``OnBeforePageGenerate: BeforePageGenerate? [event]``, ``Artwork: X
 reads like a properties list holding non-properties, with nothing explaining the convention. ``get_symbol`` now
 carries one ``notes`` line, and ``list_members`` leads with the same line, but ONLY when the answer really
 contains a tagged member on a .NET scope. Every other answer keeps its exact shape: no ``notes`` key, no new line.
+TC-883: a ``const`` field is tagged ``[const]`` and the same line explains it.
 """
 
 from __future__ import annotations
@@ -39,6 +40,7 @@ _GENERATION_ID = "gen-tc822"
 _EVENT_LINE = "OnChanged: ChangedHandler? [event]"
 _FIELD_LINE = "Empty: Widget [static, readonly] (read-only)"
 _PLAIN_PROPERTY = "Name: string (writable)"
+_CONST_LINE = "Product: string [const] (read-only)"
 
 
 class _InMemoryStore:
@@ -85,6 +87,7 @@ def _store() -> _InMemoryStore:
             ),
             _type("pkg.EventOnly", properties=(_EVENT_LINE,)),
             _type("pkg.ReadonlyOnly", properties=("Cache: Widget [readonly] (read-only)",)),
+            _type("pkg.ConstOnly", properties=(_CONST_LINE,)),
             _type(
                 "pkg.Plain",
                 methods=("Run() -> None",),
@@ -119,6 +122,19 @@ def test_only_the_tags_present_are_explained() -> None:
     readonly_only = get_symbol(_store(), NET, "pkg.ReadonlyOnly")  # type: ignore[arg-type]
     assert isinstance(readonly_only, NotedSignature)
     assert "[readonly] = readonly field" in readonly_only.notes[0] and "event" not in readonly_only.notes[0]
+
+
+def test_a_const_field_is_explained_the_same_way() -> None:
+    const_only = get_symbol(_store(), NET, "pkg.ConstOnly")  # type: ignore[arg-type]
+    assert isinstance(const_only, NotedSignature)
+    assert const_only.notes == ("Note: [const] = constant; they are listed with the properties.",)
+    assert const_only.properties == (_CONST_LINE,)
+    assert list_members(_store(), NET, "pkg.ConstOnly") == (const_only.notes[0], _CONST_LINE)  # type: ignore[arg-type]
+    both = net_member_tag_note(NET, (_FIELD_LINE, _CONST_LINE))
+    assert both == (
+        "Note: [static, readonly] = static readonly field; [const] = constant; they are listed with the properties."
+    )
+    assert get_symbol(_store(), PYTHON, "pkg.ConstOnly").__class__ is SymbolSignature  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize("fqn", ["pkg.Plain", "pkg.Indexed"])
@@ -211,7 +227,7 @@ def corpus(tmp_path_factory: pytest.TempPathFactory) -> ConformanceCorpus:
     return load_demo_manifests_corpus(tmp_path_factory.mktemp("tc822_corpus") / "manifests")
 
 
-_TAGGED = re.compile(r"\s\[(?:event|readonly|static, readonly)\]")
+_TAGGED = re.compile(r"\s\[(?:event|readonly|static, readonly|const)\]")
 
 
 def _property_lines(text: str) -> tuple[str, ...]:
@@ -237,6 +253,14 @@ def test_real_pdf_net_types_with_events_and_static_readonly_fields_explain_the_t
     scheme = get_symbol(corpus.store, pilot.scope, "Aspose.Pdf.Annotations.PDF3DLightingScheme")
     assert isinstance(scheme, NotedSignature)
     assert "[static, readonly] = static readonly field" in scheme.notes[0]
+    # TC-883 (RD2-208): the const field of the served pdf/net data reads as a constant and is explained
+    build = get_symbol(corpus.store, pilot.scope, "Aspose.Pdf.BuildVersionInfo")
+    assert isinstance(build, NotedSignature)
+    assert build.properties[0] == "Product: string [const] (read-only)"
+    assert build.notes == (
+        "Note: [static, readonly] = static readonly field; [const] = constant; they are listed with the "
+        "properties.",
+    )
     members = list_members(corpus.store, pilot.scope, "Aspose.Pdf.Page")
     assert not isinstance(members, NotFound)
     # G3/TC-884 (RD2-206): Page carries exactly one known-defect line, the registry-lag note PDF-NET-005; it leads,

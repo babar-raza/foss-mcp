@@ -111,7 +111,9 @@ def test_the_fixture_is_extracted_at_the_pin_and_nothing_failed_to_parse() -> No
     assert "unresolved" not in fixture
     assert fixture["truncated"] is False
     assert fixture["reduced_type_count"] == fixture["type_count"] == len(fixture["types"]) == 31
-    assert fixture["symbol_counts"] == {"functions": 8, "types": 16}
+    # TC-883 (RD2-047): 8 -> 7 functions; aspose_tex.create_input_source is the re-export of
+    # aspose_tex.presentation.create_input_source and is now counted once (both entries stay served).
+    assert fixture["symbol_counts"] == {"functions": 7, "types": 16}
     assert not [
         m for t in fixture["types"] for m in t.get("methods", []) if m.get("stub") or m.get("stub_reason")
     ]
@@ -169,7 +171,7 @@ def test_the_extraction_notice_is_gone_and_the_coverage_line_counts_no_unparsed_
     lines = {
         line for text in chunks.values() for line in text.splitlines() if line.startswith("API-Coverage:")
     }
-    assert lines == {"API-Coverage: 16 of 16 types; 8 of 8 functions"}
+    assert lines == {"API-Coverage: 16 of 16 types; 7 of 7 functions"}  # TC-883: counted once
     assert "could not be parsed" not in "\n".join(chunks.values())
     assert "cannot be imported" not in "\n".join(chunks.values())
 
