@@ -1,0 +1,59 @@
+id: TC-898
+gate: G3
+lane: verification
+purpose: 'The fleet live smoke is red and has been for a long time (plan item RW-33, 2026-11-21): on the images demo-c110881 and demo-ce89954 only 11 of 32 pilots pass scripts/release/fleet_live_smoke.py, while image_workflow_gate and the adversarial suite pass. Two causes were seen: (A) build_plan turns every fact it cannot derive from a pilot''s fixture into a FAIL, including facts the language does not have (no constructor, enum or static member concept in some Go or TypeScript fixtures; ''no method marked is_constructor'' on .NET fixtures may instead be an extractor gap: find out which). (B) search_symbols(query=<bare enum constant or static member name>) never returns it (slides/java NOT_DEFINED, pdf/java CHANGE, pdf/python TEXT, 3d/java BINORMAL and fromFile, email/net MessageClass, 3d/python CONSTANT). REPRODUCE FIRST against the committed data and against the local image foss-mcp-serving:demo-3f1291e. (A) A fact may be reported not_applicable only when the committed fixture proves
+  the pilot has no such thing, with a test for that proof; a missing fact that should exist stays a failure and is reported (name the pilots with a suspected extractor gap, do not hide them). Never turn a failed query into a pass. (B) Make a bare member name findable through search_symbols as a clearly labelled member match, only if every existing retrieval ratchet, false-exact invariant and precision/size budget holds unchanged (measure before and after: 729-case corpus, forgiveness, conformance, nonsense and fabricated-name probes) and answers that exist today do not change except by gaining the member match; if no rule passes, change no search behaviour and report the numbers with a proposed limitation text. Then run the smoke against demo-3f1291e (serving code changes need a locally built image from your worktree to prove them; remove only images and containers you created) and report the pass count before and after with every remaining failure explained. Do not edit docs/RELEASE.md
+  or the ledger: TC-885 records them.'
+depends_on:
+- TC-709
+- TC-879
+- TC-896
+write_paths:
+- scripts/release/fleet_live_smoke.py
+- tests/release/test_fleet_live_smoke.py
+- src/foss_mcp/mcp/tools/search_symbols.py
+- tests/mcp/tools/test_search_symbols_member_names.py
+- tests/mcp/tools/test_search_symbols_canonical_identity_collapse.py
+- tests/mcp/tools/test_search_symbols_digit_words.py
+- tests/mcp/tools/test_search_symbols_forgiveness.py
+- tests/mcp/tools/test_search_symbols_match_kind.py
+- tests/mcp/tools/test_search_symbols_memberless_last.py
+- tests/mcp/tools/test_search_symbols_plural_and_prefix_precedence.py
+- tests/mcp/tools/test_search_symbols_prefix_tier.py
+- tests/mcp/tools/test_search_symbols_query_normalization.py
+- tests/mcp/tools/test_search_symbols_suggestions_and_fragments.py
+- tests/mcp/tools/test_search_symbols_tiebreak_hashseed.py
+- tests/mcp/tools/test_search_symbols_word_aware_suggestions.py
+satisfies:
+- REQ-G3-001
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-11-14 — TC-790 (chunk-truncation API-Coverage preservation) lands, plus 2 more pre-existing stale-fixture breaks'
+  sha256: 13bbc08926dd377f4940bfa06350eeff74eb1c324787a81d3a2d8b8bdd76e3da
+inputs:
+- 'SUPERVISION CHANGE 2026-11-25 (docs/DECISION_LOG.md; it overrides every earlier instruction about sweeps or running checks twice): do NOT run full directory sweeps, and run the card check once only. gatectl review runs the card check twice, the falsifier and the WHOLE offline suite in parallel at your commit. Before committing, run in parallel (add `-n 8 --dist loadfile` to pytest) the tests you added or changed and the test files that name the files you changed; a card that changes served data also runs tests/e2e once, alone and without -n. What the gate rejects comes back to you as rework.'
+- 'READ FIRST: scripts/release/fleet_live_smoke.py, tests/release/test_fleet_live_smoke.py, src/foss_mcp/mcp/tools/search_symbols.py (match tiers, via_member, TC-703), tests/conformance/test_symbol_self_retrieval.py and test_precision_and_size_budget.py.'
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any docker or test run. No venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. Other agents use docker: one container at a time where the script allows it; never stop or remove containers or images you did not create. Never print credential values. A failure outside write_paths: report file + test + what it pins and stop. One commit with FOSS_MCP_WORKER=TC-898; report once.'
+actions:
+- Make the fleet smoke tell real failures from absent concepts and settle bare member-name search.
+checks:
+- command: '{python} -m pytest tests/release/test_fleet_live_smoke.py tests/mcp/tools/test_search_symbols_member_names.py tests/mcp/tools/test_search_symbols_canonical_identity_collapse.py tests/mcp/tools/test_search_symbols_digit_words.py tests/mcp/tools/test_search_symbols_forgiveness.py tests/mcp/tools/test_search_symbols_match_kind.py tests/mcp/tools/test_search_symbols_memberless_last.py tests/mcp/tools/test_search_symbols_plural_and_prefix_precedence.py tests/mcp/tools/test_search_symbols_prefix_tier.py tests/mcp/tools/test_search_symbols_query_normalization.py tests/mcp/tools/test_search_symbols_suggestions_and_fragments.py tests/mcp/tools/test_search_symbols_tiebreak_hashseed.py tests/mcp/tools/test_search_symbols_word_aware_suggestions.py tests/mcp/tools/test_round3_retrieval_corpus.py tests/mcp/tools/test_forgiveness_acceptance.py tests/conformance -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 3600
+  junitxml: true
+  proves:
+  - REQ-G3-001
+min_tests: 200
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''scripts'', ''src'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverse-applies the worker's script and product changes, keeping the tests; the new smoke-plan and member-search tests must fail.
+evidence:
+- evidence/build/G3/TC-898/receipt.json
+closeout:
+- The fleet smoke reports only real failures, each explained.
+recovery: Re-run from a clean tree.

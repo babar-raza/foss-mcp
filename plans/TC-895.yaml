@@ -2,9 +2,13 @@ id: TC-895
 gate: G3
 lane: storage-retrieval
 purpose: 'Fix three reference answers that still mislead (found by TC-894, 2026-11-26; REQ-G3-010). (1) RD2-214 pdf/python get_product_reference(section=formats) omits the README bullet about PDF/A and PDF/UA (validate_pdfa and the like) while serving the following PDF/X line that says ''do the same'', referring to it: a statement that refers to a neighbouring one must not be served without it (fix the formats projection in get_product_reference.py generally, verbatim from the source), then close the row. (2) 3d/net: the known hazard in config/products/3d/net.yaml advises exporting ''only to the formats this project''s own audit did not find to throw (e.g. FBX, glTF, OBJ, STL, COLLADA)'', while registered defects on get_symbol(Scene) report silent loss or corruption for FBX, glTF, COLLADA and binary STL saves. Not throwing is not working: reword it so no format is presented as safe without evidence, name the registered defect ids a caller should check, keep every statement about RVM, AMF,
-  HTML5 and Universal export, and verify each claim you write against the registry entries (state nothing new you did not check). Make sure the limitations answer a caller gets shows the FBX defect or says where to find it. (3) tex/python formats serves ''parses real TeX/LaTeX source'' and, in the same answer, that LaTeX is not implemented yet: disclose the contradiction with the existing contradiction-note mechanism (never resolve it silently, never drop a source statement). No other pilot''s reference answer may change except as a direct, listed consequence of (1) or (3): compare all 32 pilots'' sections before and after and report every difference. Record RD2-214 (ledger, probe, recorded batch).'
+  HTML5 and Universal export, and verify each claim you write against the registry entries (state nothing new you did not check). Make sure the limitations answer a caller gets shows the FBX defect or says where to find it. (3) tex/python formats serves ''parses real TeX/LaTeX source'' and, in the same answer, that LaTeX is not implemented yet: disclose the contradiction with the existing contradiction-note mechanism (never resolve it silently, never drop a source statement). No other pilot''s reference answer may change except as a direct, listed consequence of (1) or (3): compare all 32 pilots'' sections before and after and report every difference. Record RD2-214 (ledger, probe, recorded batch). ADDED 2026-11-26 (two more things this card closes, so they do not wait for the final card): (4) RD2-191 pdf/go: the ai/OCR subpackage gap is undisclosed; add the known hazard to config/products/pdf/go.yaml so a product answer carries it. A tested manifest hunk is at C:\Users\babar\AppData\Local\Temp\claude\ba7a97aae65a293e\697bcd44-50ef-4b4a-9cc0-f2541ed92371\scratchpad\tc884\pdf_go_hazard_followup.patch
+  (verify it yourself); update tests/infra/test_serve_sidecar_tolerance.py (its pdf/go case takes the shape the cells/go case already has: manifest_text is None, one hazard), add pdf/go to the hazard sets and counts in the schema and known-hazards tests, adjust the L-145 sentence, keep every other assertion as strict as it is, then close the row. (5) TC-890 changed find_examples (a last-resort loose tier) without editing the ledger: verify live and record RD2-078 and RD2-121 if they now answer as the finding asks, and correct the L-054 limitation text in docs/RELEASE.md to say what is true now (TC-890''s proposed wording is in its commit report; verify every sentence), keeping its test pinned. RD2-097, RD2-088 and RD2-203 stay OPEN for the example card.'
 depends_on:
+- TC-789
+- TC-890
 - TC-894
+- TC-896
 write_paths:
 - src/foss_mcp/mcp/tools/get_product_reference.py
 - config/products/3d/net.yaml
@@ -20,6 +24,9 @@ write_paths:
 - tests/audit/probes/*
 - tests/deploy/test_round2_recorded_batch.py
 - tests/fixtures/round2_recorded_batch.json
+- config/products/pdf/go.yaml
+- tests/infra/test_serve_sidecar_tolerance.py
+- tests/schemas/test_product_manifest_schema.py
 satisfies:
 - REQ-G3-010
 source_refs:
