@@ -58,6 +58,17 @@ def _type(
     }
 
 
+def _complete(language: str, types: list[dict[str, Any]], **metadata: Any) -> dict[str, Any]:
+    """A fixture that says it is the whole surface: untruncated, every source file parsed."""
+    return {
+        "language": language,
+        "truncated": False,
+        "parse_failures": {"failed": 0, "total": 3, "examples": []},
+        "types": types,
+        **metadata,
+    }
+
+
 _FULL_FIXTURE = {
     "types": [
         _type(
@@ -157,10 +168,151 @@ def test_build_plan_finds_a_static_property_too():
     assert f4.expect_contains == "Default"
 
 
-def test_build_plan_an_empty_fixture_has_every_fact_not_applicable():
-    plan = smoke.build_plan("x", {"types": []})
-    assert plan.facts == []
-    assert len(plan.reasons) == 4
+def test_build_plan_an_empty_fixture_proves_nothing_and_fails_every_fact_class():
+    for fixture in ({"types": []}, _complete("go", [])):
+        plan = smoke.build_plan("x", fixture)
+        assert plan.facts == []
+        assert [reason[:2] for reason in plan.reasons] == ["F1", "F2", "F3", "F4"]
+        assert plan.not_applicable == []
+
+
+# --- not applicable only when the fixture proves the pilot has no such thing (TC-898) -----------------
+
+
+def _go_fixture() -> dict[str, Any]:
+    """A Go surface: a struct with methods, no constructor, no static member, no enum, only constants."""
+    return _complete(
+        "go",
+        [
+            _type("Worksheet", "type_spec", methods=[{"name": "Cells", "params": []}]),
+            {"name": "AlignLeft", "kind": "constant", "value": '"left"'},
+        ],
+    )
+
+
+def test_a_go_fixture_with_no_constructor_enum_or_static_member_proves_all_three_absent():
+    plan = smoke.build_plan("cells_go", _go_fixture())
+    assert [fact.id for fact in plan.facts] == ["F1"]
+    assert plan.reasons == []
+    assert [reason[:2] for reason in plan.not_applicable] == ["F2", "F3", "F4"]
+
+
+@pytest.mark.parametrize("language", ["csharp", "java", "python", "typescript", "cpp", "rust", ""])
+def test_a_language_with_constructors_and_none_recorded_is_a_suspected_extractor_gap(language):
+    fixture = _complete(language, [_type("Widget", methods=[{"name": "Build", "params": []}])])
+    plan = smoke.build_plan("x", fixture)
+    assert any(r.startswith("F2") and "suspected extractor gap" in r for r in plan.reasons)
+    assert not any(r.startswith("F2") for r in plan.not_applicable)
+
+
+def test_a_central_class_without_a_constructor_is_probed_on_the_largest_type_that_records_one():
+    fixture = _complete(
+        "csharp",
+        [
+            _type("PageSetup", methods=[{"name": "A"}, {"name": "B"}, {"name": "C"}]),
+            _type("Small", methods=[{"name": "Small", "is_constructor": True}]),
+            _type("Style", methods=[{"name": "Style", "is_constructor": True}, {"name": "D"}]),
+        ],
+    )
+    plan = smoke.build_plan("cells_net", fixture)
+    assert plan.facts[0].arguments == {"fqn": "PageSetup"}
+    f2 = next(fact for fact in plan.facts if fact.id == "F2")
+    assert f2.arguments == {"query": "Style"} and f2.expect_contains == "Style"
+    assert not any(r.startswith("F2") for r in (*plan.reasons, *plan.not_applicable))
+
+
+def test_the_central_classs_own_constructor_still_wins():
+    fixture = _complete(
+        "python",
+        [
+            _type(
+                "Big", methods=[{"name": "__init__", "is_constructor": True}, {"name": "a"}, {"name": "b"}]
+            ),
+            _type("Other", methods=[{"name": "Other", "is_constructor": True}]),
+        ],
+    )
+    f2 = next(fact for fact in smoke.build_plan("x", fixture).facts if fact.id == "F2")
+    assert f2.arguments == {"query": "__init__"}
+
+
+def test_enum_members_on_a_go_type_spec_make_the_enum_fact_applicable():
+    fixture = _complete(
+        "go",
+        [
+            _type("Document", "type_spec", methods=[{"name": "Pages"}]),
+            _type("BorderStyle", "type_spec", enum_members=[{"name": "BorderSolid", "value": 0}]),
+        ],
+    )
+    plan = smoke.build_plan("pdf_go", fixture)
+    f3 = next(fact for fact in plan.facts if fact.id == "F3")
+    assert f3.expect_contains == "BorderSolid"
+
+
+def test_an_enum_type_that_records_no_member_is_a_suspected_extractor_gap():
+    fixture = _complete(
+        "java",
+        [
+            _type("Widget", methods=[{"name": "Widget", "is_constructor": True}]),
+            _type("Kind", "enum_declaration"),
+        ],
+    )
+    plan = smoke.build_plan("x", fixture)
+    assert any(r.startswith("F3") and "suspected extractor gap" in r for r in plan.reasons)
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    [
+        {"truncated": True},
+        {"truncated": None},
+        {"parse_failures": {"failed": 1, "total": 383, "examples": ["src/uafont.ts: syntax error"]}},
+        {"parse_failures": None},
+    ],
+)
+def test_an_incomplete_fixture_cannot_prove_an_absent_enum_or_static_member(metadata):
+    fixture = _complete(
+        "typescript",
+        [_type("Widget", methods=[{"name": "constructor", "is_constructor": True}])],
+        **metadata,
+    )
+    plan = smoke.build_plan("pdf_typescript", fixture)
+    assert [reason[:2] for reason in plan.reasons] == ["F3", "F4"]
+    assert plan.not_applicable == []
+
+
+def test_a_complete_fixture_with_no_enum_and_no_static_member_proves_both_absent():
+    fixture = _complete(
+        "python", [_type("Widget", "class", methods=[{"name": "__init__", "is_constructor": True}])]
+    )
+    plan = smoke.build_plan("tex_python", fixture)
+    assert plan.reasons == []
+    assert [reason[:2] for reason in plan.not_applicable] == ["F3", "F4"]
+
+
+def _committed_plan(key: str) -> Any:
+    path = REPO_ROOT / "tests" / "fixtures" / key / "api_surface.json"
+    return smoke.build_plan(key, json.loads(path.read_text(encoding="utf-8")))
+
+
+# The whole list of what the committed fixtures of the chart's pilots cannot or need not probe. A change here
+# means a pilot gained or lost an applicable fact: read the fixture before editing it.
+_PROVEN_ABSENT = {
+    "pdf_go": ["F2", "F4"],
+    "cells_go": ["F2", "F3", "F4"],
+    "barcode_python": ["F4"],
+    "tex_python": ["F4"],
+}
+_SUSPECTED_OR_UNPROVEN = {"pdf_typescript": ["F3"]}  # src/uafont.ts does not parse
+
+
+@pytest.mark.parametrize("key", KEYS)
+def test_every_committed_pilot_plan_names_exactly_the_known_absent_and_failing_facts(key):
+    plan = _committed_plan(key)
+    assert [reason[:2] for reason in plan.not_applicable] == _PROVEN_ABSENT.get(key, [])
+    assert [reason[:2] for reason in plan.reasons] == _SUSPECTED_OR_UNPROVEN.get(key, [])
+    covered = [fact.id for fact in plan.facts]
+    covered += _PROVEN_ABSENT.get(key, []) + _SUSPECTED_OR_UNPROVEN.get(key, [])
+    assert sorted(covered) == ["F1", "F2", "F3", "F4"]
 
 
 # --- fact_result: substring matching, and the Miss-echo trap -----------------------------------------
@@ -209,6 +361,23 @@ def test_fact_result_reads_text_from_a_list_of_matches():
             return [{"text": "FQN: SaveFormat.Xlsx\nKind: enum_item"}]
 
     assert smoke.fact_result(Client(), fact)["status"] == "pass"
+
+
+def test_fact_result_reads_the_matched_member_lines_of_an_excerpted_match():
+    fact = smoke.Fact("F4", "name", "search_symbols", {"query": "fromFile"}, "fromFile")
+    excerpt = {"text": "FQN: Scene\n[truncated: showing 1500 of 9000 characters]"}
+
+    class Client:
+        def __init__(self, item):
+            self.item = item
+
+        def invoke(self, name, arguments):
+            return [self.item]
+
+    labelled = {**excerpt, "matched_members": ["Methods: fromFile(path: String) -> Scene [static]"]}
+    assert smoke.fact_result(Client(labelled), fact)["status"] == "pass"
+    assert smoke.fact_result(Client({**excerpt, "matched_members": []}), fact)["status"] == "fail"
+    assert smoke.fact_result(Client(excerpt), fact)["status"] == "fail"
 
 
 def test_fact_result_fails_cleanly_when_invoke_raises():
@@ -333,13 +502,65 @@ def test_dry_run_builds_the_plan_and_starts_nothing(world, tmp_path, capsys):
 
 def test_dry_run_reports_not_applicable_reasons_without_starting_docker(world, tmp_path, capsys):
     fixtures = tmp_path / "fixtures"
-    _write_fixture(fixtures, FIRST, {"types": []})
+    _write_fixture(fixtures, FIRST, _go_fixture())
     code = smoke.main(
         ["--image", IMAGE, "--fixtures", str(fixtures), "--only", FIRST, "--dry-run"], world.deps()
     )
     assert code == 0
     assert world.calls == []
-    assert "not_applicable" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "not_applicable: F2" in out and "missing" not in out
+
+
+def test_dry_run_never_calls_an_unproven_absence_not_applicable(world, tmp_path, capsys):
+    fixtures = tmp_path / "fixtures"
+    _write_fixture(fixtures, FIRST, {"types": []})
+    code = smoke.main(
+        ["--image", IMAGE, "--fixtures", str(fixtures), "--only", FIRST, "--dry-run"], world.deps()
+    )
+    assert code == 0
+    out = capsys.readouterr().out
+    assert "missing (fails the pilot): F2" in out and "not_applicable" not in out
+
+
+def test_a_live_run_passes_with_proven_absent_facts_and_reports_them(world, tmp_path, capsys):
+    fixtures = tmp_path / "fixtures"
+    _write_fixture(fixtures, FIRST, _go_fixture())
+    world.client = lambda: ScriptedClient({"Worksheet": {"raw_text": "FQN: Worksheet"}})
+    report_dir = tmp_path / "report"
+    code = smoke.main(
+        ["--image", IMAGE, "--fixtures", str(fixtures), "--only", FIRST, "--report-dir", str(report_dir)],
+        world.deps(),
+    )
+    assert code == 0
+    pilot = json.loads((report_dir / smoke.REPORT_NAME).read_text(encoding="utf-8"))["pilots"][0]
+    assert [fact["id"] for fact in pilot["facts"]] == ["F1"], "an absent fact is never counted as a pass"
+    assert [reason[:2] for reason in pilot["not_applicable"]] == ["F2", "F3", "F4"]
+    assert "not_applicable: F3" in capsys.readouterr().out
+
+
+def test_a_live_run_with_proven_absent_facts_still_fails_when_a_built_fact_misses(world, tmp_path):
+    fixtures = tmp_path / "fixtures"
+    _write_fixture(fixtures, FIRST, _go_fixture())
+    world.client = lambda: ScriptedClient({})
+    code = smoke.main(["--image", IMAGE, "--fixtures", str(fixtures), "--only", FIRST], world.deps())
+    assert code == smoke.EXIT_FAILED
+
+
+def test_a_live_run_fails_on_a_suspected_extractor_gap_even_when_every_built_fact_passes(world, tmp_path):
+    fixtures = tmp_path / "fixtures"
+    gap = _complete("csharp", [_type("Workbook", methods=[{"name": "Save"}])])
+    _write_fixture(fixtures, FIRST, gap)
+    world.client = lambda: ScriptedClient({"Workbook": {"raw_text": "FQN: Workbook"}})
+    report_dir = tmp_path / "report"
+    code = smoke.main(
+        ["--image", IMAGE, "--fixtures", str(fixtures), "--only", FIRST, "--report-dir", str(report_dir)],
+        world.deps(),
+    )
+    assert code == smoke.EXIT_FAILED
+    pilot = json.loads((report_dir / smoke.REPORT_NAME).read_text(encoding="utf-8"))["pilots"][0]
+    assert all(fact["status"] == "pass" for fact in pilot["facts"])
+    assert any("suspected extractor gap" in reason for reason in pilot["reasons"])
 
 
 # --- the live run (fully faked docker/http/mcp) -------------------------------------------------------

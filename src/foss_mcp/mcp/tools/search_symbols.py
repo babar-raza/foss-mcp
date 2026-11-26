@@ -259,6 +259,18 @@ card's own tests (below) therefore prove the tier against a separator-joined fix
 genuinely fixes, rather than against the literal no-separator example the card's own reproduction
 used, which this exact, verbatim-required tier shape does not fix - see this card's own worker report
 for the full measurement.
+
+TC-898 (G3/REQ-G3-001): two reasons a bare enum constant or static member name never showed up in a served
+answer. (1) Enum constants are rendered under ``Members:``, which no matching stage reads. They are now added
+(``_enum_constant_items``, case-exact whole name) AFTER an answer that already exists, never instead of a
+Miss and never ahead of anything: measured over 336 real constant names of the 32 pilots, letting a Miss
+become a symbol list replaced 21 of ``lookup``'s documentation answers, and inserting the matches higher moved
+existing items down in 34 answers. So a constant that nothing else answers (``NOT_DEFINED``) is still a Miss,
+and one behind many member matches (pdf/python ``TEXT``) is on a later page. (2) A static method WAS matched,
+but its long chunk is excerpted to its head by the response budget: ``MemberMatch`` carries the declaring
+line, only when the excerpt would hide it and only where it pushes no match out of a full answer (a line on
+every member match pushed one out of ``3d/net``'s ``Discreet3DS``; a line on every hidden one still did on
+3 of the 4958 member names of one sixth of the pilots, so the budget itself is asked).
 """
 
 from __future__ import annotations
@@ -268,7 +280,7 @@ import re
 import string
 from collections import OrderedDict
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from difflib import SequenceMatcher, get_close_matches
 from typing import TYPE_CHECKING
 
@@ -512,13 +524,10 @@ def _is_non_declaring_item(item: str) -> bool:
     return any(marker in item for marker in _NON_DECLARING_MARKERS)
 
 
-def _member_declaration(query: str, fqn: str | None, text: str) -> bool | None:
-    """``None`` when *query* names no method or property this chunk's own already-rendered
-    Methods:/Properties: blocks list; otherwise whether the type DECLARES a member that *query* names
-    (``True``) or only INHERITS it (``False``: every matching item carries ``(inherited from ...)``).
-
-    A match is the member's own bare name, or "Type.Member"/"Type::Member" using *fqn*'s own final
-    segment, case-insensitively (TC-279, G2/REQ-G2-043). Parses the blocks with get_symbol.py's own
+def _named_member_items(query: str, fqn: str | None, text: str) -> list[tuple[str, str]]:
+    """``(header, item)`` for every rendered Methods:/Properties: item of this chunk that *query* names -
+    by the member's own bare name, or as "Type.Member"/"Type::Member" using *fqn*'s own final segment,
+    case-insensitively (TC-279, G2/REQ-G2-043) - in chunk order. Parses the blocks with get_symbol.py's own
     existing block-parsing helper rather than reimplementing it - the same convention
     ``get_symbol``/``list_members`` already parse this exact text with. A partial/truncated member name
     (e.g. ``SetRotatio``) is never equal to a real member's own full name, so it is never a hit,
@@ -528,24 +537,151 @@ def _member_declaration(query: str, fqn: str | None, text: str) -> bool | None:
 
     needle = query.strip().casefold()
     if not needle:
-        return None
+        return []
     final_segment = _FINAL_SEGMENT.split(fqn.strip())[-1].casefold() if fqn else None
-    declared: bool | None = None
+    found: list[tuple[str, str]] = []
     for header in ("Methods:", "Properties:"):
         for item in _extract_block(text, header):
             member_name = _member_name(item).casefold()
             if not member_name:
                 continue
-            named = needle == member_name or (
+            if needle == member_name or (
                 final_segment is not None
                 and needle in (f"{final_segment}.{member_name}", f"{final_segment}::{member_name}")
-            )
-            if not named:
-                continue
-            if not _is_non_declaring_item(item):
-                return True
-            declared = False
-    return declared
+            ):
+                found.append((header, item))
+    return found
+
+
+def _member_declaration(query: str, fqn: str | None, text: str) -> bool | None:
+    """``None`` when *query* names no method or property this chunk's own already-rendered
+    Methods:/Properties: blocks list (see ``_named_member_items``); otherwise whether the type DECLARES a
+    member that *query* names (``True``) or only INHERITS it (``False``: every matching item carries
+    ``(inherited from ...)``).
+    """
+    named = _named_member_items(query, fqn, text)
+    if not named:
+        return None
+    return any(not _is_non_declaring_item(item) for _header, item in named)
+
+
+# TC-898: a single identifier, the only shape that can be an enum constant's own whole name.
+_BARE_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+_LEADING_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_MATCHED_MEMBER_LIMIT = 160
+# One serialised match takes several hundred bytes, so the response budget never serves this many: the lines
+# are weighed, and given, over the first matches only.
+_BUDGET_HEAD = 64
+
+
+def _enum_constant_items(documents: Mapping[str, Mapping[str, str]], name: str) -> dict[str, str]:
+    """TC-898: doc id -> the ``Members:`` item of every symbol chunk that declares an enum constant whose
+    whole name is *name*, CASE INCLUDED. Empty unless *name* is one bare identifier of at least
+    ``_PREFIX_MIN_LENGTH`` characters, so a sentence, a qualified name, a lower-cased word ("text" for
+    ``TEXT``) and a one- or two-letter probe never reach it."""
+    from foss_mcp.mcp.tools.get_symbol import _extract_block, extract_fqn
+
+    if len(name) < _PREFIX_MIN_LENGTH or _BARE_IDENTIFIER.match(name) is None:
+        return {}
+    items: dict[str, str] = {}
+    for doc_id, document in documents.items():
+        text = document["text"]
+        if name not in text:
+            continue
+        fqn = extract_fqn(text)
+        if fqn is None or fqn.startswith(_NON_SYMBOL_FQN_PREFIXES):
+            continue
+        for item in _extract_block(text, "Members:"):
+            constant = _LEADING_IDENTIFIER.match(item)
+            if constant is not None and constant.group(0) == name:
+                items[doc_id] = item
+                break
+    return items
+
+
+def _enum_matches_to_append(
+    documents: Mapping[str, Mapping[str, str]],
+    answered: Sequence[str],
+    items: Mapping[str, str],
+    bm25: Mapping[str, float],
+) -> list[str]:
+    """TC-898: the enum chunks of *items* to put AFTER an existing answer, best BM25 first, then by FQN. A
+    type that already answered - itself, or under another name ``_collapse_aliases`` would fold it with -
+    is left exactly where and as it was."""
+    from foss_mcp.mcp.tools.get_symbol import extract_fqn
+
+    keys = {entry.doc_id: (entry.short.casefold(), entry.canonical_id) for entry in _entries(documents)}
+    answered_ids = set(answered)
+    answered_keys = {keys[doc_id] for doc_id in answered_ids if doc_id in keys}
+    fresh = [
+        doc_id for doc_id in items if doc_id not in answered_ids and keys.get(doc_id) not in answered_keys
+    ]
+    return sorted(
+        fresh,
+        key=lambda doc_id: (-bm25.get(doc_id, 0.0), extract_fqn(documents[doc_id]["text"]) or "", doc_id),
+    )
+
+
+def _hidden_from_excerpt(text: str, item: str) -> bool:
+    """TC-898: whether the response budget's head excerpt of the symbol chunk *text* (cut at the last line
+    boundary within ``ITEM_TEXT_CAP`` characters) leaves the member line *item* out."""
+    from foss_mcp.mcp.response_budget import ITEM_TEXT_CAP  # lazy: it imports this module's importers
+
+    if len(text) <= ITEM_TEXT_CAP:
+        return False
+    boundary = text.rfind("\n", 0, ITEM_TEXT_CAP)
+    return item not in text[: boundary if boundary > 0 else ITEM_TEXT_CAP]
+
+
+def _matched_member_line(header: str, item: str) -> str:
+    line = f"{header} {item}"
+    if len(line) <= _MATCHED_MEMBER_LIMIT:
+        return line
+    return line[: _MATCHED_MEMBER_LIMIT - 3] + "..."
+
+
+def _omitted_by_the_budget(matches: Sequence[SymbolMatch], query: str, scope: Scope) -> int:
+    """TC-898: how many of *matches* the server's response budget would leave out of this very answer - asked of
+    the budget itself, over the same wrapped, serialisable form the server hands it."""
+    from foss_mcp.mcp.response_budget import apply_budget  # lazy: it imports this module's importers
+    from foss_mcp.mcp.response_envelope import annotate_result
+
+    payload = annotate_result("search_symbols", [asdict(match) for match in matches], scope)
+    _served, notes = apply_budget("search_symbols", payload, query=query, family=scope.family)
+    return notes["omitted_items"]
+
+
+def _with_member_lines(
+    matches: list[SymbolMatch], lines: Mapping[int, str], query: str, scope: Scope
+) -> list[SymbolMatch]:
+    """TC-898: *matches* with ``lines[i]`` carried by match ``i`` (as a ``MemberMatch``) - never at the price of
+    an item of the answer: when all the lines together would make the response budget leave out one more match,
+    only as many are given, from the best match downwards, as still fit."""
+    order = sorted(index for index in lines if index < _BUDGET_HEAD)
+    if not order:
+        return matches
+
+    def labelled(count: int) -> list[SymbolMatch]:
+        chosen = set(order[:count])
+        return [
+            MemberMatch(**vars(match), matched_members=(lines[index],)) if index in chosen else match
+            for index, match in enumerate(matches)
+        ]
+
+    def omitted(count: int) -> int:
+        return _omitted_by_the_budget(labelled(count)[:_BUDGET_HEAD], query, scope)
+
+    allowed = omitted(0)
+    if omitted(len(order)) <= allowed:
+        return labelled(len(order))
+    fits, too_many = 0, len(order)  # more lines never leave fewer matches out: bisect
+    while too_many - fits > 1:
+        middle = (fits + too_many) // 2
+        if omitted(middle) <= allowed:
+            fits = middle
+        else:
+            too_many = middle
+    return labelled(fits)
 
 
 def _has_listed_members(text: str) -> bool:
@@ -790,8 +926,10 @@ class SymbolMatch:
       docstring produced this hit - one of ``"exact_fqn"`` (tier 0), ``"final_segment"`` (tier 1),
       ``"member_declared"``/``"member_inherited"`` (tier 2), ``"bag_of_words"`` (tier 3), ``"prefix"``
       (tier 4), ``"inflected_name"``, ``"evidence_sentence"`` or ``"token_fallback"`` (the three
-      fallback stages, in the order they are tried) - ``""`` for a hand-built match. Purely additive
-      transparency on an already-correct ranking: it never changes ``match_quality`` or ordering.
+      fallback stages, in the order they are tried), or ``"enum_member"`` (TC-898, appended after all of
+      them) - ``""`` for a hand-built match. Purely additive transparency on an already-correct ranking: it
+      never changes ``match_quality`` or ordering. A member match whose declaring line the served excerpt
+      would hide is a ``MemberMatch``.
     """
 
     scope: Scope
@@ -807,6 +945,19 @@ class SymbolMatch:
     limitation: str = ""
     known_defects: tuple[str, ...] = ()
     match_kind: str = ""
+
+
+@dataclass(frozen=True)
+class MemberMatch(SymbolMatch):
+    """TC-898: a match a MEMBER name admitted (``match_kind`` ``"member_declared"``, ``"member_inherited"``
+    or ``"enum_member"``) whose declaring line the served answer would not show: the server excerpts a long
+    chunk to its head. ``matched_members`` holds that one line, labelled with its block
+    (``"Methods: fromFile(...) [static]"``) and at most ``_MATCHED_MEMBER_LIMIT`` characters. A subclass,
+    and used only then, so every other match is serialised exactly as before, without the field, and takes no
+    more of the response budget. The line is left off where it would push a match out of the answer
+    (``_with_member_lines``)."""
+
+    matched_members: tuple[str, ...] = ()
 
 
 def limitation_line(text: str) -> str:
@@ -1524,6 +1675,11 @@ def search_symbols(
     ``total_matches`` is how many there are and ``next_offset`` the offset of the next page. The chunks that are
     the same type under another name are collapsed into one result whose ``aliases`` names the rest.
 
+    TC-898 (G3/REQ-G3-001): when something above answered and the query is one bare identifier that is, case
+    included, the whole name of an enum constant (listed under ``Members:``, which no tier reads), the
+    declaring enum(s) follow that answer as ``"enum_member"`` matches labelled ``partial``. A member match
+    whose declaring line the served excerpt would hide is a ``MemberMatch`` naming that line.
+
     A query with no match returns an explicit ``Miss`` - never a widened search, never a
     fallback to a different generation or scope.
     """
@@ -1547,6 +1703,7 @@ def search_symbols(
 
     original_query = query
     query = fold_query(query)
+    typed_name = query.strip()  # TC-898: the name as typed (folded), before the query is normalised
     # TC-654 (G3/REQ-G3-011): computed right here, after fold + strip and before any tier is even
     # attempted - but only ever USED below as the Miss reason once every stage (this new tier
     # included) has already found nothing; it never overrides a query that genuinely matches
@@ -1662,6 +1819,16 @@ def search_symbols(
         ordered = _fallback_doc_ids(documents, ranked, query, scope.family, len(documents), lexical_payload)
         qualities = dict.fromkeys(ordered, MATCH_EXACT)
         kinds = dict.fromkeys(ordered, "token_fallback")
+    # TC-898: a bare name that is, case included, an enum constant adds the declaring enum(s) AFTER what
+    # already answered: nothing above moves or changes its label. A query nothing else answers stays a Miss
+    # (whose ``suggestions`` already name ``Type.CONSTANT``): ``lookup`` composes a documentation answer on
+    # that Miss, and a symbol list here would replace it.
+    enum_items = _enum_constant_items(documents, typed_name) if ordered else {}
+    if enum_items:
+        for doc_id in _enum_matches_to_append(documents, ordered, enum_items, dict(ranked)):
+            ordered.append(doc_id)
+            qualities[doc_id] = MATCH_PARTIAL
+            kinds[doc_id] = "enum_member"
     if not ordered:
         if query_below_fragment_floor:
             # TC-654 (G3/REQ-G3-011): every stage above - the new prefix tier included - found
@@ -1701,6 +1868,7 @@ def search_symbols(
         )
     next_offset = offset + top_k if offset + top_k < total else None
     results: list[SymbolMatch] = []
+    hidden_lines: dict[int, str] = {}
     for doc_id in page:
         text = documents[doc_id]["text"]
         entry = entries_by_doc.get(doc_id)
@@ -1709,21 +1877,31 @@ def search_symbols(
         # `_collapse_aliases` above already guards against; `extract_fqn` is this function's own
         # fallback for that case, same source of truth `entry.fqn` would otherwise have given.
         fqn = entry.fqn if entry is not None else (extract_fqn(text) or "")
-        results.append(
-            SymbolMatch(
-                scope=scope,
-                generation_id=active_generation_id,
-                doc_id=doc_id,
-                chunk_id=documents[doc_id]["chunk_id"],
-                text=text,
-                match_quality=qualities.get(doc_id, MATCH_EXACT),
-                unmatched_terms=unmatched.get(doc_id, ()),
-                total_matches=total,
-                next_offset=next_offset,
-                aliases=aliases.get(doc_id, ()),
-                limitation=limitation_line(text),
-                known_defects=known_defect_lines(scope, fqn, text, extract_aliases(text)),
-                match_kind=kinds.get(doc_id, ""),
-            )
+        match = SymbolMatch(
+            scope=scope,
+            generation_id=active_generation_id,
+            doc_id=doc_id,
+            chunk_id=documents[doc_id]["chunk_id"],
+            text=text,
+            match_quality=qualities.get(doc_id, MATCH_EXACT),
+            unmatched_terms=unmatched.get(doc_id, ()),
+            total_matches=total,
+            next_offset=next_offset,
+            aliases=aliases.get(doc_id, ()),
+            limitation=limitation_line(text),
+            known_defects=known_defect_lines(scope, fqn, text, extract_aliases(text)),
+            match_kind=kinds.get(doc_id, ""),
         )
-    return results
+        if match.match_kind == "enum_member":
+            named = [("Members:", enum_items[doc_id])]
+        elif match.match_kind in ("member_declared", "member_inherited"):
+            # a declaring line before an inherited one
+            named = sorted(
+                _named_member_items(query, fqn, text), key=lambda pair: _is_non_declaring_item(pair[1])
+            )
+        else:
+            named = []
+        if named and _hidden_from_excerpt(text, named[0][1]):
+            hidden_lines[len(results)] = _matched_member_line(*named[0])
+        results.append(match)
+    return _with_member_lines(results, hidden_lines, original_query, scope)
