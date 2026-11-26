@@ -2,7 +2,7 @@ id: TC-904
 gate: G3
 lane: storage-retrieval
 purpose: 'Install answers must let a caller build what we serve (found 2026-11-26 by an independent run; REQ-G3-010). (1) All email/cpp and cells/cpp examples fail to compile when a caller follows the served install recipe with g++ 13 or 14: the ingestion verifier adds compiler options the answers never mention (email/cpp needs -Wno-changes-meaning; cells/cpp needs the library target built without -Werror and -include limits). Reproduce each recipe verbatim in a container, then make the served recipe carry exactly the options needed, say why in one sentence (an upstream defect of the pinned commit), and register it as a known defect; check every other C++ pilot''s recipe the same way (pdf/cpp, slides/cpp). (2) The fetched miniz sets CMAKE_BUILD_TYPE=Release, so the slides/cpp recipe compiles a caller''s asserts out and the verifier''s runs never exercised them: make the verifier keep asserts (-UNDEBUG) and say in the recipe what the caller gets. (3) 3d/typescript install says the build writes
-  dist/index.js and offers require(''@aspose/3d''); neither works (output is under dist/aspose/threed/ and the package is not published): correct it from a real build. Report which stored verification labels now overstate and need regeneration (do not regenerate here, change no served example data).'
+  dist/index.js and offers require(''@aspose/3d''); neither works (output is under dist/aspose/threed/ and the package is not published): correct it from a real build. Report which stored verification labels now overstate and need regeneration (do not regenerate here, change no served example data). REWORK 1 (2026-11-26): your six failures are granted: update those registry pins additively for CELLS-CPP-012 and EMAIL-CPP-010, keeping every assertion. Also reword the 3d/typescript known hazard so its examples no longer read as if importing by the name @aspose/3d works (config/products/3d/typescript.yaml, only what you observed).'
 depends_on:
 - TC-893
 - TC-902
@@ -31,6 +31,8 @@ write_paths:
 - tests/mcp/tools/test_product_reference_truthful.py
 - tests/mcp/tools/test_product_reference_untrusted_flag.py
 - tests/indexing/test_known_defects_completeness.py
+- tests/indexing/test_known_defects_data_cells.py
+- tests/indexing/test_known_defects_data_remaining.py
 satisfies:
 - REQ-G3-010
 source_refs:
@@ -44,7 +46,7 @@ inputs:
 actions:
 - Make the C++ and TypeScript install answers build the served examples.
 checks:
-- command: '{python} -m pytest tests/mcp/tools/test_install_recipes_build.py tests/mcp/tools/test_product_reference_baked_contract.py tests/mcp/tools/test_product_reference_compatibility_units.py tests/mcp/tools/test_product_reference_cpp_cmake_floor.py tests/mcp/tools/test_product_reference_cpp_install.py tests/mcp/tools/test_product_reference_fetch_failed.py tests/mcp/tools/test_product_reference_install_pin.py tests/mcp/tools/test_product_reference_known_hazards.py tests/mcp/tools/test_product_reference_license_support.py tests/mcp/tools/test_product_reference_readme_content.py tests/mcp/tools/test_product_reference_residual_truth.py tests/mcp/tools/test_product_reference_truthful.py tests/mcp/tools/test_product_reference_untrusted_flag.py tests/indexing/test_known_defects_completeness.py -q -rfE -p no:cacheprovider'
+- command: '{python} -m pytest tests/mcp/tools/test_install_recipes_build.py tests/mcp/tools/test_product_reference_baked_contract.py tests/mcp/tools/test_product_reference_compatibility_units.py tests/mcp/tools/test_product_reference_cpp_cmake_floor.py tests/mcp/tools/test_product_reference_cpp_install.py tests/mcp/tools/test_product_reference_fetch_failed.py tests/mcp/tools/test_product_reference_install_pin.py tests/mcp/tools/test_product_reference_known_hazards.py tests/mcp/tools/test_product_reference_license_support.py tests/mcp/tools/test_product_reference_readme_content.py tests/mcp/tools/test_product_reference_residual_truth.py tests/mcp/tools/test_product_reference_truthful.py tests/mcp/tools/test_product_reference_untrusted_flag.py tests/indexing/test_known_defects_completeness.py tests/indexing/test_known_defects_data_cells.py tests/indexing/test_known_defects_data_remaining.py -q -rfE -p no:cacheprovider'
   expect: exit 0
   timeout_seconds: 3600
   junitxml: true
