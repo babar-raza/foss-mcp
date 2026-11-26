@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "card": "TC-898",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-11-26T10:36:22Z",
+  "base_rev": "1215d17194d089633920894f1583a08e3809c84e",
+  "head_rev": "8499a3f2b2163bf06d38c4c2ea56ba09f9cf8c71",
+  "card_sha256": "c3a14b55483f231b707f5b34a8097ed765ca12051e66b04e02c44e84c3ecdd3c",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "scripts/release/fleet_live_smoke.py",
+      "src/foss_mcp/mcp/tools/search_symbols.py",
+      "tests/mcp/tools/test_search_symbols_member_names.py",
+      "tests/release/test_fleet_live_smoke.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest -n 8 --dist loadfile tests/release/test_fleet_live_smoke.py tests/mcp/tools/test_search_symbols_member_names.py tests/mcp/tools/test_search_symbols_canonical_identity_collapse.py tests/mcp/tools/test_search_symbols_digit_words.py tests/mcp/tools/test_search_symbols_forgiveness.py tests/mcp/tools/test_search_symbols_match_kind.py tests/mcp/tools/test_search_symbols_memberless_last.py tests/mcp/tools/test_search_symbols_plural_and_prefix_precedence.py tests/mcp/tools/test_search_symbols_prefix_tier.py tests/mcp/tools/test_search_symbols_query_normalization.py tests/mcp/tools/test_search_symbols_suggestions_and_fragments.py tests/mcp/tools/test_search_symbols_tiebreak_hashseed.py tests/mcp/tools/test_search_symbols_word_aware_suggestions.py tests/mcp/tools/test_round3_retrieval_corpus.py tests/mcp/tools/test_forgiveness_acceptance.py tests/conformance -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 196.723,
+          "stdout_sha256": "8aecefe500a24750b951e9d97b8f8e0774ac4c8843cbe7d387c25f270704abde",
+          "tests": 441,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest -n 8 --dist loadfile tests/release/test_fleet_live_smoke.py tests/mcp/tools/test_search_symbols_member_names.py tests/mcp/tools/test_search_symbols_canonical_identity_collapse.py tests/mcp/tools/test_search_symbols_digit_words.py tests/mcp/tools/test_search_symbols_forgiveness.py tests/mcp/tools/test_search_symbols_match_kind.py tests/mcp/tools/test_search_symbols_memberless_last.py tests/mcp/tools/test_search_symbols_plural_and_prefix_precedence.py tests/mcp/tools/test_search_symbols_prefix_tier.py tests/mcp/tools/test_search_symbols_query_normalization.py tests/mcp/tools/test_search_symbols_suggestions_and_fragments.py tests/mcp/tools/test_search_symbols_tiebreak_hashseed.py tests/mcp/tools/test_search_symbols_word_aware_suggestions.py tests/mcp/tools/test_round3_retrieval_corpus.py tests/mcp/tools/test_forgiveness_acceptance.py tests/conformance -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 340.556,
+          "stdout_sha256": "8aecefe500a24750b951e9d97b8f8e0774ac4c8843cbe7d387c25f270704abde",
+          "tests": 441,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import subprocess; paths = ['scripts', 'src']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "0432d468788d518a75c1f10a6551725e63627a55b8561a5a4e907b18a73dee0b",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M scripts/release/fleet_live_smoke.py",
+      "M src/foss_mcp/mcp/tools/search_symbols.py",
+      "?? .junit-0.xml"
+    ]
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
