@@ -1,0 +1,47 @@
+id: TC-899
+gate: G3
+lane: transport-deployment
+purpose: 'Build the temporary public URL proof (plan stage R9, register item RW-24, REQ-G3-018); it was planned and never written: scripts/release/public_url_proof.py does not exist. The script proves, through a public URL, that the image serves real content. It must: (a) run the stack side by side with any running one under its own compose project name, never touching containers it did not create; (b) put a hardened gateway in front, versioned in infra/hosting: only the per-pilot MCP paths are reachable (both /demo/{family}-{platform} and /demo/{family}/{platform} forms as infra/hosting/nginx.conf serves them), /metrics and /readyz are not reachable publicly, a request rate limit and a connection cap, a static upstream per pilot with keepalive, and a cloudflared image pinned to an explicit version (never latest); (c) measure per phase (DNS, connect, TLS, time to first byte) and check: all pilots answer a real query with non-empty content, at least 6 pilots (including 3d/net, cells/net,
+  cells/python and pdf/python) x 100 sequential get_symbol calls with p95 <= max(2 s, 8 x warm median) and max < 10 s, a server-sent-events stream test, and scripts/release/adversarial_suite.py --url on 3 pilots; (d) tear everything it started down in all outcomes and write a machine-readable evidence report that states pass or fail per criterion, never a silent skip: a criterion that could not run is reported as not run and the verdict is not pass. SAFETY: opening a public tunnel publishes the server to the internet. The script starts one only with an explicit flag (--open-public-tunnel); without it, it runs every local check against the gateway and reports the public criteria as not run. In this card you MUST NOT open any public tunnel or publish anything: unit-test the logic with injected fakes, and prove the gateway rules locally (validate the config with nginx -t in a throwaway container, and request the blocked and allowed paths against a local gateway if an image is available: foss-mcp-serving:demo-3f1291e).
+  The real run happens later with the final image. No credential is read, logged or written.'
+depends_on:
+- TC-833
+- TC-896
+write_paths:
+- scripts/release/public_url_proof.py
+- tests/release/test_public_url_proof.py
+- infra/hosting/**
+- tests/infra/test_hosting_config.py
+satisfies:
+- REQ-G3-018
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-11-14 — TC-790 (chunk-truncation API-Coverage preservation) lands, plus 2 more pre-existing stale-fixture breaks'
+  sha256: 13bbc08926dd377f4940bfa06350eeff74eb1c324787a81d3a2d8b8bdd76e3da
+inputs:
+- 'SUPERVISION CHANGE 2026-11-25 (docs/DECISION_LOG.md; it overrides every earlier instruction about sweeps or running checks twice): do NOT run full directory sweeps, and run the card check once only. gatectl review runs the card check twice, the falsifier and the WHOLE offline suite in parallel at your commit. Before committing, run in parallel (add `-n 8 --dist loadfile` to pytest) the tests you added or changed and the test files that name the files you changed; a card that changes served data also runs tests/e2e once, alone and without -n. What the gate rejects comes back to you as rework.'
+- 'READ FIRST: infra/hosting/README.md, nginx.conf, compose.yaml, pilots.txt, tests/infra/test_hosting_config.py, scripts/release/fleet_live_smoke.py and adversarial_suite.py (reuse their container and client helpers, do not copy them), scripts/release/latency_probe.py.'
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any docker or test run. No venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. Docker is shared with other agents: one throwaway container at a time, remove only what you created, never touch mcp-*, hugo* or kind containers. A failure outside write_paths: report file + test + what it pins and stop. One commit with FOSS_MCP_WORKER=TC-899; report once.'
+actions:
+- Write the public URL proof script and harden the versioned gateway.
+checks:
+- command: '{python} -m pytest tests/release/test_public_url_proof.py tests/infra/test_hosting_config.py -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 600
+  junitxml: true
+  proves:
+  - REQ-G3-018
+min_tests: 20
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''scripts'', ''infra'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the script is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverse-applies the script and gateway changes, keeping the tests; they must fail.
+evidence:
+- evidence/build/G3/TC-899/receipt.json
+closeout:
+- The public URL proof exists, is safe by default, and is unit-tested.
+recovery: Re-run from a clean tree.
