@@ -51,7 +51,8 @@ import pytest
 
 from foss_mcp.indexing.gateway_embedding_provider import _API_KEY_ENV, _ENDPOINT_ENV
 from foss_mcp.mcp.tools.coverage_note import parse_api_coverage
-from tests.conformance.baseline import Baseline, assert_no_new_failures, load_baseline
+from tests.conformance import pilot_pins
+from tests.conformance.baseline import Baseline, assert_no_new_failures, load_split_baseline
 from tests.conformance.corpus import (
     REPO_ROOT,
     ConformanceCorpus,
@@ -92,7 +93,7 @@ def corpus(tmp_path_factory: pytest.TempPathFactory) -> ConformanceCorpus:
 
 @pytest.fixture(scope="module")
 def baseline() -> Baseline:
-    return load_baseline(BASELINE_PATH)
+    return load_split_baseline(BASELINE_PATH)
 
 
 def _coverage_lines(text: str) -> list[str]:
@@ -343,10 +344,17 @@ def test_alias_duplication_sub_case_confirms_slides_python_is_the_worst_case(
     worst_by_chunks = max(measurements, key=lambda name: measurements[name][1])
     assert worst_by_groups == "slides__python", measurements
     assert worst_by_chunks == "slides__python", measurements
-    groups, chunks, total = measurements["slides__python"]
     # TC-848: total 1023 -> 1025 (cohort C1 regeneration added the two module-level constants C15_EXT_URI and C15_NS as
     # symbol chunks); the duplicate-body groups (53) and chunks (114) are unchanged, and slides/python is still the worst case.
-    assert (groups, chunks, total) == (53, 114, 1025), measurements["slides__python"]
+    # TC-903: the exact (groups, chunks, symbol chunks) triple is slides/python's own pin.
+    assert measurements["slides__python"] == _exact_duplicates("slides_python"), measurements[
+        "slides__python"
+    ]
+
+
+def _exact_duplicates(key: str) -> tuple[int, int, int]:
+    exact = pilot_pins.pin(key)["duplicate_bodies_exact"]
+    return (exact["groups"], exact["chunks"], exact["symbol_chunks"])
 
 
 def test_alias_duplication_sub_case_most_pilots_are_zero_or_a_handful(corpus: ConformanceCorpus) -> None:
@@ -365,15 +373,29 @@ def test_alias_duplication_sub_case_most_pilots_are_zero_or_a_handful(corpus: Co
     G3/TC-883 (RD2-047): 19 -> 20. barcode/python's re-exported functions are thin pointers now, so its
     duplicate-body chunks fall from 21 (10 groups) to 3 (1 group) and it is at or below the threshold
     again; ``zero_groups`` is unchanged at 9.
+
+    TC-903: the two fleet totals (20 pilots at or below the threshold, 9 without any group) are now one pin per
+    pilot (``duplicate_bodies``), compared for every pilot; barcode/python's exact triple is its own pin.
     """
     _, measurements = _alias_duplication_observations(corpus)
-    at_or_below_threshold = [
-        name for name, (_, chunks, _) in measurements.items() if chunks <= DUPLICATE_CHUNK_THRESHOLD
+    assert DUPLICATE_CHUNK_THRESHOLD == 10
+    assert len(measurements) == EXPECTED_PILOT_COUNT, sorted(measurements)
+    measured = {
+        name: {"within_threshold": chunks <= DUPLICATE_CHUNK_THRESHOLD, "no_groups": groups == 0}
+        for name, (groups, chunks, _) in measurements.items()
+    }
+    pinned = {
+        pilot_pins.pilot_name(key): data["duplicate_bodies"] for key, data in pilot_pins.all_pins().items()
+    }
+    differing = {
+        name: (measured.get(name), pinned.get(name))
+        for name in measured.keys() | pinned.keys()
+        if measured.get(name) != pinned.get(name)
+    }
+    assert not differing, differing
+    assert measurements["barcode__python"] == _exact_duplicates("barcode_python"), measurements[
+        "barcode__python"
     ]
-    zero_groups = [name for name, (groups, _, _) in measurements.items() if groups == 0]
-    assert measurements["barcode__python"] == (1, 3, 70), measurements["barcode__python"]
-    assert len(at_or_below_threshold) == 20, sorted(at_or_below_threshold)
-    assert len(zero_groups) == 9, sorted(zero_groups)
 
 
 # ---- sub-case 3: the Python parse-failure undercount (offline, no network) -----------------------
@@ -477,7 +499,7 @@ def test_parse_failure_undercount_sub_case_names_what_could_and_could_not_be_ver
     )
     assert nonzero_failed == [], nonzero_failed
     assert measured["tex__python"]["failed"] == 0
-    assert measured["tex__python"]["total"] == 59
+    assert measured["tex__python"]["total"] == pilot_pins.pin("tex_python")["python_source_files"]
     assert measured["tex__python"]["as_written_failed"] is None
 
 

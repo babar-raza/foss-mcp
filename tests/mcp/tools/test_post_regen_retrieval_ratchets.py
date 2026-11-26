@@ -43,18 +43,17 @@ from foss_mcp.mcp.tools.relevance import (
     is_generic_example_title,
 )
 from foss_mcp.mcp.tools.vector_guard import _set_guard
+from tests.conformance import pilot_pins
 from tests.mcp.tools import post_regen_simulation as sim
 
 _MODULES = (rc, fa, ta, r2, conformance_corpus)
 
-# TC-893: its card also adopts README snippets and package tests that sit at a repository's root. These are the exact
-# files, per pilot; an upstream sample from any other place outside the sample directories checked below still fails.
-_ADOPTED_ROOT_SOURCES: dict[str, tuple[str, ...]] = {
-    "cells__cpp": ("README.md",),
-    "cells__typescript": ("README.md",),
-    "pdf__go": ("README.md", "document_test.go", "page_boxes_test.go", "redact_apply_test.go"),
-    "pdf__typescript": ("README.md",),
-}
+# The directories of an upstream repository an adopted sample may come from, for every pilot. TC-876: pdf/net and
+# pdf/java ship no sample directory (their docs/*.md code fences); 3d/net and imaging/net adapt their own test suites.
+_SAMPLE_DIRECTORIES = ("examples/", "samples/", "_examples/", "docs/", "tests/", "src/test/")
+# TC-893 also adopts README snippets and package tests that sit at a repository's root; TC-903: those exact files are
+# the pilot's own pin (``sample_source_extra``). An upstream sample from any other place outside the directories above
+# still fails, and so does a pinned file that no sample uses or that a directory already covers.
 
 
 class _Tree:
@@ -148,7 +147,14 @@ def test_the_simulation_covers_every_baked_pilot_and_every_sidecar_example(tree:
     }
     # TC-878: 3d/java gained a sidecar beside its two built-in examples (30 -> 31; only tex/python has none). Its
     # published entries are those built-ins and the sidecar's, so neither may vanish from the simulated tree.
-    assert len(with_sidecar) == 31, sorted(set(tree.counts) - set(with_sidecar))
+    # TC-903: whether a pilot has a sidecar is its own pin (``has_sidecar``), compared for every pilot.
+    pins = pilot_pins.all_pins()
+    keys = {pilot: pilot.replace("__", "_") for pilot in tree.counts}
+    assert sorted(keys.values()) == sorted(pins)
+    differing = sorted(
+        pilot for pilot, key in keys.items() if (pilot in with_sidecar) != pins[key]["has_sidecar"]
+    )
+    assert not differing, differing
     for pilot, value in with_sidecar.items():
         assert value.simulated_authored == value.sidecar_examples, pilot
     java_3d = {
@@ -157,7 +163,10 @@ def test_the_simulation_covers_every_baked_pilot_and_every_sidecar_example(tree:
         if sim.is_authored_example_text(document["text"])
     }
     assert {"Save a box mesh as an STL file", "Save a sphere mesh as an ASCII STL file"} <= java_3d
-    assert with_sidecar["3d__java"].sidecar_examples == with_sidecar["3d__java"].committed_authored == 8
+    published = pins["3d_java"]["published_sidecar_entries"]
+    assert (
+        with_sidecar["3d__java"].sidecar_examples == with_sidecar["3d__java"].committed_authored == published
+    )
     committed_examples = sum(v.committed_examples for v in tree.counts.values())
     simulated_examples = sum(v.simulated_examples for v in tree.counts.values())
     assert simulated_examples >= committed_examples, (
@@ -203,6 +212,12 @@ def test_every_simulated_authored_chunk_is_a_current_sidecar_entry_in_the_real_c
         # TC-873: an entry of ``kind: upstream-sample`` is simulated as ``Provenance: upstream-sample`` with its
         # ``Sample-Source:`` line; every other entry as ``Provenance: authored``.
         kind_by_title = {entry["title"]: entry.get("kind", "authored") for entry in entries}
+        extra = pilot_pins.pin(f"{family}_{platform}").get("sample_source_extra", [])
+        sample_paths = {str(entry["source"]["path"]) for entry in entries if "source" in entry}
+        unused = sorted(
+            path for path in extra if path not in sample_paths or path.startswith(_SAMPLE_DIRECTORIES)
+        )
+        assert not unused, (pilot, "pinned sample files that allow nothing", unused)
         for text in texts:
             lines = text.split("\n")
             kind = kind_by_title[sim.example_title(text)]
@@ -214,25 +229,11 @@ def test_every_simulated_authored_chunk_is_a_current_sidecar_entry_in_the_real_c
                 lines[:3],
             )
             if kind == "upstream-sample":
-                assert any(
-                    line.startswith(
-                        (
-                            "Sample-Source: examples/",
-                            "Sample-Source: samples/",
-                            "Sample-Source: _examples/",
-                            # TC-876: pdf/net and pdf/java ship no sample directory (their docs/*.md code fences);
-                            # 3d/net and imaging/net adapt their own test suites.
-                            "Sample-Source: docs/",
-                            "Sample-Source: tests/",
-                            "Sample-Source: src/test/",
-                            *(f"Sample-Source: {path}@" for path in _ADOPTED_ROOT_SOURCES.get(pilot, ())),
-                        )
-                    )
-                    for line in lines[:12]
-                ), (
-                    pilot,
-                    lines[:10],
+                allowed = (
+                    *(f"Sample-Source: {directory}" for directory in _SAMPLE_DIRECTORIES),
+                    *(f"Sample-Source: {path}@" for path in extra),
                 )
+                assert any(line.startswith(allowed) for line in lines[:12]), (pilot, lines[:10])
             assert any(line.startswith("Verification-Level:") for line in lines[:10]), (pilot, lines[:8])
             assert "\nExample:\n" in text and lines[-1].startswith("Source-Commit: "), pilot
 

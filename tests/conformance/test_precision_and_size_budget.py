@@ -24,7 +24,7 @@ this card never fixes anything):
    single-table case) - this sub-case exists to prove the later table-dominated guard (Q7/Q8) has
    something concrete to fix and to verify against, not to fix it here.
 
-Every sub-case's failures are recorded via ``assert_no_new_failures(load_baseline(...), observed)`` -
+Every sub-case's failures are recorded via ``assert_no_new_failures(load_split_baseline(...), observed)`` -
 a failure outside the committed baseline fails the check; the baseline is ``"strict": false`` (it may
 always be ahead of what is currently observed), so a case that stops reproducing never fails this file,
 it is simply not in ``observed`` for that run.
@@ -47,7 +47,7 @@ from foss_mcp.mcp.tools.relevance import distinctive_terms, present_terms
 from foss_mcp.mcp.tools.search_docs import DocMatch, search_docs
 from foss_mcp.mcp.tools.search_docs import Miss as DocSearchMiss
 from foss_mcp.mcp.tools.search_symbols import MATCH_EXACT, Miss, SymbolMatch
-from tests.conformance.baseline import KnownFailure, assert_no_new_failures, load_baseline
+from tests.conformance.baseline import KnownFailure, assert_no_new_failures, load_split_baseline
 from tests.conformance.corpus import (
     REPO_ROOT,
     ConformanceCorpus,
@@ -126,7 +126,7 @@ def test_nonsense_queries_are_honest_misses_on_every_real_pilot(corpus: Conforma
             answer = lookup(corpus.store, scope, query)
             if not isinstance(answer, Miss):
                 observed.append((pilot_name, f"nonsense-miss:{pilot_name}:{index}"))
-    assert_no_new_failures(load_baseline(BASELINE_PATH), observed)
+    assert_no_new_failures(load_split_baseline(BASELINE_PATH), observed)
 
 
 # ---- (2a) exact-label honesty: the three named, already-known false-exact cases -----------------------
@@ -180,7 +180,7 @@ def test_the_three_named_known_false_exact_cases(corpus: ConformanceCorpus) -> N
         "false-exact:pdf__java:png-class-table",
     )
 
-    assert_no_new_failures(load_baseline(BASELINE_PATH), observed)
+    assert_no_new_failures(load_split_baseline(BASELINE_PATH), observed)
 
 
 # ---- (2b) exact-label honesty: a broader seeded sample, independently re-checked ----------------------
@@ -259,7 +259,7 @@ def test_a_broader_sample_of_real_task_queries_for_false_exact_labels(corpus: Co
                 top = answer[0]
                 if top.match_quality == MATCH_EXACT and not _independently_exact(scope, query, [top.text]):
                     observed.append((pilot_name, case_id))
-    assert_no_new_failures(load_baseline(BASELINE_PATH), observed)
+    assert_no_new_failures(load_split_baseline(BASELINE_PATH), observed)
 
 
 # ---- (3) size budget: an in-process, response-budget-free search_docs call for a broad query ----------
@@ -293,4 +293,4 @@ def test_in_process_search_docs_stays_inside_the_size_budget_for_a_broad_query(
         size = _serialized_bytes(result)
         if size > _SIZE_BUDGET_BYTES:
             observed.append((pilot_name, f"size-budget:{pilot_name}"))
-    assert_no_new_failures(load_baseline(BASELINE_PATH), observed)
+    assert_no_new_failures(load_split_baseline(BASELINE_PATH), observed)

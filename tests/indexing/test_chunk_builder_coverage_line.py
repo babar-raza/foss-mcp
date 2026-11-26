@@ -24,6 +24,7 @@ from foss_mcp.indexing.chunk_builder import (
 )
 from foss_mcp.indexing.symbol_identity import compute_canonical_identities
 from foss_mcp.mcp.tools.coverage_note import coverage_note_from_text
+from tests.conformance import pilot_pins
 
 FIXTURES_DIR = Path(__file__).resolve().parents[1] / "fixtures"
 LEGACY_LINE = re.compile(r"^API-Coverage:\s*(\d+)\s+of\s+(\d+)\s+types\b", re.MULTILINE)
@@ -222,10 +223,11 @@ def test_committed_tex_python_fixture_at_26_11_1_states_no_unparsed_file() -> No
     """TC-853: every one of the 59 files parses at 07db3203, so no chunk carries a "could not be parsed" clause."""
     fixture = _real("tex_python")
     texts = _texts(fixture)
-    assert len(texts) == 31
+    pinned = pilot_pins.pin("tex_python")  # TC-903: the figures are tex/python's own pin
+    assert len(texts) == pinned["symbol_chunks"]
     # TC-883 (RD2-047): 8 -> 7 functions; aspose_tex.create_input_source is the re-export of
     # aspose_tex.presentation.create_input_source and is now counted once (both entries stay served).
-    assert all(text.splitlines()[-1] == "API-Coverage: 16 of 16 types; 7 of 7 functions" for text in texts)
+    assert all(text.splitlines()[-1] == pinned["api_coverage_line"] for text in texts)
     assert not any("could not be parsed" in text for text in texts)
 
 

@@ -1,0 +1,47 @@
+{
+  "pilot": "cells__rust",
+  "known_failures": {
+    "example_integrity": [],
+    "index_honesty": [],
+    "precision_and_size_budget": [
+      {
+        "case_id": "false-exact:cells__rust:pivot-table",
+        "reason": "CELLS-RUST-001 (docs/round2/issues.json): lookup('how do I create a pivot table') on cells/rust returns match_quality='exact' via a member-name keyword match on WorksheetProtection/WorkbookProperties, even though pivot tables are not one of the 122 indexed types and are not in the README; measured on this run."
+      },
+      {
+        "case_id": "size-budget:cells__rust",
+        "reason": "In-process search_docs('cells', top_k=100) on cells/rust returns 14 documentation chunks totalling 53,927 raw JSON-serialized bytes, over the documented 50,000-byte ceiling; measured on this run. A target for the Q7/Q8 table-dominated guard, not fixed by this card."
+      }
+    ],
+    "reference_content": [
+      {
+        "case_id": "empty-no-reason:cells__rust:contributing",
+        "reason": "contributing answered absent/empty with only the free-text reason 'contributing is not present in this repository'; NotAvailable (src/foss_mcp/mcp/tools/get_product_reference.py) has no structured field distinguishing 'upstream genuinely has none' from 'not extracted'."
+      }
+    ],
+    "sentence_wrapped_retrieval": [
+      {
+        "case_id": "sentence-wrapped:cells__rust:6:Create, Save, and Reload a Workbook",
+        "reason": "frame='whats_the_best_approach' title='Create, Save, and Reload a Workbook' sentence=\"What's the best approach to create, Save, and Reload a Workbook if I'm using Cells inside a Rust codebase at work?\" -> Miss"
+      },
+      {
+        "case_id": "sentence-wrapped:cells__rust:7:Set a worksheet tab color, zoom and column width",
+        "reason": "frame='im_looking_for_guidance' title='Set a worksheet tab color, zoom and column width' sentence=\"I'm looking for guidance on set a worksheet tab color, zoom and column width, since our team just adopted Cells for a Rust service we maintain.\" -> Miss"
+      },
+      {
+        "case_id": "sentence-wrapped:cells__rust:8:Key Capabilities and API Reference",
+        "reason": "frame='do_you_know_how_to' title='Key Capabilities and API Reference' sentence='Do you know how to key Capabilities and API Reference with Cells on Rust, or is there an easier way to go about it?' -> Miss"
+      }
+    ],
+    "symbol_self_retrieval": [
+      {
+        "case_id": "bare-member-word-false-exact:range",
+        "reason": "measured, not yet fixed (TC-604, Q11-Q16 to shrink)"
+      },
+      {
+        "case_id": "bare-namespace-word-false-exact:AutoFilter",
+        "reason": "measured, not yet fixed (TC-604, Q11-Q16 to shrink)"
+      }
+    ]
+  }
+}

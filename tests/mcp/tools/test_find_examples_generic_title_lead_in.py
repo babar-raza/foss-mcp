@@ -50,6 +50,7 @@ from foss_mcp.mcp.tools.search_symbols import scope_key
 from foss_mcp.mcp.tools.vector_guard import _set_guard
 from foss_mcp.normalization.chunker import chunk_document
 from foss_mcp.normalization.document_schema import Provenance, SourceKind, make_document
+from tests.conformance import pilot_pins
 from tests.indexing.test_index_writers import DeterministicEmbeddingProvider
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -497,16 +498,19 @@ def test_the_real_corpus_census_of_generic_titled_examples(tmp_path: Path) -> No
     # adopted upstream samples, each a specific title, none a placeholder): 393 -> 423 examples (3d/typescript 7 -> 8, cells/typescript
     # 10 -> 12, pdf/typescript 12 -> 19, cells/rust 17 -> 19, pdf/go 17 -> 23, cells/cpp 5 -> 10, pdf/cpp 11 -> 18); the generic-title
     # counts below are unchanged.
-    assert len(rows) == 423
-    generic = [r for r in rows if is_generic_example_title((extract_fqn(r[2]) or "")[len(EXAMPLE_PREFIX) :])]
-    assert len(generic) == 24
-    assert len({(family, platform) for family, platform, _ in generic}) == 19
-    # Every generic-titled example the corpus holds has a lead-in sentence but two (slides/net "Quick start", tex/python "Quick Start").
-    without = [r for r in generic if not example_lead_in(r[2])]
-    assert [(f, p) for f, p, _ in without] == [("slides", "net"), ("tex", "python")]
-    # 18 of the 24 (was 18 of 23, 20 of 25, 22 of 28, 24 of 30, 28 of 34, 40 of 46) name one subject in at most LEAD_IN_MAX_WORDS words and can anchor.
-    short = [r for r in generic if 0 < len(example_lead_in(r[2]).split()) <= LEAD_IN_MAX_WORDS]
-    assert len(short) == 18
+    # TC-903: the fleet totals this test held (423 examples; 24 generic titled, in 19 pilots; of them two without a
+    # lead-in, slides/net and tex/python; 18 with a short one) are now one census per pilot, ``examples`` in the
+    # pilot's own pin, compared for every pilot. A data card re-pins its pilot's file only.
+    pins = pilot_pins.all_pins()
+    texts: dict[str, list[str]] = {key: [] for key in pins}
+    for family, platform, text in rows:
+        texts[f"{family}_{platform}"].append(text)
+    problems = [
+        problem
+        for key, data in sorted(pins.items())
+        for problem in pilot_pins.example_census_problems(key, texts[key], data)
+    ]
+    assert not problems, problems
 
 
 QUERIES = (

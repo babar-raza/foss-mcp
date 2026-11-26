@@ -19,6 +19,7 @@ from typing import Any
 
 import pytest
 
+from tests.conformance import pilot_pins
 from tests.deploy.test_fleet_consistency import STALE_BAKED_PILOTS, STALE_BY_MEMBERS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -123,30 +124,18 @@ def test_every_example_chunk_ran(key: str) -> None:
 # "glTF" for 3d, "quick start" / "Products" / "Apple" / "Orange" / "updated" / "format" for cells, "Password-Protect" for pdf, plus the
 # round-2 pair "encrypt|password|metadata|page|pages|markdown|html|docx|convert" that the README "Convert a PDF to HTML,
 # Markdown, and DOCX" example used to answer).
+# TC-903: the title is the pilot's own pin (``required_examples``), so a retitle (TC-893 retitled the pdf/typescript
+# one so the query "encrypt" still reaches it) edits that pilot's file only; the words it must hold stay here.
 TC851_AUTHORED_EXAMPLES = (
-    (
-        "pdf_typescript",
-        # TC-893: retitled so the query "encrypt" still reaches it (same program).
-        "Convert a PDF to HTML, Markdown and DOCX, even encrypted and password-protected",
-        ("encrypt", "password", "metadata", "markdown", "html", "docx", "convert"),
-    ),
-    (
-        "cells_typescript",
-        "Quick Start: save Products in XLSX format, update and reload",
-        ("Products", "Apple", "Orange", "Updated"),
-    ),
-    (
-        "3d_typescript",
-        "Configure OBJ load options and binary glTF save options",
-        ("ObjLoadOptions", "GltfSaveOptions"),
-    ),
+    ("pdf_typescript", ("encrypt", "password", "metadata", "markdown", "html", "docx", "convert")),
+    ("cells_typescript", ("Products", "Apple", "Orange", "Updated")),
+    ("3d_typescript", ("ObjLoadOptions", "GltfSaveOptions")),
 )
 
 
-@pytest.mark.parametrize(("key", "title", "words"), TC851_AUTHORED_EXAMPLES)
-def test_the_tc851_authored_examples_are_published_authored_and_ran(
-    key: str, title: str, words: tuple[str, ...]
-) -> None:
+@pytest.mark.parametrize(("key", "words"), TC851_AUTHORED_EXAMPLES)
+def test_the_tc851_authored_examples_are_published_authored_and_ran(key: str, words: tuple[str, ...]) -> None:
+    (title,) = pilot_pins.pin(key)["required_examples"]["TC-851"]
     chunks = [
         text
         for text in _example_chunks(_active_generation(key)).values()

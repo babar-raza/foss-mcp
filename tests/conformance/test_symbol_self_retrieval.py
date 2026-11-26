@@ -33,7 +33,8 @@ import pytest
 from foss_mcp.indexing.gateway_embedding_provider import _API_KEY_ENV, _ENDPOINT_ENV
 from foss_mcp.mcp.tools.get_symbol import NotFound, _extract_block, extract_fqn, get_symbol
 from foss_mcp.mcp.tools.search_symbols import MATCH_EXACT, _member_name, search_symbols
-from tests.conformance.baseline import assert_no_new_failures, load_baseline
+from tests.conformance import pilot_pins
+from tests.conformance.baseline import assert_no_new_failures, load_split_baseline
 from tests.conformance.corpus import (
     ConformanceCorpus,
     ConformancePilot,
@@ -283,8 +284,18 @@ def test_symbol_self_retrieval_matches_the_committed_baseline(corpus: Conformanc
         pilot = corpus.pilots[name]
         for case_id in _measure_pilot(corpus.store, pilot, exhaustive=exhaustive):
             observed.append((name, case_id))
-    baseline = load_baseline(BASELINE_PATH)
+    baseline = load_split_baseline(BASELINE_PATH)
     assert_no_new_failures(baseline, observed)
+
+
+CASE_G_SUBCASES = ("bare-namespace-word-false-exact", "bare-member-word-false-exact")
+# The only sub-cases the baseline may carry; a failure of any other sub-case is a regression, never a pin.
+BASELINED_SUBCASES = (
+    *CASE_G_SUBCASES,
+    "digit-stripped-family-findable",
+    "fabricated-fqn-false-exact",
+    "prefix3-findable",
+)
 
 
 def test_pruned_baseline_has_exactly_the_expected_known_failures_count() -> None:
@@ -319,21 +330,27 @@ def test_pruned_baseline_has_exactly_the_expected_known_failures_count() -> None
     TC-893 (DG-1, 2026-11-26) re-recorded pdf/typescript after its symbol set went 541 -> 536: three keys the default sample no
     longer draws or that now pass (``fabricated-fqn-false-exact`` richTextToPlain, ``prefix3-findable`` cms.SignerLocation and
     htmldom.HtmlDoctype) left and two it draws instead (saveImagesFile, htmldom.HtmlFragment) entered, 114 -> 113 and
-    ``prefix3-findable`` 22 -> 21 (see the baseline's ``tc893_rationale``)."""
-    baseline = load_baseline(BASELINE_PATH)
+    ``prefix3-findable`` 22 -> 21 (see the baseline's ``tc893_rationale``).
+
+    TC-903: the fleet totals (113 entries: 32, 32, 23, 5 and 21 by sub-case) are now one count per pilot and
+    sub-case (``symbol_self_retrieval_known_failures`` in the pilot's pin), compared for every pilot. Only these five
+    sub-cases may be baselined at all, and each case-(g) sub-case at most once per pilot (``_measure_pilot`` probes
+    one word each)."""
+    baseline = load_split_baseline(BASELINE_PATH)
     assert baseline.strict is True
-    assert len(baseline.known_failures) == 113
-    by_subcase: dict[str, int] = {}
+    pins = pilot_pins.all_pins()
+    assert len(pins) == EXPECTED_PILOT_COUNT
+    by_pilot: dict[str, dict[str, int]] = {pilot_pins.pilot_name(key): {} for key in pins}
     for failure in baseline.known_failures:
         sub = failure.case_id.split(":", 1)[0]
-        by_subcase[sub] = by_subcase.get(sub, 0) + 1
-    assert by_subcase == {
-        "bare-member-word-false-exact": 32,
-        "bare-namespace-word-false-exact": 32,
-        "digit-stripped-family-findable": 23,
-        "fabricated-fqn-false-exact": 5,
-        "prefix3-findable": 21,
-    }
+        counts = by_pilot[failure.pilot]
+        counts[sub] = counts.get(sub, 0) + 1
+    for key, data in sorted(pins.items()):
+        counts = by_pilot[pilot_pins.pilot_name(key)]
+        assert set(counts) <= set(BASELINED_SUBCASES), (key, counts)
+        assert all(counts.get(sub, 0) <= 1 for sub in CASE_G_SUBCASES), (key, counts)
+        pinned = data["symbol_self_retrieval_known_failures"]
+        assert counts == pinned, (key, counts, pinned)
 
 
 def test_strict_baseline_has_zero_stale_entries_under_default_mode(corpus: ConformanceCorpus) -> None:
@@ -349,7 +366,7 @@ def test_strict_baseline_has_zero_stale_entries_under_default_mode(corpus: Confo
         pilot = corpus.pilots[name]
         for case_id in _measure_pilot(corpus.store, pilot, exhaustive=False):
             observed.add((name, case_id))
-    baseline = load_baseline(BASELINE_PATH)
+    baseline = load_split_baseline(BASELINE_PATH)
     known = baseline.known_keys()
     stale = known - observed
     new = observed - known
@@ -366,7 +383,7 @@ def test_case_g_entries_remain_untouched_and_still_reproduce_under_default_mode(
     mode today. Case-(g)'s own identity is mode-unstable (TC-695's own purpose text / this module's
     ``_measure_pilot`` docstring explain why), which is exactly why this card never prunes based on
     exhaustive-mode's signal for it - only a default-mode reproduction, as checked here, counts."""
-    baseline = load_baseline(BASELINE_PATH)
+    baseline = load_split_baseline(BASELINE_PATH)
     case_g_known: dict[str, set[str]] = {}
     for failure in baseline.known_failures:
         sub = failure.case_id.split(":", 1)[0]

@@ -19,6 +19,7 @@ from typing import Any
 
 import pytest
 
+from tests.conformance import pilot_pins
 from tests.deploy.test_fleet_consistency import STALE_BAKED_PILOTS, STALE_BY_MEMBERS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -139,45 +140,31 @@ def test_every_example_chunk_carries_the_honest_level_of_its_pilot(key: str) -> 
 # TC-877: pdf/cpp was regenerated with 3 adopted upstream samples (Appendix C minimum 11): 8 -> 11 example chunks.
 # TC-893: pdf/go, cells/rust, pdf/cpp and cells/cpp were regenerated with the samples that answer their open example
 # findings (6, 2, 7 and 5 adopted): 17 -> 23, 17 -> 19, 11 -> 18 and 5 -> 10 example chunks.
-EXPECTED_EXAMPLE_COUNTS = {
-    "pdf_go": 23,
-    "cells_go": 15,
-    "cells_rust": 19,
-    "pdf_cpp": 18,
-    "cells_cpp": 10,
-    "slides_cpp": 7,
-    "email_cpp": 7,
-}
-
-
-@pytest.mark.parametrize(("key", "count"), sorted(EXPECTED_EXAMPLE_COUNTS.items()))
-def test_the_published_example_count_is_the_regenerated_one(key: str, count: int) -> None:
-    assert len(_example_chunks(_active_generation(key))) == count, key
+# TC-903: each pilot's count is its own pin (``examples.served``).
+@pytest.mark.parametrize("key", COHORT_C5)
+def test_the_published_example_count_is_the_regenerated_one(key: str) -> None:
+    assert len(_example_chunks(_active_generation(key))) == pilot_pins.pin(key)["examples"]["served"], key
 
 
 # TC-852: the authored examples that win back the answers two dropped README examples gave. The forgiveness row
 # pdf/go "Fill AcroForm" / "fill pdf form fields" and the generic one-word query "open" (which needs an example whose title is
 # anchored on "open" somewhere in the 32 pilots) depended on them. Each runs for real at the pilot's own honest level.
+# TC-903: the title is the pilot's own pin (``required_examples``), so a retitle edits that pilot's file only.
 TC852_AUTHORED_EXAMPLES = (
     (
         "pdf_go",
-        "Fill AcroForm fields by name in an existing form",
         "ran-produced-output",
         ("Fill AcroForm", "Form().Field(", "SetValue", "SetChecked", "SetSelected"),
     ),
-    (
-        "pdf_cpp",
-        "Open a Password-Protected Document With the Owner Password",
-        "ran-exit0",
-        ("Encrypt", "owner-secret", "IsEncrypted", "Pages().Count()"),
-    ),
+    ("pdf_cpp", "ran-exit0", ("Encrypt", "owner-secret", "IsEncrypted", "Pages().Count()")),
 )
 
 
-@pytest.mark.parametrize(("key", "title", "level", "words"), TC852_AUTHORED_EXAMPLES)
+@pytest.mark.parametrize(("key", "level", "words"), TC852_AUTHORED_EXAMPLES)
 def test_the_tc852_authored_examples_are_published_authored_and_ran(
-    key: str, title: str, level: str, words: tuple[str, ...]
+    key: str, level: str, words: tuple[str, ...]
 ) -> None:
+    (title,) = pilot_pins.pin(key)["required_examples"]["TC-852"]
     chunks = [
         text
         for text in _example_chunks(_active_generation(key)).values()

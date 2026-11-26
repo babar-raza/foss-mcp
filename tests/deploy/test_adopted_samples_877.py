@@ -10,7 +10,7 @@ exactly 13 focused programs, one capability each, and regenerated only these fou
 offline from the committed files only, per pilot:
 
 * the served example count meets the pilot's minimum (or, when an adopted sample is honestly lost, the measured
-  shortfall is pinned in ``MEASURED_SHORTFALL`` with its reason; none is);
+  shortfall is pinned in the pilot's own pin, ``measured_shortfall``, with its reason; none is);
 * every example served before this card is still served;
 * the sidecar holds the adopted entries, each with a ``source`` block naming the upstream file it was adapted from and
   the pilot's pinned commit, the MIT licence and a stated adaptation, and a title of at most 12 words;
@@ -22,10 +22,11 @@ offline from the committed files only, per pilot:
   carries a ``Sample-Source:`` line naming its file and the commit, and the verification cache holds a passing
   verdict for it.
 
-TC-893 adopted further samples into pdf/typescript, cells/typescript and pdf/cpp (its ``ADOPTED`` table names each
-title and file) and retitled two examples served before this card (``RETITLED``). The count, adoption cap and
-source-path pins below are this card's own entries; every other check here covers the later entries too, each of
-which must name exactly its file.
+TC-893 adopted further samples into pdf/typescript, cells/typescript and pdf/cpp and retitled one example served
+before this card. The count, adoption cap and source-path pins below are this card's own entries; every other check
+here covers later entries too, each of which must name exactly its file. TC-903: the later entries (title -> file),
+the retitles (old -> new), an honest loss (``unpublished_samples``: title -> reason) and a measured shortfall are
+the pilot's own pin, so a data card edits only its pilot's file.
 """
 
 from __future__ import annotations
@@ -41,7 +42,7 @@ import yaml
 
 import infra.build_chunks as build_chunks
 from foss_mcp.indexing.example_candidates import CandidateExample, normalised_code_sha256
-from tests.mcp.tools.test_example_gap_queries_893 import ADOPTED as ADOPTED_BY_TC_893
+from tests.conformance import pilot_pins
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VALUES = REPO_ROOT / "infra" / "helm" / "foss-mcp" / "values.yaml"
@@ -151,20 +152,6 @@ PILOTS = (
 )
 PILOTS_BY_KEY = {pilot.key: pilot for pilot in PILOTS}
 
-# A pilot that serves fewer examples than its minimum must say by how many and why. Empty: all four meet it.
-MEASURED_SHORTFALL: dict[str, tuple[int, str]] = {}
-
-# Honest publish (TC-802): an adopted sample whose run failed or printed nothing is not published. None was lost
-# when this card regenerated the four pilots, so the table is empty; a future loss is listed here with its reason.
-UNPUBLISHED_ADOPTED_SAMPLES: dict[str, str] = {}
-
-# TC-893: examples served before TC-877 that now carry a title naming the words a caller types (same program).
-RETITLED: dict[str, str] = {
-    "Convert a PDF to HTML, Markdown and DOCX, even a password-protected one": (
-        "Convert a PDF to HTML, Markdown and DOCX, even encrypted and password-protected"
-    ),
-}
-
 # Test-suite scaffolding and external inputs an adapted standalone program must not carry.
 _SCAFFOLDING = (
     "describe(",
@@ -219,8 +206,20 @@ def _samples(pilot: Pilot) -> list[dict[str, Any]]:
 
 
 def _later_samples(pilot: Pilot) -> dict[str, str]:
-    """title -> upstream file of the samples TC-893 adopted into *pilot* after this card."""
-    return ADOPTED_BY_TC_893.get(pilot.key, {})
+    """title -> upstream file of the samples adopted into *pilot* after this card (the pilot's pin)."""
+    return dict(pilot_pins.pin(pilot.key).get("later_samples", {}))
+
+
+def _retitled(pilot: Pilot) -> dict[str, str]:
+    """old title -> new title of the examples served before this card that now carry a title naming the words a
+    caller types (same program; the pilot's pin)."""
+    return dict(pilot_pins.pin(pilot.key).get("retitled_examples", {}))
+
+
+def _unpublished(pilot: Pilot) -> dict[str, str]:
+    """Honest publish (TC-802): an adopted sample whose run failed or printed nothing is not published. title ->
+    reason, from the pilot's pin; none was lost when this card regenerated the pilots."""
+    return dict(pilot_pins.pin(pilot.key).get("unpublished_samples", {}))
 
 
 def _own_samples(pilot: Pilot) -> list[dict[str, Any]]:
@@ -263,9 +262,10 @@ def test_the_pilot_serves_its_appendix_c_minimum_or_pins_the_measured_shortfall(
     pilot = PILOTS_BY_KEY[key]
     served = len(_example_chunks(pilot))
     assert _generation(pilot)["payload"]["stats"]["examples"] == served
-    if key in MEASURED_SHORTFALL:
-        shortfall, reason = MEASURED_SHORTFALL[key]
-        assert reason.strip()
+    measured_shortfall = pilot_pins.pin(key).get("measured_shortfall")
+    if measured_shortfall is not None:
+        shortfall, reason = measured_shortfall["examples"], measured_shortfall["reason"]
+        assert shortfall > 0 and reason.strip()
         assert served == pilot.minimum - shortfall, (key, served)
     else:
         assert served >= pilot.minimum, (key, served, pilot.minimum)
@@ -274,8 +274,10 @@ def test_the_pilot_serves_its_appendix_c_minimum_or_pins_the_measured_shortfall(
 @pytest.mark.parametrize("key", PILOTS_BY_KEY)
 def test_every_example_served_before_this_card_is_still_served(key: str) -> None:
     pilot = PILOTS_BY_KEY[key]
+    retitled = _retitled(pilot)
+    assert set(retitled) <= set(pilot.served_before), sorted(set(retitled) - set(pilot.served_before))
     removed = [
-        title for title in pilot.served_before if _chunk_titled(pilot, RETITLED.get(title, title)) is None
+        title for title in pilot.served_before if _chunk_titled(pilot, retitled.get(title, title)) is None
     ]
     assert not removed, removed
 
@@ -377,16 +379,17 @@ def test_the_published_upstream_samples_ran_and_carry_their_source(key: str) -> 
         ), sample["title"]
         # the published program is the sidecar program, byte for byte
         assert f"\nExample:\n{sample['code'].strip()}\nSource-Commit: {commit}" in text, sample["title"]
-    assert published == pilot.adopted + len(_later_samples(pilot)) - len(
-        [title for title in UNPUBLISHED_ADOPTED_SAMPLES if title in {s["title"] for s in _samples(pilot)}]
-    )
+    assert published == pilot.adopted + len(_later_samples(pilot)) - len(_unpublished(pilot))
 
 
 @pytest.mark.parametrize("key", PILOTS_BY_KEY)
 def test_every_adopted_sample_is_published_or_listed_as_a_loss(key: str) -> None:
     pilot = PILOTS_BY_KEY[key]
     missing = {sample["title"] for sample in _samples(pilot) if _chunk_titled(pilot, sample["title"]) is None}
-    assert not missing - set(UNPUBLISHED_ADOPTED_SAMPLES), sorted(missing)
+    unpublished = _unpublished(pilot)
+    # a listed loss must be a real one with a stated reason; an unlisted one fails
+    assert missing == set(unpublished), (sorted(missing), sorted(unpublished))
+    assert all(reason.strip() for reason in unpublished.values()), unpublished
 
 
 @pytest.mark.parametrize("key", PILOTS_BY_KEY)

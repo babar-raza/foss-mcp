@@ -24,6 +24,7 @@ from typing import Any
 
 import yaml
 
+from tests.conformance import pilot_pins
 from tests.deploy.test_fleet_consistency import STALE_BAKED_PILOTS, STALE_BY_MEMBERS, UNRESOLVED_EXCEPTIONS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -36,6 +37,8 @@ OLD_PIN = "181015d2eee3e19f8af3d84e4a932ac84ad47c7c"
 REPOSITORY = "aspose-tex-foss/Aspose.TeX-FOSS-for-Python"
 GATEWAY_DIMENSION = 4096
 _EXAMPLE_FQN_LINE = re.compile(r"^FQN: Example: ", re.MULTILINE)
+# TC-903: every count of the served data and the served example titles are the pilot's own pin.
+PIN_FILE = pilot_pins.pin("tex_python")
 
 
 def _generation() -> dict[str, Any]:
@@ -107,13 +110,23 @@ def test_no_live_file_still_pins_the_blocked_commit() -> None:
 def test_the_fixture_is_extracted_at_the_pin_and_nothing_failed_to_parse() -> None:
     fixture = _fixture()
     assert (fixture["source_repository"], fixture["source_commit"]) == (REPOSITORY, PIN)
-    assert fixture["parse_failures"] == {"engine": "ast", "examples": [], "failed": 0, "total": 59}
+    assert fixture["parse_failures"] == {
+        "engine": "ast",
+        "examples": [],
+        "failed": 0,
+        "total": PIN_FILE["python_source_files"],
+    }
     assert "unresolved" not in fixture
     assert fixture["truncated"] is False
-    assert fixture["reduced_type_count"] == fixture["type_count"] == len(fixture["types"]) == 31
+    assert (
+        fixture["reduced_type_count"]
+        == fixture["type_count"]
+        == len(fixture["types"])
+        == PIN_FILE["symbol_chunks"]
+    )
     # TC-883 (RD2-047): 8 -> 7 functions; aspose_tex.create_input_source is the re-export of
     # aspose_tex.presentation.create_input_source and is now counted once (both entries stay served).
-    assert fixture["symbol_counts"] == {"functions": 7, "types": 16}
+    assert fixture["symbol_counts"] == PIN_FILE["fixture_symbol_counts"]
     assert not [
         m for t in fixture["types"] for m in t.get("methods", []) if m.get("stub") or m.get("stub_reason")
     ]
@@ -161,7 +174,12 @@ def test_every_chunk_carries_the_pin_and_only_the_pin() -> None:
     }
     assert commits == {PIN}
     stats = _generation()["payload"]["stats"]
-    assert (stats["symbols"], stats["docs"], stats["examples"], stats["total"]) == (31, 7, 9, 47)
+    assert (stats["symbols"], stats["docs"], stats["examples"], stats["total"]) == (
+        PIN_FILE["symbol_chunks"],
+        PIN_FILE["documentation_chunks"],
+        PIN_FILE["examples"]["served"],
+        PIN_FILE["lexical_documents"],
+    )
     assert stats["repositories"] == [REPOSITORY]
 
 
@@ -171,7 +189,7 @@ def test_the_extraction_notice_is_gone_and_the_coverage_line_counts_no_unparsed_
     lines = {
         line for text in chunks.values() for line in text.splitlines() if line.startswith("API-Coverage:")
     }
-    assert lines == {"API-Coverage: 16 of 16 types; 7 of 7 functions"}  # TC-883: counted once
+    assert lines == {PIN_FILE["api_coverage_line"]}  # TC-883: counted once
     assert "could not be parsed" not in "\n".join(chunks.values())
     assert "cannot be imported" not in "\n".join(chunks.values())
 
@@ -191,7 +209,7 @@ def test_every_vector_is_gateway_dimension_and_every_example_has_a_point() -> No
     vector_index = _generation()["payload"]["vector_index"]
     assert vector_index["dimension"] == GATEWAY_DIMENSION
     points = vector_index["points"]
-    assert len(points) == 9
+    assert len(points) == PIN_FILE["vector_points"]
     assert {len(point["vector"]) for point in points} == {GATEWAY_DIMENSION}
     point_texts = {str(point["text"]) for point in points}
     assert {text for text in _examples().values()} == point_texts
@@ -199,24 +217,14 @@ def test_every_vector_is_gateway_dimension_and_every_example_has_a_point() -> No
 
 def test_the_examples_are_verified_ran_and_hold_one_example_each() -> None:
     examples = _examples()
-    assert len(examples) == 9
+    assert len(examples) == PIN_FILE["examples"]["served"]
     for chunk_id, text in examples.items():
         assert len(_EXAMPLE_FQN_LINE.findall(text)) == 1, chunk_id
         assert re.search(r"^Verification-Level: ran-(?:produced-output|exit0)$", text, re.MULTILINE), chunk_id
         assert re.search(r"^Verified-With: Python 3\.\d+", text, re.MULTILINE), chunk_id
 
 
-EXPECTED_EXAMPLE_TITLES = [
-    "DVI Output",
-    "DVI Output (2)",
-    "Job Options",
-    "Messages and Logging (2)",
-    "Quick Start",
-    "SVG Output",
-    "SVG Output (2)",
-    "SVG Output (3)",
-    "`create_input_source` accepts a `Path`, a `str`, or `bytes`",
-]
+EXPECTED_EXAMPLE_TITLES: list[str] = PIN_FILE["served_titles"]
 
 
 def test_the_published_examples_are_the_nine_that_run() -> None:

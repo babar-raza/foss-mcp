@@ -17,6 +17,8 @@ from typing import Any
 import pytest
 import yaml
 
+from tests.conformance import pilot_pins
+
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 VALUES = Path(__file__).resolve().parents[2] / "infra" / "helm" / "foss-mcp" / "values.yaml"
 
@@ -360,7 +362,9 @@ def test_optional_interface_members_stay_covered_on_pdf_typescript() -> None:
     """TC-883: the optional-interface-member count 3d/typescript used to carry is 0 (measured above), so a pilot
     whose committed fixture still has such members pins that ``?`` is read: pdf/typescript."""
     # TC-893: 859 -> 858, the one optional member of the unexported pagerender.TilingPattern (dropped by TC-883's rule)
-    assert measured("pdf_typescript")["interface_optional"] == 858
+    # TC-903: the count is pdf/typescript's own pin (``interface_optional_members``)
+    pinned = pilot_pins.pin("pdf_typescript")["interface_optional_members"]
+    assert measured("pdf_typescript")["interface_optional"] == pinned > 0
     # src/actions.ts:259 -- `keystroke?: PdfAction;` in `export interface FieldActions`
     actions = entry("pdf_typescript", "actions.FieldActions")
     assert actions["kind"] == "interface_declaration"

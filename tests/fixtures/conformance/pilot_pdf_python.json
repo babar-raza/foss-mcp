@@ -1,0 +1,64 @@
+{
+  "pilot": "pdf__python",
+  "known_failures": {
+    "example_integrity": [],
+    "index_honesty": [
+      {
+        "case_id": "alias_duplication:pdf__python",
+        "reason": "142 duplicate-body group(s) across 326 of 867 symbol chunks exceed the >10-duplicate-chunk threshold. Measured 2026-10-30."
+      }
+    ],
+    "precision_and_size_budget": [
+      {
+        "case_id": "size-budget:pdf__python",
+        "reason": "In-process search_docs('pdf', top_k=100) on pdf/python returns 16 documentation chunks totalling 57,926 raw JSON-serialized bytes, over the documented 50,000-byte ceiling; measured on this run. A target for the Q7/Q8 table-dominated guard, not fixed by this card."
+      }
+    ],
+    "reference_content": [
+      {
+        "case_id": "empty-no-reason:pdf__python:contributing",
+        "reason": "contributing answered absent/empty with only the free-text reason 'contributing is not present in this repository'; NotAvailable (src/foss_mcp/mcp/tools/get_product_reference.py) has no structured field distinguishing 'upstream genuinely has none' from 'not extracted'."
+      }
+    ],
+    "sentence_wrapped_retrieval": [
+      {
+        "case_id": "sentence-wrapped:pdf__python:9:Convert a Document to HTML or Markdown",
+        "reason": "frame='id_like_to_understand' title='Convert a Document to HTML or Markdown' sentence=\"I'd like to understand convert a Document to HTML or Markdown because I'm building a Python app with PDF and want to get it right before writing code.\" -> Miss"
+      },
+      {
+        "case_id": "sentence-wrapped:pdf__python:10:Render a Page to an Image",
+        "reason": "frame='was_wondering' title='Render a Page to an Image' sentence=\"I was wondering, since I'm new to PDF and set up a Python project, whether you could walk me through render a Page to an Image without missing anything.\" -> Miss"
+      },
+      {
+        "case_id": "sentence-wrapped:pdf__python:11:Merge PDF Files",
+        "reason": "frame='quick_question' title='Merge PDF Files' sentence=\"Quick question: how do I deal with merge PDF Files in my Python project built on PDF, so I don't get stuck on this part?\" -> Miss"
+      }
+    ],
+    "symbol_self_retrieval": [
+      {
+        "case_id": "bare-member-word-false-exact:__init__",
+        "reason": "measured, not yet fixed (TC-604, Q11-Q16 to shrink)"
+      },
+      {
+        "case_id": "bare-namespace-word-false-exact:AES_128_ALGORITHM",
+        "reason": "TC-848 (DG-1, 2026-11-19): probe artefact. Cohort C1's regeneration serves module-level constants, and the alphabetically-first FQN for this pilot is now the flat, dot-less constant AES_128_ALGORITHM, so case-(g)'s namespace_word probe is the constant's own whole name and an exact hit on it is correct (the identical already-tolerated pattern cells__python's AVG_COL_WIDTH_PT entry carries, TC-776). The former probe word 'aspose_pdf' is no longer probed for this pilot (TC-604, Q11-Q16 to shrink)."
+      },
+      {
+        "case_id": "digit-stripped-family-findable:aspose_pdf.annotations.pdf3d.PDF3DAnnotation",
+        "reason": "TC-848 (DG-1, 2026-11-19): ranking churn from regenerated chunk text; no previously fine symbol lost a non-prefix probe. The same pdf3d family limitation as PDF3DView below (no digit-run splitting); the sampled family member rotated (PDF3DArtwork and PDF3DLightingScheme left the sample) because the pilot gained 47 module-level constants (TC-604, Q11-Q16 to shrink)."
+      },
+      {
+        "case_id": "digit-stripped-family-findable:aspose_pdf.annotations.pdf3d.PDF3DContent",
+        "reason": "TC-848 (DG-1, 2026-11-19): ranking churn from regenerated chunk text; no previously fine symbol lost a non-prefix probe. The same pdf3d family limitation as PDF3DView below (no digit-run splitting); the sampled family member rotated (PDF3DArtwork and PDF3DLightingScheme left the sample) because the pilot gained 47 module-level constants (TC-604, Q11-Q16 to shrink)."
+      },
+      {
+        "case_id": "digit-stripped-family-findable:aspose_pdf.annotations.pdf3d.PDF3DRenderMode",
+        "reason": "TC-848 (DG-1, 2026-11-19): ranking churn from regenerated chunk text; no previously fine symbol lost a non-prefix probe. The same pdf3d family limitation as PDF3DView below (no digit-run splitting); the sampled family member rotated (PDF3DArtwork and PDF3DLightingScheme left the sample) because the pilot gained 47 module-level constants (TC-604, Q11-Q16 to shrink)."
+      },
+      {
+        "case_id": "digit-stripped-family-findable:aspose_pdf.annotations.pdf3d.PDF3DView",
+        "reason": "measured, not yet fixed (TC-604, Q11-Q16 to shrink)"
+      }
+    ]
+  }
+}

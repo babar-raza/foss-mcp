@@ -31,6 +31,7 @@ from foss_mcp.mcp.tools.relevance import (
     stem_token,
     term_weights,
 )
+from tests.conformance import pilot_pins
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PDF_NET_MANIFEST_DIR = REPO_ROOT / "infra" / "demo-manifests" / "pdf__net__self_extracted"
@@ -180,9 +181,12 @@ def test_real_pdf_net_pilot_doc_scope_gap_is_wider_than_whole_generation_gap() -
 
     # Pin the real fixture's own shape so this test fails loudly (not silently) if
     # infra/demo-manifests' pdf/net generation is ever regenerated differently underneath it.
-    assert len(documents) == 955
+    # TC-903: the chunk counts and document frequencies are pdf/net's own pin.
+    pinned = pilot_pins.pin("pdf_net")
+    frequencies = pinned["document_frequencies"]
+    assert len(documents) == pinned["lexical_documents"]
     doc_example_documents = [d for d in documents.values() if chunk_kind(d["text"]) == DOCUMENTATION]
-    assert len(doc_example_documents) == 25
+    assert len(doc_example_documents) == pinned["documentation_chunks"]
 
     whole_generation_install_df = sum(
         count for token, count in payload["doc_freq"].items() if stem_token(token) == install_stem
@@ -190,13 +194,13 @@ def test_real_pdf_net_pilot_doc_scope_gap_is_wider_than_whole_generation_gap() -
     whole_generation_file_df = sum(
         count for token, count in payload["doc_freq"].items() if stem_token(token) == file_stem
     )
-    assert whole_generation_install_df == 6
+    assert whole_generation_install_df == frequencies["install"]
     # TC-849 re-pin 180 -> 179: cohort C2 regenerated pdf/net; its authored "Extract Text Fragments from a Saved Page" example
     # replaced the README example of the same subject, which read a file ("document.pdf") and so held the word "file"; the
     # chunk count (948) and the documentation chunks (25) are unchanged.
     # TC-876 re-pin 179 -> 180 and chunks 948 -> 955: pdf/net gained 7 upstream-sample example chunks, one of which (the document
     # info metadata sample) holds the word "file"; the documentation chunks (25) and their frequencies are unchanged.
-    assert whole_generation_file_df == 180
+    assert whole_generation_file_df == frequencies["file"]
 
     doc_scope_install_df = sum(
         1 for d in doc_example_documents if install_stem in {stem_token(t) for t in d["tokens"]}
@@ -204,8 +208,8 @@ def test_real_pdf_net_pilot_doc_scope_gap_is_wider_than_whole_generation_gap() -
     doc_scope_file_df = sum(
         1 for d in doc_example_documents if file_stem in {stem_token(t) for t in d["tokens"]}
     )
-    assert doc_scope_install_df == 2
-    assert doc_scope_file_df == 16
+    assert doc_scope_install_df == frequencies["documentation_install"]
+    assert doc_scope_file_df == frequencies["documentation_file"]
 
     whole = term_weights(terms, payload)
     scoped = doc_scope_term_weights(terms, payload)

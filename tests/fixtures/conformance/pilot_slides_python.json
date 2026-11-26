@@ -1,0 +1,59 @@
+{
+  "pilot": "slides__python",
+  "known_failures": {
+    "example_integrity": [],
+    "index_honesty": [
+      {
+        "case_id": "alias_duplication:slides__python",
+        "reason": "320 duplicate-body group(s) across 764 of 1023 symbol chunks (byte-identical rendered Methods:/Properties: sections, i.e. Python re-export shell + definition pairs) exceed the >10-duplicate-chunk threshold. Measured 2026-10-30: the known worst case by BOTH group count and chunk count (confirms the slides/python citation; 74.7% of its symbol chunks are duplicate-body)."
+      }
+    ],
+    "precision_and_size_budget": [
+      {
+        "case_id": "size-budget:slides__python",
+        "reason": "In-process search_docs('slides', top_k=100) on slides/python returns 20 documentation chunks totalling 65,953 raw JSON-serialized bytes, over the documented 50,000-byte ceiling; measured on this run. A target for the Q7/Q8 table-dominated guard, not fixed by this card."
+      }
+    ],
+    "reference_content": [],
+    "sentence_wrapped_retrieval": [
+      {
+        "case_id": "sentence-wrapped:slides__python:0:Aspose.Slides FOSS for Python",
+        "reason": "frame='how_do_i' title='Aspose.Slides FOSS for Python' sentence=\"How do I aspose.Slides FOSS for Python when I'm working with Slides on Python right now?\" -> Miss"
+      },
+      {
+        "case_id": "sentence-wrapped:slides__python:1:Key Capabilities and API Reference",
+        "reason": "frame='i_need_to' title='Key Capabilities and API Reference' sentence=\"I need to understand key Capabilities and API Reference for the Python app I'm building with Slides, can you help me out?\" -> TaskAnswer"
+      },
+      {
+        "case_id": "sentence-wrapped:slides__python:2:Format Text and Apply a Fill Effect",
+        "reason": "frame='can_you_show_me' title='Format Text and Apply a Fill Effect' sentence=\"Can you show me format Text and Apply a Fill Effect? I'm using Slides inside a Python project right now.\" -> TaskAnswer"
+      }
+    ],
+    "symbol_self_retrieval": [
+      {
+        "case_id": "bare-member-word-false-exact:__init__",
+        "reason": "measured, not yet fixed (TC-604, Q11-Q16 to shrink)"
+      },
+      {
+        "case_id": "bare-namespace-word-false-exact:C15_EXT_URI",
+        "reason": "TC-848 (DG-1, 2026-11-19): probe artefact. Cohort C1's regeneration serves module-level constants, and the alphabetically-first FQN for this pilot is now the flat, dot-less constant C15_EXT_URI, so case-(g)'s namespace_word probe is the constant's own whole name and an exact hit on it is correct (the identical already-tolerated pattern cells__python's AVG_COL_WIDTH_PT entry carries, TC-776). The former probe word 'aspose' is no longer probed for this pilot (TC-604, Q11-Q16 to shrink)."
+      },
+      {
+        "case_id": "digit-stripped-family-findable:C15_EXT_URI",
+        "reason": "TC-848 (DG-1, 2026-11-19): a new module-level constant (cohort C1's regeneration serves it; it was absent before) whose digit follows its first letter, so the letter-only prefix is the single letter 'C'; the constant resolves by exact name, get_symbol and bare short name, only this family probe misses (the same no-digit-run-splitting limitation; TC-604, Q11-Q16 to shrink)."
+      },
+      {
+        "case_id": "digit-stripped-family-findable:C15_NS",
+        "reason": "TC-848 (DG-1, 2026-11-19): a new module-level constant (cohort C1's regeneration serves it; it was absent before) whose digit follows its first letter, so the letter-only prefix is the single letter 'C'; the constant resolves by exact name, get_symbol and bare short name, only this family probe misses (the same no-digit-run-splitting limitation; TC-604, Q11-Q16 to shrink)."
+      },
+      {
+        "case_id": "digit-stripped-family-findable:aspose.slides_foss.charts.Rotation3D",
+        "reason": "measured, not yet fixed (TC-604, Q11-Q16 to shrink)"
+      },
+      {
+        "case_id": "prefix3-findable:aspose.slides_foss.IColumnCollection.IColumnCollection",
+        "reason": "TC-848 (DG-1, 2026-11-19): ranking churn from regenerated chunk text; no previously fine symbol lost a non-prefix probe. The symbol is unchanged and still resolves by exact name, get_symbol and bare short name; this sampled 3-character-prefix probe now misses the top 10 (the same no-prefix-tier limitation, measured, not yet fixed; TC-604, Q11-Q16 to shrink)."
+      }
+    ]
+  }
+}

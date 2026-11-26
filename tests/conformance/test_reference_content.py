@@ -73,7 +73,8 @@ from foss_mcp.mcp.tools.get_product_reference import (
     get_product_reference,
 )
 from foss_mcp.mcp.tools.readme_sections import read_readme_sections
-from tests.conformance.baseline import assert_no_new_failures, load_baseline
+from tests.conformance import pilot_pins
+from tests.conformance.baseline import assert_no_new_failures, load_split_baseline
 from tests.conformance.corpus import (
     DEMO_MANIFESTS,
     ConformanceCorpus,
@@ -441,19 +442,16 @@ def test_measured_failures_cover_the_subcases_this_card_actually_found(measured:
 
 
 def test_reference_content_matches_the_committed_baseline(measured: Measurement) -> None:
-    baseline = load_baseline(BASELINE_PATH)
+    baseline = load_split_baseline(BASELINE_PATH)
     assert_no_new_failures(baseline, measured.failures)
 
 
 # ---- (d) G3/TC-698: the install section's own multi-recipe disclosure ----------------------------
 
 
-@pytest.mark.parametrize(
-    "pilot_name,expected_count",
-    [("email__cpp", 2), ("pdf__cpp", 2), ("slides__cpp", 3)],
-)
+@pytest.mark.parametrize("pilot_name", ["email__cpp", "pdf__cpp", "slides__cpp"])
 def test_cpp_multi_recipe_install_answer_discloses_the_real_route_count(
-    corpus: ConformanceCorpus, pilot_name: str, expected_count: int
+    corpus: ConformanceCorpus, pilot_name: str
 ) -> None:
     """On each of the 3 real cpp pilots whose README documents more than one install method on top
     of the generated source-build recipe (this card's own re-confirmed measurement), the real,
@@ -461,7 +459,10 @@ def test_cpp_multi_recipe_install_answer_discloses_the_real_route_count(
     of distinct install routes - and that count agrees with BOTH this module's own independent
     ``_install_recipe_block_count`` oracle and production's separately-implemented
     ``_count_install_recipe_blocks``, computed on the exact same final text, even though the two
-    counters are never the same code."""
+    counters are never the same code. TC-903: each pilot's expected count is its own pin
+    (``install_recipe_routes``), and it is more than one for all three."""
+    expected_count = pilot_pins.pin(pilot_name.replace("__", "_"))["install_recipe_routes"]
+    assert expected_count > 1, (pilot_name, expected_count)
     pilot = corpus.pilots[pilot_name]
     sidecar_path = DEMO_MANIFESTS / fetch_product_reference.sidecar_name(
         pilot.scope.family, pilot.scope.platform

@@ -19,6 +19,7 @@ from typing import Any
 
 import pytest
 
+from tests.conformance import pilot_pins
 from tests.deploy.test_fleet_consistency import STALE_BAKED_PILOTS, STALE_BY_MEMBERS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -115,15 +116,19 @@ def test_every_example_chunk_ran_and_produced_output(key: str) -> None:
 
 
 # TC-849: the authored examples that win back answers the README examples (which crashed or printed nothing) lost.
-TC849_AUTHORED_EXAMPLES = (
-    ("pdf_net", "Extract Text Fragments from a Saved Page"),
-    ("3d_net", "Save a Box Mesh as an STL File"),
-    ("3d_net", "Save a Scene as glTF and Count Its Nodes and Meshes"),
+# TC-903: how many such examples each pilot holds is fixed here; their titles are the pilot's own pin
+# (``required_examples``), so a retitle edits that pilot's file only.
+TC849_AUTHORED_EXAMPLE_COUNTS = {"pdf_net": 1, "3d_net": 2}
+
+
+@pytest.mark.parametrize(
+    ("key", "index"),
+    [(key, index) for key, count in TC849_AUTHORED_EXAMPLE_COUNTS.items() for index in range(count)],
 )
-
-
-@pytest.mark.parametrize(("key", "title"), TC849_AUTHORED_EXAMPLES)
-def test_the_tc849_authored_examples_are_published_authored_and_ran(key: str, title: str) -> None:
+def test_the_tc849_authored_examples_are_published_authored_and_ran(key: str, index: int) -> None:
+    titles = pilot_pins.pin(key)["required_examples"]["TC-849"]
+    assert len(set(titles)) == len(titles) == TC849_AUTHORED_EXAMPLE_COUNTS[key], (key, titles)
+    title = titles[index]
     chunks = [
         text
         for text in _example_chunks(_active_generation(key)).values()

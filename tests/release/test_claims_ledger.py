@@ -25,6 +25,8 @@ sys.path.insert(0, str(RELEASE_DIR))
 
 import claims_ledger as ledger  # noqa: E402
 
+from tests.conformance import pilot_pins  # noqa: E402
+
 SHA_A = "a" * 40
 SHA_B = "b" * 40
 
@@ -453,11 +455,13 @@ def test_real_tree_pdf_net_is_pinned_to_the_measured_chunks(real_ledger: dict[st
     # re-pinned by TC-876: served_chunks 8 -> 15 (pdf/net was regenerated with 7 upstream samples adopted from the code fences of its
     # own docs/*.md pages, to reach its Appendix C minimum of 15 served examples; re-measured directly from the committed generation:
     # symbols and documentation are unchanged at 915/25)
-    assert p["symbols"]["total"] == 915
-    assert p["documentation"]["total"] == 25
-    assert p["examples"]["served_chunks"] == 15
+    # TC-903: the figures are pdf/net's own pin.
+    pinned = pilot_pins.pin("pdf_net")
+    assert p["symbols"]["total"] == pinned["symbol_chunks"]
+    assert p["documentation"]["total"] == pinned["documentation_chunks"]
+    assert p["examples"]["served_chunks"] == pinned["examples"]["served"]
     # TC-558: fixture symbol_counts types 901 -> 915; the re-ingest above now makes the baked chunk figures agree.
-    assert p["fixture"]["symbol_counts"] == {"functions": 0, "types": 915}
+    assert p["fixture"]["symbol_counts"] == pinned["fixture_symbol_counts"]
 
 
 def test_real_tree_example_cache_numbers_equal_a_direct_read(real_ledger: dict[str, Any]) -> None:

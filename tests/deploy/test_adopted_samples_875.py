@@ -7,7 +7,7 @@ and TC-874 the serving of it; this card adopted focused programs, one capability
 and regenerated only those three pilots. This test pins, offline from the committed files only, per pilot:
 
 * the served example count meets the pilot's minimum (or, when an adopted sample is honestly lost, the measured
-  shortfall is pinned in ``MEASURED_SHORTFALL`` with its reason; none is);
+  shortfall is pinned in the pilot's own pin, ``measured_shortfall``, with its reason; none is);
 * the sidecar holds the adopted entries, each with a ``source`` block naming the upstream file it was adapted from and
   the pilot's pinned commit, the MIT licence and a stated adaptation, and a title of at most 12 words;
 * every example chunk carries ``Verification-Level:`` and ``Verified-With:`` lines and holds exactly one example;
@@ -17,8 +17,10 @@ and regenerated only those three pilots. This test pins, offline from the commit
   verification cache holds a passing verdict for it.
 
 TC-893 adopted further samples into cells/rust and pdf/go (from ``samples/``, the README and the repository's own
-tests; its ``ADOPTED`` table names each title and file). The count and source-path pins below are this card's own
-entries; every other check here covers those later entries too, and each of them must name exactly its file.
+tests). The count and source-path pins below are this card's own entries; every other check here covers later
+entries too, and each of them must name exactly its file. TC-903: the later entries (title -> file), an honest loss
+(``unpublished_samples``: title -> reason) and a measured shortfall are the pilot's own pin, so a data card edits
+only its pilot's file.
 """
 
 from __future__ import annotations
@@ -33,7 +35,7 @@ import pytest
 import yaml
 
 from foss_mcp.indexing.example_candidates import normalised_code_sha256
-from tests.mcp.tools.test_example_gap_queries_893 import ADOPTED as ADOPTED_BY_TC_893
+from tests.conformance import pilot_pins
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VALUES = REPO_ROOT / "infra" / "helm" / "foss-mcp" / "values.yaml"
@@ -56,13 +58,6 @@ PILOTS = (
     Pilot("cells_go", "cells__go__self_extracted", 14, 3, re.compile(r"examples/[a-z_]+/main\.go")),
 )
 PILOTS_BY_KEY = {pilot.key: pilot for pilot in PILOTS}
-
-# A pilot that serves fewer examples than its minimum must say by how many and why. Empty: all three meet it.
-MEASURED_SHORTFALL: dict[str, tuple[int, str]] = {}
-
-# Honest publish (TC-802): an adopted sample whose run failed or printed nothing is not published. None was lost
-# when this card regenerated the three pilots, so the table is empty; a future loss is listed here with its reason.
-UNPUBLISHED_ADOPTED_SAMPLES: dict[str, str] = {}
 
 _SCAFFOLDING = (
     "testdata/",
@@ -93,8 +88,14 @@ def _samples(pilot: Pilot) -> list[dict[str, Any]]:
 
 
 def _later_samples(pilot: Pilot) -> dict[str, str]:
-    """title -> upstream file of the samples TC-893 adopted into *pilot* after this card."""
-    return ADOPTED_BY_TC_893.get(pilot.key, {})
+    """title -> upstream file of the samples adopted into *pilot* after this card (the pilot's pin)."""
+    return dict(pilot_pins.pin(pilot.key).get("later_samples", {}))
+
+
+def _unpublished(pilot: Pilot) -> dict[str, str]:
+    """Honest publish (TC-802): an adopted sample whose run failed or printed nothing is not published. title ->
+    reason, from the pilot's pin; none was lost when this card regenerated the pilots."""
+    return dict(pilot_pins.pin(pilot.key).get("unpublished_samples", {}))
 
 
 def _generation(pilot: Pilot) -> dict[str, Any]:
@@ -125,9 +126,10 @@ def test_the_pilot_serves_its_appendix_c_minimum_or_pins_the_measured_shortfall(
     pilot = PILOTS_BY_KEY[key]
     served = len(_example_chunks(pilot))
     assert _generation(pilot)["payload"]["stats"]["examples"] == served
-    if key in MEASURED_SHORTFALL:
-        shortfall, reason = MEASURED_SHORTFALL[key]
-        assert reason.strip()
+    measured_shortfall = pilot_pins.pin(key).get("measured_shortfall")
+    if measured_shortfall is not None:
+        shortfall, reason = measured_shortfall["examples"], measured_shortfall["reason"]
+        assert shortfall > 0 and reason.strip()
         assert served == pilot.minimum - shortfall, (key, served)
     else:
         assert served >= pilot.minimum, (key, served, pilot.minimum)
@@ -219,14 +221,17 @@ def test_the_published_upstream_samples_carry_their_source(key: str) -> None:
             text,
             re.MULTILINE,
         ), sample["title"]
-    assert published == pilot.adopted + len(_later_samples(pilot)) - len(UNPUBLISHED_ADOPTED_SAMPLES)
+    assert published == pilot.adopted + len(_later_samples(pilot)) - len(_unpublished(pilot))
 
 
 @pytest.mark.parametrize("key", PILOTS_BY_KEY)
 def test_every_adopted_sample_is_published_or_listed_as_a_loss(key: str) -> None:
     pilot = PILOTS_BY_KEY[key]
     missing = {sample["title"] for sample in _samples(pilot) if _chunk_titled(pilot, sample["title"]) is None}
-    assert not missing - set(UNPUBLISHED_ADOPTED_SAMPLES), sorted(missing)
+    unpublished = _unpublished(pilot)
+    # a listed loss must be a real one with a stated reason; an unlisted one fails
+    assert missing == set(unpublished), (sorted(missing), sorted(unpublished))
+    assert all(reason.strip() for reason in unpublished.values()), unpublished
 
 
 @pytest.mark.parametrize("key", PILOTS_BY_KEY)

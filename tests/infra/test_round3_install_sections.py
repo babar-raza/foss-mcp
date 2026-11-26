@@ -30,6 +30,7 @@ import pytest
 import infra.build_chunks as build_chunks
 from foss_mcp.indexing.chunk_builder import build_chunks_from_api_surface
 from foss_mcp.mcp.tools.readme_sections import sections_from_documents
+from tests.conformance import pilot_pins
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TEX = REPO_ROOT / "tests" / "fixtures" / "tex_python" / "api_surface_181015d2_repaired.json"
@@ -188,7 +189,13 @@ def test_the_committed_tex_fixture_at_26_11_1_raises_no_notice_and_counts_no_unp
     health = fixture["parse_failures"]
 
     assert fixture["source_commit"] == "07db320334a0a58e11107b6ca8092b2e5047c1f8"
-    assert (health["engine"], health["total"], health["failed"], health["examples"]) == ("ast", 59, 0, [])
+    pinned = pilot_pins.pin("tex_python")  # TC-903: the figures are tex/python's own pin
+    assert (health["engine"], health["total"], health["failed"], health["examples"]) == (
+        "ast",
+        pinned["python_source_files"],
+        0,
+        [],
+    )
     assert "as_written_failed" not in health
     assert build_chunks._as_written_failures(fixture) == 0
     assert build_chunks._extraction_notice_chunks(fixture) == []
@@ -196,7 +203,7 @@ def test_the_committed_tex_fixture_at_26_11_1_raises_no_notice_and_counts_no_unp
     lines = _coverage_lines(fixture)
     # TC-883 (RD2-047): 8 -> 7 functions; aspose_tex.create_input_source is the re-export of
     # aspose_tex.presentation.create_input_source and is now counted once (both entries stay served).
-    assert lines == {"API-Coverage: 16 of 16 types; 7 of 7 functions"}
+    assert lines == {pinned["api_coverage_line"]}
 
 
 # --- deprecation replacements (RD3-091) ------------------------------------------------------------------------------

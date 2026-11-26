@@ -1,0 +1,51 @@
+{
+  "pilot": "words__net",
+  "known_failures": {
+    "example_integrity": [],
+    "index_honesty": [],
+    "precision_and_size_budget": [
+      {
+        "case_id": "size-budget:words__net",
+        "reason": "In-process search_docs('words', top_k=100) on words/net returns 16 documentation chunks totalling 72,812 raw JSON-serialized bytes, over the documented 50,000-byte ceiling; measured on this run. A target for the Q7/Q8 table-dominated guard, not fixed by this card."
+      }
+    ],
+    "reference_content": [
+      {
+        "case_id": "empty-no-reason:words__net:contributing",
+        "reason": "contributing answered absent/empty with only the free-text reason 'contributing is not present in this repository'; NotAvailable (src/foss_mcp/mcp/tools/get_product_reference.py) has no structured field distinguishing 'upstream genuinely has none' from 'not extracted'."
+      }
+    ],
+    "sentence_wrapped_retrieval": [
+      {
+        "case_id": "sentence-wrapped:words__net:6:Aspose.Words FOSS for .NET",
+        "reason": "frame='whats_the_best_approach' title='Aspose.Words FOSS for .NET' sentence=\"What's the best approach to aspose.Words FOSS for .NET if I'm using Words inside a .NET codebase at work?\" -> Miss"
+      },
+      {
+        "case_id": "sentence-wrapped:words__net:7:Merge Two Documents",
+        "reason": "frame='im_looking_for_guidance' title='Merge Two Documents' sentence=\"I'm looking for guidance on merge Two Documents, since our team just adopted Words for a .NET service we maintain.\" -> Miss"
+      },
+      {
+        "case_id": "sentence-wrapped:words__net:8:Insert a bookmark with DocumentBuilder and read its text back",
+        "reason": "frame='do_you_know_how_to' title='Insert a bookmark with DocumentBuilder and read its text back' sentence='Do you know how to insert a bookmark with DocumentBuilder and read its text back with Words on .NET, or is there an easier way to go about it?' -> TaskAnswer"
+      }
+    ],
+    "symbol_self_retrieval": [
+      {
+        "case_id": "bare-member-word-false-exact:Accept",
+        "reason": "measured, not yet fixed (TC-604, Q11-Q16 to shrink)"
+      },
+      {
+        "case_id": "bare-namespace-word-false-exact:Aspose",
+        "reason": "measured, not yet fixed (TC-604, Q11-Q16 to shrink)"
+      },
+      {
+        "case_id": "prefix3-findable:Aspose.Words.Drawing.Charts.AxisScaling",
+        "reason": "TC-654 (G3/REQ-G3-011): the new prefix tier genuinely admits this type for \"Axi\" - confirmed directly at top_k=100 - but it ties at that same tier with 15 other real \"Axis*\"/\"ChartAxis*\" siblings (16 total), and BM25 alone (the only tie-break within a tier, same as TC-278's own \"Dispose\"/9-types precedent) ranks it 12th, just outside the default top 10. Not a precision/admission defect this card's own write_paths fix - a pre-existing same-tier ranking limitation, same one 3D-TYPESCRIPT-002 separately flags."
+      },
+      {
+        "case_id": "prefix3-findable:Aspose.Words.Fields.FieldEQ",
+        "reason": "measured, not yet fixed (TC-604, Q11-Q16 to shrink)"
+      }
+    ]
+  }
+}

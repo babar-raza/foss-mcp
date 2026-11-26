@@ -1,0 +1,72 @@
+{
+  "pilot": "pdf__net",
+  "known_failures": {
+    "example_integrity": [],
+    "index_honesty": [
+      {
+        "case_id": "alias_duplication:pdf__net",
+        "reason": "5 duplicate-body group(s) across 46 of 915 symbol chunks exceed the >10-duplicate-chunk threshold. Measured 2026-10-30; not a Python pilot - the largest single group here is 35 chunks sharing one body, a separately-interesting non-Python case."
+      }
+    ],
+    "precision_and_size_budget": [
+      {
+        "case_id": "size-budget:pdf__net",
+        "reason": "In-process search_docs('pdf', top_k=100) on pdf/net returns 23 documentation chunks totalling 125,890 raw JSON-serialized bytes (the largest of all 32 pilots), over the documented 50,000-byte ceiling; measured on this run. A target for the Q7/Q8 table-dominated guard, not fixed by this card."
+      }
+    ],
+    "reference_content": [
+      {
+        "case_id": "empty-no-reason:pdf__net:agent_guidance",
+        "reason": "agent_guidance answered absent/empty with only the free-text reason 'agent_guidance is not present in this repository'; NotAvailable (src/foss_mcp/mcp/tools/get_product_reference.py) has no structured field distinguishing 'upstream genuinely has none' from 'not extracted'."
+      },
+      {
+        "case_id": "empty-no-reason:pdf__net:contributing",
+        "reason": "contributing answered absent/empty with only the free-text reason 'contributing is not present in this repository'; NotAvailable (src/foss_mcp/mcp/tools/get_product_reference.py) has no structured field distinguishing 'upstream genuinely has none' from 'not extracted'."
+      }
+    ],
+    "sentence_wrapped_retrieval": [
+      {
+        "case_id": "sentence-wrapped:pdf__net:longq-001:literal",
+        "reason": "literal LONGQ-001 query -> Miss: Miss(scope=Scope(family='pdf', platform='net', source_kind='self_extracted'), query='how do I install and reference the Aspose.PDF FOSS library in my .NET project so I can start converting files', reason=\"nothing in the indexed documentation, verified examples or symbols of this pilot matches 'how do I install and reference the Aspose.PDF FOSS library in my .NET project so I can start converting files'\", suggestions=(), coverage_note=None)"
+      },
+      {
+        "case_id": "sentence-wrapped:pdf__net:6:Build Visible and Hidden Optional-Content Layers and Confirm Them After a Reload",
+        "reason": "frame='whats_the_best_approach' title='Build Visible and Hidden Optional-Content Layers and Confirm Them After a Reload' sentence=\"What's the best approach to build Visible and Hidden Optional-Content Layers and Confirm Them After a Reload if I'm using PDF inside a .NET codebase at work?\" -> Miss"
+      },
+      {
+        "case_id": "sentence-wrapped:pdf__net:7:Key Capabilities and API Reference",
+        "reason": "frame='im_looking_for_guidance' title='Key Capabilities and API Reference' sentence=\"I'm looking for guidance on key Capabilities and API Reference, since our team just adopted PDF for a .NET service we maintain.\" -> Miss"
+      },
+      {
+        "case_id": "sentence-wrapped:pdf__net:8:Render a PDF page to a PNG image at 150 DPI",
+        "reason": "frame='do_you_know_how_to' title='Render a PDF page to a PNG image at 150 DPI' sentence='Do you know how to render a PDF page to a PNG image at 150 DPI with PDF on .NET, or is there an easier way to go about it?' -> TaskAnswer"
+      }
+    ],
+    "symbol_self_retrieval": [
+      {
+        "case_id": "bare-member-word-false-exact:AcroFormData",
+        "reason": "measured, not yet fixed (TC-604, Q11-Q16 to shrink)"
+      },
+      {
+        "case_id": "bare-namespace-word-false-exact:Aspose",
+        "reason": "measured, not yet fixed (TC-604, Q11-Q16 to shrink)"
+      },
+      {
+        "case_id": "digit-stripped-family-findable:Aspose.Pdf.Annotations.PDF3DArtwork",
+        "reason": "measured, not yet fixed (TC-604, Q11-Q16 to shrink)"
+      },
+      {
+        "case_id": "digit-stripped-family-findable:Aspose.Pdf.Annotations.PDF3DCuttingPlaneOrientation",
+        "reason": "measured, not yet fixed (TC-604, Q11-Q16 to shrink)"
+      },
+      {
+        "case_id": "digit-stripped-family-findable:Aspose.Pdf.Annotations.PDF3DViewArray",
+        "reason": "measured, not yet fixed (TC-604, Q11-Q16 to shrink)"
+      },
+      {
+        "case_id": "prefix3-findable:Aspose.Pdf.Forms.Signature",
+        "reason": "TC-776: confirmed live at top_k=100 - the real symbol IS admitted at the prefix tier for 'Sig', ranked 13th by the BM25 tiebreak among its many real Sign*/Signature* siblings, just outside the default top 10 - the identical same-tier ranking-tie limitation words__net's own AxisScaling entry already documents in this baseline, not a new defect (TC-604/TC-654, Q11-Q16 to shrink)."
+      }
+    ]
+  }
+}

@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 
 import infra.build_chunks as build_chunks
+from tests.conformance import pilot_pins
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TEX = REPO_ROOT / "tests/fixtures/tex_python/api_surface.json"
@@ -154,9 +155,10 @@ def test_main_on_the_committed_tex_fixture_ends_symbol_chunks_with_the_coverage_
     fixture = json.loads(TEX.read_text(encoding="utf-8"))
     chunks = json.loads(out.read_text(encoding="utf-8"))["chunks"]
     symbols = [c for c in chunks if c["text"].startswith("FQN: ") and not c["text"].startswith("FQN: Doc:")]
-    assert len(symbols) == 31
+    pinned = pilot_pins.pin("tex_python")  # TC-903: the figures are tex/python's own pin
+    assert len(symbols) == pinned["symbol_chunks"]
     assert not any(c["text"].startswith("FQN: Doc: Extraction notice") for c in chunks)
-    expected = "API-Coverage: 16 of 16 types; 7 of 7 functions"
+    expected = pinned["api_coverage_line"]
     for chunk in symbols:
         lines = chunk["text"].splitlines()
         assert lines[-2] == expected

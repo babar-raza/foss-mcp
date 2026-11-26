@@ -19,6 +19,7 @@ from typing import Any
 
 import pytest
 
+from tests.conformance import pilot_pins
 from tests.deploy.test_fleet_consistency import STALE_BAKED_PILOTS, STALE_BY_MEMBERS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -114,11 +115,13 @@ def test_every_example_chunk_ran_and_produced_output(key: str) -> None:
 
 # TC-850: the authored example that wins back the answer the README "Clone a Slide" example (it ran but printed nothing, so
 # TC-802 no longer publishes it) lost: the round-2 pair ("slides__java", "clone") and the SLIDES-JAVA-010B addClone disclosure.
-TC850_AUTHORED_EXAMPLES = (("slides_java", "Clone a slide in memory and read the copy's shape count"),)
+# TC-903: the title is the pilot's own pin (``required_examples``), so a retitle edits that pilot's file only.
+TC850_PILOTS = ("slides_java",)
 
 
-@pytest.mark.parametrize(("key", "title"), TC850_AUTHORED_EXAMPLES)
-def test_the_tc850_authored_examples_are_published_authored_and_ran(key: str, title: str) -> None:
+@pytest.mark.parametrize("key", TC850_PILOTS)
+def test_the_tc850_authored_examples_are_published_authored_and_ran(key: str) -> None:
+    (title,) = pilot_pins.pin(key)["required_examples"]["TC-850"]
     chunks = [
         text
         for text in _example_chunks(_active_generation(key)).values()

@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 
+from tests.conformance import pilot_pins
 from tests.extraction import docs_identifiers
 from tests.extraction import reextraction_checks as rc
 
@@ -364,10 +365,12 @@ def test_readme_recall_is_the_resolved_share(monkeypatch: pytest.MonkeyPatch) ->
 def test_chart_pin_and_compose_cap_are_read_from_the_committed_tree() -> None:
     assert _HEX40.match(rc.pinned_commit("pdf_net"))
     assert rc.chart_pilot("pdf_net")["family"] == "pdf"
-    assert rc.compose_max_types("words_net") == rc.chart_max_types("words_net") == 615  # TC-558: 618 -> 615
+    # TC-903: each cap is the pilot's own pin (``max_types``). words/net, TC-558: 618 -> 615
+    words_cap = pilot_pins.pin("words_net")["max_types"]
+    assert rc.compose_max_types("words_net") == rc.chart_max_types("words_net") == words_cap
     assert rc.pilot_key("pdf", "net") == "pdf_net"
-    assert rc.recommended_cap("cells_net") == 300
-    assert rc.recommended_cap("pdf_net") == 915  # TC-558: 901 -> 915
+    assert rc.recommended_cap("cells_net") == pilot_pins.pin("cells_net")["max_types"]
+    assert rc.recommended_cap("pdf_net") == pilot_pins.pin("pdf_net")["max_types"]  # TC-558: 901 -> 915
 
 
 def test_ingestion_slice_problems_flags_a_slice_that_drops_an_entry(monkeypatch: pytest.MonkeyPatch) -> None:

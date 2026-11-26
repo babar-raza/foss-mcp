@@ -13,6 +13,9 @@ committed files only:
 * every adopted entry is published (honest publish, TC-802: a sample whose run failed or printed nothing is not) with
   the upstream-sample provenance and a ``Sample-Source:`` line naming its file and the commit;
 * the verification cache holds a passing verdict for every published sample.
+
+TC-903: a sample a later card adopts from another upstream file is listed with exactly that file in the pilot's pin
+(``later_samples``: title -> file), and an honest loss in ``unpublished_samples`` (title -> reason).
 """
 
 from __future__ import annotations
@@ -24,6 +27,8 @@ from typing import Any
 
 import pytest
 import yaml
+
+from tests.conformance import pilot_pins
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PILOT = "cells_python"
@@ -84,12 +89,20 @@ def test_the_sidecar_adopts_at_least_twenty_upstream_samples() -> None:
 def test_every_adopted_entry_has_a_source_block_with_the_pinned_commit() -> None:
     commit = _pinned_commit()
     assert _sidecar()["library_commit"] == commit
+    later = pilot_pins.pin(PILOT).get("later_samples", {})
+    assert set(later) <= {sample["title"] for sample in _samples()}
     for sample in _samples():
         source = sample["source"]
         assert set(source) == {"path", "commit", "license", "adaptation"}, sample["title"]
         assert source["commit"] == commit, sample["title"]
         assert source["license"] == "MIT", sample["title"]
-        assert re.fullmatch(r"examples/[A-Za-z0-9_]+\.py", source["path"]), (sample["title"], source["path"])
+        if sample["title"] in later:
+            assert source["path"] == later[sample["title"]], (sample["title"], source["path"])
+        else:
+            assert re.fullmatch(r"examples/[A-Za-z0-9_]+\.py", source["path"]), (
+                sample["title"],
+                source["path"],
+            )
         assert source["adaptation"].strip(), sample["title"]
 
 
@@ -159,21 +172,20 @@ def test_the_published_upstream_samples_carry_their_source() -> None:
         assert re.search(r"^Verification: passed$", text, re.MULTILINE), sample["title"]
         assert f"Sample-Source: {sample['source']['path']}@{commit[:7]}\n" in text, sample["title"]
         assert re.search(
-            r"^Upstream sample: adapted from examples/\S+ of the pinned upstream", text, re.MULTILINE
+            rf"^Upstream sample: adapted from {re.escape(sample['source']['path'])} of the pinned upstream",
+            text,
+            re.MULTILINE,
         )
     assert published >= MINIMUM_ADOPTED_SAMPLES
 
 
-# Honest publish (TC-802): an adopted sample whose run failed or printed nothing is not published. No sample was lost
-# when this card regenerated the pilot, so the table is empty; a future loss must be listed here with its reason.
-UNPUBLISHED_ADOPTED_SAMPLES: dict[str, str] = {}
-
-
 def test_every_adopted_sample_is_published_or_listed_as_a_loss() -> None:
-    missing = {sample["title"] for sample in _samples() if _chunk_titled(sample["title"]) is None} - set(
-        UNPUBLISHED_ADOPTED_SAMPLES
-    )
-    assert not missing, sorted(missing)
+    # Honest publish (TC-802): an adopted sample whose run failed or printed nothing is not published. No sample was
+    # lost when this card regenerated the pilot; a future loss is listed with its reason in the pilot's pin.
+    unpublished = pilot_pins.pin(PILOT).get("unpublished_samples", {})
+    missing = {sample["title"] for sample in _samples() if _chunk_titled(sample["title"]) is None}
+    assert missing == set(unpublished), (sorted(missing), sorted(unpublished))
+    assert all(reason.strip() for reason in unpublished.values()), unpublished
 
 
 def test_the_verification_cache_holds_a_passing_verdict_for_every_published_sample() -> None:

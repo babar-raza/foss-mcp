@@ -35,7 +35,7 @@ from foss_mcp.indexing.gateway_embedding_provider import _API_KEY_ENV, _ENDPOINT
 from foss_mcp.mcp.tools.get_symbol import extract_fqn
 from foss_mcp.mcp.tools.lookup import TaskAnswer, lookup
 from foss_mcp.mcp.tools.search_symbols import MATCH_EXACT
-from tests.conformance.baseline import assert_no_new_failures, load_baseline
+from tests.conformance.baseline import assert_no_new_failures, load_split_baseline
 from tests.conformance.corpus import (
     ConformanceCorpus,
     ConformancePilot,
@@ -342,7 +342,7 @@ def test_longq_001_literal_query_pinned_against_the_real_pdf_net_pilot(corpus: C
             },
         )
     )
-    assert_no_new_failures(load_baseline(BASELINE_PATH), observed_failures)
+    assert_no_new_failures(load_split_baseline(BASELINE_PATH), observed_failures)
 
 
 # ---- the generic sentence-wrapped sweep: a seeded sample in the default run, every combination -----
@@ -411,7 +411,7 @@ def test_sentence_wrapped_retrieval_default_sample(corpus: ConformanceCorpus) ->
                     ),
                 }
             )
-    assert_no_new_failures(load_baseline(BASELINE_PATH), observed_failures)
+    assert_no_new_failures(load_split_baseline(BASELINE_PATH), observed_failures)
 
 
 # The full cross-product sweep is defined only when ``FOSS_MCP_CONFORMANCE_EXHAUSTIVE=1``
@@ -446,7 +446,7 @@ if exhaustive_enabled():
                                 ),
                             }
                         )
-        assert_no_new_failures(load_baseline(BASELINE_PATH), observed_failures)
+        assert_no_new_failures(load_split_baseline(BASELINE_PATH), observed_failures)
 
 
 # ---- the precision side: nonsense sentences must (almost) always miss ------------------------------
@@ -470,4 +470,4 @@ def test_nonsense_sentence_frames_are_an_honest_miss_across_all_pilots(corpus: C
                         "reason": f"nonsense sentence unexpectedly confident: {sentence!r} -> {result!r}",
                     }
                 )
-    assert_no_new_failures(load_baseline(BASELINE_PATH), observed_failures)
+    assert_no_new_failures(load_split_baseline(BASELINE_PATH), observed_failures)

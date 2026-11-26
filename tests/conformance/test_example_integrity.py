@@ -39,7 +39,7 @@ from foss_mcp.indexing.gateway_embedding_provider import _API_KEY_ENV, _ENDPOINT
 from foss_mcp.mcp.routing import Scope
 from foss_mcp.mcp.tools.find_examples import _extract_example, _runtime_fields, is_verified_example_text
 from foss_mcp.mcp.tools.get_symbol import extract_fqn
-from tests.conformance.baseline import assert_no_new_failures, load_baseline
+from tests.conformance.baseline import assert_no_new_failures, load_split_baseline
 from tests.conformance.corpus import ConformanceCorpus, ConformancePilot, load_demo_manifests_corpus
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -283,5 +283,5 @@ def test_example_integrity_failures_match_the_committed_baseline(corpus: Conform
     recorded against the committed, non-strict baseline: a FAILURE not already known is new and
     fails loudly (``assert_no_new_failures``); a baseline entry no longer observed is fine while
     ``"strict": false`` (XA1-XA19's own closure card flips that, not this one)."""
-    baseline = load_baseline(BASELINE_PATH)
+    baseline = load_split_baseline(BASELINE_PATH)
     assert_no_new_failures(baseline, _all_findings(corpus))

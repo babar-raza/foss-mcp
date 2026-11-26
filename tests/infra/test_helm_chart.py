@@ -15,6 +15,8 @@ from typing import Any
 import pytest
 import yaml
 
+from tests.conformance import pilot_pins
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CHART = REPO_ROOT / "infra" / "helm" / "foss-mcp"
 COMPOSE = REPO_ROOT / "docker-compose.yml"
@@ -23,7 +25,8 @@ SERVING_IMAGE = f"foss-mcp-serving:{TAG}"
 INGESTION_IMAGE = f"foss-mcp-ingestion:{TAG}"
 
 # The four pilots whose ingestion arguments are checked against docker-compose.yml. Each entry is
-# copied from that file's ingest-<family>-<platform> service.
+# copied from that file's ingest-<family>-<platform> service, except the two values a data card moves (maxTypes and
+# the library commit), which are the pilot's own pin (TC-903: ``max_types`` and ``library_commit``).
 PILOTS: list[dict[str, Any]] = [
     {
         "family": "pdf",
@@ -32,12 +35,13 @@ PILOTS: list[dict[str, Any]] = [
         "heldBy": "ingestion-pdf-net",
         "apiSurface": "/app/fixtures/pdf_net/api_surface.json",
         "title": "pdf/net API surface",
-        "maxTypes": 915,  # re-extracted by TC-530: 300 -> 901; TC-558: 901 -> 915 (14 delegate types; copied from docker-compose.yml)
+        # re-extracted by TC-530: 300 -> 901; TC-558: 901 -> 915 (14 delegate types)
+        "maxTypes": pilot_pins.pin("pdf_net")["max_types"],
         "furnishedPage": "/app/fixtures/furnished/pdf_net/pages/_index.md",
         "manifestPath": "src/Aspose.Pdf.Foss.csproj",
         "library": {
             "repository": "aspose-pdf-foss/Aspose.PDF-FOSS-for-.NET",
-            "commit": "b7172877651413cff57a8bfe41fb8a8befb2406b",
+            "commit": pilot_pins.pin("pdf_net")["library_commit"],
             "platform": "dotnet",
             "csproj": "src/Aspose.Pdf.Foss.csproj",
         },
@@ -49,12 +53,13 @@ PILOTS: list[dict[str, Any]] = [
         "heldBy": "ingestion-pdf-typescript",
         "apiSurface": "/app/fixtures/pdf_typescript/api_surface.json",
         "title": "pdf/typescript API surface",
-        "maxTypes": 536,  # TC-550: 300 -> 4393; TC-533: 4393 -> 541 (export surface only); TC-893: 541 -> 536 (TC-883)
+        # TC-550: 300 -> 4393; TC-533: 4393 -> 541 (export surface only); TC-893: 541 -> 536 (TC-883)
+        "maxTypes": pilot_pins.pin("pdf_typescript")["max_types"],
         "furnishedPage": "/app/fixtures/furnished/pdf_typescript/pages/_index.md",
         "manifestPath": "package.json",
         "library": {
             "repository": "aspose-pdf-foss/Aspose.PDF-FOSS-for-TypeScript",
-            "commit": "155bfc7a33f0ba23fb4252b6ba201828b02a5b9d",
+            "commit": pilot_pins.pin("pdf_typescript")["library_commit"],
             "platform": "typescript",
             "packageName": "@asposefoss/pdf",
         },
@@ -66,7 +71,8 @@ PILOTS: list[dict[str, Any]] = [
         "heldBy": "ingestion-pdf-cpp",
         "apiSurface": "/app/fixtures/pdf_cpp/api_surface.json",
         "title": "pdf/cpp API surface",
-        "maxTypes": 300,  # re-extracted by TC-550: 300 -> 359; TC-534: 359 -> 300 (the fixture now holds 282 entries)
+        # re-extracted by TC-550: 300 -> 359; TC-534: 359 -> 300 (the fixture now holds 282 entries)
+        "maxTypes": pilot_pins.pin("pdf_cpp")["max_types"],
         # TC-375: values.yaml's pdf/cpp pilot now has a furnishedPage and docker-compose.yml's
         # ingest-pdf-cpp passes --furnished-page with the library flags, so this synthetic pilot
         # carries the same page and library block, copied verbatim from values.yaml's own
@@ -77,7 +83,7 @@ PILOTS: list[dict[str, Any]] = [
         "manifestPath": "CMakeLists.txt",
         "library": {
             "repository": "aspose-pdf-foss/Aspose.PDF-FOSS-for-Cpp",
-            "commit": "4b83c9fec1e37fd205156770161f6843bac00ceb",
+            "commit": pilot_pins.pin("pdf_cpp")["library_commit"],
             "platform": "cpp",
         },
     },
@@ -88,12 +94,12 @@ PILOTS: list[dict[str, Any]] = [
         "heldBy": "ingestion-cells-rust",
         "apiSurface": "/app/fixtures/cells_rust/api_surface.json",
         "title": "cells/rust API surface",
-        "maxTypes": 300,
+        "maxTypes": pilot_pins.pin("cells_rust")["max_types"],
         "furnishedPage": "/app/fixtures/furnished/cells_rust/pages/_index.md",
         "manifestPath": "Cargo.toml",
         "library": {
             "repository": "aspose-cells-foss/Aspose.Cells-FOSS-for-Rust",
-            "commit": "1a6004af47b1ef15385f9d36d381a8172428cc7e",
+            "commit": pilot_pins.pin("cells_rust")["library_commit"],
             "platform": "rust",
             "crateName": "aspose-cells-foss-rust",
         },

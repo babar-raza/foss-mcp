@@ -17,6 +17,7 @@ import pytest
 import infra.build_chunks as build_chunks
 from foss_mcp.extraction.tree_sitter_engine.python_surface import inspect_public_surface
 from foss_mcp.indexing.chunk_builder import build_chunks_from_api_surface
+from tests.conformance import pilot_pins
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = REPO_ROOT / "tests/fixtures"
@@ -205,7 +206,7 @@ def test_the_committed_tex_fixture_26_11_1_discloses_nothing_because_every_file_
     fixture = _fixture(TEX)
     assert fixture["source_commit"] == "07db320334a0a58e11107b6ca8092b2e5047c1f8"
     assert fixture["parse_failures"]["failed"] == 0
-    assert fixture["parse_failures"]["total"] == 59
+    assert fixture["parse_failures"]["total"] == pilot_pins.pin("tex_python")["python_source_files"]
     assert not any(":repaired-syntax:" in entry for entry in fixture.get("unresolved", []))
     assert build_chunks._extraction_notice_chunks(fixture) == []
 
@@ -218,7 +219,7 @@ def test_main_on_the_committed_tex_fixture_writes_no_notice_and_31_symbol_chunks
         "Extraction notice" in c["section_title"] or "Extraction notice" in c["text"] for c in chunks
     )
     symbols = [c for c in chunks if c["text"].startswith("FQN: ") and not c["text"].startswith("FQN: Doc:")]
-    assert len(symbols) == 31
+    assert len(symbols) == pilot_pins.pin("tex_python")["symbol_chunks"]
 
 
 def test_a_repaired_file_and_a_syntax_error_share_one_notice() -> None:

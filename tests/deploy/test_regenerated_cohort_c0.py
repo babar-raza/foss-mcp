@@ -24,6 +24,7 @@ from typing import Any
 
 import pytest
 
+from tests.conformance import pilot_pins
 from tests.deploy.test_fleet_consistency import STALE_BAKED_PILOTS, STALE_BY_MEMBERS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -107,12 +108,7 @@ def test_the_verified_examples_cache_file_exists(key: str) -> None:
 # TC-802 publishes no example whose run failed or printed nothing. All three imaging/net examples (authored for this index) ran to
 # exit 0 and wrote output, so none was dropped and each is published at the strongest level. TC-876 added the fourth, an upstream
 # sample adapted from the pilot's own test suite, which ran and printed output too.
-EXPECTED_EXAMPLE_TITLES = (
-    "Count the frames of an animated GIF",
-    "Detect an image format from PNG signature bytes",
-    "Probe a PNG stream asynchronously",
-    "Read the size of a one-pixel BMP file",
-)
+# TC-903: the expected titles are the pilot's own pin (``served_titles``).
 
 
 @pytest.mark.parametrize("key", COHORT_C0)
@@ -121,7 +117,7 @@ def test_all_examples_are_published_at_the_ran_produced_output_level(key: str) -
     titles = sorted(
         re.search(r"^FQN: Example: (.+)$", text, re.MULTILINE).group(1) for text in chunks.values()
     )  # type: ignore[union-attr]
-    assert titles == sorted(EXPECTED_EXAMPLE_TITLES), key
+    assert titles == sorted(pilot_pins.pin(key)["served_titles"]), key
     for chunk_id, text in chunks.items():
         level = re.search(r"^Verification-Level: (\S+)$", text, re.MULTILINE)
         assert level is not None and level.group(1) == "ran-produced-output", (key, chunk_id)
