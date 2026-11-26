@@ -11,14 +11,20 @@ committed config that silently drops one of those facts fails loudly rather
 than drifting. They also guard against pilots.txt and compose.yaml's pilot
 service set silently diverging from each other.
 
+The last section (TC-899) covers the hardened public gateway in ``infra/hosting/public/``, which is
+generated from ``pilots.txt`` and is separate from the recorded demo configuration above.
+
 All tests are offline: no docker, no network, no subprocess.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import re
+import sys
 from pathlib import Path
 
+import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -310,3 +316,172 @@ def test_nginx_conf_remains_structurally_balanced_and_keeps_shared_proxy_setting
     # Hyphenated location is unchanged.
     assert "location ~ ^/(?<pilot>[a-z0-9]+-[a-z0-9]+)/(?<rest>.*)$ {" in content
     assert "proxy_pass http://mcp-$pilot:8080/$rest$is_args$args;" in content
+
+
+# --- TC-899: the hardened public gateway (infra/hosting/public/) ---------------
+
+PUBLIC_DIR = HOSTING_DIR / "public"
+
+
+def _load_render():
+    name = "_public_gateway_render"
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, PUBLIC_DIR / "render.py")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+def _public_nginx() -> str:
+    """The public gateway's directives, comments removed."""
+    text = (PUBLIC_DIR / "nginx.conf").read_text(encoding="utf-8")
+    return "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+
+
+def _public_compose(name: str = "compose.yaml") -> dict:
+    return yaml.safe_load((PUBLIC_DIR / name).read_text(encoding="utf-8"))
+
+
+def _public_locations() -> dict[str, str]:
+    """``location <modifier and path>`` -> the body of every location of the public gateway."""
+    found: dict[str, str] = {}
+    pattern = re.compile(r"^\s*location\s+(?P<match>[^{]+?)\s*\{(?P<body>(?:[^{}]|\{[^{}]*\})*)\}", re.M)
+    for m in pattern.finditer(_public_nginx()):
+        assert m.group("match") not in found, f"duplicate location {m.group('match')}"
+        found[m.group("match")] = m.group("body").strip()
+    return found
+
+
+def test_public_gateway_files_are_exactly_what_pilots_txt_renders():
+    render = _load_render()
+    assert render.load_pilots() == _load_pilots()
+    assert render.stale_files(_load_pilots()) == []
+    assert render.main(["--check"]) == 0
+
+
+def test_a_changed_pilot_list_makes_the_committed_gateway_stale():
+    render = _load_render()
+    assert render.stale_files([*_load_pilots(), "email/go"]) == ["nginx.conf", "compose.yaml"]
+
+
+@pytest.mark.parametrize("text", ["", "pdf\n", "pdf/net\npdf/net\n", "pdf/net; return 200\n"])
+def test_a_malformed_pilot_list_is_refused(tmp_path: Path, text: str):
+    path = tmp_path / "pilots.txt"
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(ValueError):
+        _load_render().load_pilots(path)
+
+
+def test_public_gateway_routes_only_the_four_mcp_paths_of_each_pilot():
+    locations = _public_locations()
+    expected: dict[str, str] = {}
+    for pilot in _load_pilots():
+        family, platform = pilot.split("/")
+        for path in (
+            f"/demo/{family}-{platform}/mcp",
+            f"/demo/{family}/{platform}/mcp",
+            f"/{family}-{platform}/mcp",
+            f"/{family}/{platform}/mcp",
+        ):
+            expected[f"= {path}"] = f"{family}-{platform}"
+    assert set(locations) == {"/", *expected}
+    assert len(locations) == 4 * len(_load_pilots()) + 1
+    assert locations["/"] == "return 404;", "every other path is refused"
+    for match, pilot in expected.items():
+        body = locations[match]
+        underscored = pilot.replace("-", "_")
+        # The upstream path is fixed: whatever the client sends, a pilot only ever sees /mcp.
+        assert f"proxy_pass http://pilot_{underscored}/mcp;" in body, match
+        assert f"proxy_set_header Host mcp-{pilot};" in body, match
+        # A location that sets any header stops inheriting, so keepalive needs this in each one.
+        assert 'proxy_set_header Connection "";' in body, match
+        assert "limit_except GET POST DELETE { deny all; }" in body, match
+        assert "limit_req" not in body and "limit_conn" not in body, "no location escapes the limits"
+
+
+def test_public_gateway_never_names_a_private_path_and_has_no_pattern_routing():
+    content = _public_nginx()
+    assert not re.search(r"metrics|readyz|healthz|livez", content)
+    assert not re.search(r"location\s+(~|\^~)", content), "exact matches only"
+    assert "$pilot" not in content and "resolver" not in content
+    assert content.count("{") == content.count("}")
+    assert len(re.findall(r"^\s*server\s*\{", content, re.M)) == 1
+    assert re.search(r"^\s*server_tokens off;", content, re.M)
+    assert re.search(r"^\s*client_max_body_size 2m;", content, re.M)
+
+
+def test_public_gateway_has_a_static_keepalive_upstream_per_pilot():
+    content = _public_nginx()
+    upstreams = re.findall(r"upstream\s+(\S+)\s*\{([^}]*)\}", content)
+    assert [name for name, _body in upstreams] == [f"pilot_{p.replace('/', '_')}" for p in _load_pilots()]
+    for name, body in upstreams:
+        service = "mcp-" + name.removeprefix("pilot_").replace("_", "-")
+        assert f"server {service}:8080;" in body
+        assert re.search(r"\bkeepalive [1-9]\d*;", body), name
+        # Shorter than the server's own 5 s idle close, so a pooled connection is never already closed.
+        assert int(re.search(r"keepalive_timeout (\d+)s;", body).group(1)) < 5
+    assert re.search(r"^\s*proxy_http_version 1\.1;", content, re.M)
+    assert re.search(r"^\s*proxy_buffering off;", content, re.M), "event streams are not buffered"
+
+
+def test_public_gateway_limits_the_request_rate_and_the_connections():
+    content = _public_nginx()
+    for zone in ("per_client", "total_rate"):
+        assert re.search(rf"limit_req_zone \S+ zone={zone}:\d+m rate=\d+r/s;", content), zone
+        assert re.search(rf"^\s*limit_req zone={zone} burst=\d+ nodelay;", content, re.M), zone
+    for zone in ("client_conn", "total_conn"):
+        assert re.search(rf"limit_conn_zone \S+ zone={zone}:\d+m;", content), zone
+        assert re.search(rf"^\s*limit_conn {zone} \d+;", content, re.M), zone
+    assert "limit_req_status 429;" in content and "limit_conn_status 429;" in content
+    # A client is told apart by the header the tunnel sets, and by its address without one.
+    assert 'map $http_cf_connecting_ip $client_key { default $http_cf_connecting_ip; "" $binary' in content
+
+
+def test_public_compose_runs_beside_any_stack_and_hardens_every_container():
+    compose = _public_compose()
+    services = compose["services"]
+    pilots = _load_pilots()
+    assert set(services) == {f"mcp-{p.replace('/', '-')}" for p in pilots} | {"gateway"}, "no tunnel here"
+    assert "name" not in compose, "the project name comes from the caller"
+    for name, service in services.items():
+        assert "container_name" not in service, f"{name}: a fixed name would collide with a running stack"
+        assert service["read_only"] is True and service["cap_drop"] == ["ALL"], name
+        assert service["security_opt"] == ["no-new-privileges:true"], name
+        assert service["restart"] == "no", name
+        assert service["mem_limit"] and service["pids_limit"], name
+    for pilot in pilots:
+        service = services[f"mcp-{pilot.replace('/', '-')}"]
+        assert service["environment"] == {"FOSS_MCP_PILOT": pilot}
+        assert service["image"].startswith("${FOSS_MCP_PROOF_IMAGE:?")
+        assert service["networks"] == ["mcp"] and "ports" not in service, "reachable through the gateway only"
+    gateway = services["gateway"]
+    assert gateway["ports"] == ["127.0.0.1::8080"], "loopback only, on a free port"
+    assert gateway["volumes"] == ["./nginx.conf:/etc/nginx/nginx.conf:ro"]
+    assert gateway["networks"] == ["mcp", "edge"]
+    assert len(gateway["depends_on"]) == len(pilots)
+    assert all(wait == {"condition": "service_healthy"} for wait in gateway["depends_on"].values())
+
+
+def test_the_tunnel_lives_in_its_own_file_and_reaches_only_the_gateway():
+    services = _public_compose("compose.tunnel.yaml")["services"]
+    assert list(services) == ["tunnel"]
+    tunnel = services["tunnel"]
+    assert tunnel["command"] == ["tunnel", "--no-autoupdate", "--url", "http://gateway:8080"]
+    assert tunnel["networks"] == ["edge"] and tunnel["restart"] == "no"
+    assert tunnel["cap_drop"] == ["ALL"] and "container_name" not in tunnel
+    assert not {"environment", "env_file", "volumes", "ports"} & set(tunnel), "no credential, nothing mounted"
+
+
+@pytest.mark.parametrize(
+    ("file_name", "service", "repository"),
+    [
+        ("compose.tunnel.yaml", "tunnel", "cloudflare/cloudflared"),
+        ("compose.yaml", "gateway", "nginxinc/nginx-unprivileged"),
+    ],
+)
+def test_public_images_are_pinned_to_an_explicit_version_and_digest(file_name, service, repository):
+    image = _public_compose(file_name)["services"][service]["image"]
+    pinned = rf"{repository}:\d+\.\d+\.\d+(-alpine)?@sha256:[0-9a-f]{{64}}"
+    assert re.fullmatch(pinned, image), f"{image} must name an explicit version and its digest"
+    assert "latest" not in image

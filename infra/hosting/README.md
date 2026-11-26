@@ -69,3 +69,32 @@ the gateway adds tail latency under load, and should be the starting point
 for RT4's fix (e.g., a static `upstream` block per pilot, or resolving pilots
 to a fixed set of named upstreams at config-generation time) rather than
 re-deriving the cause from scratch.
+
+## `public/` — the hardened public gateway (TC-899, REQ-G3-018)
+
+`public/` is a second, separate gateway, used to prove a release image through a temporary public URL. It is
+not the demo hosting above: it changes none of those three files and runs beside them under its own compose
+project name, with no fixed container name.
+
+`public/render.py` generates the other three files from `pilots.txt` (`--check` reports drift):
+
+- `public/nginx.conf` — only `/demo/{family}-{platform}/mcp`, `/demo/{family}/{platform}/mcp` and the same two
+  forms without `/demo` are proxied, each an exact-match location with the fixed upstream path `/mcp`; every
+  other path is a 404, so `/metrics`, `/readyz` and `/healthz` are not reachable. Only GET, POST and DELETE.
+  A request rate limit and a connection cap, per client and in total (429). One static upstream per pilot with
+  keepalive.
+- `public/compose.yaml` — one hardened container per pilot (`FOSS_MCP_PROOF_IMAGE`) and the gateway, published
+  on a free loopback port only.
+- `public/compose.tunnel.yaml` — the cloudflared quick tunnel, version and digest pinned. **Adding this file
+  publishes the stack to the internet.**
+
+Run it with the proof script, not by hand:
+
+```
+python scripts/release/public_url_proof.py --image NAME:TAG                        # local checks only
+python scripts/release/public_url_proof.py --image NAME:TAG --open-public-tunnel   # PUBLISHES, then removes
+```
+
+The script writes `public_url_proof.json` with a result per criterion and removes everything it started. A
+static upstream is resolved when nginx starts: a pilot container recreated with a new address needs the gateway
+restarted, which is acceptable for a stack that lives for one proof.
