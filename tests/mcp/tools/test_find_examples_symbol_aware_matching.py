@@ -29,6 +29,12 @@ A companion test proves the "before" side directly: disabling ``known_symbol_nam
 supervisor's own negative control does turns the identical query back into the honest miss it was on
 ``main`` before this card.
 
+TC-905 (REQ-G3-014) added a tier behind every other one so that a library which gains examples keeps its answered
+words: a plain word an example's code holds is answered ``loose``, under ``MATCH_BASIS_LOOSE_WORD``, once every
+other stage missed. The disabled-lookup and lower-case "column" tests therefore assert two steps
+(``_the_old_miss_then_only_the_loose_word_answer``): with that tier switched off, the honest miss they always
+required; with it on, only the tier's own labelled answer, never the code-anchor or rare-code-word basis.
+
 Offline and deterministic: the embedding gateway is always monkeypatched to a stand-in whose
 ``embed`` raises, as the standalone image behaves with no gateway configured; nothing in the real
 repository is ever written to (``infra/demo-manifests`` is copied to a temp directory first).
@@ -45,7 +51,12 @@ from foss_mcp.indexing.generation_manifest import GenerationManifestStore
 from foss_mcp.mcp import server as server_module
 from foss_mcp.mcp.routing import Scope
 from foss_mcp.mcp.tools import find_examples as find_examples_module
-from foss_mcp.mcp.tools.find_examples import MATCH_BASIS_CODE_WORD, NoExampleFound
+from foss_mcp.mcp.tools.find_examples import (
+    MATCH_BASIS_CODE_WORD,
+    MATCH_BASIS_LOOSE_WORD,
+    MATCH_CONFIDENCE_LOOSE,
+    NoExampleFound,
+)
 from foss_mcp.mcp.tools.relevance import (
     known_symbol_names,
     required_terms,
@@ -159,8 +170,8 @@ def test_real_plain_word_class_name_now_anchors_through_the_server_wrapper(
     # TC-849: this was "Workbook" until cohort C2 regenerated cells/net. The regenerated examples carry the word
     # "workbook" (and, once TC-867 made the PDF-export examples publishable, "worksheet") in their own titles, so those
     # now answer through the title path as well; "Column" is a real class that still rests on the code-anchor path
-    # alone (no example title holds the word, the lookup-disabled run below is an honest miss and the lower-case word
-    # misses).
+    # alone (no example title holds the word; the lookup-disabled run and the lower-case word below are not admitted
+    # by it - TC-905 answers them only loosely, under its own basis).
     assert "Column" in known_symbol_names(_documents(store, CELLS_NET))
     tool = _tool(store, CELLS_NET)
     result = tool(query="Column")
@@ -178,6 +189,20 @@ def test_real_plain_word_class_name_now_anchors_through_the_server_wrapper(
     assert required_terms("Column") == frozenset()
 
 
+def _the_old_miss_then_only_the_loose_word_answer(tool, query: str) -> None:
+    """TC-905: with the corpus-growth tier switched off *query* is still the honest miss; with it on, every match
+    is that tier's own labelled loose one - never ``code_identifier`` or ``rare_code_word``, never confident."""
+    with pytest.MonkeyPatch.context() as switched_off:
+        switched_off.setattr(find_examples_module, "_loose_word_doc_ids", lambda *_args: [])
+        without = tool(query=query)
+        assert isinstance(without, NoExampleFound), without
+    result = tool(query=query)
+    assert isinstance(result, list) and result, result
+    assert {(m.match_basis, m.confidence, m.source, m.coverage) for m in result} == {
+        (MATCH_BASIS_LOOSE_WORD, MATCH_CONFIDENCE_LOOSE, "code", 0.0)
+    }
+
+
 def test_before_this_card_the_identical_query_was_an_honest_miss(
     store: GenerationManifestStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -185,9 +210,7 @@ def test_before_this_card_the_identical_query_was_an_honest_miss(
     negative control does (``known_symbol_names`` always empty) turns the exact same query back into
     the honest ``NoExampleFound`` it was on ``main`` before this card - never a confident wrong guess."""
     monkeypatch.setattr(find_examples_module, "known_symbol_names", lambda documents: frozenset())
-    tool = _tool(store, CELLS_NET)
-    result = tool(query="Column")
-    assert isinstance(result, NoExampleFound), result
+    _the_old_miss_then_only_the_loose_word_answer(_tool(store, CELLS_NET), "Column")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -209,9 +232,7 @@ def test_lowercase_column_the_common_word_does_not_anchor_on_the_real_class(
 ) -> None:
     """The design's own case-sensitivity choice: a query typed in lower case is the common English
     word, not the real class "Column" - it must not anchor through this mechanism."""
-    tool = _tool(store, CELLS_NET)
-    result = tool(query="column")
-    assert isinstance(result, NoExampleFound), result
+    _the_old_miss_then_only_the_loose_word_answer(_tool(store, CELLS_NET), "column")
 
 
 # ---------------------------------------------------------------------------------------------

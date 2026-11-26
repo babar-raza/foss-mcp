@@ -29,7 +29,8 @@ network, no clock, no skip):
 
 * a third provenance, ``upstream-sample``, with its own honest note (names the file and the commit, never the README);
 * the header lines never become retrieval terms or the lead-in sentence;
-* the README-only description rule above the rare-code-word cap does not admit an upstream sample, and an upstream
+* the README-only description rule above the rare-code-word cap does not admit an upstream sample (TC-905: a word its
+  code holds is answered only by the later corpus-growth tier, loosely, under that tier's own basis), and an upstream
   sample is title-anchored exactly like an authored one;
 * an authored chunk and a README chunk are described, tokenised and served exactly as before.
 
@@ -57,8 +58,10 @@ from foss_mcp.mcp.tools import relevance
 from foss_mcp.mcp.tools.find_examples import (
     AUTHORED_NOTE_TAIL,
     AUTHORED_VERIFICATION_NOTE,
+    MATCH_BASIS_LOOSE_WORD,
     MATCH_BASIS_RARE_CODE_WORD,
     MATCH_BASIS_TITLE_WORD,
+    MATCH_CONFIDENCE_LOOSE,
     README_NOTE_TAIL,
     README_VERIFICATION_NOTE,
     UPSTREAM_SAMPLE_NOTE_TAIL,
@@ -406,6 +409,24 @@ def test_above_the_cap_an_upstream_sample_description_is_not_evidence(tmp_path: 
     for name, text in (
         ("upstream", _upstream("Mount a Bracket", prose, CODE)),
         ("authored", _authored("Mount a Bracket", prose, CODE)),
+    ):
+        store = _above_cap(tmp_path / name, text)
+        # TC-905, step 1: with the corpus-growth tier switched off the word is still the honest miss - the
+        # description earns nothing from the rare-code-word rule or any other earlier stage.
+        with pytest.MonkeyPatch.context() as switched_off:
+            switched_off.setattr(find_examples_module, "_loose_word_doc_ids", lambda *_args: [])
+            without = find_examples(store, SCOPE, "flange")
+            assert isinstance(without, NoExampleFound), name
+        # step 2: with it on, the word the CODE holds is answered only as that tier's labelled loose match
+        result = find_examples(store, SCOPE, "flange")
+        assert isinstance(result, list) and result, name
+        assert {(m.match_basis, m.confidence, m.source, m.coverage) for m in result} == {
+            (MATCH_BASIS_LOOSE_WORD, MATCH_CONFIDENCE_LOOSE, "code", 0.0)
+        }, name
+    # ...and the description alone is still no evidence, the tier on: a code without the word is a miss
+    for name, text in (
+        ("upstream-prose-only", _upstream("Mount a Bracket", prose, "page = Page()\npage.run()")),
+        ("authored-prose-only", _authored("Mount a Bracket", prose, "page = Page()\npage.run()")),
     ):
         assert isinstance(
             find_examples(_above_cap(tmp_path / name, text), SCOPE, "flange"), NoExampleFound

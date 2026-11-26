@@ -141,6 +141,12 @@ a served example's code really does (``style`` where the code calls ``GetStyle``
 with at most three examples, each ``source="code"``, ``confidence="loose"``, ``coverage=0.0`` and the
 ``match_basis`` ``MATCH_BASIS_LOOSE_CODE`` - never ``confident``. The rule, and the numbers it was
 narrowed on, are stated above ``MATCH_BASIS_LOOSE_CODE`` below.
+
+TC-905 (G3/REQ-G3-014) adds one more tier behind that one so that ADDING examples to a library never takes an
+answer away: one word an example's code holds (or a generic README example's opening sentence names) is still
+answered, ``loose``, with ``match_basis`` ``MATCH_BASIS_LOOSE_WORD``, after the rules that read the whole example
+set (the rare-code-word tier's size cap and bars, the lead-in ubiquity gate) stop admitting it. The rule and the
+measured alternatives are stated above ``MATCH_BASIS_LOOSE_WORD`` below.
 """
 
 from __future__ import annotations
@@ -623,6 +629,73 @@ def _loose_code_doc_ids(
     return chosen
 
 
+# TC-905 (G3/REQ-G3-014): adding examples never takes an answer away. Several admission rules above read the
+# scope's WHOLE example set, so a word one library answered became a miss once it had more examples: the
+# rare-code-word tier's size cap (12), its "fewer than half" and "twice unless unique" bars, and the lead-in
+# anchor's ubiquity gate. THE CORPUS-GROWTH TIER runs only when every stage above (and the TC-890 tier)
+# found nothing, so no other answer changes. It answers a ONE-WORD query with exactly one distinctive term,
+# never one of the eight generic verbs, by an example that
+#   (a) holds the word in its code while at least ``_LOOSE_WORD_MIN_EXAMPLES_WITHOUT`` examples of the scope
+#       do not - exactly the (example, word) pairs the rare-code-word tier admits over SOME part of the
+#       scope's examples (it needs the word in fewer than half of them, so two without it), or
+#   (b) is a generic-titled README example whose opening sentence names it (``relevance.lead_in_anchored``
+#       without the scope-wide ubiquity gate).
+# Both are properties of the example plus a count that only rises when examples are added, so an answered word
+# stays answered. Every such match is ``loose``, ``coverage`` 0.0, ``MATCH_BASIS_LOOSE_WORD``, at most three.
+#
+# Measured 2026-11-26 with the drafted python examples applied to a copy of the committed corpus, over every
+# identifier and identifier piece of the committed example chunks of the python pilots (the ten with drafts and
+# barcode/python: 4041 words, 1982 answered before):
+#   no new tier                                           190 answered words lost (html/python 93, slides 82)
+#   raising the size cap alone                             31 lost
+#   (a) only above the cap of 12                           15 lost
+#   (a) plus the rare tier's recurrence / uniqueness bar   25 lost
+#   (a) over code without comments and strings             81 lost
+#   (a) alone, and as shipped with (b)                      0 lost
+# The price: on the committed data 890 of 3776 words of those ten pilots that missed now get a loose answer.
+MATCH_BASIS_LOOSE_WORD = "word_in_example_code_last_resort"
+_LOOSE_WORD_MIN_EXAMPLES_WITHOUT = 2
+
+
+def _loose_word_doc_ids(
+    scope: Scope,
+    documents: Mapping[str, Mapping[str, str]],
+    example_code_tokens: Mapping[str, frozenset[str]],
+    bm25: Mapping[str, float],
+    query: str,
+    top_k: int,
+) -> list[str]:
+    """TC-905: the examples the corpus-growth tier admits for *query* (see ``MATCH_BASIS_LOOSE_WORD``), at most
+    ``min(top_k, 3)``: a failing run after the others, then an example that uses the word in real code (or names
+    it in its opening sentence) before one that only holds it in a comment or string, then the bm25 score."""
+    word = query.strip()
+    if re.fullmatch(_LOOSE_QUERY_PATTERN, word) is None:
+        return []
+    terms = distinctive_terms(word, scope.family, platform=scope.platform)
+    if len(terms) != 1 or terms & _RARE_CODE_WORD_EXCLUDED_TERMS:
+        return []
+    holding = {doc_id for doc_id, tokens in example_code_tokens.items() if terms <= tokens}
+    if len(example_code_tokens) - len(holding) < _LOOSE_WORD_MIN_EXAMPLES_WITHOUT:
+        holding = set()
+    found: list[tuple[int, bool, float, str]] = []
+    for doc_id in example_code_tokens:
+        text = documents[doc_id]["text"]
+        lead_in = lead_in_anchored(word, scope.family, text)
+        if not (lead_in or doc_id in holding):
+            continue
+        bare = _bare_code(_extract_example(text) or "", scope.platform)
+        only_mentioned = not lead_in and not terms <= {stem_token(token) for token in tokenize(bare)}
+        found.append((_runtime_rank(text), only_mentioned, -bm25.get(doc_id, 0.0), doc_id))
+    chosen: list[str] = []
+    seen_fqns: set[str] = set()
+    for *_rank, doc_id in sorted(found):
+        if len(chosen) >= min(top_k, _LOOSE_MAX_EXAMPLES):
+            break
+        if not _same_example(seen_fqns, extract_fqn(documents[doc_id]["text"]) or ""):
+            chosen.append(doc_id)
+    return chosen
+
+
 def is_verified_example_text(text: str) -> bool:
     """The ONE definition of a verified example, shared by the exact, lexical and vector branches.
 
@@ -812,6 +885,9 @@ class ExampleMatch:
     - ``embedding_similarity``: the vector fallback; ``coverage`` is a cosine similarity.
     - ``identifier_in_example_code_last_resort``: nothing else answered, and the example's code calls or
       names the one queried word (``MATCH_BASIS_LOOSE_CODE``); ``coverage`` is 0.0, not a measure.
+    - ``word_in_example_code_last_resort``: nothing else answered, and the example's code holds the one queried
+      word (a comment or string counts) while other examples do not, or a generic README example's opening
+      sentence names it (``MATCH_BASIS_LOOSE_WORD``); ``coverage`` is 0.0, not a measure.
 
     A lexical ``coverage`` is not a relevance probability: 1.0 means every query term is present in the
     example, not that the example is about them. It defaults to ``""`` for a hand-built match.
@@ -841,7 +917,7 @@ class ExampleMatch:
       coverage or a code-anchor alone, with no title relation to the query). See
       ``_lexical_confidence`` below - it reuses ``match_basis``, the closest existing quality
       signal a lexical match already carries, rather than inventing a new one.
-    - ``source="code"`` (TC-890): always ``MATCH_CONFIDENCE_LOOSE``.
+    - ``source="code"`` (TC-890, TC-905): always ``MATCH_CONFIDENCE_LOOSE``.
 
     Never ``""`` for any source now - always one of the two named strings.
 
@@ -1318,6 +1394,12 @@ def find_examples(
             return vector_matches
         # TC-890: the last resort, only here, after every stage above found nothing.
         loose_ids = _loose_code_doc_ids(scope, documents, example_doc_ids, query, top_k)
+        loose_basis = MATCH_BASIS_LOOSE_CODE
+        if not loose_ids:
+            # TC-905: ... and when that finds nothing either, the word an example's code holds, so that a library
+            # which gains examples keeps every answered word.
+            loose_ids = _loose_word_doc_ids(scope, documents, example_code_tokens, bm25, query, top_k)
+            loose_basis = MATCH_BASIS_LOOSE_WORD
         if loose_ids:
             fqns_by_short = _real_symbol_fqns(documents)
             return [
@@ -1329,7 +1411,7 @@ def find_examples(
                     coverage=0.0,
                     source=_SOURCE_CODE,
                     provenance=_provenance(text),
-                    match_basis=MATCH_BASIS_LOOSE_CODE,
+                    match_basis=loose_basis,
                     language=_PLATFORM_LANGUAGE.get(scope.platform, ""),
                     source_commit=_source_commit(text),
                     verification=_verification_note(text),

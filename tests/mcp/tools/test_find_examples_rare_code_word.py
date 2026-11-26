@@ -28,6 +28,12 @@ through this path ALONE (the narrower identifier/symbol anchor would not have ad
 document) carries the new, honestly-labelled ``MATCH_BASIS_RARE_CODE_WORD``; every existing
 ``MATCH_BASIS_CODE_WORD`` case keeps that exact label, unchanged.
 
+G3/TC-905 (REQ-G3-014) added a tier BEHIND every other one so that a library which gains examples keeps its
+answered words: where this tier's own bars (the size cap, "recurs twice", the description rule) no longer admit a
+word, it is now answered ``loose`` under ``MATCH_BASIS_LOOSE_WORD``. The bars themselves are unchanged and are
+still asserted: ``_rare_tier_misses_but_the_word_is_kept`` first switches the later tier off and requires the
+honest miss every one of those tests always required, then requires the labelled answer.
+
 Offline and deterministic: the synthetic generations below are published through the real
 ``publish_generation``, with the embedding gateway replaced by a provider whose ``embed`` raises, as
 the standalone image behaves with no gateway configured; the real-data test reads a COPY of the
@@ -48,8 +54,10 @@ from foss_mcp.mcp.routing import Scope
 from foss_mcp.mcp.tools import find_examples as find_examples_module
 from foss_mcp.mcp.tools.find_examples import (
     MATCH_BASIS_CODE_WORD,
+    MATCH_BASIS_LOOSE_WORD,
     MATCH_BASIS_RARE_CODE_WORD,
     MATCH_BASIS_TITLE_WORD,
+    MATCH_CONFIDENCE_LOOSE,
     NoExampleFound,
     find_examples,
 )
@@ -146,6 +154,23 @@ def _titles(result: object) -> list[str]:
 def _bases(result: object) -> set[str]:
     assert isinstance(result, list), result
     return {match.match_basis for match in result}
+
+
+def _rare_tier_misses_but_the_word_is_kept(store: GenerationManifestStore, query: str) -> list[str]:
+    """Both halves of a bar of the rare-code-word tier (TC-672/TC-810/TC-839) after TC-905: with the
+    corpus-growth tier switched off the query is still the honest miss (this tier, and every stage before it,
+    does not admit it); with it on, the answer is never this tier's basis and never confident - it is the
+    labelled loose one. Returns the answered titles."""
+    with pytest.MonkeyPatch.context() as switched_off:
+        switched_off.setattr(find_examples_module, "_loose_word_doc_ids", lambda *_args: [])
+        without = find_examples(store, SCOPE, query)
+    assert isinstance(without, NoExampleFound), without
+    result = find_examples(store, SCOPE, query)
+    assert isinstance(result, list) and result, result
+    assert {(m.match_basis, m.confidence, m.source, m.coverage) for m in result} == {
+        (MATCH_BASIS_LOOSE_WORD, MATCH_CONFIDENCE_LOOSE, "code", 0.0)
+    }
+    return _titles(result)
 
 
 # --- (a) the real cells/java "formula" case, against the real committed demo-manifests -----------
@@ -318,18 +343,20 @@ def test_the_scope_cap_is_twelve_examples_and_twelve_is_a_cliff(tmp_path: Path) 
     result = find_examples(inside, SCOPE, "flange")
     assert _titles(result) == ["Mount a Bracket"]
     assert _bases(result) == {MATCH_BASIS_RARE_CODE_WORD}
-    # 13 examples: past the cap the identical query is an honest miss again (the cliff slides/net and
-    # slides/java sit behind: 13 and 16 examples).
+    # 13 examples: past the cap this tier no longer admits the identical query (the cliff slides/net and
+    # slides/java sit behind: 13 and 16 examples); TC-905 keeps the word answered, loosely.
     beyond = _publish(tmp_path / "beyond", [SYMBOL_CHUNK, unique_once, *_padding_examples(12)])
-    assert isinstance(find_examples(beyond, SCOPE, "flange"), NoExampleFound)
+    assert _rare_tier_misses_but_the_word_is_kept(beyond, "flange") == ["Mount a Bracket"]
 
 
 def test_a_term_in_two_examples_must_still_recur_twice_in_the_one_that_answers(tmp_path: Path) -> None:
     once_a = _example("Mount a Bracket", "bracket = Bracket()\nbracket.flange()\nbracket.run()")
     once_b = _example("Mount a Rail", "rail = Rail()\nrail.flange()\nrail.run()")
     store = _publish(tmp_path / "m", [SYMBOL_CHUNK, once_a, once_b, *_padding_examples(6)])
-    # "flange" is in the code of two examples, each mentions it once: not unique, not recurring - a miss.
-    assert isinstance(find_examples(store, SCOPE, "flange"), NoExampleFound)
+    # "flange" is in the code of two examples, each mentions it once: not unique, not recurring - not admitted
+    # by this tier.
+    kept = _rare_tier_misses_but_the_word_is_kept(store, "flange")
+    assert sorted(kept) == ["Mount a Bracket", "Mount a Rail"]
     twice = _example("Mount a Rail", "rail = Rail()\nrail.flange()\nrail.flange()\nrail.run()")
     store = _publish(tmp_path / "n", [SYMBOL_CHUNK, once_a, twice, *_padding_examples(6)])
     assert _titles(find_examples(store, SCOPE, "flange")) == ["Mount a Rail"]
@@ -403,9 +430,9 @@ def test_above_the_cap_the_description_mention_replaces_the_recurs_twice_bar(tmp
     assert _titles(find_examples(store, SCOPE, "flange")) == ["Mount a Bracket"]
 
 
-def test_above_the_cap_a_word_only_in_the_code_is_still_an_honest_miss(tmp_path: Path) -> None:
+def test_above_the_cap_a_word_only_in_the_code_is_never_a_rare_code_word_match(tmp_path: Path) -> None:
     store = _cap_scope(tmp_path / "c", _example("Mount a Bracket", CAP_CODE))
-    assert isinstance(find_examples(store, SCOPE, "flange"), NoExampleFound)
+    assert _rare_tier_misses_but_the_word_is_kept(store, "flange") == ["Mount a Bracket"]
     # ...and so is a word only in the description: the code must hold it too.
     prose_only = _described("Mount a Bracket", CAP_DESCRIPTION, "bracket.run()")
     assert isinstance(find_examples(_cap_scope(tmp_path / "p", prose_only), SCOPE, "flange"), NoExampleFound)
@@ -416,7 +443,9 @@ def test_above_the_cap_an_authored_example_description_is_not_evidence(tmp_path:
     # three slides, removes the middle one ..."); it names half the API and measured as +1 wrong-confident
     # answer on slides/java ("remove a slide"). Only a README example's description counts.
     authored = _described("Mount a Bracket", CAP_DESCRIPTION, CAP_CODE, authored=True)
-    assert isinstance(find_examples(_cap_scope(tmp_path, authored), SCOPE, "flange"), NoExampleFound)
+    assert _rare_tier_misses_but_the_word_is_kept(_cap_scope(tmp_path, authored), "flange") == [
+        "Mount a Bracket"
+    ]
 
 
 def test_above_the_cap_a_header_line_is_not_a_description(tmp_path: Path) -> None:
@@ -424,7 +453,9 @@ def test_above_the_cap_a_header_line_is_not_a_description(tmp_path: Path) -> Non
     # it is not the example's own description of what it does.
     header = "Harness: input files named in the code are placed in the working directory: flange.docx\n"
     harness_only = _described("Mount a Bracket", "Mounts a bracket.", CAP_CODE, header=header)
-    assert isinstance(find_examples(_cap_scope(tmp_path, harness_only), SCOPE, "flange"), NoExampleFound)
+    assert _rare_tier_misses_but_the_word_is_kept(_cap_scope(tmp_path, harness_only), "flange") == [
+        "Mount a Bracket"
+    ]
 
 
 def test_at_or_below_the_cap_the_description_is_not_consulted(tmp_path: Path) -> None:
