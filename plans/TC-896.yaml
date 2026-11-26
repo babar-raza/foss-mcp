@@ -1,0 +1,43 @@
+id: TC-896
+gate: G3
+lane: verification
+purpose: 'tests/release/test_oracle_inherited_verification.py and test_oracle_shell_resolution.py run existing oracle suites (they use docker) in a nested pytest with a hard-coded timeout=280 seconds. Under ordinary host load (a parallel worker, the review''s own parallel run) the nested run exceeds it, so unrelated cards are rejected: the TC-894 review failed this way on 2026-11-26 (TimeoutExpired after 280 s, also on the serial retry), and TC-865 and TC-881 reviews hit the same test. Raise only that nested-run budget to 1200 seconds in both files as a named module constant NESTED_SUITE_TIMEOUT_SECONDS with a comment citing the measurements (TC-671 is the precedent). Measure the real duration of each nested run once on this host and report it. Change nothing else: every assertion stays exactly as it is, the 120 s collect-only timeout stays. Add tests/release/test_oracle_nested_timeout_budget.py, which fails if either file lacks the constant, if it is below 1200, or if the nested subprocess
+  call does not use it.'
+depends_on:
+- TC-696
+write_paths:
+- tests/release/test_oracle_inherited_verification.py
+- tests/release/test_oracle_shell_resolution.py
+- tests/release/test_oracle_nested_timeout_budget.py
+satisfies:
+- REQ-G3-010
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-11-14 — TC-790 (chunk-truncation API-Coverage preservation) lands, plus 2 more pre-existing stale-fixture breaks'
+  sha256: 13bbc08926dd377f4940bfa06350eeff74eb1c324787a81d3a2d8b8bdd76e3da
+inputs:
+- 'SUPERVISION CHANGE 2026-11-25 (docs/DECISION_LOG.md; it overrides every earlier instruction about sweeps or running checks twice): do NOT run full directory sweeps, and run the card check once only. gatectl review runs the card check twice, the falsifier and the WHOLE offline suite in parallel at your commit. Before committing, run in parallel (add `-n 8 --dist loadfile` to pytest) the tests you added or changed and the test files that name the files you changed; a card that changes served data also runs tests/e2e once, alone and without -n. What the gate rejects comes back to you as rework.'
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any test run. No venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. The oracle suites start docker containers: remove only containers your own run created. Run the budget test, then the two oracle files once, alone. One commit with FOSS_MCP_WORKER=TC-896; report once.'
+actions:
+- Raise the nested oracle suite budget and pin it with a test.
+checks:
+- command: '{python} -m pytest tests/release/test_oracle_nested_timeout_budget.py -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 600
+  junitxml: true
+  proves:
+  - REQ-G3-010
+min_tests: 2
+requires:
+- python
+network: false
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''tests/release/test_oracle_inherited_verification.py'', ''tests/release/test_oracle_shell_resolution.py'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes neither oracle file''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverse-applies the budget change, keeping the new test; it must fail.
+evidence:
+- evidence/build/G3/TC-896/receipt.json
+closeout:
+- A loaded host no longer rejects unrelated cards through the nested oracle suite.
+recovery: Re-run from a clean tree.
