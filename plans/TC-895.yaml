@@ -1,0 +1,56 @@
+id: TC-895
+gate: G3
+lane: storage-retrieval
+purpose: 'Fix three reference answers that still mislead (found by TC-894, 2026-11-26; REQ-G3-010). (1) RD2-214 pdf/python get_product_reference(section=formats) omits the README bullet about PDF/A and PDF/UA (validate_pdfa and the like) while serving the following PDF/X line that says ''do the same'', referring to it: a statement that refers to a neighbouring one must not be served without it (fix the formats projection in get_product_reference.py generally, verbatim from the source), then close the row. (2) 3d/net: the known hazard in config/products/3d/net.yaml advises exporting ''only to the formats this project''s own audit did not find to throw (e.g. FBX, glTF, OBJ, STL, COLLADA)'', while registered defects on get_symbol(Scene) report silent loss or corruption for FBX, glTF, COLLADA and binary STL saves. Not throwing is not working: reword it so no format is presented as safe without evidence, name the registered defect ids a caller should check, keep every statement about RVM, AMF,
+  HTML5 and Universal export, and verify each claim you write against the registry entries (state nothing new you did not check). Make sure the limitations answer a caller gets shows the FBX defect or says where to find it. (3) tex/python formats serves ''parses real TeX/LaTeX source'' and, in the same answer, that LaTeX is not implemented yet: disclose the contradiction with the existing contradiction-note mechanism (never resolve it silently, never drop a source statement). No other pilot''s reference answer may change except as a direct, listed consequence of (1) or (3): compare all 32 pilots'' sections before and after and report every difference. Record RD2-214 (ledger, probe, recorded batch).'
+depends_on:
+- TC-894
+write_paths:
+- src/foss_mcp/mcp/tools/get_product_reference.py
+- config/products/3d/net.yaml
+- tests/mcp/tools/test_product_reference_residual_truth.py
+- tests/mcp/tools/test_get_product_reference_formats_projection.py
+- tests/mcp/tools/test_get_product_reference_format_claim_reconciliation.py
+- tests/mcp/tools/test_product_reference_known_hazards.py
+- tests/mcp/tools/test_product_reference_readme_content.py
+- tests/mcp/tools/test_product_reference_baked_contract.py
+- docs/ROUND2_REVIEW.md
+- docs/RELEASE.md
+- tests/deploy/test_release_known_limitations.py
+- tests/audit/probes/*
+- tests/deploy/test_round2_recorded_batch.py
+- tests/fixtures/round2_recorded_batch.json
+satisfies:
+- REQ-G3-010
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-11-14 — TC-790 (chunk-truncation API-Coverage preservation) lands, plus 2 more pre-existing stale-fixture breaks'
+  sha256: 13bbc08926dd377f4940bfa06350eeff74eb1c324787a81d3a2d8b8bdd76e3da
+inputs:
+- 'SUPERVISION CHANGE 2026-11-25 (docs/DECISION_LOG.md; it overrides every earlier instruction about sweeps or running checks twice): do NOT run full directory sweeps, and run the card check once only. gatectl review runs the card check twice, the falsifier and the WHOLE offline suite in parallel at your commit. Before committing, run in parallel (add `-n 8 --dist loadfile` to pytest) the tests you added or changed and the test files that name the files you changed; a card that changes served data also runs tests/e2e once, alone and without -n. What the gate rejects comes back to you as rework.'
+- 'READ FIRST: the TC-887 commit (formats projection and its tests), src/foss_mcp/mcp/tools/get_product_reference.py (_formats_from_readme, reconcile_format_claims), the TC-894 commit, config/known_defects/3d__net.yaml.'
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any test run. No venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. No docker. Other workers change served data and tests/conformance: do not edit those; a failure outside write_paths: report file + test + what it pins and stop. One commit with FOSS_MCP_WORKER=TC-895; report once.'
+actions:
+- Make the three reference answers say nothing misleading and record the row.
+checks:
+- command: '{python} -m pytest tests/mcp/tools/test_get_product_reference_agent_imperative_neutralization.py tests/mcp/tools/test_get_product_reference_fence_aware_truncation.py tests/mcp/tools/test_get_product_reference_format_claim_reconciliation.py tests/mcp/tools/test_get_product_reference_formats_projection.py tests/mcp/tools/test_get_product_reference_platforms.py tests/mcp/tools/test_get_product_reference_python_extras.py tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_product_reference_baked_contract.py tests/mcp/tools/test_product_reference_compatibility_units.py tests/mcp/tools/test_product_reference_cpp_cmake_floor.py tests/mcp/tools/test_product_reference_cpp_install.py tests/mcp/tools/test_product_reference_fetch_failed.py tests/mcp/tools/test_product_reference_install_pin.py tests/mcp/tools/test_product_reference_known_hazards.py tests/mcp/tools/test_product_reference_license_support.py tests/mcp/tools/test_product_reference_readme_content.py tests/mcp/tools/test_product_reference_residual_truth.py
+    tests/mcp/tools/test_product_reference_truthful.py tests/mcp/tools/test_product_reference_untrusted_flag.py tests/deploy/test_round2_ledger.py tests/deploy/test_round2_recorded_batch.py tests/deploy/test_release_known_limitations.py tests/audit -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 1800
+  junitxml: true
+  proves:
+  - REQ-G3-010
+min_tests: 300
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''src'', ''config'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverse-applies the worker's product and config changes, keeping the tests; the new truth tests must fail.
+evidence:
+- evidence/build/G3/TC-895/receipt.json
+closeout:
+- The three answers no longer mislead and RD2-214 is recorded.
+recovery: Re-run from a clean tree.
