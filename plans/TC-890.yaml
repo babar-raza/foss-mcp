@@ -1,0 +1,44 @@
+id: TC-890
+gate: G3
+lane: storage-retrieval
+purpose: 'find_examples misses single-word and identifier queries although a served example''s code does exactly that (docs/ROUND2_REVIEW.md RD2-078 cells/net ''style'' (GetStyle) and ''merge'' (Cells.Merge); RD2-097 cells/rust ''load'' (Workbook::load_xlsx); RD2-121 email/cpp ''save_to_eml''; RD2-203 pdf/net ''hello world'' (the literal "Hello, World!"); the word misses of RD2-088 cells/python ''style'', ''font'', ''load''). Their probes are in tests/audit/probes/ws_cd_a.yaml and ws_cd_b.yaml. Design to measure: a LAST-RESORT tier that runs only when the current matcher returns no example: admit at most three examples whose code contains the whole query (an identifier or identifier segment such as GetStyle -> style, or a literal phrase in a string), always labelled confidence ''loose'' with its own match_basis, never ''confident'', with required_terms still enforced. Every result the current matcher returns must be byte-for-byte unchanged (prove it over the 729-case corpus and every pilot''s
+  example titles). Hold every existing ratchet without editing it: wrong-confident and hit@3 floors, forgiveness, recall pairs, title-anchor, nonsense and absent-feature misses (measure how many nonsense or absent-feature queries the new tier would answer: it must be zero on the committed probes and conformance frames), and the written limitation L-054 (''save'' alone misses) stays true. Narrow the rule on evidence (minimum word length, excluded boilerplate words, scope size) and show the numbers. MEASUREMENT GATE: if no rule passes, ship NO behaviour change, add tests pinning the measured limit, and report the numbers and a proposed limitation text for TC-885. Another worker regenerates served data in parallel: pin your new tests on committed behaviour that does not depend on counts (use the examples named above, or small in-test documents). LEDGER RULE: do NOT edit docs/ROUND2_REVIEW.md or tests/audit/probes/; TC-885 re-verifies and records the rows. Report for each row the exact query,
+  its new output and whether the evidence supports FIXED, DISCLOSED or staying OPEN.'
+depends_on:
+- TC-881
+write_paths:
+- src/foss_mcp/mcp/tools/find_examples.py
+- tests/mcp/tools/test_find_examples_loose_code_fallback.py
+satisfies:
+- REQ-G3-014
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-11-14 — TC-790 (chunk-truncation API-Coverage preservation) lands, plus 2 more pre-existing stale-fixture breaks'
+  sha256: 13bbc08926dd377f4940bfa06350eeff74eb1c324787a81d3a2d8b8bdd76e3da
+inputs:
+- 'SUPERVISION CHANGE 2026-11-25 (docs/DECISION_LOG.md; it overrides every earlier instruction about sweeps or running checks twice): do NOT run full directory sweeps, and run the card check once only. gatectl review runs the card check twice, the falsifier and the WHOLE offline suite in parallel at your commit. Before committing, run in parallel (add `-n 8 --dist loadfile` to pytest) the tests you added or changed and the test files that name the files you changed; a card that changes served data also runs tests/e2e once, alone and without -n. What the gate rejects comes back to you as rework.'
+- 'READ FIRST: src/foss_mcp/mcp/tools/find_examples.py (match tiers, confidence and match_basis constants), plans/TC-710 history in docs/DECISION_LOG.md (2026-11-06: a previous widening was declined because it conflicted with the title-anchor invariant in tests/mcp/tools/test_find_examples_title_anchor.py), plans/TC-856.yaml (shape of an honest measured negative result).'
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any test run. No venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. No docker. A failure outside write_paths: report file + test + what it pins and stop. One commit with FOSS_MCP_WORKER=TC-890; report once.'
+actions:
+- Add a measured, labelled last-resort code-word tier to find_examples, or record why none is safe.
+checks:
+- command: '{python} -m pytest tests/mcp/tools/test_find_examples_loose_code_fallback.py tests/mcp/tools/test_find_examples_code_anchor.py tests/mcp/tools/test_find_examples_generic_title_lead_in.py tests/mcp/tools/test_find_examples_query_normalization.py tests/mcp/tools/test_find_examples_rare_code_word.py tests/mcp/tools/test_find_examples_round2_recall_ratchet.py tests/mcp/tools/test_find_examples_symbol_aware_matching.py tests/mcp/tools/test_find_examples_title_anchor.py tests/mcp/tools/test_find_examples_upstream_sample.py tests/mcp/tools/test_find_examples_vector_deadline.py tests/mcp/tools/test_find_examples_verification_level_label.py tests/mcp/tools/test_find_examples_verification_record.py tests/mcp/tools/test_find_examples_verified_only.py tests/mcp/tools/test_round3_retrieval_corpus.py tests/mcp/tools/test_forgiveness_acceptance.py tests/conformance -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 3600
+  junitxml: true
+  proves:
+  - REQ-G3-014
+min_tests: 300
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''src'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the matcher change is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverse-applies the worker's own commit restricted to src; the new fallback tests must then fail. A measured negative result changes no src file and is handled by rework (the supervisor replaces the falsifier).
+evidence:
+- evidence/build/G3/TC-890/receipt.json
+closeout:
+- A single-word query that an example's code answers gets a labelled loose result, or the limit is measured and pinned.
+recovery: Re-run from a clean tree.

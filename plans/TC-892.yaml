@@ -1,0 +1,129 @@
+id: TC-892
+gate: G3
+lane: verification
+purpose: 'Close the open example findings of the java and .NET pilots (REQ-G3-014; docs/ROUND2_REVIEW.md, left OPEN by TC-881): RD2-009 (3d/java camera, light, quaternion; what the published jar cannot do is reported for disclosure, not forced), RD2-078 (cells/net ''style'' and ''merge'': name those tasks in focused example titles), RD2-152 (imaging/net formats), RD2-198 (pdf/java split, rotate, replace text, conversion), RD2-242 (slides/java image and picture frame, asserting in memory only: see the SLIDES-JAVA-012 disclosure), RD2-266 (words/net image, TOC, comment, PDF save). For each row read its probe and next action in tests/audit/probes/ws_cd_a.yaml / ws_cd_b.yaml and the finding with its query list (docs/round2/issues.json, same pilot and title). Add the SMALLEST set of focused, verified examples that makes the recorded queries answer: adopt upstream samples, README or docs snippets or tests as sidecar entries (the TC-872 upstream-sample shape with its source block, or authored entries
+  within the cap of 6; upstream cap 40), each one standalone program for one capability, titled by the user task (<= 12 words, distinct from every other title, containing the word a caller would type when the code really does that). Verified by the product''s own verifier in the pinned ingestion toolchain; an example whose run fails or prints nothing is never published: adapt it or report the row''s remaining gap. Never publish a program that shows a behaviour a registered known defect says is broken without its disclosure attaching. Regenerate ONLY the pilots you changed with scripts/release/regenerate_local.py --only, compare each with generation_diff.py and answer_diff.py (no removed symbol except as below, lost answers 0, no removed or fewer verified example), and keep every retrieval ratchet (hit@3, wrong-confident, forgiveness, recall pairs, nonsense-miss, title-anchor; measure the 729-case corpus before committing). TC-883 changed extraction rules for pilots regenerated after it (function
+  re-exports counted once, non-exported TypeScript types dropped, C# [const] tags): those changes are expected here; report them per pilot and update the pins they move to measured values. SIZE: an adopted example costs about 44 KB; this card may add at most 1_600_000 bytes to infra/demo-manifests (report the number and the margin to 60_000_000). Re-pin tree budgets only to measured values rounded up to the next 10k. DG-1 baselines: only prefix-3 / probe-artefact / sentence-wrapped sample-key churn with 0 pass->fail. LEDGER RULE: do NOT edit docs/ROUND2_REVIEW.md or tests/audit/probes/; TC-885 re-verifies and records the rows. Report for each row the exact query, its new output and whether the evidence supports FIXED, DISCLOSED or staying OPEN.'
+depends_on:
+- TC-891
+write_paths:
+- infra/demo-manifests/3d__java__self_extracted/**
+- tests/fixtures/verified_examples/3d_java.json
+- infra/demo-inputs/embeddings/3d__java.json
+- tests/fixtures/furnished/3d_java/authored_examples.yaml
+- tests/indexing/test_authored_examples_3d_java.py
+- tests/fixtures/3d_java/*
+- infra/demo-manifests/cells__net__self_extracted/**
+- tests/fixtures/verified_examples/cells_net.json
+- infra/demo-inputs/embeddings/cells__net.json
+- tests/fixtures/furnished/cells_net/authored_examples.yaml
+- tests/indexing/test_authored_examples_cells_net.py
+- tests/fixtures/cells_net/*
+- infra/demo-manifests/imaging__net__self_extracted/**
+- tests/fixtures/verified_examples/imaging_net.json
+- infra/demo-inputs/embeddings/imaging__net.json
+- tests/fixtures/furnished/imaging_net/authored_examples.yaml
+- tests/indexing/test_authored_examples_imaging_net.py
+- tests/fixtures/imaging_net/*
+- infra/demo-manifests/pdf__java__self_extracted/**
+- tests/fixtures/verified_examples/pdf_java.json
+- infra/demo-inputs/embeddings/pdf__java.json
+- tests/fixtures/furnished/pdf_java/authored_examples.yaml
+- tests/indexing/test_authored_examples_pdf_java.py
+- tests/fixtures/pdf_java/*
+- infra/demo-manifests/slides__java__self_extracted/**
+- tests/fixtures/verified_examples/slides_java.json
+- infra/demo-inputs/embeddings/slides__java.json
+- tests/fixtures/furnished/slides_java/authored_examples.yaml
+- tests/indexing/test_authored_examples_slides_java.py
+- tests/fixtures/slides_java/*
+- infra/demo-manifests/words__net__self_extracted/**
+- tests/fixtures/verified_examples/words_net.json
+- infra/demo-inputs/embeddings/words__net.json
+- tests/fixtures/furnished/words_net/authored_examples.yaml
+- tests/indexing/test_authored_examples_words_net.py
+- tests/fixtures/words_net/*
+- tests/mcp/tools/test_example_gap_queries_892.py
+- tests/deploy/test_fleet_consistency.py
+- tests/poc/*
+- tests/furnished_content/*
+- tests/conformance/*
+- tests/fixtures/conformance/*
+- tests/mcp/tools/test_post_regen_retrieval_ratchets.py
+- tests/mcp/tools/post_regen_simulation.py
+- tests/mcp/tools/test_find_examples_generic_title_lead_in.py
+- tests/mcp/tools/test_find_examples_symbol_aware_matching.py
+- tests/mcp/tools/test_find_examples_round2_recall_ratchet.py
+- tests/mcp/tools/test_find_examples_title_anchor.py
+- tests/mcp/tools/test_find_examples_verification_record.py
+- tests/mcp/tools/test_forgiveness_acceptance.py
+- tests/mcp/tools/test_relevance_doc_scope_weights.py
+- tests/mcp/tools/test_relevance_doc_scope_weights_enabled.py
+- tests/mcp/tools/test_relevance_doc_scope_weights_timeout_budget.py
+- tests/indexing/test_cached_embedding_provider.py
+- tests/indexing/test_example_titles_description_derived.py
+- tests/indexing/test_round3_example_runtime_truth.py
+- tests/release/test_claims_ledger.py
+- tests/mcp/tools/test_find_examples_verification_level_label.py
+- tests/mcp/tools/test_find_examples_rare_code_word.py
+- tests/mcp/tools/test_relevance_floor.py
+- tests/deploy/test_compact_demo_manifests.py
+- tests/deploy/test_demo_manifests_sidecars.py
+- tests/deploy/test_regenerated_cohort_c0.py
+- tests/deploy/test_regenerated_cohort_c1.py
+- tests/deploy/test_regenerated_cohort_c2.py
+- tests/deploy/test_regenerated_cohort_c3.py
+- tests/deploy/test_regenerated_cohort_c4.py
+- tests/deploy/test_regenerated_cohort_c5.py
+- tests/deploy/test_regenerated_tex_python_repin.py
+- tests/deploy/test_verified_examples_coverage.py
+- tests/indexing/test_example_artifact_validators.py
+- tests/infra/test_build_chunks.py
+- tests/indexing/test_authored_examples_upstream_samples.py
+- tests/infra/*
+- tests/extraction/*
+- tests/deploy/test_served_coverage_matches_fixtures.py
+- tests/deploy/test_served_provenance.py
+- tests/deploy/test_regenerated_after_extraction_fixes.py
+- tests/mcp/tools/test_freshness_provenance.py
+- README.md
+- docker-compose.demo.yml
+- infra/helm/foss-mcp/values.yaml
+- tests/fixtures/readme_identifier_allowlist.json
+- tests/indexing/test_chunk_builder_coverage_line.py
+- docs/DECISION_LOG.md
+satisfies:
+- REQ-G3-014
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-11-14 — TC-790 (chunk-truncation API-Coverage preservation) lands, plus 2 more pre-existing stale-fixture breaks'
+  sha256: 13bbc08926dd377f4940bfa06350eeff74eb1c324787a81d3a2d8b8bdd76e3da
+inputs:
+- 'SUPERVISION CHANGE 2026-11-25 (docs/DECISION_LOG.md; it overrides every earlier instruction about sweeps or running checks twice): do NOT run full directory sweeps, and run the card check once only. gatectl review runs the card check twice, the falsifier and the WHOLE offline suite in parallel at your commit. Before committing, run in parallel (add `-n 8 --dist loadfile` to pytest) the tests you added or changed and the test files that name the files you changed; a card that changes served data also runs tests/e2e once, alone and without -n. What the gate rejects comes back to you as rework.'
+- 'READ FIRST: plans/TC-877.yaml and its commit (git log --grep TC-877: sidecar entry shape, budget re-pin, baseline rationale keys, size per example), plans/TC-873.yaml, scripts/release/regenerate_local.py, src/foss_mcp/indexing/authored_examples.py, the pilots'' authored_examples.yaml files and their per-pilot tests, the TC-883 and TC-889 commits.'
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any docker/helm/test run (bash activation is a no-op; python from Git Bash with PYTHONPATH silently imports the main checkout). Build the ingestion image from YOUR worktree (docker build -f Dockerfile.ingestion -t foss-mcp-ingestion:regen-ad .) and remove it afterwards. No venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. Clone upstream repositories with gh/git over https into scratch directories OUTSIDE the repo and OneDrive at the pinned commits (pins in infra/helm/foss-mcp/values.yaml), delete them afterwards. GITHUB_TOKEN / GPT_OSS_* exist in the environment: NEVER print, echo, log or write their values. If the auto-mode classifier denies an action do not work around it: report it.'
+- 'EMBEDDING GATEWAY: TC-873''s worker found that the gateway resolves to a 172.20.x address reachable only through the host''s OpenVPN adapter and NOT from Docker containers; it ran a throwaway host-side relay (a Python ThreadingHTTPServer on 0.0.0.0:18080 accepting only POST /embeddings from the container, forwarding the body unchanged to GPT_OSS_ENDPOINT + /embeddings with the caller''s own Authorization header, storing and logging no credential, only byte counts and status codes) and set FOSS_MCP_EMBEDDING_GATEWAY_ENDPOINT=http://host.docker.internal:18080 for the regeneration, killing the relay after each run. If the gateway is not reachable from containers when you run, you may use the same relay approach under the same constraints (no credential stored or logged, only /embeddings, killed afterwards) and state it in your report; do not change system configuration.'
+- 'DEFINITION OF DONE: no directory sweeps (see the SUPERVISION CHANGE input); run in parallel (-n 8 --dist loadfile) the tests you changed and tests/deploy, tests/mcp, tests/indexing, tests/release, tests/infra, tests/conformance, tests/audit once, re-run failures alone; tests/e2e once, alone; the card check once with 0 skipped. Add tests/mcp/tools/test_example_gap_queries_892.py (offline, committed files only): every query of every row you claim answers through find_examples for its pilot, and every added example chunk has its Verification-Level and source. Fix stale pins inside write_paths to confirmed real values (never loosen, skip or delete); a failure outside write_paths: report file + test + what it pins and stop. One commit with FOSS_MCP_WORKER=TC-892; report once with per-row result, per-pilot before/after counts, titles with source paths, honest losses, bytes added.'
+actions:
+- Add verified examples that close the open example findings of the java and .NET pilots and regenerate them.
+checks:
+- command: '{python} -m pytest tests/deploy tests/poc tests/furnished_content tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/mcp/tools/test_example_gap_queries_892.py tests/indexing/test_authored_examples_3d_java.py tests/indexing/test_authored_examples_cells_net.py tests/indexing/test_authored_examples_imaging_net.py tests/indexing/test_authored_examples_pdf_java.py tests/indexing/test_authored_examples_slides_java.py tests/indexing/test_authored_examples_words_net.py -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 3600
+  junitxml: true
+  proves:
+  - REQ-G3-014
+min_tests: 1000
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''infra/demo-manifests'', ''tests/fixtures/verified_examples'', ''infra/demo-inputs'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverse-applies the worker's own data changes; the new query tests and the per-pilot count tests must then fail.
+evidence:
+- evidence/build/G3/TC-892/receipt.json
+closeout:
+- Every claimed row's queries answer with a verified example.
+recovery: Re-run from a clean tree.
