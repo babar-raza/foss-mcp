@@ -134,6 +134,13 @@ A match admitted by this rarity-gated path ALONE (the narrower identifier/symbol
 have admitted the same document) carries the new, honestly-labelled
 ``MATCH_BASIS_RARE_CODE_WORD``; every existing ``MATCH_BASIS_CODE_WORD`` case keeps that exact
 label, unchanged.
+
+TC-890 (G3/REQ-G3-014) adds a LAST-RESORT tier that runs only when the exact, lexical and vector
+stages above returned no example, so no answer they give can change. It answers a ONE-WORD query that
+a served example's code really does (``style`` where the code calls ``GetStyle``, ``save_to_eml``),
+with at most three examples, each ``source="code"``, ``confidence="loose"``, ``coverage=0.0`` and the
+``match_basis`` ``MATCH_BASIS_LOOSE_CODE`` - never ``confident``. The rule, and the numbers it was
+narrowed on, are stated above ``MATCH_BASIS_LOOSE_CODE`` below.
 """
 
 from __future__ import annotations
@@ -157,7 +164,12 @@ from foss_mcp.indexing.generation_manifest import GenerationManifest, Generation
 from foss_mcp.indexing.lexical_index_writer import query_lexical_index_scored, tokenize
 from foss_mcp.indexing.vector_index_writer import query_vector_index_scored
 from foss_mcp.mcp.routing import Scope
-from foss_mcp.mcp.tools.get_symbol import called_member_defect_lines, extract_fqn, known_defect_lines
+from foss_mcp.mcp.tools.get_symbol import (
+    called_member_defect_lines,
+    called_member_owners,
+    extract_fqn,
+    known_defect_lines,
+)
 from foss_mcp.mcp.tools.relevance import (
     RELEVANCE_THRESHOLD,
     TITLE_ANCHOR_MAX_TERMS,
@@ -461,6 +473,156 @@ _RARE_CODE_WORD_MAX_SCOPE_EXAMPLES = 12
 #   description of a README example must name it wrong-confident 43, "header" and "footer" answer (this rule)
 
 
+# TC-890 (G3/REQ-G3-014): the LAST-RESORT tier's basis and rule. A query of ONE identifier-shaped word
+# of at least ``_LOOSE_MIN_QUERY_LENGTH`` characters admits an example whose code, with comments, string
+# literals and import lines removed (``_bare_code``), either
+#
+# (a) holds it as a WHOLE identifier, when the query is compound (``save_to_eml``: an underscore, or a
+#     lower-case letter followed by a capital); or
+# (b) for a plain word: CALLS or reaches through (``.m(``, ``.m.``) a member that is the word or its
+#     get/set accessor (``GetStyle``, ``get_font_mut`` -> ``style``, ``font``), AND a type of this
+#     scope's own index declares that member (``get_symbol.called_member_owners``). The eight generic
+#     verbs (``_RARE_CODE_WORD_EXCLUDED_TERMS``) and the family / platform words never qualify.
+#
+# ``required_terms`` is enforced against the code's own identifiers and their pieces (a stop-word piece
+# such as the "to" of ``save_to_eml`` is never a chunk token, which is why the lexical stage misses it).
+#
+# Measured 2026-11-26 on the committed 32 pilots against the existing tests that pin an honest miss:
+#   plain "the code contains the word" (the card's first design)  breaks 10 of them (rare-code-word cap,
+#     recurrence, half-of-scope and description pins; the lower-case "column" and disabled-lookup pins)
+#   (b) without the declared-member requirement                   breaks 6 (rare-code-word pins)
+#   (b) admitting any member access, not only called/reached       breaks 2 ("column" pins)
+#   the rule above                                                 breaks none (shipped)
+# Four characters is the shortest minimum that answers "font"; five loses it.
+# Of the 17429 (pilot, member-name word) pairs of the 32 indexes the shipped rule answers 133 that
+# nothing else answers; 168 without the two runtime exclusions below (pdf/python "replace" then answered
+# with an example whose only "replace" is Python's ``str.replace``). No nonsense, absent-feature, fixed
+# negative, forgiveness or 729-corpus query that missed is answered. Import lines: no effect on today's
+# data; removing them keeps ``using X.Font.Y;`` from reading as a use of ``Font``.
+# A two-or-more-word "literal phrase in a string" path is NOT shipped: on every committed query set its
+# only new answer was pdf/net "hello world", which test_find_examples_generic_title_lead_in pins as a
+# miss. "load" stays a miss too (a generic verb; the title-anchor invariant covers every pilot).
+MATCH_BASIS_LOOSE_CODE = "identifier_in_example_code_last_resort"
+_SOURCE_CODE = "code"
+_LOOSE_MAX_EXAMPLES = 3
+_LOOSE_MIN_QUERY_LENGTH = 4
+_LOOSE_QUERY_PATTERN = r"[A-Za-z0-9_]*[A-Za-z][A-Za-z0-9_]*"
+_COMPOUND_PATTERN = r"_|[a-z][A-Z]"
+_PYTHON_NON_CODE_PATTERN = (
+    r"#[^\n]*|\"\"\"(?:\\.|.)*?\"\"\"|'''(?:\\.|.)*?'''|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'"
+)
+# Comments, then C++ raw, C# verbatim, Rust raw, Java text-block, ordinary and backtick strings.
+_C_LIKE_NON_CODE_PATTERN = (
+    r"//[^\n]*|/\*.*?\*/"
+    r'|R"(?P<delimiter>[^()\\\s]{0,16})\(.*?\)(?P=delimiter)"'
+    r'|\$?@\$?"(?:""|[^"])*"'
+    r'|\br(?P<hashes>#*)".*?"(?P=hashes)'
+    r'|"""(?:\\.|.)*?"""|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`'
+)
+# A single-quoted literal is a whole string in these two platforms and one character elsewhere (so a Rust
+# lifetime such as ``<'a>`` never opens a literal).
+_SINGLE_QUOTED_STRING_PLATFORMS = frozenset({"typescript", "nodejs"})
+_SINGLE_QUOTED_STRING_PATTERN = r"|'(?:\\.|[^'\\\n])*'"
+_CHARACTER_LITERAL_PATTERN = r"|'(?:\\[^'\n]{1,10}|[^'\\\n])'"
+_IMPORT_LINE_PATTERN = r"(?m)^[ \t]*(?:import|using|from|use|package|namespace|#[ \t]*include)\b[^\n(]*$"
+_IDENTIFIER_PATTERN = r"[A-Za-z_][A-Za-z0-9_]*"
+_IDENTIFIER_PIECE_PATTERN = r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|[0-9]+"
+# A member the code calls (``.m(``) or reaches through (``.m.``, ``->m->``, ``::m::``).
+_MEMBER_USE_PATTERN = r"(?:\.|->|::)[ \t]*([A-Za-z_][A-Za-z0-9_]*)(?=\s*(?:\(|\.|->|::))"
+# The word a get/set accessor names: ``GetStyle`` / ``set_style`` -> ``style``, ``get_font_mut`` -> ``font``.
+_ACCESSOR_PATTERN = r"^(?:[gs]et_|[Gg]et(?=[A-Z])|[Ss]et(?=[A-Z]))?(.*?)(?:_mut)?$"
+# A call into the language's own runtime (``os.remove``, ``filepath.Join``, ``std::filesystem::remove``,
+# ``System.Text.Encoding``) says nothing about the library, even when a library type declares the name.
+_RUNTIME_CHAIN_PATTERN = r"\b(?:os|filepath|image|std|System)(?:(?:\.|::)[A-Za-z_][A-Za-z0-9_]*)+"
+# ... and neither does a member name the runtimes' own strings, collections and files declare too, where the
+# receiver cannot be told from the text (pdf/python "replace" -> ``text.replace(...)``, pdf/java
+# "equals" -> ``"...".equals(...)``, "size" -> a ``std::vector``): such a call says nothing about the API.
+_LOOSE_RUNTIME_MEMBER_TERMS = frozenset(
+    stem_token(word)
+    for word in (
+        "append",
+        "clear",
+        "close",
+        "contains",
+        "equals",
+        "index",
+        "join",
+        "length",
+        "path",
+        "remove",
+        "replace",
+        "size",
+    )
+)
+
+
+def _bare_code(code: str, platform: str) -> str:
+    """*code* without its comments, string literals and import lines - what the example really does."""
+    if platform == "python":
+        non_code = _PYTHON_NON_CODE_PATTERN
+    elif platform in _SINGLE_QUOTED_STRING_PLATFORMS:
+        non_code = _C_LIKE_NON_CODE_PATTERN + _SINGLE_QUOTED_STRING_PATTERN
+    else:
+        non_code = _C_LIKE_NON_CODE_PATTERN + _CHARACTER_LITERAL_PATTERN
+    return re.sub(_IMPORT_LINE_PATTERN, " ", re.sub(non_code, " ", code, flags=re.DOTALL))
+
+
+def _loose_code_doc_ids(
+    scope: Scope,
+    documents: Mapping[str, Mapping[str, str]],
+    example_doc_ids: list[str],
+    query: str,
+    top_k: int,
+) -> list[str]:
+    """TC-890: the examples the last-resort tier admits for *query* (see ``MATCH_BASIS_LOOSE_CODE``),
+    at most ``min(top_k, 3)``: a failing run after the others, then the most uses first, one per title."""
+    word = query.strip()
+    if len(word) < _LOOSE_MIN_QUERY_LENGTH or re.fullmatch(_LOOSE_QUERY_PATTERN, word) is None:
+        return []
+    compound = re.search(_COMPOUND_PATTERN, word) is not None
+    stem = stem_token(word)
+    if not compound and (
+        stem in _RARE_CODE_WORD_EXCLUDED_TERMS | _LOOSE_RUNTIME_MEMBER_TERMS
+        or stem not in distinctive_terms(word, scope.family, platform=scope.platform)
+    ):
+        return []
+    required = required_terms(word)
+    found: list[tuple[int, int, str]] = []
+    for doc_id in example_doc_ids:
+        text = documents[doc_id]["text"]
+        code = _bare_code(_extract_example(text) or "", scope.platform)
+        identifiers = re.findall(_IDENTIFIER_PATTERN, code)
+        if compound:
+            uses = sum(1 for name in identifiers if name.lower() == word.lower())
+        else:
+            code = re.sub(_RUNTIME_CHAIN_PATTERN, " ", code)
+            used = [
+                name
+                for name in re.findall(_MEMBER_USE_PATTERN, code)
+                if stem_token(re.sub(_ACCESSOR_PATTERN, r"\1", name)) == stem
+            ]
+            declared = {member for _, _, member in called_member_owners(documents, code)} if used else set()
+            uses = sum(1 for name in used if name in declared)
+        if not uses:
+            continue
+        pieces = {
+            stem_token(piece)
+            for name in identifiers
+            for piece in (name, *re.findall(_IDENTIFIER_PIECE_PATTERN, name))
+        }
+        if not required <= pieces:
+            continue
+        found.append((_runtime_rank(text), -uses, doc_id))
+    chosen: list[str] = []
+    seen_fqns: set[str] = set()
+    for _rank, _uses, doc_id in sorted(found):
+        if len(chosen) >= min(top_k, _LOOSE_MAX_EXAMPLES):
+            break
+        if not _same_example(seen_fqns, extract_fqn(documents[doc_id]["text"]) or ""):
+            chosen.append(doc_id)
+    return chosen
+
+
 def is_verified_example_text(text: str) -> bool:
     """The ONE definition of a verified example, shared by the exact, lexical and vector branches.
 
@@ -634,9 +796,10 @@ class ExampleMatch:
     ``source="exact"`` it is unconditionally ``1.0`` (definitionally exact); for
     ``source="lexical"`` it is the lexical fallback's own token-overlap fraction (see
     ``relevance.RELEVANCE_THRESHOLD``); for ``source="vector"`` it is the vector fallback's own cosine
-    similarity (see ``_VECTOR_SIMILARITY_THRESHOLD``). These two numbers are not
-    interchangeable - always check ``source`` before comparing or thresholding ``coverage``
-    across matches, rather than assuming it is one fixed kind of number.
+    similarity (see ``_VECTOR_SIMILARITY_THRESHOLD``); for ``source="code"`` (TC-890, the last-resort
+    tier) it is always ``0.0``: that tier computes no relevance score, so no threshold may read one.
+    These numbers are not interchangeable - always check ``source`` before comparing or thresholding
+    ``coverage`` across matches, rather than assuming it is one fixed kind of number.
 
     ``match_basis`` (TC-543, additive, last field) says plainly what ``coverage`` is for that answer:
 
@@ -647,6 +810,8 @@ class ExampleMatch:
     - ``query_terms_in_example_text``: a lexical answer to a longer query, judged by the coverage floor
       alone; ``coverage`` is the weighted share of the query's terms present in the example text.
     - ``embedding_similarity``: the vector fallback; ``coverage`` is a cosine similarity.
+    - ``identifier_in_example_code_last_resort``: nothing else answered, and the example's code calls or
+      names the one queried word (``MATCH_BASIS_LOOSE_CODE``); ``coverage`` is 0.0, not a measure.
 
     A lexical ``coverage`` is not a relevance probability: 1.0 means every query term is present in the
     example, not that the example is about them. It defaults to ``""`` for a hand-built match.
@@ -676,6 +841,7 @@ class ExampleMatch:
       coverage or a code-anchor alone, with no title relation to the query). See
       ``_lexical_confidence`` below - it reuses ``match_basis``, the closest existing quality
       signal a lexical match already carries, rather than inventing a new one.
+    - ``source="code"`` (TC-890): always ``MATCH_CONFIDENCE_LOOSE``.
 
     Never ``""`` for any source now - always one of the two named strings.
 
@@ -684,8 +850,8 @@ class ExampleMatch:
     ``get_symbol.py``/``search_symbols.py`` already call) for every committed known-defect entry
     that applies to a REAL symbol this example's own CODE SNIPPET literally names - never the
     example's own pseudo ``Example: <title>`` FQN, which no real registry entry's ``subject.refs``
-    ever names. Set for ``source="exact"`` and ``source="lexical"`` matches only; always ``()`` for
-    ``source="vector"`` (out of this card's scope). Empty when no defect data is recorded for this
+    ever names. Set for ``source="exact"``, ``source="lexical"`` and (TC-890) ``source="code"``
+    matches; always ``()`` for ``source="vector"`` (out of this card's scope). Empty when no defect data is recorded for this
     pilot yet, or none of it applies to a symbol the example's own code actually uses.
     """
 
@@ -1150,6 +1316,31 @@ def find_examples(
         vector_matches, note = _vector_fallback(manifest, scope, active_generation_id, query, top_k)
         if vector_matches:
             return vector_matches
+        # TC-890: the last resort, only here, after every stage above found nothing.
+        loose_ids = _loose_code_doc_ids(scope, documents, example_doc_ids, query, top_k)
+        if loose_ids:
+            fqns_by_short = _real_symbol_fqns(documents)
+            return [
+                ExampleMatch(
+                    scope=scope,
+                    generation_id=active_generation_id,
+                    fqn=extract_fqn(text) or "",
+                    snippet=code,
+                    coverage=0.0,
+                    source=_SOURCE_CODE,
+                    provenance=_provenance(text),
+                    match_basis=MATCH_BASIS_LOOSE_CODE,
+                    language=_PLATFORM_LANGUAGE.get(scope.platform, ""),
+                    source_commit=_source_commit(text),
+                    verification=_verification_note(text),
+                    confidence=MATCH_CONFIDENCE_LOOSE,
+                    known_defects=_example_known_defects(scope, fqns_by_short, code, text, documents),
+                )
+                for text, code in (
+                    (documents[doc_id]["text"], _extract_example(documents[doc_id]["text"]) or "")
+                    for doc_id in loose_ids
+                )
+            ]
         reason: str = ExampleMissReason.NO_MATCH
         if note == STATUS_NOT_CONFIGURED:
             reason = ExampleMissReason.NOT_CONFIGURED
