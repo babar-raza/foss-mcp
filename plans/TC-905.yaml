@@ -2,7 +2,8 @@ id: TC-905
 gate: G3
 lane: storage-retrieval
 purpose: 'Adding examples must never take an answer away (blocks the 274 new examples; REQ-G3-014, AGENTS ''No pilot ever gets worse''). The rare-code-word tier of find_examples runs only for a pilot with at most 12 examples (_RARE_CODE_WORD_MAX_SCOPE_EXAMPLES), so adding drafted examples makes html/python lose 93 of 215 answered single words (css, htmldocument, jscontext, mutationobserver ...) and slides/python 108 of 280 (autoshape, shapetype, filltype, pictureframe ...); cells/java is limited the same way. Make answers monotonic under corpus growth: a single word answered before more examples are added is still answered afterwards, confident if the evidence still justifies it, otherwise labelled loose with its own match_basis, never invented. Hold every existing ratchet without lowering it (wrong-confident and hit@3 floors, forgiveness, recall pairs, title-anchor, nonsense and absent-feature misses stay misses, L-054 stays true); with today''s committed data no currently answered result
-  may change except by gaining a labelled answer, and no confident answer may be added by this change. Raising the number 12 alone was measured to break the floor (see the comment at the constant): do not simply raise it without proof. MEASURE with the drafted data: copy C:\Users\babar\foss-mcp-drafts\M-python\deliverables (read only) over a temporary copy of the committed corpus and show, per pilot, answered words before and after, lost 0, and every ratchet. You may re-express the existing rare-code-word test for the new rule only if what it guaranteed is still asserted. MEASUREMENT GATE: if no rule passes, ship no behaviour change and report the numbers.'
+  may change except by gaining a labelled answer, and no confident answer may be added by this change. Raising the number 12 alone was measured to break the floor (see the comment at the constant): do not simply raise it without proof. MEASURE with the drafted data: copy C:\Users\babar\foss-mcp-drafts\M-python\deliverables (read only) over a temporary copy of the committed corpus and show, per pilot, answered words before and after, lost 0, and every ratchet. You may re-express the existing rare-code-word test for the new rule only if what it guaranteed is still asserted. MEASUREMENT GATE: if no rule passes, ship no behaviour change and report the numbers. SUPERVISOR DECISION 2026-11-26 (rework 1): your candidate rule is accepted, including its breadth (answered words on today''s data rise from about 46% to 72%, all labelled loose with their own match_basis; no confident answer added; every ratchet unchanged), because narrower variants lose answered words. The three blocking assertions are
+  granted: re-express each in two steps (new tier off gives the old miss verbatim; tier on gives only the new loose basis, never rare_code_word or code_identifier), keeping what each test guarded. Commit the candidate. TC-885 records the L-054 wording.'
 depends_on:
 - TC-890
 - TC-893
@@ -12,6 +13,8 @@ write_paths:
 - tests/mcp/tools/test_find_examples_corpus_growth.py
 - tests/mcp/tools/test_find_examples_rare_code_word.py
 - tests/mcp/tools/test_find_examples_loose_code_fallback.py
+- tests/mcp/tools/test_find_examples_upstream_sample.py
+- tests/mcp/tools/test_find_examples_symbol_aware_matching.py
 satisfies:
 - REQ-G3-014
 source_refs:
