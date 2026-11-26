@@ -5,7 +5,7 @@ purpose: 'Close the open example findings of the Python, Java and .NET pilots (R
   in memory only: see the SLIDES-JAVA-012 disclosure), RD2-266 (words/net image, TOC, comment, PDF save); RD2-203 (pdf/net ''hello world'': a focused titled example if the code really says it; ''save'' stays a miss by L-054). For each row read its probe and next action in tests/audit/probes/ws_cd_a.yaml / ws_cd_b.yaml and the finding with its query list (docs/round2/issues.json, same pilot and title). Add the SMALLEST set of focused, verified examples that makes the recorded queries answer: adopt upstream samples, README or docs snippets or tests as sidecar entries (the TC-872 upstream-sample shape with its source block, or authored entries within the cap of 6; upstream cap 40), each one standalone program for one capability, titled by the user task (<= 12 words, distinct from every other title, containing the word a caller would type when the code really does that). Verified by the product''s own verifier in the pinned ingestion toolchain; an example whose run fails or prints nothing is
   never published: adapt it or report the row''s remaining gap. Never publish a program that shows a behaviour a registered known defect says is broken without its disclosure attaching. Regenerate ONLY the pilots you changed with scripts/release/regenerate_local.py --only, compare each with generation_diff.py and answer_diff.py (no removed symbol except as below, lost answers 0, no removed or fewer verified example), and keep every retrieval ratchet (hit@3, wrong-confident, forgiveness, recall pairs, nonsense-miss, title-anchor; measure the 729-case corpus before committing). TC-883 changed extraction rules for pilots regenerated after it (function re-exports counted once, non-exported TypeScript types dropped, C# [const] tags): those changes are expected here; report them per pilot and update the pins they move to measured values. CEILING: TC-893 raises it; change nothing about it here. SIZE: an adopted example costs about 44 KB; this card may add at most 2_000_000 bytes to infra/demo-manifests
   (report the number and the margin to 100_000_000). Re-pin tree budgets only to measured values rounded up to the next 10k. DG-1 baselines: only prefix-3 / probe-artefact / sentence-wrapped sample-key churn with 0 pass->fail. RECORD YOUR ROWS (changed 2026-11-26): after verifying live, set each claimed row''s Status and replay probe in docs/ROUND2_REVIEW.md and tests/audit/probes (same rules as TC-894: evidence only, a probe that fails if the defect returns, never force; a row not fixed stays OPEN with its remaining symptom and next action). Also record, on your own live verification, any of RD2-078, RD2-097, RD2-121, RD2-203 that TC-890 settled. CHANGES 2026-11-26: TC-895 has already recorded RD2-078 and RD2-121; record RD2-078 again only if your examples change what it answers. RD2-088 and RD2-203 are yours (RD2-097 belongs to TC-893): TC-890''s loose tier answers some of their queries, so verify live which words still miss. RD2-047 (barcode/python) is open only because a symbol miss
-  for EciHelper or Gs1Helper tells the caller nothing: add a numbered L- limitation (docs/RELEASE.md and its test tuple) and close it as DISCLOSED if that is true. cells/net already answers RD2-078; regenerate it only if you add an example there.'
+  for EciHelper or Gs1Helper tells the caller nothing: add a numbered L- limitation (docs/RELEASE.md and its test tuple) and close it as DISCLOSED if that is true. cells/net already answers RD2-078; regenerate it only if you add an example there. CHANGE 2026-11-26: TC-903 moves shared test totals into per-pilot files; edit your pilots'' files there instead of any shared total.'
 depends_on:
 - TC-344
 - TC-603
@@ -21,6 +21,8 @@ depends_on:
 - TC-894
 - TC-895
 - TC-902
+- TC-903
+- TC-904
 write_paths:
 - infra/demo-manifests/3d__python__self_extracted/**
 - tests/fixtures/verified_examples/3d_python.json
@@ -246,6 +248,7 @@ write_paths:
 - tests/deploy/test_adopted_samples_878.py
 - tests/mcp/tools/test_known_defects_refs_population.py
 - tests/deploy/test_adopted_samples_877.py
+- tests/fixtures/pilot_pins/**
 satisfies:
 - REQ-G3-014
 source_refs:
