@@ -68,6 +68,14 @@ EXISTING_SUITES = (
 # collected live, below, via `_collect_test_count`, so this file no longer needs editing when that
 # count moves again.
 
+# G3/TC-896: the wall-clock budget of the nested pytest run in test (f); TC-671 is the precedent. The
+# earlier 280s was too tight under ordinary host load (a parallel worker, the review's own parallel
+# run): the TC-894 review of 2026-11-26 failed with TimeoutExpired after 280s, also on its serial
+# retry, and the TC-865 and TC-881 reviews hit the same test. Measured once on this host on
+# 2026-11-26 with other containers running: 250s for this nested run. It is the longer of the two,
+# because test_oracle_shell_resolution.py starts a nested run of its own inside it.
+NESTED_SUITE_TIMEOUT_SECONDS = 1200
+
 sys.path.insert(0, str(RELEASE_DIR))
 
 import source_differential as sd  # noqa: E402
@@ -406,7 +414,7 @@ def test_f_existing_suite_is_unaffected_by_this_card() -> None:
             capture_output=True,
             text=True,
             cwd=str(REPO_ROOT),
-            timeout=280,
+            timeout=NESTED_SUITE_TIMEOUT_SECONDS,
         )
         assert result.returncode == 0, result.stdout + result.stderr
         root = ET.parse(report).getroot()
