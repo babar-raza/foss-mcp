@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "card": "TC-904",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-11-26T15:58:40Z",
+  "base_rev": "28a733e1c9fcb0c33861f57b3245acdc621f5748",
+  "head_rev": "e9610c32b522ae4e62b0576fe3c980a174aaeb99",
+  "card_sha256": "997cc106469723dbf0377076b382e4dde0e07beea76ac3ceac4d2f2af3ec7d19",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "config/known_defects/cells__cpp.yaml",
+      "config/known_defects/email__cpp.yaml",
+      "config/products/3d/typescript.yaml",
+      "src/foss_mcp/indexing/example_verifier.py",
+      "src/foss_mcp/mcp/tools/get_product_reference.py",
+      "tests/indexing/test_known_defects_completeness.py",
+      "tests/indexing/test_known_defects_data_cells.py",
+      "tests/indexing/test_known_defects_data_remaining.py",
+      "tests/mcp/tools/test_install_recipes_build.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/mcp/tools/test_install_recipes_build.py tests/mcp/tools/test_product_reference_baked_contract.py tests/mcp/tools/test_product_reference_compatibility_units.py tests/mcp/tools/test_product_reference_cpp_cmake_floor.py tests/mcp/tools/test_product_reference_cpp_install.py tests/mcp/tools/test_product_reference_fetch_failed.py tests/mcp/tools/test_product_reference_install_pin.py tests/mcp/tools/test_product_reference_known_hazards.py tests/mcp/tools/test_product_reference_license_support.py tests/mcp/tools/test_product_reference_readme_content.py tests/mcp/tools/test_product_reference_residual_truth.py tests/mcp/tools/test_product_reference_truthful.py tests/mcp/tools/test_product_reference_untrusted_flag.py tests/indexing/test_known_defects_completeness.py tests/indexing/test_known_defects_data_cells.py tests/indexing/test_known_defects_data_remaining.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 38.734,
+          "stdout_sha256": "30433c376518d665c6ed9856cd85be275cb5475a3e5fe3a9e6c492bb15408851",
+          "tests": 893,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/mcp/tools/test_install_recipes_build.py tests/mcp/tools/test_product_reference_baked_contract.py tests/mcp/tools/test_product_reference_compatibility_units.py tests/mcp/tools/test_product_reference_cpp_cmake_floor.py tests/mcp/tools/test_product_reference_cpp_install.py tests/mcp/tools/test_product_reference_fetch_failed.py tests/mcp/tools/test_product_reference_install_pin.py tests/mcp/tools/test_product_reference_known_hazards.py tests/mcp/tools/test_product_reference_license_support.py tests/mcp/tools/test_product_reference_readme_content.py tests/mcp/tools/test_product_reference_residual_truth.py tests/mcp/tools/test_product_reference_truthful.py tests/mcp/tools/test_product_reference_untrusted_flag.py tests/indexing/test_known_defects_completeness.py tests/indexing/test_known_defects_data_cells.py tests/indexing/test_known_defects_data_remaining.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 28.441,
+          "stdout_sha256": "30433c376518d665c6ed9856cd85be275cb5475a3e5fe3a9e6c492bb15408851",
+          "tests": 893,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import subprocess; paths = ['src', 'config']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "5b25ef2a9014c4fbc6de2ffd6a941ba9e616446b5b40f6976139100b9c489f90",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M config/known_defects/cells__cpp.yaml",
+      "M config/known_defects/email__cpp.yaml",
+      "M config/products/3d/typescript.yaml",
+      "M src/foss_mcp/indexing/example_verifier.py",
+      "M src/foss_mcp/mcp/tools/get_product_reference.py",
+      "?? .junit-0.xml"
+    ]
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
