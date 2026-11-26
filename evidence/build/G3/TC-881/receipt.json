@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "card": "TC-881",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-11-26T01:29:25Z",
+  "base_rev": "3f1291e110e47302c8b1b9e579832b8e514f6ef2",
+  "head_rev": "4206276441ad8596838d57705981a3b703d4376f",
+  "card_sha256": "cadf3f3133405eb70bfc7aa3956aed0afce83b7687ca2d55b7f22d964793a167",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "docs/RELEASE.md",
+      "docs/ROUND2_REVIEW.md",
+      "tests/audit/probes/ws_cd_a.yaml",
+      "tests/audit/probes/ws_cd_b.yaml"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/deploy/test_round2_ledger.py tests/deploy/test_release_known_limitations.py tests/conformance/ tests/indexing/test_known_defects_completeness.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 382.806,
+          "stdout_sha256": "acdd37b63f47cb1b71ab4591b6b82ae0fb8443f7fc6193e5056274f45d029448",
+          "tests": 320,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/deploy/test_round2_ledger.py tests/deploy/test_release_known_limitations.py tests/conformance/ tests/indexing/test_known_defects_completeness.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 451.82,
+          "stdout_sha256": "acdd37b63f47cb1b71ab4591b6b82ae0fb8443f7fc6193e5056274f45d029448",
+          "tests": 320,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import pathlib; p = pathlib.Path('docs/ROUND2_REVIEW.md'); s = p.read_text(encoding='utf-8'); old = '| RD2-032 |'; assert s.count(old) == 1, 'row marker not found exactly once'; idx = s.index(old); line_end = s.index(chr(10), idx); line = s[idx:line_end]; parts = line.rsplit('|', 2); assert len(parts) == 3; corrupted = parts[0] + '|BOGUS_STATUS' + '|' + parts[2]; p.write_text(s[:idx] + corrupted + s[line_end:], encoding='utf-8')\"\n",
+    "patch_sha256": "5208efc4ce6e0b4f7a24ed4b164d861f51475666ed697e5aa0f5e163eff49fee",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M docs/ROUND2_REVIEW.md",
+      "?? .junit-0.xml"
+    ]
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
