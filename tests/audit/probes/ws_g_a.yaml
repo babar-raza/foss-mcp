@@ -28,40 +28,32 @@
 - id: 3D-NET-005
   row: RD2-015
   pilot: 3d/net
-  disposition: OPEN
+  disposition: DISCLOSED
   probe:
     tool: get_product_reference
     args:
       section: agent_guidance
   expect:
     result_contains:
-    - Proprietary formats (A3DW, PDF, USD, JT, 3MF)
-    - FBX binary format reader/writer (FbxReader, FbxWriter - complete)
-    - '| Scene.Save() for FBX | Stub (throws exception) | FBX export (FbxWriter) |'
-    result_not_contains:
-    - Correction note from this server
-    - Known hazard (verified by this project)
-  evidence: 'Still reproduces. Upstream AGENTS.md at 52b0f00e (still the upstream HEAD on 2026-11-25) lists 3MF as a stub and FBX
-    both as a full implementation and as a throwing stub; the server serves it with only the generic untrusted-content notice.
-    get_product_reference(limitations) says core 3MF geometry import/export works and registry entry 3D-NET-003 reaches
-    get_symbol(Aspose.ThreeD.Scene), but nothing on agent_guidance discloses the contradiction.'
+    - Note from this server about the file above
+    - it contradicts itself on FbxWriter
+    - it lists 3MF under a stub heading
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): Upstream contradiction still served; the same answer
+    names both conflicts and quotes each side (L-155; 3D-NET-003 for FBX save).'
 - id: 3D-NET-011
   row: RD2-021
   pilot: 3d/net
-  disposition: OPEN
+  disposition: DISCLOSED
   probe:
     tool: get_product_reference
     args:
       section: agent_guidance
   expect:
     result_contains:
-    - '### ArrayList<T> Interface Fix (Added 2026-06-12)'
-    - '| Metered.SetMeteredKey() | Trial/metering not applicable || Scene.Render() | Stub (throws) |'
-    result_not_contains:
-    - Correction note from this server
-  evidence: 'Still reproduces. The ArrayList<T> Interface Fix heading is served twice (the two upstream blocks, AGENTS.md lines 137
-    and 183 at 52b0f00e, are identical over 25 lines) and the two tables are still joined by a double pipe (line 167). Upstream
-    HEAD is still 52b0f00e, and no served notice, registry entry or limitation id mentions either.'
+    - appears more than once, word for word
+    - one table row joins two rows with
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): Duplicate block and joined row still served; the
+    same answer names both (L-155).'
 - id: BARCODE-PY-004
   row: RD2-049
   pilot: barcode/python
@@ -115,58 +107,46 @@
 - id: CELLS-CPP-005
   row: RD2-056
   pilot: cells/cpp
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: get_product_reference
     args:
       section: install
   expect:
     result_contains:
-    - SOURCE_SUBDIR Aspose.Cells.Foss.Cpp
-    - 'GIT_TAG 9f852d0ff1cfdad2d661556d6b87a8eff8c063a2) then FetchContent_MakeAvailable(<name>).'
-  evidence: 'Half fixed. The generated recipe has SOURCE_SUBDIR (TC-561), but the notice of the same answer still publishes a second
-    one-line recipe, FetchContent_Declare with GIT_REPOSITORY and GIT_TAG only (the TC-560 drift sentence). A static listing of
-    the repository at 9f852d0f shows no root CMakeLists.txt (only in subdirectories), so that recipe adds no target, which is
-    the reported symptom. No CMake run was made for this card.'
+    - SOURCE_SUBDIR Aspose.Cells.Foss.Cpp\n)\nFetchContent_MakeAvailable(aspose_cells_foss)
+    - SOURCE_SUBDIR Aspose.Cells.Foss.Cpp) then FetchContent_MakeAvailable(<name>)
+    result_not_contains:
+    - GIT_TAG 9f852d0ff1cfdad2d661556d6b87a8eff8c063a2) then FetchContent_MakeAvailable
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): No served FetchContent recipe lacks SOURCE_SUBDIR.'
 - id: CELLS-GO-002
   row: RD2-062
   pilot: cells/go
-  disposition: OPEN
+  disposition: DISCLOSED
   probe:
     tool: get_product_reference
     args:
-      section: agent_guidance
+      section: limitations
   expect:
     result_contains:
-    - sparkline.go                  # Sparkline support
-    - Use `SaveFormat` or file extensions consistently when saving workbooks
-    - dv := ws.DataValidations.Add(
-    - ws.Cells[
-    result_not_contains:
-    - Correction note from this server
-  evidence: 'Still reproduces. At fa4e890e nine files named by the served AGENTS.md do not exist (chart, shape, sparkline,
-    autofilter, documentproperties, workbookproperties, csvhandler, markdownhandler, jsonhandler), there is no SaveFormat,
-    DataValidations is a slice with no Add method (AddDataValidation exists) and Cells is a method, not a map. Nothing served
-    discloses it. Upstream HEAD e77cfa0e rewrites AGENTS.md; the index is still pinned at fa4e890e.'
+    - agent_guidance serves the upstream AGENTS.md, wrong at commit fa4e890e
+    - Do not write code from agent_guidance
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): The correction reaches the limitations answer (CELLS-GO-002,
+    L-154).'
 - id: CELLS-GO-008
   row: RD2-068
   pilot: cells/go
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: get_product_reference
     args:
       section: formats
   expect:
     result_contains:
-    - Lines selected by keyword
-    - '`Workbook.ExportToCSV` and `Workbook.ImportFromCSV` move data to and from CSV'
-    - producing a password-protected XLSX file
-    result_not_contains:
-    - Office Open XML
-    - Only `.xlsx`
-  evidence: 'Still reproduces: four README bullets (CSV, encryption, CSV import typing, verbatim XML reuse), now whole sentences
-    (TC-798), and no statement that .xlsx is the workbook read/write format, although the README introduction at fa4e890e names
-    ECMA-376 Office Open XML .xlsx spreadsheets. No registry entry or limitation id covers it.'
+    - ECMA-376 Office Open XML `.xlsx` spreadsheets
+    - CSV import and export
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): The formats answer states the workbook format it
+    reads and writes.'
 - id: CELLS-GO-009
   row: RD2-069
   pilot: cells/go
@@ -223,7 +203,7 @@
 - id: CELLS-PY-002
   row: RD2-084
   pilot: cells/python
-  disposition: OPEN
+  disposition: DISCLOSED
   probe:
     tool: get_symbol
     args:
@@ -231,15 +211,10 @@
   expect:
     found: true
     result_contains:
-    - JSON = auto()
-    result_not_contains:
-    - PDF
-    - 26.10.0
-  evidence: 'Half fixed. formats and limitations now warn that registry 26.10.0 can differ (TC-816), but get_symbol(SaveFormat)
-    lists six members with no such flag and search_symbols(Pdf) is a bare miss. PDF export is named only by list_recent_changes
-    (V26.10.0, in_index false) and by registry entry CELLS-PY-003 on Workbook (save_as_pdf needs skia-python), neither of which
-    says the indexed SaveFormat omits it. The 26.10.0 wheel from PyPI has SaveFormat.PDF, PdfSaveOptions and
-    Workbook.save_as_pdf (read statically).'
+    - has no PDF member
+    - not finding PDF export here does not mean it is absent
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): The indexed enum answer says the newer package adds
+    PDF export (CELLS-PY-002).'
 - id: CELLS-PY-010
   row: RD2-092
   pilot: cells/python
@@ -277,42 +252,30 @@
 - id: CELLS-TYPESCRIPT-007
   row: RD2-111
   pilot: cells/typescript
-  disposition: OPEN
+  disposition: DISCLOSED
   probe:
     tool: get_product_reference
     args:
       section: formats
   expect:
     result_contains:
-    - Load and save `.xlsx` workbooks
     - Import and export HTML
-    result_not_contains:
-    - toCsv
-    - CSV
-    - PDF
-  evidence: 'Still reproduces in substance: the two lines are now whole statements (TC-798) but formats names only .xlsx and HTML,
-    omits the CSV, JSON and Markdown text export that the README and the indexed SaveFormat enum have, and says nothing about PDF.
-    Registry entry CELLS-TYPESCRIPT-009 reaches get_symbol(Workbook) but not this section.'
+    - reads and writes HTML, and exports to CSV, JSON, and Markdown
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): The formats list is complete for read and write
+    formats; PDF absence is disclosed by CELLS-TYPESCRIPT-009.'
 - id: CELLS-TYPESCRIPT-012
   row: RD2-116
   pilot: cells/typescript
-  disposition: OPEN
+  disposition: DISCLOSED
   probe:
-    tool: search_docs
+    tool: get_product_reference
     args:
-      query: defined names
-      content_type: developer_guide
-      top_k: 3
+      section: limitations
   expect:
-    match_quality: exact
-    min_results: 1
     result_contains:
-    - Add hyperlinks and defined names
-    result_not_contains:
-    - no defined-name or named-range API
-  evidence: 'Half fixed. get_product_reference(limitations) carries the TC-796 known_hazards paragraph saying there is no
-    defined-name API, but search_docs still serves the README claim with no caveat, and no registry entry or limitation id covers
-    it. Static read at fc186507: the only code hit is the always-empty definedNames element in aspose_cells/workbook.ts.'
+    - has no defined-name or named-range API
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): The limitations answer contradicts the README claim
+    explicitly (L-146).'
 - id: EMAIL-CPP-006
   row: RD2-122
   pilot: email/cpp

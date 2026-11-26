@@ -47,41 +47,35 @@
 - id: PAGE-PYTHON-002
   row: RD2-168
   pilot: page/python
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: get_product_reference
     args:
       section: formats
   expect:
     result_contains:
-    - Contradiction disclosed, not resolved, for PDF
-    - Write PDF 1.4 output with `PdfWriter`
+    - walking fixed pages and print tickets through `XpsParser`
     - it does not read existing PDF files (there is no PDF import/parsing API).
     result_not_contains:
+    - Contradiction disclosed
     - coverage, including PDF reading
-  evidence: 'Half fixed. All 6 statements are whole or marked excerpts and verbatim in the README at 43cef367, and the Enterprise
-    tail is gone (TC-798), but the notice asserts a PDF contradiction between writing PDF 1.4 and not reading PDF files, which
-    is not a contradiction and repeats the confusion the finding reported.'
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): Whole statements, no unrelated tail and no false
+    contradiction.'
 - id: PDF-CPP-010
   row: RD2-185
   pilot: pdf/cpp
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: get_product_reference
     args:
       section: formats
   expect:
     result_contains:
-    - selected by keyword, not an exhaustive list
-    - including byte-verbatim round-trips
-    - are enforced by the consuming PDF viewer, not by this library
-    - Contradiction disclosed, not resolved, for PDF
+    - Open, edit, and save existing PDF documents
+    - '`PngDevice`, `JpegDevice`, `BmpDevice`, `TiffDevice`'
     result_not_contains:
-    - PngDevice
-    - TiffDevice
-    - developer_guide
-  evidence: 'Still reproduces: two statements only, no raster output although the README at 4b83c9fe lists PNG, JPEG, BMP and TIFF
-    rendering, no pointer to the richer developer_guide table, and a contradiction note between the two that is not one.'
+    - Contradiction disclosed
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): The omitted raster output is served.'
 - id: PDF-CPP-012
   row: RD2-187
   pilot: pdf/cpp
@@ -119,21 +113,17 @@
 - id: PDF-JAVA-006
   row: RD2-200
   pilot: pdf/java
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: get_product_reference
     args:
       section: formats
   expect:
     result_contains:
-    - Aspose.PDF FOSS for Java version 26.8.0 provides a Java library
-    - as indexed from the repository at commit 736cedaa2922
-    - each line is verbatim upstream text
+    - '`PdfAValidator`'
     result_not_contains:
-    - 26.9.0
-  evidence: 'Still reproduces: install and compatibility say 26.9.0 while formats and limitations say 26.8.0. The 26.8.0 sentence
-    comes from the furnished page built from a repository-presenter sealed candidate (doc_source_commit db2d3f0), not from the
-    README at 736cedaa, although the notice calls it verbatim upstream text at that commit.'
+    - 26.8.0
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): The stale version sentence is not served.'
 - id: PDF-PYTHON-005
   row: RD2-214
   pilot: pdf/python
@@ -144,15 +134,12 @@
       section: formats
   expect:
     result_contains:
-    - '- For a facsimile, export SVG instead.'
-    - selected by keyword, not an exhaustive list
-    - Contradiction disclosed, not resolved, for SVG
+    - '`Document.validate_pdfx()` and `Document.convert_to_pdfx()` do the same for the print-exchange'
     result_not_contains:
-    - to_markdown
-    - to_html
+    - validate_pdfa
     - PDF/UA
-  evidence: 'Still reproduces: the closing sentence of the to_html()/to_markdown() README bullet is served as an orphan without
-    the sentence before it, so HTML and Markdown export are absent, as are PDF/A and PDF/UA.'
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): Still reproduces in part: PDF/A and PDF/UA are absent
+    and the PDF/X line refers back to the missing bullet.'
 - id: PDF-TS-005
   row: RD2-221
   pilot: pdf/typescript
@@ -175,38 +162,34 @@
 - id: SLIDES-CPP-006
   row: RD2-232
   pilot: slides/cpp
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: get_product_reference
     args:
       section: formats
   expect:
     result_contains:
-    - '- …and export to non-PPTX-family formats (PDF, HTML, SVG, images), VBA macros, and digital signatures'
-    - masters().add_clone() does not reach the file.
+    - '**Not in the public API**: …and export to non-PPTX-family formats (PDF, HTML, SVG, images)'
+    - '`save()` writes six Office Open XML presentation formats'
     result_not_contains:
-    - Not in the public API
-  evidence: 'Still reproduces, and one clipped statement lost its negation: the PDF/HTML/SVG export clause belongs to the README
-    bullet Not in the public API at 469ce77a, but is served without that lead-in; the unrelated add_clone defect line is still
-    listed.'
+    - '- …and export to non-PPTX-family formats'
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): The clipped clause keeps its negation.'
 - id: SLIDES-JAVA-006
   row: RD2-240
   pilot: slides/java
-  disposition: OPEN
+  disposition: ACCEPTED(P3)
   probe:
     tool: get_product_reference
     args:
       section: formats
   expect:
     result_contains:
-    - Everything below was exercised through the public API and then confirmed by reading the XML
-    - '- …and rendering or conversion of any kind (no PDF, HTML, SVG, image, or text export)'
-    - The package registry serves version 26.7.0
+    - '**Not in the public API**: …and rendering or conversion of any kind'
+    - '`save()` writes three of them'
     result_not_contains:
-    - Not in the public API
-    - Known hazard (verified by this project)
-  evidence: 'Still reproduces: the README XML-confirmation claim opens the section and clipped clauses are served without their
-    lead-in; only the registry version notice qualifies them (the save() hazard is on limitations, not here).'
+    - Everything below was exercised through the public API
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): The misleading fragments are fixed; the P3 residual
+    is the keyword selection.'
 - id: SLIDES-JAVA-009
   row: RD2-243
   pilot: slides/net
@@ -282,21 +265,18 @@
 - id: TEX-PYTHON-006
   row: RD2-263
   pilot: tex/python
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: get_product_reference
     args:
       section: formats
   expect:
     result_contains:
-    - so the rendered SVG needs no external fonts
-    - Plain TeX is the supported format
-    result_not_contains:
     - DVI
-    - PdfDevice
-    - OutputFormat
-  evidence: 'Still reproduces in substance: five whole statements, none naming DVI output or stating that PDF, DVI and SVG are the
-    outputs, although the README introduction and its OutputFormat table at 07db3203 say so.'
+    - PDF
+    - SVG
+    - Plain TeX
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): Input and the three output formats are stated.'
 - id: WORDS-PY-005
   row: RD2-279
   pilot: words/python

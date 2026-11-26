@@ -152,21 +152,17 @@
 - id: PDF-CPP-007
   row: RD2-182
   pilot: pdf/cpp
-  disposition: OPEN
+  disposition: DISCLOSED
   probe:
-    tool: search_docs
+    tool: get_symbol
     args:
-      query: crash
-      content_type: troubleshooting
+      fqn: Aspose::Pdf::CryptoAlgorithm
   expect:
+    found: true
     result_contains:
-    - no troubleshooting documents match 'crash'
-    - '"troubleshooting": 1, "faq": 0}'
-    result_not_contains:
-    - AESx256
-  evidence: 'Still reproduces: one troubleshooting chunk (README Scope and Limitations); crash, error, AES-256 and a TextFragment
-    compile-error query all miss. Registry entry PDF-CPP-001 reaches lookup, find_examples and report_index_freshness, not a
-    troubleshooting search.'
+    - cannot be decrypted by the library's own reopen path
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): The defect reaches the symbol a caller uses (PDF-CPP-001);
+    troubleshooting search does not (L-147).'
 - id: PDF-GO-005
   row: RD2-192
   pilot: pdf/go
@@ -201,7 +197,7 @@
 - id: PDF-TS-008
   row: RD2-224
   pilot: pdf/typescript
-  disposition: OPEN
+  disposition: DISCLOSED
   probe:
     tool: search_docs
     args:
@@ -209,12 +205,9 @@
       content_type: getting_started
   expect:
     result_contains:
-    - no documents classified content_type='getting_started'
     - '"getting_started": 0'
     - '"troubleshooting": 0'
-  evidence: 'Still reproduces: getting_started and troubleshooting hold 0 chunks although the README at 155bfc7a has
-    Installation, Quick Start and Scope and Limitations sections; the served documentation comes from the aspose.org product
-    page tests/fixtures/furnished/pdf_typescript, which has none of them.'
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): The empty categories are stated in the answer (L-148).'
 - id: SLIDES-CPP-007
   row: RD2-233
   pilot: slides/cpp
@@ -252,7 +245,7 @@
 - id: WORDS-NET-007
   row: RD2-271
   pilot: words/net
-  disposition: OPEN
+  disposition: DISCLOSED
   probe:
     tool: search_docs
     args:
@@ -264,6 +257,5 @@
     - 'FQN: Doc: Key Capabilities and API Reference'
     result_not_contains:
     - 'FQN: Doc: Document and DocumentBuilder'
-  evidence: 'Partly fixed: troubleshooting serves the README section on what is not included (TC-817), faq is counted as 0 and
-    developer_guide answers differ by query. Still reproduces: 19 of the 20 developer_guide chunks share the one title Key
-    Capabilities and API Reference, so DocumentBuilder hits carry no per-topic title.'
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): The shared title recorded by L-150; fails if the
+    chunks are retitled (then L-150 goes).'

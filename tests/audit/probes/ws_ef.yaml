@@ -303,20 +303,18 @@
 - id: PDF-PYTHON-001
   row: RD2-210
   pilot: pdf/python
-  disposition: OPEN
+  disposition: DISCLOSED
   probe:
     tool: get_symbol
     args:
-      fqn: aspose_pdf.permissions.Permissions
+      fqn: aspose_pdf.facades.PdfFileSecurity
   expect:
-    found: false
+    found: true
     result_contains:
-    - no symbol with this exact FQN is in this index
-  evidence: 'Still reproduces: the class is absent at the indexed commit c391ee72 and present in the published 0.1.0 wheel (built
-    from 71670a2a). A project-authored known_hazards paragraph in get_product_reference(limitations) (TC-832, config/products/
-    pdf/python.yaml) states exactly this and names Permissions, but there is no registry entry and no L- limitation id, and
-    section 8 of docs/RELEASE.md is pinned by tests/deploy/test_release_known_limitations.py so this card cannot add one. Needs
-    a registry entry (config/known_defects/pdf__python.yaml) or a re-pin to the wheel commit.'
+    - aspose_pdf.Permissions is not in this index
+    - A miss here does not mean absent
+  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): The missing class is disclosed on the symbol that
+    takes permissions (PDF-PYTHON-001, L-144).'
 - id: PDF-TS-004
   row: RD2-220
   pilot: pdf/typescript

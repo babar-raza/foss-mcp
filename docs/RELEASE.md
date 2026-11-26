@@ -501,6 +501,13 @@ the oracle covers, and the real result of covering it, is now stated here rather
   map that do not exist at the indexed commit fa4e890e. The correction is registry entry CELLS-GO-002, served by
   `get_product_reference(limitations)` and `report_index_freshness`; ask one of them before writing code from the
   guidance. (Round-2 finding RD2-062; G3/TC-884.)
+- **L-155** 3d/net `get_product_reference(agent_guidance)` serves the upstream AGENTS.md as written at the indexed
+  commit 52b0f00e, uncorrected: the section 'ArrayList<T> Interface Fix (Added 2026-06-12)' appears twice word for
+  word, one table row joins two rows with `||`, FbxWriter is called both complete and a stub that throws, and 3MF
+  is listed under a stub heading although the README says core 3MF geometry import/export works. A server note on
+  that same answer names each of these and quotes the text; it does not say which side is right. For what saving
+  FBX does in 26.1.0 see registry entry 3D-NET-003 on `get_symbol(Aspose.ThreeD.Scene)`. (Round-2 findings RD2-015
+  and RD2-021; G3/TC-894.)
 - **tex/python** serves one verified example, not two. The pinned upstream library (aspose-tex-foss, commit 181015d2,
   which is also the upstream head) does not import: `src/aspose_tex/_input/catcode.py` has an IndentationError at line
   66, so no example that imports `aspose_tex` can run and none can be verified. The rest of the tex/python content is
@@ -663,6 +670,17 @@ the oracle covers, and the real result of covering it, is now stated here rather
   RD2-167, RD2-177, RD2-183, RD2-189, RD2-198, RD2-211, RD2-223, RD2-242, RD2-255, RD2-266 and RD2-277; and on
   `note/python` (RD2-163) no answer says that the sample `.one` files the examples open are in `testfiles/` of the
   upstream repository.
+- **Round-2 ledger, rows recorded after their fixes (G3/TC-894, 2026-11-26).** Twenty-five rows whose behaviour
+  TC-879, TC-884, TC-887 or TC-889 changed without editing the ledger, or that those cards left unrecorded,
+  re-measured live in-process over `infra/demo-manifests`; this replaces the OPEN status the parts above give them.
+  `FIXED`: RD2-028, RD2-056, RD2-068, RD2-168, RD2-185, RD2-200, RD2-232 and RD2-263. `DISCLOSED`: RD2-015 and
+  RD2-021 (L-155, with a server note on the `3d/net` agent_guidance answer; for FBX also 3D-NET-003), RD2-017
+  (3D-NET-007), RD2-062 (CELLS-GO-002, L-154), RD2-084 (CELLS-PY-002), RD2-091 (CELLS-PY-009, L-151), RD2-111
+  (CELLS-TYPESCRIPT-009 for the missing PDF export), RD2-116 (L-146), RD2-182 (L-147), RD2-206 (PDF-NET-005, L-151),
+  RD2-210 (PDF-PYTHON-001, L-144), RD2-222 (L-153), RD2-224 (L-148), RD2-230 (L-152) and RD2-271 (L-150).
+  `ACCEPTED(P3)`: RD2-240. `OPEN`: RD2-214 (`pdf/python` formats omits the README bullet on PDF/A and PDF/UA, and its
+  PDF/X line refers back to it). Each has its probe in `tests/audit/probes/` and its status in
+  `tests/fixtures/round2_recorded_batch.json`.
 - **The independent extraction-fidelity oracle program (`O1`-`O10`, REQ-G3-012) is closed** (G3/TC-781, O10's own
   closure action; every figure below re-verified directly against `docs/ORACLE_TRIAGE.md` and the real commits
   named, not transcribed from any card's prose). Nine implementation cards each fixed one real, distinct
