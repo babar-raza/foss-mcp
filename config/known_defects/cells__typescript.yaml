@@ -225,3 +225,135 @@ defects:
       version: 1.0.0
       date: '2026-11-02'
   status: open
+# G3/TC-889: verified 2026-11-26 by node/tsx programs against the indexed commit fc186507 (excel-cells is not on npm).
+# A registry entry follows every example that names one of its refs, and the served examples name Workbook, Style and
+# HtmlDocument without relying on the behaviour below, so these entries name only types no such example uses
+# (docs/DECISION_LOG.md, 2026-11-26, TC-884).
+- id: CELLS-TYPESCRIPT-015
+  subject:
+    kind: package
+    refs:
+    - aspose_cells.cell.Cell
+    - aspose_cells.types.Border
+    - aspose_cells.types.Font
+    - aspose_cells.types.Fill
+    - aspose_cells.types.Alignment
+  applies_to:
+    package_versions:
+    - 1.0.0
+  summary: 'After Workbook.load() in 1.0.0 no Cell has its Style (borders included); giving any cell a new
+    Style and then saving overwrites a loaded format, so the cells that used it silently lose it.'
+  user_action: Read loaded formatting with workbook.worksheets.getStyle(cell.styleIndex), not from the Cell
+    itself. Before you add a new Style to a loaded workbook, give every Cell that has a styleIndex that
+    getStyle() object back as its own Style, or the save replaces borders and fonts without an error.
+  evidence:
+    repro: 'Ran node/tsx programs against commit fc186507. A Cell saved with a thick left border reloaded with
+      its Style property undefined, while getStyle(styleIndex) still listed the border and a plain re-save
+      kept it. After a load, giving another Cell a new Style and saving wrote both with index 1: the first
+      lost its border and took the new font. Handing each loaded Cell its getStyle() object back before
+      adding the new one kept the borders.'
+    verified_on:
+      package: excel-cells
+      version: 1.0.0
+      date: '2026-11-26'
+  status: open
+- id: CELLS-TYPESCRIPT-016
+  subject:
+    kind: package
+    refs:
+    - aspose_cells.types.Protection
+    - aspose_cells.types.EncryptionType
+  applies_to:
+    package_versions:
+    - 1.0.0
+  summary: 'excel-cells 1.0.0 writes no protection: Workbook.protect(), a password passed to save() and the
+    locked/hidden cell settings never reach the file, which stays unprotected and unencrypted, with no
+    error.'
+  user_action: Do not rely on excel-cells 1.0.0 to protect, lock or encrypt a workbook, and do not treat a
+    password passed to save() or load() as doing anything to the file. Apply protection or encryption with
+    another tool after saving, and check the saved file.
+  evidence:
+    repro: 'Ran node/tsx programs against commit fc186507. After protect(true, "password") isProtected was
+      true, but no part of the saved zip mentioned protection or a password, xl/workbook.xml had no
+      workbookProtection element and the reloaded workbook reported isProtected false. save(path, {password})
+      wrote a plain zip without that element. A cell style set to unlocked and hidden wrote neither a
+      protection element in styles.xml nor sheetProtection in the sheet.'
+    verified_on:
+      package: excel-cells
+      version: 1.0.0
+      date: '2026-11-26'
+  status: open
+- id: CELLS-TYPESCRIPT-017
+  subject:
+    kind: package
+    refs:
+    - aspose_cells.autofilter.AutoFilter
+    - aspose_cells.worksheet.Worksheet
+  applies_to:
+    package_versions:
+    - 1.0.0
+  summary: 'Workbook.load() in version 1.0.0 does not read a sheet''s auto filter: the loaded workbook
+    reports none, and saving it again silently removes the filter from the file.'
+  user_action: After loading a workbook, set the auto filter on each sheet again before you save it. The
+    loaded workbook cannot tell you which range had one, so keep that range in your own code.
+  evidence:
+    repro: 'Ran a node/tsx program against commit fc186507: a sheet saved with an auto filter over A1:B2 had
+      the filter element in its sheet XML; after Workbook.load() the sheet reported no filter, and the
+      re-saved file had no filter element although the data was kept.'
+    verified_on:
+      package: excel-cells
+      version: 1.0.0
+      date: '2026-11-26'
+  status: open
+- id: CELLS-TYPESCRIPT-018
+  subject:
+    kind: package
+    refs:
+    - aspose_cells.html.htmlTable.HtmlTable
+  applies_to:
+    package_versions:
+    - 1.0.0
+  summary: HtmlDocument.tables in excel-cells 1.0.0 always returns an empty array, even for a document whose
+    table toWorkbook() then imports.
+  user_action: Do not use HtmlDocument.tables to find or count HtmlTable objects, and do not read an empty
+    result as "no table". Convert the document with toWorkbook() and read the worksheet instead.
+  evidence:
+    repro: 'Read aspose_cells/html/htmlDocument.ts at commit fc186507: the tables getter is the single
+      statement return []. A node/tsx program built documents from a one-row HTML table, once from a string
+      and once from a file: tables had length 0 both times, while toWorkbook() put the first value in A1.'
+    verified_on:
+      package: excel-cells
+      version: 1.0.0
+      date: '2026-11-26'
+  status: open
+# The matcher also attaches an entry to an example that calls a member of a ref when the entry names that member:
+# setFormula() reaches the two served examples that set a formula and load it back, one of which saves it again.
+- id: CELLS-TYPESCRIPT-019
+  subject:
+    kind: package
+    refs:
+    - aspose_cells.cell.Cell
+    - aspose_cells.types.Font
+  applies_to:
+    package_versions:
+    - 1.0.0
+  summary: 'Workbook.load() then save() in 1.0.0 damages the file without an error: a font gets the invalid
+    colour rgb="1", so openpyxl rejects even a plain workbook, and custom number formats and formulas are
+    dropped.'
+  user_action: 'Avoid editing an existing file with load() and save(). If you must, delete each loaded font
+    colour that is not 8 hex digits (see workbook.worksheets.styles), put number formats back on the loaded
+    Style objects, set formulas again with Cell.setFormula(), and confirm your cells loaded at all: a file
+    with absolute sheet paths, as openpyxl 3.1.5 writes, loads empty.'
+  evidence:
+    repro: 'Ran node/tsx programs at commit fc186507 and opened the files with openpyxl 3.1.5; Excel was not
+      tested. After load() and save(), plain and formula workbooks made by this library or by openpyxl all
+      held rgb="1" for a font and openpyxl rejected each (Colors must be aRGB hex values), though it opened
+      every input. A custom format #,##0.000 "kg" loaded as General and was gone, and so was every formula.
+      Files made by openpyxl, with sheet target /xl/worksheets/sheet1.xml, loaded with 0 cells; the same file
+      with a relative target loaded its cells. After the colour, format and formula repairs in user_action,
+      openpyxl opened the re-saved file with its format and formula.'
+    verified_on:
+      package: excel-cells
+      version: 1.0.0
+      date: '2026-11-26'
+  status: open

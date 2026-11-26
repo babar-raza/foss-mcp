@@ -38,6 +38,37 @@ defects:
         version: "26.7.0"
         date: "2026-10-29"
     status: open
+  # G3/TC-889: verified 2026-11-26 by one program compiled and run against the indexed source (620a2614) and against
+  # the published 26.7.0 jar. No served example touches pictures, so these refs attach to none.
+  - id: SLIDES-JAVA-012
+    subject:
+      kind: package
+      refs:
+        - org.aspose.slides.foss.Picture
+        - org.aspose.slides.foss.ISlidesPicture
+        - org.aspose.slides.foss.PictureFillFormat
+        - org.aspose.slides.foss.IPictureFillFormat
+        - org.aspose.slides.foss.PictureFrame
+        - org.aspose.slides.foss.IPictureFrame
+    applies_to:
+      package_versions:
+        - "26.7.0"
+    summary: getPictureFormat().getPicture().getImage() returns null on a picture frame, right after
+      addPictureFrame() and after save and reload, although the image is stored in the file.
+    user_action: Do not read a frame's image through getPicture().getImage() and do not treat null as a lost
+      picture. Take the bytes from the presentation's getImages() collection, matching them yourself, or keep
+      your own reference to the IPPImage you added.
+    evidence:
+      repro: Added a PNG with addImage() and addPictureFrame(), saved to PPTX and reopened it, on the indexed
+        source and on the 26.7.0 jar. getImage() on a fresh getPicture() was null before the save and after
+        the reload, while the file held ppt/media/image1.png and an r:embed reference and getImages() returned
+        the same 76 bytes. getImage() only returned an image on the one Picture instance that setImage() had
+        been called on; every getPicture() call builds a new instance.
+      verified_on:
+        package: org.aspose:aspose-slides-foss
+        version: "26.7.0"
+        date: "2026-11-26"
+    status: open
   - id: SLIDES-JAVA-010B
     subject:
       kind: method

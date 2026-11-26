@@ -221,3 +221,78 @@ defects:
       version: 26.5.0
       date: '2026-11-23'
   status: open
+# G3/TC-889: verified 2026-11-26 by one program compiled and run against the indexed source (3d2ed6be) and against the
+# published 26.5.0 jar. The refs avoid Scene, which most served examples name; every served example naming FileFormat
+# or NurbsCurve uses a behaviour its entry describes (FileFormat.detect, STLASCII output, a default NurbsCurve).
+- id: 3D-JAVA-015
+  subject:
+    kind: package
+    refs:
+    - com.aspose.threed.StlSaveOptions
+    - com.aspose.threed.StlLoadOptions
+  applies_to:
+    package_versions:
+    - 26.5.0
+  summary: 'Binary STL does not round-trip in the indexed source (3d2ed6be) or the 26.5.0 jar: loading one,
+    even a standard file, silently gives 0 polygons or garbled ones, and saved files hold big-endian floats.'
+  user_action: Do not read or write binary STL with this library, and do not trust a load because it returned
+    polygons. Only the indexed source writes ASCII STL that it reads back (the 26.5.0 jar writes binary
+    instead), so compare counts and coordinates after every STL load and check saved files with another reader.
+  evidence:
+    repro: 'Ran Java programs on both builds. A box mesh (6 polygons) saved with STL_BINARY loaded as one mesh
+      with 0 polygons and 0 control points; another 6-triangle mesh loaded as 5 polygons with misread
+      coordinates. Hand-written little-endian binary files loaded as 0 polygons, or as 3 garbled polygons for
+      4 triangles, depending on the first normal; a one-triangle ASCII STL loaded correctly. The reader
+      consumes 5 bytes looking for solid and then reads the 80-byte header from there; saved vertex values are
+      big-endian (bytes 3F 80 00 00 for 1.0). On the indexed source only, STLASCII output reloaded with all 6
+      polygons of the box.'
+    verified_on:
+      package: org.aspose:aspose-3d-foss
+      version: 26.5.0
+      date: '2026-11-26'
+  status: open
+- id: 3D-JAVA-016
+  subject:
+    kind: package
+    refs:
+    - com.aspose.threed.FileFormat
+  applies_to:
+    package_versions:
+    - 26.5.0
+  summary: 'FileFormat.detect() goes by the file name only, never the bytes. The 26.5.0 jar also differs from
+    the indexed source: getExtension() returns ".stl" (source: "stl") and STLASCII writes binary.'
+  user_action: Pass detect() a file name with the right extension and do not treat the result as proof of the
+    content. Remove a leading dot from getExtension() before comparing it, and check the first bytes of an
+    STL file you expect to be text.
+  evidence:
+    repro: 'Ran one program on both builds. detect() answered Wavefront OBJ for ASCII STL content named .obj,
+      FBX for a stream of it named x.fbx, glTF for a missing .glb path and null without an extension; a stream
+      with no name threw IOException. STL_BINARY.getExtension() was "stl" on the indexed source and ".stl" on
+      the jar (likewise obj, glb, dae, fbx). A box saved with STLASCII began with solid from the source and
+      was binary from the jar.'
+    verified_on:
+      package: org.aspose:aspose-3d-foss
+      version: 26.5.0
+      date: '2026-11-26'
+  status: open
+- id: 3D-JAVA-017
+  subject:
+    kind: package
+    refs:
+    - com.aspose.threed.NurbsCurve
+  applies_to:
+    package_versions:
+    - 26.5.0
+  summary: 'A new NurbsCurve is rational in the published 26.5.0 jar but not rational in the indexed source
+    (3d2ed6be): the default read by getRational() differs between the two.'
+  user_action: Call setRational() with the value you need on every NurbsCurve you create instead of relying
+    on the default, so that control-point weights are treated the same way by both builds.
+  evidence:
+    repro: 'new NurbsCurve().getRational() returned false from the indexed source and true from the 26.5.0 jar
+      (Maven Central, the only published version); javap shows the jar constructor storing 1 in the rational
+      field, while the source declares it false.'
+    verified_on:
+      package: org.aspose:aspose-3d-foss
+      version: 26.5.0
+      date: '2026-11-26'
+  status: open

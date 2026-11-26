@@ -48,12 +48,41 @@ namespace-qualified ``Workbook`` FQN.
 
 from __future__ import annotations
 
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
 import pytest
 
 from foss_mcp.indexing.known_defects import load_known_defects
 from foss_mcp.mcp import server as server_module
 from foss_mcp.mcp.tools.get_symbol import NotFound, SymbolSignature, extract_fqn
 from tests.conformance.corpus import ConformanceCorpus, load_demo_manifests_corpus
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+for _directory in (_REPO_ROOT / "scripts" / "audit", _REPO_ROOT / "infra"):
+    if str(_directory) not in sys.path:
+        sys.path.insert(0, str(_directory))
+
+import replay  # noqa: E402
+
+
+def _served_answers(pilot: str, calls: list[tuple[str, dict[str, Any]]]) -> list[Any]:
+    """The answers of the real server of *pilot* (``family/platform``) over the committed demo manifests, with the
+    embedding-gateway variables unset - the path ``scripts/audit/replay.py`` uses."""
+    probes = [
+        replay.Probe(str(number), "TC-889", pilot, "OPEN", tool, args, {}, "test", "test")
+        for number, (tool, args) in enumerate(calls)
+    ]
+    with replay.no_embedding_gateway_env():
+        _tools, answers = replay.in_process_ask()(pilot, probes)
+    results = []
+    for probe in probes:
+        answer = answers[probe.id]
+        assert not answer.failure and not answer.is_error, (pilot, probe.tool, answer.failure, answer.text)
+        results.append(replay.result_of(answer))
+    return results
 
 
 @pytest.fixture(scope="module")
@@ -437,3 +466,173 @@ def test_an_unrelated_cells_net_symbol_carries_no_known_defects(corpus: Conforma
     result = _pilot_get_symbol(corpus, "cells__net", "Color")
     assert isinstance(result, SymbolSignature) and result.found
     assert result.known_defects == ()
+
+
+# --------------------------------------------------------------------------------------------
+# Group E (G3/TC-889): the library defects seen during example adoption. Each entry reaches the affected symbols, the
+# limitations answer and the freshness answer, and follows only the served examples that use what it describes.
+# --------------------------------------------------------------------------------------------
+
+_JAVA_SLIDES = "org.aspose.slides.foss."
+_JAVA_3D = "com.aspose.threed."
+
+# (pilot, entry id) -> the exact titles of the served examples that carry the entry.
+_ADOPTION_ENTRY_EXAMPLES: dict[tuple[str, str], tuple[str, ...]] = {
+    # Every served cells/typescript example names Workbook; none loads and then restyles, sets protection, loads a
+    # filtered sheet or reads HtmlDocument.tables, so these four follow no example.
+    ("cells__typescript", "CELLS-TYPESCRIPT-015"): (),
+    ("cells__typescript", "CELLS-TYPESCRIPT-016"): (),
+    ("cells__typescript", "CELLS-TYPESCRIPT-017"): (),
+    ("cells__typescript", "CELLS-TYPESCRIPT-018"): (),
+    # Load and save damage: the one example that loads a workbook and saves it again, and the one other example that
+    # sets a formula and loads the file back. No example that never loads carries it.
+    ("cells__typescript", "CELLS-TYPESCRIPT-019"): (
+        "Example: Quick Start: save Products in XLSX format, update and reload",
+        "Example: Write typed entries and a calculation expression, then reload and confirm them",
+    ),
+    ("slides__java", "SLIDES-JAVA-012"): (),
+    ("3d__java", "3D-JAVA-015"): (),
+    ("3d__java", "3D-JAVA-016"): (
+        "Example: Detect the STL format of a file stream and load its mesh",
+        "Example: Save a sphere mesh as an ASCII STL file",
+    ),
+    ("3d__java", "3D-JAVA-017"): ("Example: Define a NURBS curve's control data and read it back",),
+}
+
+# (pilot, entry id, the name a caller asks get_symbol for): whole types and members of the affected types.
+_ADOPTION_SYMBOL_QUERIES = (
+    ("cells__typescript", "CELLS-TYPESCRIPT-015", "aspose_cells.cell.Cell"),
+    ("cells__typescript", "CELLS-TYPESCRIPT-015", "Cell.style"),
+    ("cells__typescript", "CELLS-TYPESCRIPT-015", "aspose_cells.types.Border"),
+    ("cells__typescript", "CELLS-TYPESCRIPT-016", "aspose_cells.types.Protection"),
+    ("cells__typescript", "CELLS-TYPESCRIPT-016", "aspose_cells.types.EncryptionType"),
+    ("cells__typescript", "CELLS-TYPESCRIPT-017", "Worksheet.setAutoFilter"),
+    ("cells__typescript", "CELLS-TYPESCRIPT-017", "aspose_cells.autofilter.AutoFilter"),
+    ("cells__typescript", "CELLS-TYPESCRIPT-018", "aspose_cells.html.htmlTable.HtmlTable"),
+    ("cells__typescript", "CELLS-TYPESCRIPT-019", "aspose_cells.cell.Cell"),
+    ("cells__typescript", "CELLS-TYPESCRIPT-019", "Cell.setFormula"),
+    ("cells__typescript", "CELLS-TYPESCRIPT-019", "aspose_cells.types.Font"),
+    ("slides__java", "SLIDES-JAVA-012", _JAVA_SLIDES + "ISlidesPicture.getImage"),
+    ("slides__java", "SLIDES-JAVA-012", _JAVA_SLIDES + "IPictureFillFormat.getPicture"),
+    ("slides__java", "SLIDES-JAVA-012", _JAVA_SLIDES + "IPictureFrame"),
+    ("3d__java", "3D-JAVA-015", _JAVA_3D + "StlSaveOptions"),
+    ("3d__java", "3D-JAVA-015", _JAVA_3D + "StlLoadOptions"),
+    ("3d__java", "3D-JAVA-016", _JAVA_3D + "FileFormat.detect"),
+    ("3d__java", "3D-JAVA-016", _JAVA_3D + "FileFormat.getExtension"),
+    ("3d__java", "3D-JAVA-017", _JAVA_3D + "NurbsCurve"),
+)
+
+
+def _registry_entry(pilot_name: str, defect_id: str):
+    family, platform = pilot_name.split("__")
+    found = [defect for defect in load_known_defects(family, platform) if defect.id == defect_id]
+    assert len(found) == 1, f"{defect_id} is not recorded for {pilot_name}"
+    return found[0]
+
+
+def _carries(lines, entry) -> bool:
+    return any(entry.summary in line and entry.user_action in line for line in lines)
+
+
+@pytest.mark.parametrize("pilot_name, defect_id, name", _ADOPTION_SYMBOL_QUERIES)
+def test_adoption_defect_reaches_get_symbol(
+    corpus: ConformanceCorpus, pilot_name: str, defect_id: str, name: str
+) -> None:
+    entry = _registry_entry(pilot_name, defect_id)
+    result = _pilot_get_symbol(corpus, pilot_name, name)
+    assert not isinstance(result, NotFound), result
+    assert _carries(result.known_defects, entry), result.known_defects
+
+
+@pytest.mark.parametrize("pilot_name, defect_id", sorted(_ADOPTION_ENTRY_EXAMPLES))
+def test_adoption_defect_refs_are_real_indexed_symbols_and_reach_search(
+    corpus: ConformanceCorpus, pilot_name: str, defect_id: str
+) -> None:
+    """The completeness lock checks ``method`` and ``class`` refs only; these entries are ``package``-scoped so that the
+    limitations answer states them, and every ref must still be a real indexed FQN that search surfaces."""
+    entry = _registry_entry(pilot_name, defect_id)
+    assert entry.subject.kind == "package"
+    indexed = {extract_fqn(chunk["text"]) for chunk in corpus.pilots[pilot_name].symbol_chunks()}
+    assert set(entry.subject.refs) <= indexed, set(entry.subject.refs) - indexed
+    for ref in entry.subject.refs:
+        hits = _pilot_search_symbols(corpus, pilot_name, ref)
+        assert isinstance(hits, list) and hits, (ref, hits)
+        assert any(_carries(match.known_defects, entry) for match in hits), ref
+
+
+@pytest.mark.parametrize("pilot_name, defect_id", sorted(_ADOPTION_ENTRY_EXAMPLES))
+def test_adoption_defect_reaches_the_limitations_and_freshness_answers(
+    pilot_name: str, defect_id: str
+) -> None:
+    entry = _registry_entry(pilot_name, defect_id)
+    limitations, freshness = _served_answers(
+        pilot_name.replace("__", "/"),
+        [("get_product_reference", {"section": "limitations"}), ("report_index_freshness", {})],
+    )
+    assert entry.summary in limitations["text"] and entry.user_action in limitations["text"]
+    assert _carries(freshness["known_defects"], entry), freshness["known_defects"]
+
+
+@pytest.mark.parametrize("pilot_name", ["cells__typescript", "slides__java", "3d__java"])
+def test_adoption_defects_follow_exactly_the_examples_that_use_them(
+    corpus: ConformanceCorpus, pilot_name: str
+) -> None:
+    """Every served example of the pilot is asked for by its exact title through the real server: each new entry is
+    carried by exactly the titles listed above, so none follows most examples or one that relies on nothing it says."""
+    titles = sorted(
+        {
+            fqn
+            for chunk in corpus.pilots[pilot_name].documents
+            if (fqn := extract_fqn(chunk["text"]) or "").startswith("Example: ")
+        }
+    )
+    assert len(titles) >= 10
+    answers = _served_answers(
+        pilot_name.replace("__", "/"), [("find_examples", {"query": title}) for title in titles]
+    )
+    expected = {key[1]: set(value) for key, value in _ADOPTION_ENTRY_EXAMPLES.items() if key[0] == pilot_name}
+    assert expected
+    for defect_id, expected_titles in expected.items():
+        entry = _registry_entry(pilot_name, defect_id)
+        assert [answer[0]["fqn"] for answer in answers] == titles
+        carrying = {
+            title
+            for title, answer in zip(titles, answers, strict=True)
+            if _carries(answer[0]["known_defects"], entry)
+        }
+        assert carrying == expected_titles, defect_id
+
+
+def test_load_then_save_defect_follows_every_example_that_saves_a_loaded_workbook_and_none_that_never_loads(
+    corpus: ConformanceCorpus,
+) -> None:
+    """CELLS-TYPESCRIPT-019, derived from the served code itself rather than from titles: every example that binds the
+    result of ``Workbook.load`` and calls ``save`` on it carries the entry, and no example without a load does. A new
+    load-and-save example that the refs cannot reach fails here."""
+    codes = {
+        fqn: chunk["text"].split("\nExample:\n", 1)[1]
+        for chunk in corpus.pilots["cells__typescript"].documents
+        if (fqn := extract_fqn(chunk["text"]) or "").startswith("Example: ")
+    }
+    saves_a_loaded_workbook = {
+        title
+        for title, code in codes.items()
+        if any(
+            re.search(rf"\b{name}\.save\(", code)
+            for name in re.findall(r"\b(\w+) = await Workbook\.load\(", code)
+        )
+    }
+    never_loads = {title for title, code in codes.items() if "Workbook.load(" not in code}
+    assert "Example: Quick Start: save Products in XLSX format, update and reload" in saves_a_loaded_workbook
+    assert len(never_loads) >= 6
+
+    entry = _registry_entry("cells__typescript", "CELLS-TYPESCRIPT-019")
+    titles = sorted(codes)
+    answers = _served_answers("cells/typescript", [("find_examples", {"query": title}) for title in titles])
+    carrying = {
+        title
+        for title, answer in zip(titles, answers, strict=True)
+        if _carries(answer[0]["known_defects"], entry)
+    }
+    assert saves_a_loaded_workbook <= carrying, saves_a_loaded_workbook - carrying
+    assert not carrying & never_loads, carrying & never_loads

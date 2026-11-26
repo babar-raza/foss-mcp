@@ -265,6 +265,14 @@ and ``PDF-JAVA-009`` (see that frozenset's own in-code comment for the verificat
 is 89 (not 78): both equality assertions above still hold exactly, just against this slightly wider set; the real
 registry file count is now 28 (not 27): ``PDF-PYTHON-001`` lands in a brand-new ``pdf__python.yaml`` file, this
 pilot's first known-defects entry.
+
+**Widened again (G3/TC-889, 2026-11-26):** nine project-minted ids with no audit-round record, for library defects the
+example adoption workers saw (TC-877, TC-878) and for the load-then-save damage found while verifying them, each
+reproduced before it was recorded: ``CELLS-TYPESCRIPT-015`` to ``CELLS-TYPESCRIPT-019``, ``SLIDES-JAVA-012`` and
+``3D-JAVA-015`` to ``3D-JAVA-017`` (see ``_ADDITIONAL_DISCLOSABLE_IDS``'s own comment). The real new union count is 98
+(not 89): both equality assertions above still hold exactly, just against this slightly wider set; the real registry file
+count is unchanged at 28 (all nine land in already-existing files: ``cells__typescript.yaml``, ``slides__java.yaml``,
+``3d__java.yaml``).
 """
 
 from __future__ import annotations
@@ -535,8 +543,26 @@ def _real_round3_issues() -> list[dict[str, Any]]:
 #   (``PbrMaterial.FromMaterial`` ignores its argument), ``CELLS-GO-014`` (CSV export writes formula cells empty),
 #   ``CELLS-NET-010`` (formulas are saved with no cached value) and ``PDF-JAVA-009`` (Maven Central lists 26.11.0,
 #   the index and the registry check say 26.9.0).
+# - G3/TC-889 (REQ-G3-015), project-minted ids with no round-2/round-3 audit record, each reproduced on 2026-11-26 by a
+#   program run against the indexed source (and, for Java, the Maven Central jar) before recording; all disclosure-only.
+#   ``CELLS-TYPESCRIPT-015`` (``Cell.style`` undefined after load; a new style then overwrites a loaded format),
+#   ``CELLS-TYPESCRIPT-016`` (no protection or encryption is written), ``CELLS-TYPESCRIPT-017`` (load drops the auto
+#   filter), ``CELLS-TYPESCRIPT-018`` (``HtmlDocument.tables`` is always empty), ``CELLS-TYPESCRIPT-019`` (load then
+#   save writes ``rgb="1"``, which openpyxl rejects, and drops custom number formats and formulas), ``SLIDES-JAVA-012``
+#   (``getPicture().getImage()`` is null), ``3D-JAVA-015`` (binary STL does not round-trip), ``3D-JAVA-016``
+#   (``FileFormat.detect`` reads only the name; jar and source differ in ``getExtension`` and STLASCII) and
+#   ``3D-JAVA-017`` (jar and source differ in the ``NurbsCurve`` rational default).
 _ADDITIONAL_DISCLOSABLE_IDS: frozenset[str] = frozenset(
     {
+        "CELLS-TYPESCRIPT-015",
+        "CELLS-TYPESCRIPT-016",
+        "CELLS-TYPESCRIPT-017",
+        "CELLS-TYPESCRIPT-018",
+        "CELLS-TYPESCRIPT-019",
+        "SLIDES-JAVA-012",
+        "3D-JAVA-015",
+        "3D-JAVA-016",
+        "3D-JAVA-017",
         "3D-JAVA-001",
         "3D-NET-001",
         "WORDS-NET-001",
@@ -684,7 +710,9 @@ def test_registry_entry_count_equals_upstream_library_bug_issue_count() -> None:
         f"issue count ({len(upstream_issue_ids)})"
     )
 
-    # Sanity anchor only, not a floor on the future: as of G3/TC-884 (2026-11-26) this real count is
+    # Sanity anchor only, not a floor on the future: as of G3/TC-889 (2026-11-26) this real count is
+    # 98 (89 as of TC-884, plus TC-889's own nine additive ids named in ``_ADDITIONAL_DISCLOSABLE_IDS``'s comment);
+    # earlier, as of G3/TC-884 (2026-11-26), it was
     # 89 (78 as of TC-859, plus TC-884's own eleven additive ids named in ``_ADDITIONAL_DISCLOSABLE_IDS``'s comment);
     # earlier, as of G3/TC-859 (2026-11-23) it was
     # 78 (73 as of TC-858, plus TC-859's own additive ``PAGE-PYTHON-005``, ``SLIDES-CPP-003``, ``WORDS-PY-009``,
@@ -713,7 +741,7 @@ def test_registry_entry_count_equals_upstream_library_bug_issue_count() -> None:
     # upstream-library-bug finding (and its matching entry) is expected to move both sides
     # together and may need to update this comment and number; the equality assertion above is
     # the one that must hold forever.
-    assert len(upstream_issue_ids) == 89
+    assert len(upstream_issue_ids) == 98
 
 
 # --------------------------------------------------------------------------------------------
