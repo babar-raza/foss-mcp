@@ -1,0 +1,252 @@
+# TC-881 (G3, R7 closure of the example rows, part 1 of 2: workstreams C and D, REQ-G3-014): replayable probes
+# for 17 rows of docs/ROUND2_REVIEW.md dispositioned (or deliberately left OPEN) by this card. Each probe runs
+# in-process against infra/demo-manifests (and against a running container); `expect` describes the CURRENT served
+# behaviour that justifies the disposition (for an OPEN row: the symptom as it still reproduces). Observed 2026-11-26
+# through serve_stdio.build_stdio_server and an MCP client with no embedding gateway configured. Upstream sample
+# names in the next actions were read from file listings at the pinned commits; nothing upstream was built or run.
+- id: 3D-JAVA-009
+  row: RD2-009
+  pilot: 3d/java
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: camera
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: 3d/java serves 10 verified examples (minimum 10; ''transform'', ''material'', ''node'', ''NURBS''
+    and ''STL'' now hit), but animation, camera, light, quaternion, skeleton, texture, triangulate, boolean, glTF, FBX and
+    OBJ all miss. The served limitations say only STL works fully in the published 26.5.0 jar.'
+- id: 3D-NET-002
+  row: RD2-012
+  pilot: 3d/net
+  disposition: FIXED
+  probe:
+    tool: find_examples
+    args:
+      query: additional examples
+      top_k: 5
+  expect:
+    found: false
+    result_not_contains:
+    - WavefrontOBJ
+  evidence: 'Fixed by TC-849 (README examples whose run failed are no longer published): the crashing ''Additional Examples''
+    snippet with FileFormat.WavefrontOBJ is gone; all 8 served examples are ran-produced-output.'
+- id: 3D-PYTHON-005
+  row: RD2-030
+  pilot: 3d/python
+  disposition: FIXED
+  probe:
+    tool: find_examples
+    args:
+      query: export STL
+      top_k: 5
+  expect:
+    found: true
+    result_contains:
+    - 'Example: Build a Mesh and Export It to STL'
+    - print(stream.getvalue())
+    - 'Example: Build a Mesh From Control Points and Export It to glTF'
+    - pbrMetallicRoughness
+  evidence: 'Fixed by TC-800 (one chunk per verified example), served since TC-848: ''Build a Mesh and Export It to STL''
+    and ''Build a Mesh From Control Points and Export It to glTF'' include the options, the save call and the read-back.'
+- id: 3D-PYTHON-007
+  row: RD2-032
+  pilot: 3d/python
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: load
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: ''OBJ'' now answers ''Quick Start'' (ObjLoadOptions, scene.open), but ''load'', ''reimport'', ''from_file'',
+    ''save and reload a scene'' and ''load a scene from a file'' miss, and no served example saves a scene and loads it
+    again.'
+- id: 3D-TYPESCRIPT-003
+  row: RD2-039
+  pilot: 3d/typescript
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: FBX
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: 7 verified examples now answer Mesh, scene, material, camera, light, vertex, texture, transform
+    and OBJ, but animation, FBX, Collada, 3MF, STL, ''box mesh'', quaternion and boolean miss, and the only ''glTF'' hit
+    configures options.'
+- id: CELLS-CPP-003
+  row: RD2-054
+  pilot: cells/cpp
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: conditional formatting
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: 5 verified examples now answer hyperlink, merge, bold, number format and PutValue, but formula,
+    style, named range, validation, conditional formatting, page setup and table still miss although the README''s Additional
+    Examples at 9f852d0f show conditional formatting, data validation, page setup and named ranges.'
+- id: CELLS-NET-003
+  row: RD2-078
+  pilot: cells/net
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: style
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: 18 verified examples answer font, chart, picture, comment, validation, date, formula and workbook,
+    but ''style'' misses although the code of ''Quick Start'' and ''Apply bold font and solid yellow fill to a cell'' calls
+    GetStyle, and ''merge'' misses although ''Restrict edits, resize layout dimensions, and combine a header block'' calls
+    Cells.Merge.'
+- id: CELLS-PY-006
+  row: RD2-088
+  pilot: cells/python
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: date
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: 43 verified examples (minimum 30) answer chart, merge, table, sparkline, comment, autofilter and
+    number format, but no example writes a date value or adds a picture, and ''encryption'', ''shape'', ''style'', ''font''
+    and ''load'' miss although examples cover them.'
+- id: CELLS-RUST-002
+  row: RD2-095
+  pilot: cells/rust
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: style
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: 17 verified examples (minimum 15) now serve charts, pictures, shapes, hyperlinks, conditional formatting,
+    validations, tables, comments, page setup and properties, but upstream samples/styles.rs and samples/loading.rs are
+    not served and ''style'', ''font'', ''loading'' and ''page setup'' miss.'
+- id: CELLS-RUST-004
+  row: RD2-097
+  pilot: cells/rust
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: load
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: ''formula'' now hits and so does ''load a workbook'', but the one-word query ''load'' still misses
+    although ''Create, Save, and Reload a Workbook'' and most other examples call Workbook::load_xlsx.'
+- id: CELLS-TYPESCRIPT-002
+  row: RD2-106
+  pilot: cells/typescript
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: data validation
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: 10 verified examples (minimum 10) serve HTML export, auto filter, file export, hyperlinks, styles
+    and sheet management, but upstream examples/data_validation.ts and examples/protection.ts are not served: ''data validation'',
+    ''protection'', ''merge'', ''csv'' and ''number format'' miss.'
+- id: EMAIL-CPP-005
+  row: RD2-121
+  pilot: email/cpp
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: save_to_eml
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: every query of the repro now answers (quick start, mapi_message, subject, attachment, sender, alice,
+    bob, create, save, msg, eml), but the identifier ''save_to_eml'' still misses although ''Save a Message as EML and Load
+    It Back'' and ''Create a message and save it as both MSG and EML'' call it (''save to eml'' hits).'
+- id: HTML-PY-006
+  row: RD2-143
+  pilot: html/python
+  disposition: FIXED
+  probe:
+    tool: find_examples
+    args:
+      query: selector
+      top_k: 5
+  expect:
+    found: true
+    result_contains:
+    - 'Example: Attach a stylesheet and resolve the computed style'
+  evidence: 'Fixed by TC-635/TC-672 matching on the TC-848 generation: ''Attach a stylesheet and resolve the computed style''
+    now answers selector, style, stylesheet, resolve, rule, computed style and ID.'
+- id: IMAGING-NET-007
+  row: RD2-152
+  pilot: imaging/net
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: jpeg
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: 4 verified examples (minimum 4) cover PNG, BMP and now GIF frames; jpeg, webp, tiff, ico, psd, emf,
+    wmf and dicom still miss.'
+- id: NOTE-PY-006
+  row: RD2-163
+  pilot: note/python
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: table
+      top_k: 5
+  expect:
+    found: true
+    result_contains:
+    - SimpleTable.one
+    result_not_contains:
+    - testfiles/
+  evidence: 'Left OPEN: examples still open named .one files and no find_examples, lookup, search_docs or install answer
+    says they are in testfiles/ of the repository at 0014dbee (only a chunk''s Harness line, which find_examples does not
+    serve).'
+- id: PAGE-PYTHON-001
+  row: RD2-167
+  pilot: page/python
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: PsCanvas
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: 8 verified examples now show PsDocument.create and XpsDocument.create (both found by symbol name),
+    but none draws: ''PsCanvas'', ''canvas'', ''draw_text'' and ''create'' miss.'
+- id: PDF-CPP-002
+  row: RD2-177
+  pilot: pdf/cpp
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: tiff
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: 11 verified examples (minimum 11) now answer Document, encrypt, bookmark, annotation, form, draw
+    and png, but only 3 of the 12 upstream programs are served (03, 07, 12): tiff, standard14, extraction, image, split,
+    merge, table and watermark miss.'

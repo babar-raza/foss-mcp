@@ -644,6 +644,25 @@ the oracle covers, and the real result of covering it, is now stated here rather
   is not fixed here and needs its own card: the `pdf/typescript` documentation chunks come from an aspose.org product
   page, and the text checked from them is nowhere in the repository at 155bfc7a, yet each chunk carries that commit as
   its `Source-Commit`; its install FAQ also points to an "install section above" that `search_docs` does not serve.
+- **Round-2 ledger closure, example rows (workstreams C and D; G3/TC-881, 2026-11-26).** Thirty-four rows re-measured
+  live in-process over `infra/demo-manifests` after the example adoption cards (TC-873, TC-875 to TC-878), without an
+  embedding gateway, so examples were matched on their words only; upstream sample names were read from file listings
+  at the pinned commits and nothing upstream was built or run. Meeting a pilot's minimum number of verified examples
+  did not close a row: a row is closed only where the served examples answer what the finding asked. `FIXED`: RD2-012
+  (the crashing `3d/net` README example is no longer served), RD2-030 (the `3d/python` STL and glTF snippets are
+  complete), RD2-143 (the `html/python` stylesheet example is found), RD2-190 (the `pdf/go` bookmark example carries
+  its import), RD2-204 (a `pdf/net` table example shows creation, extraction and the border requirement), RD2-207
+  (`pdf/net` serves 15 verified examples) and RD2-284 (the truncated `words/python` base64 literal is gone).
+  `DISCLOSED`: RD2-237 (the `slides/java` clone example carries registry entry SLIDES-JAVA-010B). `ACCEPTED(P3)`:
+  RD2-186 (a query that is only the word `pdf` misses without the clause about semantic search) and RD2-273 (an unused
+  `using` directive in a `words/net` merge example). `OPEN`, 24 rows, each with the failing query and the next action
+  in its row and its probe in `tests/audit/probes/ws_cd_a.yaml` or `ws_cd_b.yaml`. Of these, RD2-078, RD2-097,
+  RD2-121 and RD2-203 fail in example matching although a served example holds the words (`style` on `cells/net`,
+  `load` on `cells/rust`, `save_to_eml` on `email/cpp`, `hello world` on `pdf/net`). The others lack a verified
+  example for something the finding named: RD2-009, RD2-032, RD2-039, RD2-054, RD2-088, RD2-095, RD2-106, RD2-152,
+  RD2-167, RD2-177, RD2-183, RD2-189, RD2-198, RD2-211, RD2-223, RD2-242, RD2-255, RD2-266 and RD2-277; and on
+  `note/python` (RD2-163) no answer says that the sample `.one` files the examples open are in `testfiles/` of the
+  upstream repository.
 - **The independent extraction-fidelity oracle program (`O1`-`O10`, REQ-G3-012) is closed** (G3/TC-781, O10's own
   closure action; every figure below re-verified directly against `docs/ORACLE_TRIAGE.md` and the real commits
   named, not transcribed from any card's prose). Nine implementation cards each fixed one real, distinct

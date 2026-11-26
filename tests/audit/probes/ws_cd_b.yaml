@@ -1,0 +1,254 @@
+# TC-881 (G3, R7 closure of the example rows, part 2 of 2: workstreams C and D, REQ-G3-014): replayable probes
+# for 17 rows of docs/ROUND2_REVIEW.md dispositioned (or deliberately left OPEN) by this card. Each probe runs
+# in-process against infra/demo-manifests (and against a running container); `expect` describes the CURRENT served
+# behaviour that justifies the disposition (for an OPEN row: the symptom as it still reproduces). Observed 2026-11-26
+# through serve_stdio.build_stdio_server and an MCP client with no embedding gateway configured. Upstream sample
+# names in the next actions were read from file listings at the pinned commits; nothing upstream was built or run.
+- id: PDF-CPP-008
+  row: RD2-183
+  pilot: pdf/cpp
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: watermark
+      top_k: 3
+  expect:
+    found: false
+  evidence: 'Left OPEN: pdf/cpp now serves 11 verified examples against pdf/python''s 20, but ''watermark'' still misses
+    on pdf/cpp (the index has WatermarkArtifact and WatermarkAnnotation) and no answer says its example coverage lags.'
+- id: PDF-CPP-011
+  row: RD2-186
+  pilot: pdf/cpp
+  disposition: ACCEPTED(P3)
+  probe:
+    tool: find_examples
+    args:
+      query: pdf
+      top_k: 3
+  expect:
+    found: false
+    result_contains:
+    - no verified example matches this query
+    result_not_contains:
+    - semantic search is not configured
+  evidence: 'Accepted: ''pdf'' is the product-family word alone, names no task and returns before the semantic stage (TC-516,
+    L-054), so its reason omits the semantic clause; both wordings are true, honest misses.'
+- id: PDF-GO-002
+  row: RD2-189
+  pilot: pdf/go
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: rotate
+      top_k: 3
+  expect:
+    found: false
+  evidence: 'Left OPEN: 17 verified examples (minimum 16) now answer watermark, extract, merge, split, encrypt, markdown,
+    metadata, image and fill form, but text, rotate, crop, annotate, search, sign, redact and ''create document'' miss.'
+- id: PDF-GO-003
+  row: RD2-190
+  pilot: pdf/go
+  disposition: FIXED
+  probe:
+    tool: find_examples
+    args:
+      query: create
+      top_k: 3
+  expect:
+    found: true
+    result_contains:
+    - 'Example: Create Hierarchical Bookmarks'
+    - package main
+    - pdf \"github.com/aspose-pdf-foss/aspose-pdf-foss-for-go\"
+  evidence: 'Fixed by TC-803 (the published program is the compiled one), served since TC-852: ''Create Hierarchical Bookmarks''
+    now carries package main and the import with the pdf alias.'
+- id: PDF-JAVA-004
+  row: RD2-198
+  pilot: pdf/java
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: split
+      top_k: 3
+  expect:
+    found: false
+  evidence: 'Left OPEN: 15 verified examples (minimum 15) now answer merge, encrypt, form, bookmark, extract, annotation
+    and render, but split, watermark, stamp, rotate, crop, convert and table still miss.'
+- id: PDF-NET-002
+  row: RD2-203
+  pilot: pdf/net
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: hello world
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: ''create document'' now answers ''Create a PDF that says hello from scratch'' (''save'' alone misses
+    by the written rule L-054), but ''hello world'' still misses although ''Installation, Dependencies, and Quick Start''
+    contains "Hello, World!".'
+- id: PDF-NET-003
+  row: RD2-204
+  pilot: pdf/net
+  disposition: FIXED
+  probe:
+    tool: find_examples
+    args:
+      query: table
+      top_k: 5
+  expect:
+    found: true
+    result_contains:
+    - 'Example: Add a bordered table to a page and read its rows'
+    - TableAbsorber
+    - A visible border matters
+  evidence: 'Fixed by TC-876: ''Add a bordered table to a page and read its rows'' creates a table, reads it with TableAbsorber
+    and says a borderless table is not detected (''table'' hits; the phrase ''extract table'' misses).'
+- id: PDF-NET-006
+  row: RD2-207
+  pilot: pdf/net
+  disposition: FIXED
+  probe:
+    tool: report_index_freshness
+    args: {}
+  expect:
+    result_contains:
+    - '"example_chunks": 15'
+  evidence: 'Fixed by TC-876: pdf/net serves 15 verified examples (was 3; minimum 15) against pdf/python''s 20, including
+    merge, render, table, annotation, metadata and markdown tasks.'
+- id: PDF-PYTHON-002
+  row: RD2-211
+  pilot: pdf/python
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: encrypt
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: 20 verified examples (minimum 20) now answer bookmark, outline, stamp, merge, convert, image, extract
+    and table, but encrypt, decrypt, split, form, rotate, crop, search, replace, annotation, sign, redact, compress, attachment
+    and create miss because no served example covers most of them.'
+- id: PDF-TS-007
+  row: RD2-223
+  pilot: pdf/typescript
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: watermark
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: 12 verified examples (minimum 12) now answer text, bookmark, annotation, form, image, redact, render,
+    layers and flatten, but watermark, table, merge, split, rotate, PDF/A and flow miss and ''signature'' only reaches a
+    loose page-rendering hit.'
+- id: SLIDES-JAVA-003
+  row: RD2-237
+  pilot: slides/java
+  disposition: DISCLOSED
+  probe:
+    tool: find_examples
+    args:
+      query: clone
+      top_k: 5
+  expect:
+    found: true
+    result_contains:
+    - 'Example: Clone a slide in memory and read the copy''s shape count'
+    - add an orphaned slide
+    - Do not trust size() alone
+  evidence: 'Disclosed by registry entry SLIDES-JAVA-010B: the clone answer is now an example that reloads the saved file
+    and warns not to rely on size(), and it carries the orphaned-slide-part defect in known_defects.'
+- id: SLIDES-JAVA-008
+  row: RD2-242
+  pilot: slides/java
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: image
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: 14 verified examples (minimum 14), none embeds an image: image, picture, addImage and addPictureFrame
+    miss; the README example ''Embed an Image as a Picture Frame'' fails to compile at 620a2614 (undefined imageBytes).'
+- id: SLIDES-PY-004
+  row: RD2-255
+  pilot: slides/python
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: notes
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: 9 verified examples now answer table, transition, group, comment, layout and effect, but image,
+    notes, clone, markdown, chart, hyperlink, connector, picture, animation and save miss.'
+- id: WORDS-NET-002
+  row: RD2-266
+  pilot: words/net
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: TOC
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: 9 verified examples now answer DocumentBuilder, Table, header, footer, find and replace, bookmark,
+    tracked changes and properties, but image, TOC, comment, pdf, save, font, field, rtf and ''create document'' miss.'
+- id: WORDS-NET-009
+  row: RD2-273
+  pilot: words/net
+  disposition: ACCEPTED(P3)
+  probe:
+    tool: find_examples
+    args:
+      query: merge
+      top_k: 5
+  expect:
+    found: true
+    result_contains:
+    - 'Example: Merge Two Documents'
+    - using Aspose.Words.Drawing.Charts;
+    - the verifier may have added the README's own imports
+  evidence: 'Accepted: the verifier adds another README block''s using directive; it is unused, the program compiled and
+    ran (6650 bytes), and the answer says imports may have been added around the snippet.'
+- id: WORDS-PY-003
+  row: RD2-277
+  pilot: words/python
+  disposition: OPEN
+  probe:
+    tool: find_examples
+    args:
+      query: style
+      top_k: 5
+  expect:
+    found: false
+  evidence: 'Left OPEN: 15 verified examples now answer table, pdf, save, markdown, docx and rtf, but style and ''header
+    and footer'' miss (''header'' only reaches a loose image-conversion hit) although the index has Style and HeaderFooter;
+    no find-and-replace symbol exists.'
+- id: WORDS-PY-010
+  row: RD2-284
+  pilot: words/python
+  disposition: FIXED
+  probe:
+    tool: find_examples
+    args:
+      query: markdown
+      top_k: 10
+  expect:
+    found: true
+    result_contains:
+    - 'Example: Load Markdown From In-Memory Content'
+    result_not_contains:
+    - iVBORw0KGgo
+  evidence: 'Fixed by TC-848: no served Markdown example carries the truncated base64 literal any more; ''Load Markdown
+    From In-Memory Content'' loads complete literals.'
