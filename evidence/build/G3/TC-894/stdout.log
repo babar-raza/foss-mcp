@@ -1,0 +1,861 @@
+
+===== CLEAN RUN 1 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy/test_round2_ledger.py tests/deploy/test_round2_recorded_batch.py tests/deploy/test_release_known_limitations.py tests/audit -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-olwinmhq\.junit-0.xml"
+--- stdout ---
+........................................................................ [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 18%]
+........................................................................ [ 24%]
+........................................................................ [ 30%]
+........................................................................ [ 36%]
+........................................................................ [ 42%]
+........................................................................ [ 48%]
+........................................................................ [ 54%]
+........................................................................ [ 60%]
+........................................................................ [ 66%]
+........................................................................ [ 72%]
+........................................................................ [ 78%]
+........................................................................ [ 84%]
+........................................................................ [ 90%]
+........................................................................ [ 96%]
+............................................                             [100%]
+============================== warnings summary ===============================
+..\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53
+  E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+--- stderr ---
+
+
+===== CLEAN RUN 2 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy/test_round2_ledger.py tests/deploy/test_round2_recorded_batch.py tests/deploy/test_release_known_limitations.py tests/audit -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-olwinmhq\.junit-0.xml"
+--- stdout ---
+........................................................................ [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 18%]
+........................................................................ [ 24%]
+........................................................................ [ 30%]
+........................................................................ [ 36%]
+........................................................................ [ 42%]
+........................................................................ [ 48%]
+........................................................................ [ 54%]
+........................................................................ [ 60%]
+........................................................................ [ 66%]
+........................................................................ [ 72%]
+........................................................................ [ 78%]
+........................................................................ [ 84%]
+........................................................................ [ 90%]
+........................................................................ [ 96%]
+............................................                             [100%]
+============================== warnings summary ===============================
+..\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53
+  E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+--- stderr ---
+
+
+===== NEGATIVE CONTROL (checks MUST now fail) =====
+mutated: M docs/ROUND2_REVIEW.md, ?? .junit-0.xml
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy/test_round2_ledger.py tests/deploy/test_round2_recorded_batch.py tests/deploy/test_release_known_limitations.py tests/audit -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-olwinmhq\.junit-0.xml"
+--- stdout ---
+....................................FFFFFFFFFFFFFFFFF.FFFFFFF........... [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 18%]
+........................................................................ [ 24%]
+........................................................................ [ 30%]
+........................................................................ [ 36%]
+.......................................................................F [ 42%]
+...F....F..F....F..F...................................................F [ 48%]
+...FF...FFF...F..FF...FF..F..FF....F..........F..F..F................... [ 54%]
+........................................................................ [ 60%]
+........................................................................ [ 66%]
+........................................................................ [ 72%]
+........................................................................ [ 78%]
+........................................................................ [ 84%]
+........................................................................ [ 90%]
+........................................................................ [ 96%]
+............................................                             [100%]
+================================== FAILURES ===================================
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-015] ________
+
+entry = {'row': 'RD2-015', 'status': 'DISCLOSED', 'probe': '3D-NET-005'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-015: th...ys DISCLOSED'] == []
+E         
+E         Left contains one more item: 'RD2-015: the ledger says OPEN, the batch list says DISCLOSED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-017] ________
+
+entry = {'row': 'RD2-017', 'status': 'DISCLOSED', 'probe': '3D-NET-007'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-017: th...ys DISCLOSED'] == []
+E         
+E         Left contains one more item: 'RD2-017: the ledger says OPEN, the batch list says DISCLOSED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-021] ________
+
+entry = {'row': 'RD2-021', 'status': 'DISCLOSED', 'probe': '3D-NET-011'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-021: th...ys DISCLOSED'] == []
+E         
+E         Left contains one more item: 'RD2-021: the ledger says OPEN, the batch list says DISCLOSED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-028] ________
+
+entry = {'row': 'RD2-028', 'status': 'FIXED', 'probe': '3D-PYTHON-003'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-028: th...t says FIXED'] == []
+E         
+E         Left contains one more item: 'RD2-028: the ledger says OPEN, the batch list says FIXED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-056] ________
+
+entry = {'row': 'RD2-056', 'status': 'FIXED', 'probe': 'CELLS-CPP-005'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-056: th...t says FIXED'] == []
+E         
+E         Left contains one more item: 'RD2-056: the ledger says OPEN, the batch list says FIXED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-062] ________
+
+entry = {'row': 'RD2-062', 'status': 'DISCLOSED', 'probe': 'CELLS-GO-002'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-062: th...ys DISCLOSED'] == []
+E         
+E         Left contains one more item: 'RD2-062: the ledger says OPEN, the batch list says DISCLOSED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-068] ________
+
+entry = {'row': 'RD2-068', 'status': 'FIXED', 'probe': 'CELLS-GO-008'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-068: th...t says FIXED'] == []
+E         
+E         Left contains one more item: 'RD2-068: the ledger says OPEN, the batch list says FIXED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-084] ________
+
+entry = {'row': 'RD2-084', 'status': 'DISCLOSED', 'probe': 'CELLS-PY-002'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-084: th...ys DISCLOSED'] == []
+E         
+E         Left contains one more item: 'RD2-084: the ledger says OPEN, the batch list says DISCLOSED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-091] ________
+
+entry = {'row': 'RD2-091', 'status': 'DISCLOSED', 'probe': 'CELLS-PY-009'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-091: th...ys DISCLOSED'] == []
+E         
+E         Left contains one more item: 'RD2-091: the ledger says OPEN, the batch list says DISCLOSED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-111] ________
+
+entry = {'row': 'RD2-111', 'status': 'DISCLOSED', 'probe': 'CELLS-TYPESCRIPT-007'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-111: th...ys DISCLOSED'] == []
+E         
+E         Left contains one more item: 'RD2-111: the ledger says OPEN, the batch list says DISCLOSED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-116] ________
+
+entry = {'row': 'RD2-116', 'status': 'DISCLOSED', 'probe': 'CELLS-TYPESCRIPT-012'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-116: th...ys DISCLOSED'] == []
+E         
+E         Left contains one more item: 'RD2-116: the ledger says OPEN, the batch list says DISCLOSED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-168] ________
+
+entry = {'row': 'RD2-168', 'status': 'FIXED', 'probe': 'PAGE-PYTHON-002'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-168: th...t says FIXED'] == []
+E         
+E         Left contains one more item: 'RD2-168: the ledger says OPEN, the batch list says FIXED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-182] ________
+
+entry = {'row': 'RD2-182', 'status': 'DISCLOSED', 'probe': 'PDF-CPP-007'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-182: th...ys DISCLOSED'] == []
+E         
+E         Left contains one more item: 'RD2-182: the ledger says OPEN, the batch list says DISCLOSED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-185] ________
+
+entry = {'row': 'RD2-185', 'status': 'FIXED', 'probe': 'PDF-CPP-010'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-185: th...t says FIXED'] == []
+E         
+E         Left contains one more item: 'RD2-185: the ledger says OPEN, the batch list says FIXED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-200] ________
+
+entry = {'row': 'RD2-200', 'status': 'FIXED', 'probe': 'PDF-JAVA-006'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-200: th...t says FIXED'] == []
+E         
+E         Left contains one more item: 'RD2-200: the ledger says OPEN, the batch list says FIXED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-206] ________
+
+entry = {'row': 'RD2-206', 'status': 'DISCLOSED', 'probe': 'PDF-NET-005'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-206: th...ys DISCLOSED'] == []
+E         
+E         Left contains one more item: 'RD2-206: the ledger says OPEN, the batch list says DISCLOSED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-210] ________
+
+entry = {'row': 'RD2-210', 'status': 'DISCLOSED', 'probe': 'PDF-PYTHON-001'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-210: th...ys DISCLOSED'] == []
+E         
+E         Left contains one more item: 'RD2-210: the ledger says OPEN, the batch list says DISCLOSED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-222] ________
+
+entry = {'row': 'RD2-222', 'status': 'DISCLOSED', 'probe': 'PDF-TS-006'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-222: th...ys DISCLOSED'] == []
+E         
+E         Left contains one more item: 'RD2-222: the ledger says OPEN, the batch list says DISCLOSED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-224] ________
+
+entry = {'row': 'RD2-224', 'status': 'DISCLOSED', 'probe': 'PDF-TS-008'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-224: th...ys DISCLOSED'] == []
+E         
+E         Left contains one more item: 'RD2-224: the ledger says OPEN, the batch list says DISCLOSED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-230] ________
+
+entry = {'row': 'RD2-230', 'status': 'DISCLOSED', 'probe': 'SLIDES-CPP-004'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-230: th...ys DISCLOSED'] == []
+E         
+E         Left contains one more item: 'RD2-230: the ledger says OPEN, the batch list says DISCLOSED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-232] ________
+
+entry = {'row': 'RD2-232', 'status': 'FIXED', 'probe': 'SLIDES-CPP-006'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-232: th...t says FIXED'] == []
+E         
+E         Left contains one more item: 'RD2-232: the ledger says OPEN, the batch list says FIXED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-240] ________
+
+entry = {'row': 'RD2-240', 'status': 'ACCEPTED(P3)', 'probe': 'SLIDES-JAVA-006'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-240: th...ACCEPTED(P3)'] == []
+E         
+E         Left contains one more item: 'RD2-240: the ledger says OPEN, the batch list says ACCEPTED(P3)'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-263] ________
+
+entry = {'row': 'RD2-263', 'status': 'FIXED', 'probe': 'TEX-PYTHON-006'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-263: th...t says FIXED'] == []
+E         
+E         Left contains one more item: 'RD2-263: the ledger says OPEN, the batch list says FIXED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+________ test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-271] ________
+
+entry = {'row': 'RD2-271', 'status': 'DISCLOSED', 'probe': 'WORDS-NET-007'}
+
+    @pytest.mark.parametrize("entry", BATCH, ids=lambda entry: entry["row"])
+    def test_listed_row_agrees_with_the_ledger_and_its_probe(entry: dict[str, str]):
+>       assert batch_problems(entry, LEDGER, PROBES) == []
+E       AssertionError: assert ['RD2-271: th...ys DISCLOSED'] == []
+E         
+E         Left contains one more item: 'RD2-271: the ledger says OPEN, the batch list says DISCLOSED'
+E         Use -v to get more diff
+
+tests\deploy\test_round2_recorded_batch.py:80: AssertionError
+_______ test_probe_disposition_equals_the_ledger_status[SLIDES-CPP-004] _______
+
+probe = Probe(id='SLIDES-CPP-004', row='RD2-230', pilot='slides/cpp', disposition='DISCLOSED', tool='get_product_reference', a...ifests): The unsupported features behind the exact labels are stated (L-152).', source='ws_abh.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: SLIDES-CPP-004: probe says DISCLOSED, RD2-230 says OPEN
+E       assert 'DISCLOSED' == 'OPEN'
+E         
+E         - OPEN
+E         + DISCLOSED
+
+tests\audit\test_probe_files.py:79: AssertionError
+_______ test_probe_disposition_equals_the_ledger_status[3D-PYTHON-003] ________
+
+probe = Probe(id='3D-PYTHON-003', row='RD2-028', pilot='3d/python', disposition='FIXED', tool='get_symbol', args={'fqn': 'aspo...The path the limitations section tells a caller to use resolves to the class.', source='ws_abh.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: 3D-PYTHON-003: probe says FIXED, RD2-028 says OPEN
+E       assert 'FIXED' == 'OPEN'
+E         
+E         - OPEN
+E         + FIXED
+
+tests\audit\test_probe_files.py:79: AssertionError
+_________ test_probe_disposition_equals_the_ledger_status[PDF-TS-006] _________
+
+probe = Probe(id='PDF-TS-006', row='RD2-222', pilot='pdf/typescript', disposition='DISCLOSED', tool='search_symbols', args={'q...ield leaves the top 10 or the order's Crl hit goes (then L-153 needs review).", source='ws_abh.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: PDF-TS-006: probe says DISCLOSED, RD2-222 says OPEN
+E       assert 'DISCLOSED' == 'OPEN'
+E         
+E         - OPEN
+E         + DISCLOSED
+
+tests\audit\test_probe_files.py:79: AssertionError
+_________ test_probe_disposition_equals_the_ledger_status[3D-NET-007] _________
+
+probe = Probe(id='3D-NET-007', row='RD2-017', pilot='3d/net', disposition='DISCLOSED', tool='report_index_freshness', args={},... states the measured type gap beside its version-string verdict (3D-NET-007).', source='ws_abh.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: 3D-NET-007: probe says DISCLOSED, RD2-017 says OPEN
+E       assert 'DISCLOSED' == 'OPEN'
+E         
+E         - OPEN
+E         + DISCLOSED
+
+tests\audit\test_probe_files.py:79: AssertionError
+________ test_probe_disposition_equals_the_ledger_status[CELLS-PY-009] ________
+
+probe = Probe(id='CELLS-PY-009', row='RD2-091', pilot='cells/python', disposition='DISCLOSED', tool='report_index_freshness', ...mo-manifests): The lag is stated with the safe pattern (CELLS-PY-009, L-151).', source='ws_abh.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: CELLS-PY-009: probe says DISCLOSED, RD2-091 says OPEN
+E       assert 'DISCLOSED' == 'OPEN'
+E         
+E         - OPEN
+E         + DISCLOSED
+
+tests\audit\test_probe_files.py:79: AssertionError
+________ test_probe_disposition_equals_the_ledger_status[PDF-NET-005] _________
+
+probe = Probe(id='PDF-NET-005', row='RD2-206', pilot='pdf/net', disposition='DISCLOSED', tool='get_symbol', args={'fqn': 'Aspo... the finding asked for is on Page (PDF-NET-005); behaviour pinned, no counts.', source='ws_abh.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: PDF-NET-005: probe says DISCLOSED, RD2-206 says OPEN
+E       assert 'DISCLOSED' == 'OPEN'
+E         
+E         - OPEN
+E         + DISCLOSED
+
+tests\audit\test_probe_files.py:79: AssertionError
+_______ test_probe_disposition_equals_the_ledger_status[PDF-PYTHON-001] _______
+
+probe = Probe(id='PDF-PYTHON-001', row='RD2-210', pilot='pdf/python', disposition='DISCLOSED', tool='get_symbol', args={'fqn':...ass is disclosed on the symbol that takes permissions (PDF-PYTHON-001, L-144).', source='ws_ef.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: PDF-PYTHON-001: probe says DISCLOSED, RD2-210 says OPEN
+E       assert 'DISCLOSED' == 'OPEN'
+E         
+E         - OPEN
+E         + DISCLOSED
+
+tests\audit\test_probe_files.py:79: AssertionError
+_________ test_probe_disposition_equals_the_ledger_status[3D-NET-005] _________
+
+probe = Probe(id='3D-NET-005', row='RD2-015', pilot='3d/net', disposition='DISCLOSED', tool='get_product_reference', args={'se...r names both conflicts and quotes each side (L-155; 3D-NET-003 for FBX save).', source='ws_g_a.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: 3D-NET-005: probe says DISCLOSED, RD2-015 says OPEN
+E       assert 'DISCLOSED' == 'OPEN'
+E         
+E         - OPEN
+E         + DISCLOSED
+
+tests\audit\test_probe_files.py:79: AssertionError
+_________ test_probe_disposition_equals_the_ledger_status[3D-NET-011] _________
+
+probe = Probe(id='3D-NET-011', row='RD2-021', pilot='3d/net', disposition='DISCLOSED', tool='get_product_reference', args={'se...licate block and joined row still served; the same answer names both (L-155).', source='ws_g_a.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: 3D-NET-011: probe says DISCLOSED, RD2-021 says OPEN
+E       assert 'DISCLOSED' == 'OPEN'
+E         
+E         - OPEN
+E         + DISCLOSED
+
+tests\audit\test_probe_files.py:79: AssertionError
+_______ test_probe_disposition_equals_the_ledger_status[CELLS-CPP-005] ________
+
+probe = Probe(id='CELLS-CPP-005', row='RD2-056', pilot='cells/cpp', disposition='FIXED', tool='get_product_reference', args={'...ver infra/demo-manifests): No served FetchContent recipe lacks SOURCE_SUBDIR.', source='ws_g_a.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: CELLS-CPP-005: probe says FIXED, RD2-056 says OPEN
+E       assert 'FIXED' == 'OPEN'
+E         
+E         - OPEN
+E         + FIXED
+
+tests\audit\test_probe_files.py:79: AssertionError
+________ test_probe_disposition_equals_the_ledger_status[CELLS-GO-002] ________
+
+probe = Probe(id='CELLS-GO-002', row='RD2-062', pilot='cells/go', disposition='DISCLOSED', tool='get_product_reference', args=...ifests): The correction reaches the limitations answer (CELLS-GO-002, L-154).', source='ws_g_a.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: CELLS-GO-002: probe says DISCLOSED, RD2-062 says OPEN
+E       assert 'DISCLOSED' == 'OPEN'
+E         
+E         - OPEN
+E         + DISCLOSED
+
+tests\audit\test_probe_files.py:79: AssertionError
+________ test_probe_disposition_equals_the_ledger_status[CELLS-GO-008] ________
+
+probe = Probe(id='CELLS-GO-008', row='RD2-068', pilot='cells/go', disposition='FIXED', tool='get_product_reference', args={'se...anifests): The formats answer states the workbook format it reads and writes.', source='ws_g_a.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: CELLS-GO-008: probe says FIXED, RD2-068 says OPEN
+E       assert 'FIXED' == 'OPEN'
+E         
+E         - OPEN
+E         + FIXED
+
+tests\audit\test_probe_files.py:79: AssertionError
+________ test_probe_disposition_equals_the_ledger_status[CELLS-PY-002] ________
+
+probe = Probe(id='CELLS-PY-002', row='RD2-084', pilot='cells/python', disposition='DISCLOSED', tool='get_symbol', args={'fqn':...he indexed enum answer says the newer package adds PDF export (CELLS-PY-002).', source='ws_g_a.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: CELLS-PY-002: probe says DISCLOSED, RD2-084 says OPEN
+E       assert 'DISCLOSED' == 'OPEN'
+E         
+E         - OPEN
+E         + DISCLOSED
+
+tests\audit\test_probe_files.py:79: AssertionError
+____ test_probe_disposition_equals_the_ledger_status[CELLS-TYPESCRIPT-007] ____
+
+probe = Probe(id='CELLS-TYPESCRIPT-007', row='RD2-111', pilot='cells/typescript', disposition='DISCLOSED', tool='get_product_r...for read and write formats; PDF absence is disclosed by CELLS-TYPESCRIPT-009.', source='ws_g_a.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: CELLS-TYPESCRIPT-007: probe says DISCLOSED, RD2-111 says OPEN
+E       assert 'DISCLOSED' == 'OPEN'
+E         
+E         - OPEN
+E         + DISCLOSED
+
+tests\audit\test_probe_files.py:79: AssertionError
+____ test_probe_disposition_equals_the_ledger_status[CELLS-TYPESCRIPT-012] ____
+
+probe = Probe(id='CELLS-TYPESCRIPT-012', row='RD2-116', pilot='cells/typescript', disposition='DISCLOSED', tool='get_product_r...sts): The limitations answer contradicts the README claim explicitly (L-146).', source='ws_g_a.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: CELLS-TYPESCRIPT-012: probe says DISCLOSED, RD2-116 says OPEN
+E       assert 'DISCLOSED' == 'OPEN'
+E         
+E         - OPEN
+E         + DISCLOSED
+
+tests\audit\test_probe_files.py:79: AssertionError
+______ test_probe_disposition_equals_the_ledger_status[PAGE-PYTHON-002] _______
+
+probe = Probe(id='PAGE-PYTHON-002', row='RD2-168', pilot='page/python', disposition='FIXED', tool='get_product_reference', arg...o-manifests): Whole statements, no unrelated tail and no false contradiction.', source='ws_g_b.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: PAGE-PYTHON-002: probe says FIXED, RD2-168 says OPEN
+E       assert 'FIXED' == 'OPEN'
+E         
+E         - OPEN
+E         + FIXED
+
+tests\audit\test_probe_files.py:79: AssertionError
+________ test_probe_disposition_equals_the_ledger_status[PDF-CPP-010] _________
+
+probe = Probe(id='PDF-CPP-010', row='RD2-185', pilot='pdf/cpp', disposition='FIXED', tool='get_product_reference', args={'sect..., in-process over infra/demo-manifests): The omitted raster output is served.', source='ws_g_b.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: PDF-CPP-010: probe says FIXED, RD2-185 says OPEN
+E       assert 'FIXED' == 'OPEN'
+E         
+E         - OPEN
+E         + FIXED
+
+tests\audit\test_probe_files.py:79: AssertionError
+________ test_probe_disposition_equals_the_ledger_status[PDF-JAVA-006] ________
+
+probe = Probe(id='PDF-JAVA-006', row='RD2-200', pilot='pdf/java', disposition='FIXED', tool='get_product_reference', args={'se...process over infra/demo-manifests): The stale version sentence is not served.', source='ws_g_b.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: PDF-JAVA-006: probe says FIXED, RD2-200 says OPEN
+E       assert 'FIXED' == 'OPEN'
+E         
+E         - OPEN
+E         + FIXED
+
+tests\audit\test_probe_files.py:79: AssertionError
+_______ test_probe_disposition_equals_the_ledger_status[SLIDES-CPP-006] _______
+
+probe = Probe(id='SLIDES-CPP-006', row='RD2-232', pilot='slides/cpp', disposition='FIXED', tool='get_product_reference', args=...in-process over infra/demo-manifests): The clipped clause keeps its negation.', source='ws_g_b.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: SLIDES-CPP-006: probe says FIXED, RD2-232 says OPEN
+E       assert 'FIXED' == 'OPEN'
+E         
+E         - OPEN
+E         + FIXED
+
+tests\audit\test_probe_files.py:79: AssertionError
+______ test_probe_disposition_equals_the_ledger_status[SLIDES-JAVA-006] _______
+
+probe = Probe(id='SLIDES-JAVA-006', row='RD2-240', pilot='slides/java', disposition='ACCEPTED(P3)', tool='get_product_referenc...The misleading fragments are fixed; the P3 residual is the keyword selection.', source='ws_g_b.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: SLIDES-JAVA-006: probe says ACCEPTED(P3), RD2-240 says OPEN
+E       assert 'ACCEPTED(P3)' == 'OPEN'
+E         
+E         - OPEN
+E         + ACCEPTED(P3)
+
+tests\audit\test_probe_files.py:79: AssertionError
+_______ test_probe_disposition_equals_the_ledger_status[TEX-PYTHON-006] _______
+
+probe = Probe(id='TEX-PYTHON-006', row='RD2-263', pilot='tex/python', disposition='FIXED', tool='get_product_reference', args=...ss over infra/demo-manifests): Input and the three output formats are stated.', source='ws_g_b.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: TEX-PYTHON-006: probe says FIXED, RD2-263 says OPEN
+E       assert 'FIXED' == 'OPEN'
+E         
+E         - OPEN
+E         + FIXED
+
+tests\audit\test_probe_files.py:79: AssertionError
+________ test_probe_disposition_equals_the_ledger_status[PDF-CPP-007] _________
+
+probe = Probe(id='PDF-CPP-007', row='RD2-182', pilot='pdf/cpp', disposition='DISCLOSED', tool='get_symbol', args={'fqn': 'Aspo...he symbol a caller uses (PDF-CPP-001); troubleshooting search does not (L-147).', source='ws_i.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: PDF-CPP-007: probe says DISCLOSED, RD2-182 says OPEN
+E       assert 'DISCLOSED' == 'OPEN'
+E         
+E         - OPEN
+E         + DISCLOSED
+
+tests\audit\test_probe_files.py:79: AssertionError
+_________ test_probe_disposition_equals_the_ledger_status[PDF-TS-008] _________
+
+probe = Probe(id='PDF-TS-008', row='RD2-224', pilot='pdf/typescript', disposition='DISCLOSED', tool='search_docs', args={'quer...r infra/demo-manifests): The empty categories are stated in the answer (L-148).', source='ws_i.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: PDF-TS-008: probe says DISCLOSED, RD2-224 says OPEN
+E       assert 'DISCLOSED' == 'OPEN'
+E         
+E         - OPEN
+E         + DISCLOSED
+
+tests\audit\test_probe_files.py:79: AssertionError
+_______ test_probe_disposition_equals_the_ledger_status[WORDS-NET-007] ________
+
+probe = Probe(id='WORDS-NET-007', row='RD2-271', pilot='words/net', disposition='DISCLOSED', tool='search_docs', args={'query'...ed title recorded by L-150; fails if the chunks are retitled (then L-150 goes).', source='ws_i.yaml', manual_reason='')
+
+    @pytest.mark.parametrize("probe", PROBES, ids=_ids)
+    def test_probe_disposition_equals_the_ledger_status(probe: replay.Probe):
+        status = LEDGER[probe.row]["Status"]
+>       assert probe.disposition == status, (
+            f"{probe.id}: probe says {probe.disposition}, {probe.row} says {status}"
+        )
+E       AssertionError: WORDS-NET-007: probe says DISCLOSED, RD2-271 says OPEN
+E       assert 'DISCLOSED' == 'OPEN'
+E         
+E         - OPEN
+E         + DISCLOSED
+
+tests\audit\test_probe_files.py:79: AssertionError
+============================== warnings summary ===============================
+..\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53
+  E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-015]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-017]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-021]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-028]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-056]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-062]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-068]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-084]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-091]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-111]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-116]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-168]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-182]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-185]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-200]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-206]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-210]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-222]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-224]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-230]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-232]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-240]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-263]
+FAILED tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-271]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[SLIDES-CPP-004]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[3D-PYTHON-003]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[PDF-TS-006]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[3D-NET-007]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[CELLS-PY-009]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[PDF-NET-005]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[PDF-PYTHON-001]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[3D-NET-005]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[3D-NET-011]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[CELLS-CPP-005]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[CELLS-GO-002]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[CELLS-GO-008]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[CELLS-PY-002]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[CELLS-TYPESCRIPT-007]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[CELLS-TYPESCRIPT-012]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[PAGE-PYTHON-002]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[PDF-CPP-010]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[PDF-JAVA-006]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[SLIDES-CPP-006]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[SLIDES-JAVA-006]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[TEX-PYTHON-006]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[PDF-CPP-007]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[PDF-TS-008]
+FAILED tests/audit/test_probe_files.py::test_probe_disposition_equals_the_ledger_status[WORDS-NET-007]
+
+--- stderr ---
+

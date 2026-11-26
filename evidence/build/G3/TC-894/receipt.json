@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "card": "TC-894",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-11-26T03:39:57Z",
+  "base_rev": "f4e27427178af8c93af7a58f003512b19d8d7760",
+  "head_rev": "8459a5bfad6fcf149ff2ae848f7ecd16e0ef3ab7",
+  "card_sha256": "4c1b45567c0dd22515a4c95d3736c609879e17987b4d1bf59996d4dc011678e6",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "docs/RELEASE.md",
+      "docs/ROUND2_REVIEW.md",
+      "tests/audit/probes/ws_abh.yaml",
+      "tests/audit/probes/ws_ef.yaml",
+      "tests/audit/probes/ws_g_a.yaml",
+      "tests/audit/probes/ws_g_b.yaml",
+      "tests/audit/probes/ws_i.yaml",
+      "tests/deploy/test_release_known_limitations.py",
+      "tests/deploy/test_round2_recorded_batch.py",
+      "tests/fixtures/round2_recorded_batch.json"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/deploy/test_round2_ledger.py tests/deploy/test_round2_recorded_batch.py tests/deploy/test_release_known_limitations.py tests/audit -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 20.714,
+          "stdout_sha256": "b27fcc8145864d24e910719c9c470676df37a6213f8846e7a434114d1c339f78",
+          "tests": 1196,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/deploy/test_round2_ledger.py tests/deploy/test_round2_recorded_batch.py tests/deploy/test_release_known_limitations.py tests/audit -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 17.046,
+          "stdout_sha256": "b27fcc8145864d24e910719c9c470676df37a6213f8846e7a434114d1c339f78",
+          "tests": 1196,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import subprocess; paths = ['docs/ROUND2_REVIEW.md']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - nothing was recorded'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "0cb8a2b1fd252fb71acdfd34ebc116e83758c87b72e1b87bcad5ed16b23f0acd",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M docs/ROUND2_REVIEW.md",
+      "?? .junit-0.xml"
+    ]
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
