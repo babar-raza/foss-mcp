@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "card": "TC-896",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-11-26T03:34:37Z",
+  "base_rev": "6600fb70aca20795ae892ca59c3e6cd8f37e93bd",
+  "head_rev": "ce294fbc9a88558c3b82c8bd45f2ade6196c8332",
+  "card_sha256": "ad8120ca397b9980186dceb73268312cd049198dbe743822954d00c8b729f4e4",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "tests/release/test_oracle_inherited_verification.py",
+      "tests/release/test_oracle_nested_timeout_budget.py",
+      "tests/release/test_oracle_shell_resolution.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/release/test_oracle_nested_timeout_budget.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 0.715,
+          "stdout_sha256": "c4b808d34f4db00b333696dec1f3a43a2887d8bfe0cb7af07a3cb98ff43a7830",
+          "tests": 4,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/release/test_oracle_nested_timeout_budget.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 0.64,
+          "stdout_sha256": "c4b808d34f4db00b333696dec1f3a43a2887d8bfe0cb7af07a3cb98ff43a7830",
+          "tests": 4,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import subprocess; paths = ['tests/release/test_oracle_inherited_verification.py', 'tests/release/test_oracle_shell_resolution.py']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes neither oracle file'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "decbda408f09206c8d8606db37fbb5c43e7245252e0ee049fddd1a0f7f519a6a",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M tests/release/test_oracle_inherited_verification.py",
+      "M tests/release/test_oracle_shell_resolution.py",
+      "?? .junit-0.xml"
+    ]
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}

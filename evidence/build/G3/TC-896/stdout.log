@@ -1,0 +1,99 @@
+
+===== CLEAN RUN 1 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/release/test_oracle_nested_timeout_budget.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-joth523k\.junit-0.xml"
+--- stdout ---
+....                                                                     [100%]
+
+--- stderr ---
+
+
+===== CLEAN RUN 2 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/release/test_oracle_nested_timeout_budget.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-joth523k\.junit-0.xml"
+--- stdout ---
+....                                                                     [100%]
+
+--- stderr ---
+
+
+===== NEGATIVE CONTROL (checks MUST now fail) =====
+mutated: M tests/release/test_oracle_inherited_verification.py, M tests/release/test_oracle_shell_resolution.py, ?? .junit-0.xml
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/release/test_oracle_nested_timeout_budget.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-joth523k\.junit-0.xml"
+--- stdout ---
+FFFF                                                                     [100%]
+================================== FAILURES ===================================
+_ test_the_nested_suite_budget_constant_exists_and_has_enough_headroom[test_oracle_inherited_verification.py] _
+
+file_name = 'test_oracle_inherited_verification.py'
+
+    @pytest.mark.parametrize("file_name", TARGET_FILES)
+    def test_the_nested_suite_budget_constant_exists_and_has_enough_headroom(file_name: str) -> None:
+        values = _module_level_values(_parse(file_name))
+>       assert len(values) == 1, f"{file_name} must assign {CONSTANT_NAME} exactly once at module level"
+E       AssertionError: test_oracle_inherited_verification.py must assign NESTED_SUITE_TIMEOUT_SECONDS exactly once at module level
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests\release\test_oracle_nested_timeout_budget.py:61: AssertionError
+_ test_the_nested_suite_budget_constant_exists_and_has_enough_headroom[test_oracle_shell_resolution.py] _
+
+file_name = 'test_oracle_shell_resolution.py'
+
+    @pytest.mark.parametrize("file_name", TARGET_FILES)
+    def test_the_nested_suite_budget_constant_exists_and_has_enough_headroom(file_name: str) -> None:
+        values = _module_level_values(_parse(file_name))
+>       assert len(values) == 1, f"{file_name} must assign {CONSTANT_NAME} exactly once at module level"
+E       AssertionError: test_oracle_shell_resolution.py must assign NESTED_SUITE_TIMEOUT_SECONDS exactly once at module level
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests\release\test_oracle_nested_timeout_budget.py:61: AssertionError
+_ test_the_nested_suite_run_really_uses_the_budget_constant[test_oracle_inherited_verification.py] _
+
+file_name = 'test_oracle_inherited_verification.py'
+
+    @pytest.mark.parametrize("file_name", TARGET_FILES)
+    def test_the_nested_suite_run_really_uses_the_budget_constant(file_name: str) -> None:
+        runs = _nested_suite_runs(_parse(file_name))
+        assert runs, f"{file_name}: found no nested suite subprocess.run call to check"
+        for run in runs:
+            timeouts = [ast.unparse(keyword.value) for keyword in run.keywords if keyword.arg == "timeout"]
+>           assert timeouts == [CONSTANT_NAME], (
+                f"{file_name} line {run.lineno}: the nested suite run must pass timeout={CONSTANT_NAME}, "
+                f"got {timeouts or 'no timeout'}"
+            )
+E           AssertionError: test_oracle_inherited_verification.py line 396: the nested suite run must pass timeout=NESTED_SUITE_TIMEOUT_SECONDS, got ['280']
+E           assert ['280'] == ['NESTED_SUIT...EOUT_SECONDS']
+E             
+E             At index 0 diff: '280' != 'NESTED_SUITE_TIMEOUT_SECONDS'
+E             Use -v to get more diff
+
+tests\release\test_oracle_nested_timeout_budget.py:78: AssertionError
+_ test_the_nested_suite_run_really_uses_the_budget_constant[test_oracle_shell_resolution.py] _
+
+file_name = 'test_oracle_shell_resolution.py'
+
+    @pytest.mark.parametrize("file_name", TARGET_FILES)
+    def test_the_nested_suite_run_really_uses_the_budget_constant(file_name: str) -> None:
+        runs = _nested_suite_runs(_parse(file_name))
+        assert runs, f"{file_name}: found no nested suite subprocess.run call to check"
+        for run in runs:
+            timeouts = [ast.unparse(keyword.value) for keyword in run.keywords if keyword.arg == "timeout"]
+>           assert timeouts == [CONSTANT_NAME], (
+                f"{file_name} line {run.lineno}: the nested suite run must pass timeout={CONSTANT_NAME}, "
+                f"got {timeouts or 'no timeout'}"
+            )
+E           AssertionError: test_oracle_shell_resolution.py line 290: the nested suite run must pass timeout=NESTED_SUITE_TIMEOUT_SECONDS, got ['280']
+E           assert ['280'] == ['NESTED_SUIT...EOUT_SECONDS']
+E             
+E             At index 0 diff: '280' != 'NESTED_SUITE_TIMEOUT_SECONDS'
+E             Use -v to get more diff
+
+tests\release\test_oracle_nested_timeout_budget.py:78: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/release/test_oracle_nested_timeout_budget.py::test_the_nested_suite_budget_constant_exists_and_has_enough_headroom[test_oracle_inherited_verification.py]
+FAILED tests/release/test_oracle_nested_timeout_budget.py::test_the_nested_suite_budget_constant_exists_and_has_enough_headroom[test_oracle_shell_resolution.py]
+FAILED tests/release/test_oracle_nested_timeout_budget.py::test_the_nested_suite_run_really_uses_the_budget_constant[test_oracle_inherited_verification.py]
+FAILED tests/release/test_oracle_nested_timeout_budget.py::test_the_nested_suite_run_really_uses_the_budget_constant[test_oracle_shell_resolution.py]
+
+--- stderr ---
+
