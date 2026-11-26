@@ -131,3 +131,53 @@ defects:
       version: 26.9.0
       date: '2026-11-23'
   status: open
+# G3/TC-902: verified 2026-11-26 by one program run on the PyPI wheel 26.9.0 and on the sources at 43cef367, reading the
+# files with System.IO.Packaging (XPS) and Ghostscript 10.05.1 (PostScript). The XMP entry's refs are the two PsDocument
+# names: the served XMP example names no other type, so the entry also follows the other served PsDocument example.
+- id: PAGE-PYTHON-012
+  subject:
+    kind: package
+    refs:
+    - aspose.page.xps.XpsDocument
+    - aspose.page.xps.document.XpsDocument
+  applies_to:
+    package_versions:
+    - 26.9.0
+  summary: 'A new XPS document in aspose-page-foss 26.9.0 is written without [Content_Types].xml: a strict package
+    reader (System.IO.Packaging) sees no parts and no relationships, although this library reads the file back.'
+  user_action: 'Do not hand such a file to Windows or another strict reader as it is: add [Content_Types].xml to
+    the ZIP (Default entries for rels, fdseq, fdoc, fpage, and xml when it holds a print ticket) and check that
+    your reader opens it.'
+  evidence:
+    repro: 'On the wheel and on the sources at 43cef367, new two-page documents, with and without a print ticket,
+      written to a path and to bytes, held no [Content_Types].xml; System.IO.Packaging reported 0 parts and 0
+      relationships. With that part added the same packages showed their parts and 1 relationship. A package loaded
+      with the part present kept it when written again.'
+    verified_on:
+      package: aspose-page-foss
+      version: 26.9.0
+      date: '2026-11-26'
+  status: open
+- id: PAGE-PYTHON-013
+  subject:
+    kind: package
+    refs:
+    - aspose.page.ps.PsDocument
+    - aspose.page.ps.document.PsDocument
+  applies_to:
+    package_versions:
+    - 26.9.0
+  summary: 'PsDocument.set_xmp() in aspose-page-foss 26.9.0 puts the XML as bare lines between %%BeginXMP and
+    %%EndXMP, so the written EPS is not valid PostScript: Ghostscript stops with a syntaxerror. The library reads
+    it back.'
+  user_action: Do not call set_xmp on a file that must be printed or rendered by a PostScript interpreter; after
+    remove_xmp() the written file ran cleanly in Ghostscript.
+  evidence:
+    repro: 'On the wheel and on the sources at 43cef367, an EPS document with a short XMP packet was written and read
+      back by the library, but gs (nullpage device) exited 1 with a syntaxerror. The same document without XMP, and
+      after remove_xmp(), exited 0. The written file holds the raw <x:xmpmeta> line outside any PostScript comment.'
+    verified_on:
+      package: aspose-page-foss
+      version: 26.9.0
+      date: '2026-11-26'
+  status: open

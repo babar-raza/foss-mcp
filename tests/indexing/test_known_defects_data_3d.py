@@ -150,8 +150,9 @@ _FILES_BY_PLATFORM = {
 # 3D-TYPESCRIPT-STL-001 and 3D-TYPESCRIPT-FBX-001 (typescript 1 -> 3), plus TC-771's own
 # 3D-PYTHON-013 (python 5 -> 6), plus TC-815's own 3D-PYTHON-009 (python 6 -> 7), plus TC-857's own
 # 3D-JAVA-007 (java 6 -> 7), plus G3/TC-884's 3D-NET-007, 3D-NET-016 and 3D-NET-017 (net 5 -> 8), plus
-# G3/TC-889's 3D-JAVA-015, 3D-JAVA-016 and 3D-JAVA-017 (java 7 -> 10).
-_EXPECTED_COUNTS = {"java": 10, "net": 8, "python": 7, "typescript": 3}
+# G3/TC-889's 3D-JAVA-015, 3D-JAVA-016 and 3D-JAVA-017 (java 7 -> 10), plus G3/TC-902's 3D-NET-018 to 3D-NET-020
+# (net 8 -> 11) and 3D-TYPESCRIPT-011 to 3D-TYPESCRIPT-016 (typescript 3 -> 9).
+_EXPECTED_COUNTS = {"java": 10, "net": 11, "python": 7, "typescript": 9}
 
 # TC-706 (G3, workstream J, REQ-G3-015): an explicit, hand-reviewed, additive allowlist of real,
 # cited, committed audit findings that this module's own category-filtered id source would
@@ -195,8 +196,21 @@ _EXPECTED_COUNTS = {"java": 10, "net": 8, "python": 7, "typescript": 3}
 # (``FileFormat.detect`` reads only the file name; the 26.5.0 jar differs from the indexed source in ``getExtension``
 # and STLASCII output) and ``3D-JAVA-017`` (the ``NurbsCurve`` rational default differs), all reproduced 2026-11-26 by
 # one program on the indexed source 3d2ed6be and on the published 26.5.0 jar.
+# TC-902 (REQ-G3-015): the project-minted ``3D-NET-018`` (the published package lacks the glTF names a served example
+# uses), ``3D-NET-019`` (3MF declares utf-16 over UTF-8), ``3D-NET-020`` (primitive meshes with wrong faces) and
+# ``3D-TYPESCRIPT-011`` to ``-016`` (glTF export, FBX import, binary STL import, 3MF, OBJ export, Euler angles), all
+# reproduced 2026-11-26 by programs on the indexed sources (and, for .NET, the published package).
 _ADDITIONAL_DISCLOSABLE_3D_IDS: frozenset[str] = frozenset(
     {
+        "3D-NET-018",
+        "3D-NET-019",
+        "3D-NET-020",
+        "3D-TYPESCRIPT-011",
+        "3D-TYPESCRIPT-012",
+        "3D-TYPESCRIPT-013",
+        "3D-TYPESCRIPT-014",
+        "3D-TYPESCRIPT-015",
+        "3D-TYPESCRIPT-016",
         "3D-JAVA-015",
         "3D-JAVA-016",
         "3D-JAVA-017",
@@ -278,8 +292,9 @@ def test_twenty_entries_total_across_all_four_3d_pilots() -> None:
     total = sum(
         len(load_known_defects("3d", platform)) for platform in ("java", "net", "python", "typescript")
     )
-    # The name keeps its history; TC-889's three 3d/java entries took the total from 25 to 28.
-    assert total == 28
+    # The name keeps its history; TC-889's three 3d/java entries took the total from 25 to 28, and TC-902's nine
+    # 3d/net and 3d/typescript entries from 28 to 37.
+    assert total == 37
 
 
 def test_no_duplicate_ids_across_the_entire_3d_family() -> None:
@@ -328,8 +343,9 @@ def test_every_real_3d_upstream_library_bug_finding_has_a_written_entry() -> Non
     # (21 as of TC-815 on 2026-11-14, plus TC-857's own additive 3D-JAVA-007; 20 as of 2026-11-12, plus TC-815's own additive 3D-PYTHON-009; 19 as of 2026-11-11: 15 as of 2026-11-02, plus TC-706's additive 3D-JAVA-001, plus
     # TC-707's additive 3D-NET-001, plus TC-758's additive 3D-TYPESCRIPT-STL-001 and
     # 3D-TYPESCRIPT-FBX-001; plus TC-771's own additive 3D-PYTHON-013).
+    # TC-902 added nine (3D-NET-018 to -020, 3D-TYPESCRIPT-011 to -016): 37.
     assert expected_ids == written_ids
-    assert len(expected_ids) == 28
+    assert len(expected_ids) == 37
 
 
 # --------------------------------------------------------------------------------------------

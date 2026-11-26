@@ -26,3 +26,68 @@ defects:
       version: 4b83c9f
       date: '2026-10-29'
   status: open
+# G3/TC-902: verified 2026-11-26 by one probe linked against the published NuGet package Aspose.PDF.Cpp.FOSS 1.0.1
+# (x64 Release, MSVC 14.44 plus a one-function shim for an STL helper that toolset lacks) and against the indexed
+# source 4b83c9f (g++ 14.4), with an independent Python check of the produced signatures. No served example signs or
+# verifies, so both entries follow no example; the limitations and freshness answers state them.
+- id: PDF-CPP-014
+  subject:
+    kind: package
+    refs:
+    - Aspose::Pdf::Forms::Signature
+    - Aspose::Pdf::Facades::PdfFileSignature
+    - Aspose::Pdf::Forms::PKCS1
+    - Aspose::Pdf::Forms::PKCS7
+    - Aspose::Pdf::Forms::PKCS7Detached
+  applies_to:
+    indexed_commit: 4b83c9fec1e37fd205156770161f6843bac00ceb
+    package_versions:
+    - 1.0.1
+  summary: 'SECURITY: signatures are not cryptographically checked. Forms::Signature::Verify() always returns true;
+    PdfFileSignature::VerifySignature and VerifySigned return true for a PDF altered inside the signed range or
+    with a destroyed signature.'
+  user_action: Never use this library to decide whether a PDF signature is valid or a signed document is unchanged.
+    Check the /ByteRange digest, the PKCS#7 signature and the signer certificate with an independent verifier.
+  evidence:
+    repro: 'NuGet 1.0.1 and the source at 4b83c9f behaved identically. PKCS1, PKCS7 and PKCS7Detached objects
+      never bound to any document, one naming a missing .pfx, all returned true from Verify(); its body in
+      src/public/signature.cpp returns true unconditionally. A signed PDF whose page text was changed from 100 to
+      900 inside the signed range (independent check: message digest mismatch), one with the signature bytes
+      zeroed and one with them overwritten by garbage all returned true from VerifySignature and VerifySigned.
+      Both returned false when bytes were appended after the signed range and for an unsigned file.'
+    verified_on:
+      package: Aspose.PDF.Cpp.FOSS
+      version: 1.0.1
+      date: '2026-11-26'
+  status: open
+- id: PDF-CPP-015
+  subject:
+    kind: package
+    refs:
+    - Aspose::Pdf::Facades::PdfFileSignature
+    - Aspose::Pdf::Forms::Signature
+    - Aspose::Pdf::Forms::PKCS1
+    - Aspose::Pdf::Forms::PKCS7
+    - Aspose::Pdf::Forms::PKCS7Detached
+  applies_to:
+    indexed_commit: 4b83c9fec1e37fd205156770161f6843bac00ceb
+    package_versions:
+    - 1.0.1
+  summary: 'SECURITY: PdfFileSignature::Sign ignores the caller''s certificate and signs with a bundled self-signed
+    test key (CN=Aspose.PDF FOSS Test Signer) whose private part is published in the library source and is present
+    in the NuGet binary.'
+  user_action: Do not sign real documents with this library. Such a signature does not identify you, and anyone
+    holding the published key can produce signatures under the same certificate. Sign with another tool and your
+    own key.
+  evidence:
+    repro: 'On NuGet 1.0.1 and on the source at 4b83c9f, SetCertificate plus a PKCS7 object naming a freshly made
+      caller .pfx, and again a missing .pfx with a wrong password, both signed without error; each embedded
+      certificate was the bundled test signer and the signature verified under it. The private exponent in
+      include/internal/pkcs7_keymat.hpp matches that certificate''s modulus, and a signature made with it by a
+      Python script verified under the certificate. The same modulus and exponent hex strings occur in the x64
+      Release .lib of the package. Certify and the other architectures were not run.'
+    verified_on:
+      package: Aspose.PDF.Cpp.FOSS
+      version: 1.0.1
+      date: '2026-11-26'
+  status: open

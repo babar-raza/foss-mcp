@@ -80,19 +80,24 @@ defects:
   applies_to:
     package_versions:
     - 26.1.0
-  summary: 'Binary STL files written by Aspose.3D.FOSS 26.1.0 have an internally inconsistent header:
-    the declared triangle count implies 1284 bytes, but the actual written file is 1572 bytes (288 bytes
-    unaccounted for).'
-  user_action: Do not assume a binary STL file's header triangle count matches its actual size when
-    written by Aspose.3D.FOSS 26.1.0; verify file size independently if downstream tooling checks header
-    consistency.
+  summary: 'Binary STL from Aspose.3D.FOSS 26.1.0 is corrupt: normals are written as doubles, so records are 62
+    bytes, not 50 (for 24 triangles the declared triangle count implies 1284 bytes but 1572 are written); other
+    readers get wrong geometry.'
+  user_action: Do not give a binary STL saved by this version to another reader or tool; reopening it with this
+    library does not show the problem. The published package offers no ASCII STL option (StlSaveOptions has no
+    content-type setting), so write STL with another library.
   evidence:
-    repro: scene.Save("repro.stl") then read the 80-84 byte header's little-endian triangle count (24,
-      implying 84+24*50=1284 bytes) and compared it to the real file size (1572 bytes).
+    repro: 'Run 2026-11-26 on NuGet 26.1.0 and on the sources at 52b0f00e. A box saved 12 triangles in 828 bytes
+      and a default cylinder 128 in 8020, that is 84 plus 62 per triangle; StlWriter passes the three double
+      components of the normal to BinaryWriter. Reading at a 62-byte stride gave unit normals and the correct
+      bounds; numpy-stl, reading the standard 50-byte records, gave the 2x2x2 box a depth of 3.75 and the cylinder
+      coordinates around 1e28. First recorded 2026-10-29 as a size mismatch: for a count of 24 the declared
+      triangle count implies 1284 bytes, and 1572 were written. Reflection on the package: StlSaveOptions has only
+      a parameterless constructor and no content-type property, and the only static FileFormat STL field is STL.'
     verified_on:
       package: Aspose.3D.FOSS
       version: 26.1.0
-      date: '2026-10-29'
+      date: '2026-11-26'
   status: open
 - id: 3D-NET-001
   subject:
@@ -311,6 +316,89 @@ defects:
       the sources at the indexed commit 52b0f00e: a LambertMaterial named Body with DiffuseColor (1,0,0)
       converted to albedo (1,1,1) and an empty name. At that commit the method body of Shading/PbrMaterial.cs
       is `return new PbrMaterial();`.'
+    verified_on:
+      package: Aspose.3D.FOSS
+      version: 26.1.0
+      date: '2026-11-26'
+  status: open
+# G3/TC-902: verified 2026-11-26 by a .NET 8 program run on NuGet 26.1.0 and on the sources at 52b0f00e. The Sphere ref
+# of the 3MF entry is the narrowest one that reaches the served 3MF round-trip example (its code names no 3MF type), so
+# that entry also follows the two other served examples that build a Sphere.
+- id: 3D-NET-018
+  subject:
+    kind: package
+    refs:
+    - Aspose.ThreeD.Formats.GltfSaveOptions
+    - Aspose.ThreeD.FileFormat
+  applies_to:
+    package_versions:
+    - 26.1.0
+  summary: 'The published Aspose.3D.FOSS 26.1.0 has no FileFormat.GLTF2 or GLTF2_Binary and no GltfSaveOptions
+    constructor taking an argument: code that uses them, such as the served glTF example, does not compile
+    (CS0117, CS1729).'
+  user_action: Do not use those names with the NuGet package; they exist in the indexed source (52b0f00e). The
+    package has FileFormat.GLTF, GLTF_Binary and a parameterless GltfSaveOptions(), and its glTF output is subject
+    to 3D-NET-004.
+  evidence:
+    repro: 'Building the served example "Save a Scene as glTF and Count Its Nodes and Meshes" against NuGet 26.1.0
+      failed with CS1729 on GltfSaveOptions and CS0117 on FileFormat.GLTF2. Reflection on that assembly: the only
+      static FileFormat fields naming glTF are GLTF and GLTF_Binary, and GltfSaveOptions has one parameterless
+      constructor. The assembly built from 52b0f00e also has GLTF2, GLTF2_Binary and constructors taking a
+      FileFormat or a FileContentType.'
+    verified_on:
+      package: Aspose.3D.FOSS
+      version: 26.1.0
+      date: '2026-11-26'
+  status: open
+- id: 3D-NET-019
+  subject:
+    kind: package
+    refs:
+    - Aspose.ThreeD.Formats.Microsoft3MFFormat
+    - Aspose.ThreeD.Formats.Microsoft3MFSaveOptions
+    - Aspose.ThreeD.Entities.Sphere
+  applies_to:
+    package_versions:
+    - 26.1.0
+  summary: '3MF saved by Aspose.3D.FOSS 26.1.0 is invalid XML: 3D/3dmodel.model declares utf-16 but holds UTF-8, so
+    other XML parsers reject it; _rels/.rels also targets " /3D/3dmodel.model", with a leading space.'
+  user_action: Do not hand a 3MF file from this version to another tool unchanged. Rewrite the declaration in
+    3D/3dmodel.model to utf-8 and remove the space from the relationship target, then check that your consumer opens
+    it; reopening it with this library does not show the problem.
+  evidence:
+    repro: 'Saved a box and a sphere to .3mf on NuGet 26.1.0 and on the sources at 52b0f00e: the model part started
+      with the bytes 3C 3F 78 6D, single-byte text, while declaring encoding utf-16; expat, libxml2 and trimesh
+      5.2.2 rejected it, and trimesh loaded both meshes once only that declaration said utf-8. The relationship
+      target held the leading space; System.IO.Packaging still resolved it.'
+    verified_on:
+      package: Aspose.3D.FOSS
+      version: 26.1.0
+      date: '2026-11-26'
+  status: open
+- id: 3D-NET-020
+  subject:
+    kind: package
+    refs:
+    - Aspose.ThreeD.Entities.Box
+    - Aspose.ThreeD.Entities.Sphere
+    - Aspose.ThreeD.Entities.Torus
+    - Aspose.ThreeD.Entities.Cylinder
+    - Aspose.ThreeD.Entities.Pyramid
+  applies_to:
+    package_versions:
+    - 26.1.0
+  summary: 'Primitive ToMesh() in 26.1.0 gives wrong faces: Box has 3 of 6 faces wound inward, Cylinder both end
+    caps, Torus every face, Pyramid one side; a default-range Sphere covers its surface twice, half of it inward.'
+  user_action: 'Do not rely on these meshes where face orientation, area or volume matters (printing, STL, culling):
+    correct the winding yourself or build the polygons, and check the signed volume. For a Sphere, thetaLength
+    Math.PI covers the surface once, but then every face points inward, so reverse each polygon.'
+  evidence:
+    repro: 'Dumped the meshes from NuGet 26.1.0 and from the sources at 52b0f00e (same measurements) and measured
+      them in Python. Box(10,20,30): signed volume 0 (true 6000), 6 of 12 triangles inward. Cylinder(5,5,20):
+      volume 520 (true 1571), the 64 cap triangles inward, the sides outward. Sphere(10,32,16): area 2457 (true
+      1257), volume 0, 448 non-degenerate triangles each way. Torus(10,3): volume -1720, all 1024 triangles inward.
+      Pyramid(10,10,20): the face (0,3,7,4) points inward. A Sphere built with thetaLength pi had area 1247 and
+      every non-degenerate triangle inward.'
     verified_on:
       package: Aspose.3D.FOSS
       version: 26.1.0

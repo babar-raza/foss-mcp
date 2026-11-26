@@ -97,7 +97,8 @@ _ALL_PLATFORMS = ("go", "java", "net", "python", "rust", "typescript")
 # G3/TC-884: go 3 -> 5 (CELLS-GO-002, CELLS-GO-014), net 1 -> 2 (CELLS-NET-010), python 3 -> 5 (CELLS-PY-002,
 # CELLS-PY-009); total 18 -> 23.
 # G3/TC-889: typescript 8 -> 13 (CELLS-TYPESCRIPT-015 to CELLS-TYPESCRIPT-019); total 23 -> 28.
-_EXPECTED_COUNTS = {"go": 5, "java": 1, "net": 2, "python": 5, "rust": 2, "typescript": 13}
+# G3/TC-902: java 1 -> 2 (CELLS-JAVA-005); total 28 -> 29.
+_EXPECTED_COUNTS = {"go": 5, "java": 2, "net": 2, "python": 5, "rust": 2, "typescript": 13}
 # G3/TC-796: two more written typescript entries (typescript 6 -> 8, total 14 -> 16) whose real
 # ledger category is not "upstream-library-bug", so they are not in the category-filtered union
 # below; see this module's docstring.
@@ -122,8 +123,11 @@ _ROUND2_GAP_DISCLOSURE_IDS = frozenset(
 # G3/TC-889 adds five more of the same kind, reproduced 2026-11-26 against the indexed cells/typescript commit fc186507:
 # ``CELLS-TYPESCRIPT-015`` (loaded styles), ``-016`` (no protection written), ``-017`` (auto filter dropped by load),
 # ``-018`` (``HtmlDocument.tables`` always empty) and ``-019`` (load then save damages the file).
+# G3/TC-902: ``CELLS-JAVA-005`` (a workbook with absolute relationship targets loads with no cells and no error),
+# reproduced 2026-11-26 on the published 26.7.0 jar and the indexed source c65329e7.
 _PROJECT_MINTED_IDS = frozenset(
     {
+        "CELLS-JAVA-005",
         "CELLS-GO-014",
         "CELLS-NET-010",
         "CELLS-TYPESCRIPT-015",
@@ -224,15 +228,15 @@ def test_load_known_defects_returns_the_real_written_count_for_this_pilot(platfo
 
 
 def test_sixteen_entries_total_across_all_six_cells_pilots() -> None:
-    """28 real written entries (the test name keeps its history; TC-889 added five project-minted ones to the 23
-    described next): 14 as of TC-656 attempt 3 (the 12 round-2
+    """29 real written entries (the test name keeps its history; TC-889 added five project-minted ones, and TC-902
+    one, to the 23 described next): 14 as of TC-656 attempt 3 (the 12 round-2
     findings TC-645 wrote, plus ``CELLS-TYPESCRIPT-013`` and ``CELLS-GO-012``) - equal to the real "findings
     needing an entry" union total (also 14, see
     ``test_every_real_cells_upstream_library_bug_finding_has_a_written_entry`` below) - plus the seven
     ``_ROUND2_GAP_DISCLOSURE_IDS`` entries (TC-796, TC-858, TC-884) and the ``_PROJECT_MINTED_IDS`` (TC-884's two,
-    TC-889's five)."""
+    TC-889's five, TC-902's one)."""
     total = sum(len(load_known_defects("cells", platform)) for platform in _ALL_PLATFORMS)
-    assert total == 28
+    assert total == 29
     assert total == len(_real_cells_upstream_library_bug_ids()) + len(_ROUND2_GAP_DISCLOSURE_IDS) + len(
         _PROJECT_MINTED_IDS
     )
@@ -379,7 +383,7 @@ def test_exactly_one_package_scoped_entry_the_rust_capability_gap() -> None:
     cells/python's registry lag (CELLS-PY-009), which a caller must meet in the limitations answer; and, since
     G3/TC-889, five cells/typescript defects (CELLS-TYPESCRIPT-015 to -019), package-scoped for the same reason: a
     ref on ``Workbook`` would follow every served example, so the limitations answer is where a ``Workbook`` caller
-    meets them."""
+    meets them; and, since G3/TC-902, cells/java's load data loss (CELLS-JAVA-005), package-scoped for that reason."""
     package_scoped = [
         defect.id
         for platform in _ALL_PLATFORMS
@@ -388,6 +392,7 @@ def test_exactly_one_package_scoped_entry_the_rust_capability_gap() -> None:
     ]
     assert package_scoped == [
         "CELLS-GO-002",
+        "CELLS-JAVA-005",
         "CELLS-PY-009",
         "CELLS-RUST-011",
         "CELLS-TYPESCRIPT-015",

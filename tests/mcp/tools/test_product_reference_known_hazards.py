@@ -192,7 +192,7 @@ def test_other_pilots_manifest_carries_no_known_hazards(path: Path) -> None:
 
 @pytest.mark.parametrize(
     "family,platform",
-    [("email", "net"), ("email", "python"), ("cells", "java"), ("cells", "net")],
+    [("slides", "net"), ("email", "python"), ("pdf", "typescript"), ("cells", "net")],
 )
 def test_other_pilot_limitations_answer_is_unchanged_by_the_known_hazards_field(
     tmp_path: Path, family: str, platform: str
@@ -227,7 +227,12 @@ def test_other_pilot_limitations_answer_is_unchanged_by_the_known_hazards_field(
 
     G3/TC-884: ``pdf/net`` now carries a library-level ``known_defects`` entry (PDF-NET-005, the registry lag),
     which "limitations" merges through the same paragraph mechanism, so it was replaced with ``email/net``,
-    independently confirmed the same way to carry neither; the next test pins what ``pdf/net`` gained."""
+    independently confirmed the same way to carry neither; the next test pins what ``pdf/net`` gained.
+
+    G3/TC-902: ``cells/java`` (CELLS-JAVA-005, load data loss) and ``email/net`` (EML-NET-008, MSG without
+    named-property streams) now carry library-level ``known_defects`` entries, which "limitations" merges through the
+    same paragraph mechanism, so they were replaced with ``pdf/typescript`` and ``slides/net``, independently
+    confirmed the same way to carry neither; ``test_serious_defect_disclosures.py`` pins what the two gained."""
     inputs, readme = _load_baked(tmp_path, family, platform)
     manifest = _real_manifest(family, platform)
     hazards_from_manifest = known_hazards_from_manifest(manifest)

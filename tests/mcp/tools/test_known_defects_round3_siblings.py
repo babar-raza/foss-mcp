@@ -89,7 +89,8 @@ def test_email_net_registry_file_parses_and_validates_against_schema() -> None:
     assert errors == [], f"email/net registry file failed schema validation: {errors}"
     assert document["schema_version"] == 1
     assert document["pilot"] == "email_net"
-    assert len(document["defects"]) == 1
+    # EML-NET-003 and, since G3/TC-902, the MSG named-property entry EML-NET-008.
+    assert [defect["id"] for defect in document["defects"]] == ["EML-NET-003", "EML-NET-008"]
 
 
 def test_pdf_net_registry_file_parses_and_validates_against_schema() -> None:
@@ -109,7 +110,7 @@ def test_pdf_net_registry_file_parses_and_validates_against_schema() -> None:
 
 
 def test_load_known_defects_returns_eml_net_003_with_the_real_shape() -> None:
-    (defect,) = load_known_defects("email", "net")
+    (defect,) = [d for d in load_known_defects("email", "net") if d.id == "EML-NET-003"]
     assert defect.id == "EML-NET-003"
     assert defect.subject.kind == "method"
     assert defect.subject.refs == ("Aspose.Email.Foss.Msg.MapiMessage",)
@@ -165,7 +166,7 @@ def test_pdf_net_003_is_a_real_round3_upstream_library_bug_finding_reclassified_
 
 
 def test_eml_net_003_disclosure_does_not_overstate_the_defect() -> None:
-    (defect,) = load_known_defects("email", "net")
+    (defect,) = [d for d in load_known_defects("email", "net") if d.id == "EML-NET-003"]
     full_text = " ".join((defect.summary, defect.user_action, defect.evidence.repro)).lower()
     assert "bcc" in full_text
     # The real defect is Bcc preserved verbatim, not the whole message being corrupted or lost.
@@ -254,8 +255,9 @@ def test_get_symbol_end_to_end_surfaces_eml_net_003() -> None:
 
     assert isinstance(result, SymbolSignature)
     assert result.fqn == "Aspose.Email.Foss.Msg.MapiMessage"
-    assert len(result.known_defects) == 1
-    assert "bcc" in result.known_defects[0].lower()
+    # EML-NET-003, then G3/TC-902's EML-NET-008 on the same type.
+    assert len(result.known_defects) == 2
+    assert [("bcc" in line.lower()) for line in result.known_defects] == [True, False]
 
 
 def test_get_symbol_resolved_member_savetoeml_also_surfaces_eml_net_003() -> None:
@@ -267,7 +269,8 @@ def test_get_symbol_resolved_member_savetoeml_also_surfaces_eml_net_003() -> Non
 
     assert isinstance(result, ResolvedSignature)
     assert result.fqn == "Aspose.Email.Foss.Msg.MapiMessage"
-    assert len(result.known_defects) == 1
+    assert len(result.known_defects) == 2
+    assert "bcc" in result.known_defects[0].lower()
 
 
 def test_search_symbols_end_to_end_surfaces_eml_net_003() -> None:
@@ -280,7 +283,7 @@ def test_search_symbols_end_to_end_surfaces_eml_net_003() -> None:
     assert isinstance(result, list), f"expected a real symbol hit, got a Miss: {result!r}"
     matches: list[SymbolMatch] = result
     assert len(matches) == 1
-    assert len(matches[0].known_defects) == 1
+    assert len(matches[0].known_defects) == 2
     assert "bcc" in matches[0].known_defects[0].lower()
 
 

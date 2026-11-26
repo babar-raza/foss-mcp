@@ -92,3 +92,29 @@ defects:
       version: c844a467cf7f2503819b655f4d6ceaef91056c40
       date: '2026-11-23'
   status: open
+# G3/TC-902: verified 2026-11-26 by one program built from the sources at c844a467 (g++ 14.4 with -Wno-changes-meaning)
+# and extract-msg 0.58.3. The library has no published package. The wording names only the member the MSG-writing served
+# examples call, so the entry follows them and not the EML-only, read-only or in-memory examples.
+- id: EMAIL-CPP-009
+  subject:
+    kind: package
+    refs:
+    - aspose::email::foss::msg::mapi_message
+  applies_to:
+    package_versions:
+    - c844a467cf7f2503819b655f4d6ceaef91056c40
+  summary: 'MSG output of mapi_message::save at commit c844a467 has an empty __nameid_version1.0 storage (no GUID,
+    entry or string streams), so a strict reader rejects it: extract-msg stops with a StandardViolationError, "Guid
+    stream missing".'
+  user_action: Do not assume other software accepts these MSG files; test with your target reader (Outlook was not
+    tested). In extract-msg, errorBehavior=SUPPRESS_ALL opened them.
+  evidence:
+    repro: 'Built commit c844a467 and wrote a message with a recipient and an attachment through both overloads of
+      save, and a reloaded copy: each held the named-property storage with no streams, and extract_msg.openMsg in its
+      default mode raised StandardViolationError. Adding only three empty streams (__substg1.0_00020102, 00030102
+      and 00040102) let the same reader open them.'
+    verified_on:
+      package: aspose-email-foss/Aspose.Email-FOSS-for-Cpp
+      version: c844a467cf7f2503819b655f4d6ceaef91056c40
+      date: '2026-11-26'
+  status: open

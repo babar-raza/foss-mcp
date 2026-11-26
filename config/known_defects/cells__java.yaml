@@ -26,3 +26,36 @@ defects:
       version: 26.7.0
       date: '2026-10-29'
   status: open
+# G3/TC-902: verified 2026-11-26 by one program run against the published 26.7.0 jar and against the indexed source
+# (c65329e7). The refs are the loading types that only the load example names; a ref on Workbook would follow every
+# served example, so a Workbook caller meets this entry in the limitations and freshness answers.
+- id: CELLS-JAVA-005
+  subject:
+    kind: package
+    refs:
+    - org.aspose.cells_foss.LoadOptions
+    - org.aspose.cells_foss.LoadIssue
+    - org.aspose.cells_foss.LoadDiagnostics
+  applies_to:
+    package_versions:
+    - 26.7.0
+  summary: 'DATA LOSS: loading an XLSX whose workbook relationships use absolute targets (/xl/worksheets/...), as
+    openpyxl writes them, gives its sheets with no cells and no error; saving that workbook then writes empty
+    sheets.'
+  user_action: 'Do not trust a load of a file made by another tool, with or without LoadOptions (strict mode
+    included, from a path or a stream): check that the expected cells hold values before saving, and never save
+    over the source. A file whose targets in xl/_rels/workbook.xml.rels are relative (worksheets/sheet1.xml)
+    loaded correctly, so rewrite absolute targets that way first.'
+  evidence:
+    repro: 'Ran one Java program on the Maven Central 26.7.0 jar and on the sources at c65329e7, with identical
+      results. A two-sheet workbook written by openpyxl 3.1.5 (targets /xl/worksheets/sheet1.xml and sheet2.xml)
+      loaded with strict mode off and on, and from an input stream: both sheet names were present, every probed
+      cell was null, load diagnostics reported no repair, no data-loss risk and no issue, and the saved file
+      held two sheets with no cells (read with openpyxl). The same file with only the /xl/ prefix removed from
+      those targets loaded every probed value and formula. At c65329e7 XlsxWorkbookSerializer prefixes xl/ to
+      each worksheet target.'
+    verified_on:
+      package: org.aspose:aspose-cells-foss
+      version: 26.7.0
+      date: '2026-11-26'
+  status: open

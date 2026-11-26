@@ -552,8 +552,35 @@ def _real_round3_issues() -> list[dict[str, Any]]:
 #   (``getPicture().getImage()`` is null), ``3D-JAVA-015`` (binary STL does not round-trip), ``3D-JAVA-016``
 #   (``FileFormat.detect`` reads only the name; jar and source differ in ``getExtension`` and STLASCII) and
 #   ``3D-JAVA-017`` (jar and source differ in the ``NurbsCurve`` rational default).
+# - G3/TC-902 (REQ-G3-015), project-minted ids with no round-2/round-3 audit record: serious defects that independent
+#   runs reported, each reproduced on 2026-11-26 before recording (published package where one exists, and the indexed
+#   source). ``CELLS-JAVA-005`` (absolute relationship targets load with no cells), ``PDF-CPP-014`` (no cryptographic
+#   signature verification), ``PDF-CPP-015`` (signing with a bundled test key), ``3D-NET-018`` (glTF names missing from
+#   the published package), ``3D-NET-019`` (invalid 3MF), ``3D-NET-020`` (wrong primitive faces),
+#   ``3D-TYPESCRIPT-011`` to ``-016`` (glTF export, FBX import, binary STL import, 3MF, OBJ export, Euler angles),
+#   ``PAGE-PYTHON-012`` (XPS without content types), ``PAGE-PYTHON-013`` (XMP breaks PostScript), ``EML-NET-008`` and
+#   ``EMAIL-CPP-009`` (MSG without named-property streams), ``SLIDES-PY-009`` and ``-010`` (schema-invalid transition
+#   and table output of the released 26.8.0).
 _ADDITIONAL_DISCLOSABLE_IDS: frozenset[str] = frozenset(
     {
+        "CELLS-JAVA-005",
+        "PDF-CPP-014",
+        "PDF-CPP-015",
+        "3D-NET-018",
+        "3D-NET-019",
+        "3D-NET-020",
+        "3D-TYPESCRIPT-011",
+        "3D-TYPESCRIPT-012",
+        "3D-TYPESCRIPT-013",
+        "3D-TYPESCRIPT-014",
+        "3D-TYPESCRIPT-015",
+        "3D-TYPESCRIPT-016",
+        "PAGE-PYTHON-012",
+        "PAGE-PYTHON-013",
+        "EML-NET-008",
+        "EMAIL-CPP-009",
+        "SLIDES-PY-009",
+        "SLIDES-PY-010",
         "CELLS-TYPESCRIPT-015",
         "CELLS-TYPESCRIPT-016",
         "CELLS-TYPESCRIPT-017",
@@ -710,7 +737,9 @@ def test_registry_entry_count_equals_upstream_library_bug_issue_count() -> None:
         f"issue count ({len(upstream_issue_ids)})"
     )
 
-    # Sanity anchor only, not a floor on the future: as of G3/TC-889 (2026-11-26) this real count is
+    # Sanity anchor only, not a floor on the future: as of G3/TC-902 (2026-11-26) this real count is
+    # 116 (98 as of TC-889, plus TC-902's eighteen additive ids named in ``_ADDITIONAL_DISCLOSABLE_IDS``'s comment);
+    # earlier, as of G3/TC-889 (2026-11-26), it was
     # 98 (89 as of TC-884, plus TC-889's own nine additive ids named in ``_ADDITIONAL_DISCLOSABLE_IDS``'s comment);
     # earlier, as of G3/TC-884 (2026-11-26), it was
     # 89 (78 as of TC-859, plus TC-884's own eleven additive ids named in ``_ADDITIONAL_DISCLOSABLE_IDS``'s comment);
@@ -741,7 +770,7 @@ def test_registry_entry_count_equals_upstream_library_bug_issue_count() -> None:
     # upstream-library-bug finding (and its matching entry) is expected to move both sides
     # together and may need to update this comment and number; the equality assertion above is
     # the one that must hold forever.
-    assert len(upstream_issue_ids) == 98
+    assert len(upstream_issue_ids) == 116
 
 
 # --------------------------------------------------------------------------------------------

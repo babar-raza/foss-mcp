@@ -132,14 +132,15 @@ _PILOTS: tuple[tuple[str, str], ...] = (
 # project-minted PAGE-PYTHON-011 (page/python 2 -> 3), plus TC-772's own project-minted
 # WORDS-PY-013 (words/python 1 -> 2), plus (after TC-853 removed tex/python, 18 -> 17) TC-856's own
 # WORDS-PY-004 (words/python 2 -> 3; 17 -> 18), plus TC-858's own EMAIL-CPP-004 (email/cpp 3 -> 4; 18 -> 19), plus
-# TC-859's own PAGE-PYTHON-005 (page/python 3 -> 4) and WORDS-PY-009 (words/python 3 -> 4; 19 -> 21).
+# TC-859's own PAGE-PYTHON-005 (page/python 3 -> 4) and WORDS-PY-009 (words/python 3 -> 4; 19 -> 21), plus TC-902's
+# EMAIL-CPP-009 (email/cpp 4 -> 5), PAGE-PYTHON-012 and PAGE-PYTHON-013 (page/python 4 -> 6; 21 -> 24).
 _EXPECTED_COUNTS: dict[tuple[str, str], int] = {
     ("barcode", "python"): 1,
-    ("email", "cpp"): 4,
+    ("email", "cpp"): 5,
     ("email", "python"): 1,
     ("imaging", "net"): 5,
     ("note", "python"): 2,
-    ("page", "python"): 4,
+    ("page", "python"): 6,
     ("words", "python"): 4,
 }
 
@@ -185,8 +186,21 @@ IMAGING_NET_COMMIT = "c5e77bdc7b4a5c19190b6dfae5ae9d420b5886fa"
 #   ``Paragraph(children=[...])`` works only through a private wrap-validator on a private ``_children`` slot; re-verified
 #   2026-11-23 by a static read of ``light_document_model.py`` at the indexed commit ``2d2efee2`` (26.7.0 is not on PyPI).
 #   A missing documentation caveat, so the audit never filed it as ``"upstream-library-bug"``.
+# - ``EMAIL-CPP-009``, ``PAGE-PYTHON-012``, ``PAGE-PYTHON-013`` (G3/TC-902): project-minted ids with no audit record,
+#   reproduced 2026-11-26 by a program: MSG output without named-property streams (rejected by extract-msg), XPS written
+#   without ``[Content_Types].xml``, and ``set_xmp`` output that Ghostscript rejects.
 _ADDITIONAL_DISCLOSABLE_IDS: frozenset[str] = frozenset(
-    {"PAGE-PYTHON-011", "WORDS-PY-013", "WORDS-PY-004", "EMAIL-CPP-004", "PAGE-PYTHON-005", "WORDS-PY-009"}
+    {
+        "PAGE-PYTHON-011",
+        "WORDS-PY-013",
+        "WORDS-PY-004",
+        "EMAIL-CPP-004",
+        "PAGE-PYTHON-005",
+        "WORDS-PY-009",
+        "EMAIL-CPP-009",
+        "PAGE-PYTHON-012",
+        "PAGE-PYTHON-013",
+    }
 )
 
 
@@ -277,8 +291,9 @@ def test_sixteen_entries_total_across_all_eight_pilots() -> None:
     # would obscure the history of this module's own counts the way every other widening comment
     # here documents).
     # re-pinned by TC-853: 18 -> 17 (TEX-PYTHON-001 retired, see _PILOTS); by TC-856: 17 -> 18 (WORDS-PY-004);
-    # by TC-858: 18 -> 19 (EMAIL-CPP-004); by TC-859: 19 -> 21 (PAGE-PYTHON-005, WORDS-PY-009).
-    assert len(_all_written_defects()) == 21
+    # by TC-858: 18 -> 19 (EMAIL-CPP-004); by TC-859: 19 -> 21 (PAGE-PYTHON-005, WORDS-PY-009);
+    # by TC-902: 21 -> 24 (EMAIL-CPP-009, PAGE-PYTHON-012, PAGE-PYTHON-013).
+    assert len(_all_written_defects()) == 24
 
 
 def test_tex_python_has_no_registry_file_any_more() -> None:
@@ -321,12 +336,15 @@ def test_every_real_upstream_library_bug_finding_has_a_written_entry() -> None:
     # project-minted ``PAGE-PYTHON-011``), plus TC-772's own project-minted ``WORDS-PY-013``.
     # re-pinned by TC-858: 18 -> 19 (TC-858's own project-allowlisted ``EMAIL-CPP-004``).
     # re-pinned by TC-859: 19 -> 21 (TC-859's own project-allowlisted ``PAGE-PYTHON-005`` and ``WORDS-PY-009``).
+    # re-pinned by TC-902: 21 -> 24 (``EMAIL-CPP-009``, ``PAGE-PYTHON-012``, ``PAGE-PYTHON-013``).
     assert expected_ids == written_ids
-    assert len(expected_ids) == 21
+    assert len(expected_ids) == 24
 
 
 def test_every_written_defect_id_is_one_of_the_sixteen_named_ids() -> None:
-    """The exact 21 ids this module's own history named (the 15 original round-2 ids, plus
+    """TC-902 added ``EMAIL-CPP-009``, ``PAGE-PYTHON-012`` and ``PAGE-PYTHON-013`` to the 21 ids below.
+
+    The exact 21 ids this module's own history named (the 15 original round-2 ids, plus
     TC-656's own ``PAGE-PYTHON-010``, plus TC-767's own project-minted ``PAGE-PYTHON-011``, plus
     TC-772's own project-minted ``WORDS-PY-013``, plus TC-856's own ``WORDS-PY-004``, plus TC-858's own
     ``EMAIL-CPP-004``, plus TC-859's own ``PAGE-PYTHON-005`` and ``WORDS-PY-009``; test name kept for the record rather than
@@ -341,6 +359,7 @@ def test_every_written_defect_id_is_one_of_the_sixteen_named_ids() -> None:
         "EMAIL-CPP-002",
         "EMAIL-CPP-003",
         "EMAIL-CPP-004",
+        "EMAIL-CPP-009",
         "EMAIL-PY-006",
         "IMAGING-NET-001",
         "IMAGING-NET-002",
@@ -353,6 +372,8 @@ def test_every_written_defect_id_is_one_of_the_sixteen_named_ids() -> None:
         "PAGE-PYTHON-006",
         "PAGE-PYTHON-010",
         "PAGE-PYTHON-011",
+        "PAGE-PYTHON-012",
+        "PAGE-PYTHON-013",
         "WORDS-PY-004",
         "WORDS-PY-008",
         "WORDS-PY-009",

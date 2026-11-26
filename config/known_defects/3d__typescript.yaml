@@ -57,19 +57,166 @@ defects:
   applies_to:
     package_versions:
     - 24.12.0
-  summary: 'Scene.save to .fbx falls through to the OBJ exporter in @aspose/3d 24.12.0:
-    the output is OBJ text in a file named .fbx, or a 0-byte file for geometry under a
-    child node.'
-  user_action: Do not use Scene.save() with a .fbx path in @aspose/3d 24.12.0. Use another
-    supported format, and check the output file size and content before relying on it.
+  summary: 'Scene.save to .fbx falls through to the OBJ exporter in @aspose/3d 24.12.0: the output is OBJ text in a
+    file named .fbx, and for geometry under a child node no file is written at all, with no error.'
+  user_action: Do not use Scene.save() with a .fbx path in @aspose/3d 24.12.0. Use another library to write FBX,
+    and check that the output file exists and holds what you expect.
   evidence:
-    repro: 'Static read of src/aspose/threed/Scene.ts save() at commit 66cb26df3b031f0bf6976d4e88dc89721983afa4:
-      the extension branches cover 3mf, stl, gltf, glb, dae and obj only; with no format
-      matched the fallback selects ObjFormat. Recorded as reproduced on 2026-11-11: root-level
-      geometry yields OBJ text in a .fbx file, and geometry under a child node yields a
-      0-byte file, with no error.'
+    repro: 'Built the sources at commit 66cb26df3b031f0bf6976d4e88dc89721983afa4 (the package is not on the npm
+      registry) and ran them on 2026-11-26: a mesh on the root node saved to .fbx gave 134 bytes of OBJ text, and
+      the same mesh under a child node created no file. In src/aspose/threed/Scene.ts save() no branch matches
+      .fbx, so the fallback selects ObjFormat.'
     verified_on:
       package: '@aspose/3d'
       version: 24.12.0
-      date: '2026-11-11'
+      date: '2026-11-26'
+  status: open
+# G3/TC-902: verified 2026-11-26 by Node programs run against the sources at 66cb26df, built with npm run build
+# (@aspose/3d is not on the npm registry). The refs name format and transform types, not Scene, which most served
+# examples name; only the served example that configures binary glTF save options names one of them.
+- id: 3D-TYPESCRIPT-011
+  subject:
+    kind: package
+    refs:
+    - aspose.threed.formats.gltf.GltfSaveOptions.GltfSaveOptions
+    - aspose.threed.formats.gltf.GltfExporter.GltfExporter
+    - aspose.threed.formats.gltf.GltfFormat.GltfFormat
+  applies_to:
+    package_versions:
+    - 24.12.0
+  summary: 'DATA LOSS: glTF export in @aspose/3d 24.12.0 corrupts index data (a saved .gltf reloads with indices such
+    as 1073741824 and fails validation), and saving a scene with a mesh to .glb, or with binaryMode, throws
+    RangeError.'
+  user_action: Do not export glTF or GLB with this build, and do not use a .gltf it wrote; export with another
+    library. Setting GltfSaveOptions.binaryMode does not make the export work.
+  evidence:
+    repro: 'A two-triangle mesh saved to .gltf: the JSON declared a buffer of 18 bytes under buffer views of 48 and
+      24 bytes, the Khronos glTF validator reported 6 errors (BUFFER_VIEW_TOO_LONG, ACCESSOR_INDEX_OOB,
+      SCENE_NON_ROOT_NODE), and reloading it with this library gave the polygons (1073741824,0,0) and
+      (1073741824,1065353216,0). Saving the same mesh to .glb, under a child or on the root node, and with
+      GltfSaveOptions.binaryMode true, threw RangeError (offset out of range); an empty scene saved.'
+    verified_on:
+      package: '@aspose/3d'
+      version: 24.12.0
+      date: '2026-11-26'
+  status: open
+- id: 3D-TYPESCRIPT-012
+  subject:
+    kind: package
+    refs:
+    - aspose.threed.formats.fbx.FbxImporter.FbxImporter
+    - aspose.threed.formats.fbx.FbxFormat.FbxFormat
+    - aspose.threed.formats.fbx.FbxLoadOptions.FbxLoadOptions
+  applies_to:
+    package_versions:
+    - 24.12.0
+  summary: 'FBX import does not work in @aspose/3d 24.12.0: FbxImporter.open, openFromStream and importScene throw
+    (binary files: tokenize is not implemented), and Scene.fromFile on an .fbx file returns an empty mesh with no
+    error.'
+  user_action: Do not load FBX with this build; convert the file with another tool first. After any Scene.open or
+    Scene.fromFile call, check that the meshes hold control points.
+  evidence:
+    repro: 'A hand-written ASCII FBX 7.4 file with one triangle: FbxImporter.open, openFromStream and importScene
+      each threw TypeError (reading getFirstElement of null), as did an empty file; a minimal binary header threw
+      "BinaryTokenizer.tokenize is not implemented". Scene.fromFile on both returned one mesh with no control points
+      and no polygons.'
+    verified_on:
+      package: '@aspose/3d'
+      version: 24.12.0
+      date: '2026-11-26'
+  status: open
+- id: 3D-TYPESCRIPT-013
+  subject:
+    kind: package
+    refs:
+    - aspose.threed.formats.stl.StlImporter.StlImporter
+    - aspose.threed.formats.stl.StlFormat.StlFormat
+    - aspose.threed.formats.stl.StlLoadOptions.StlLoadOptions
+  applies_to:
+    package_versions:
+    - 24.12.0
+  summary: 'Binary STL import in @aspose/3d 24.12.0 reads each triangle''s normal as its first vertex and drops the
+    third vertex, so a standard file loads with wrong geometry and no error.'
+  user_action: Do not load binary STL with this build. Convert the file to ASCII STL first (a one-triangle ASCII
+    file loaded correctly), and compare loaded coordinates with the source.
+  evidence:
+    repro: 'A standard 50-byte-record file with normal (0,0,1) and vertices (0,0,0), (2,0,0), (0,3,0) loaded as the
+      control points (0,0,1), (0,0,0), (2,0,0). In a two-triangle file the second triangle was shifted the same way.
+      The same triangle written as ASCII STL loaded with its three vertices.'
+    verified_on:
+      package: '@aspose/3d'
+      version: 24.12.0
+      date: '2026-11-26'
+  status: open
+- id: 3D-TYPESCRIPT-014
+  subject:
+    kind: package
+    refs:
+    - aspose.threed.formats.threemf.ThreeMfImporter.ThreeMfImporter
+    - aspose.threed.formats.threemf.ThreeMfExporter.ThreeMfExporter
+    - aspose.threed.formats.threemf.ThreeMfFormat.ThreeMfFormat
+  applies_to:
+    package_versions:
+    - 24.12.0
+  summary: '3MF in @aspose/3d 24.12.0 does not round-trip: loading the library''s own 3MF throws TypeError
+    (rotation[0].eulerAngles is not a function), and saving a mesh held by the root node writes no file and no
+    error.'
+  user_action: Do not rely on 3MF export or import with this build; use another library, and after a save check
+    that the file exists.
+  evidence:
+    repro: 'A two-triangle mesh under a child node saved to .3mf gave a file that Scene.fromFile rejected with
+      TypeError "rotation[0].eulerAngles is not a function". The same mesh added to the root node and saved to .3mf
+      raised nothing and created no file.'
+    verified_on:
+      package: '@aspose/3d'
+      version: 24.12.0
+      date: '2026-11-26'
+  status: open
+- id: 3D-TYPESCRIPT-015
+  subject:
+    kind: package
+    refs:
+    - aspose.threed.formats.obj.ObjExporter.ObjExporter
+    - aspose.threed.formats.obj.ObjSaveOptions.ObjSaveOptions
+    - aspose.threed.formats.obj.ObjFormat.ObjFormat
+  applies_to:
+    package_versions:
+    - 24.12.0
+  summary: 'DATA LOSS: OBJ export in @aspose/3d 24.12.0 writes nothing when the root node holds no mesh, as with a
+    mesh under a child node: no file and no error, and an older file at that path is left unchanged.'
+  user_action: Put the mesh on the root node (scene.rootNode.addEntity), which exported correctly, or use another
+    exporter; after every OBJ save check that the file exists and is new.
+  evidence:
+    repro: 'A mesh under a child node saved to .obj created no file; so did a scene with meshes on a child, a
+      grandchild and a second child. A file already at the path kept its old content. The same mesh on the root node
+      gave 142 bytes with its vertices and faces. In ObjExporter._collectNodes the child nodes are visited only
+      when the current node itself holds a mesh.'
+    verified_on:
+      package: '@aspose/3d'
+      version: 24.12.0
+      date: '2026-11-26'
+  status: open
+- id: 3D-TYPESCRIPT-016
+  subject:
+    kind: package
+    refs:
+    - aspose.threed.Transform.Transform
+    - aspose.threed.utilities.Quaternion.Quaternion
+  applies_to:
+    package_versions:
+    - 24.12.0
+  summary: 'Transform.setEulerAngles(rx, ry, rz) in @aspose/3d 24.12.0 applies the angles to the wrong axes: rx turns
+    about Y, ry about Z and rz about X; Quaternion.fromEulerAngle builds the same permuted rotation.'
+  user_action: 'For a rotation about one axis, pass the angle in radians as the third argument for X, the first for Y
+    and the second for Z, or give setRotation your own quaternion; combined angles were not tested, so check the
+    resulting positions.'
+  evidence:
+    repro: 'For each single angle pi/2, measured the world position of child nodes at the three unit points:
+      setEulerAngles(a,0,0) moved (0,0,1) to (1,0,0) and left the Y axis fixed; (0,a,0) moved (1,0,0) to (0,1,0)
+      and left Z fixed; (0,0,a) moved (0,1,0) to (0,0,1) and left X fixed. Quaternion.fromEulerAngle(pi/2,0,0) held
+      its vector part on Y. setRotation with a quaternion about X moved (0,1,0) to (0,0,1).'
+    verified_on:
+      package: '@aspose/3d'
+      version: 24.12.0
+      date: '2026-11-26'
   status: open

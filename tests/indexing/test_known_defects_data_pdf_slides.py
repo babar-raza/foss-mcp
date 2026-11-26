@@ -79,13 +79,14 @@ _FILES_BY_PILOT = {
 # The real entry count this card wrote per pilot (1 + 2 + 1 + 1 + 1 = 6, matching the 6 real
 # round-2 findings selected below), plus G3/TC-859's three ``_ROUND2_GAP_DISCLOSURE_IDS`` entries
 # (slides/cpp 1 -> 2, slides/net 1 -> 2, slides/python 1 -> 2; total 6 -> 9), plus G3/TC-884's
-# ``PDF-JAVA-009`` (pdf/java 2 -> 3; total 9 -> 10).
+# ``PDF-JAVA-009`` (pdf/java 2 -> 3; total 9 -> 10), plus G3/TC-902's ``PDF-CPP-014``/``PDF-CPP-015`` (pdf/cpp 1 -> 3)
+# and ``SLIDES-PY-009``/``SLIDES-PY-010`` (slides/python 2 -> 4; total 10 -> 14).
 _EXPECTED_COUNTS = {
-    ("pdf", "cpp"): 1,
+    ("pdf", "cpp"): 3,
     ("pdf", "java"): 3,
     ("slides", "cpp"): 2,
     ("slides", "net"): 2,
-    ("slides", "python"): 2,
+    ("slides", "python"): 4,
 }
 # G3/TC-859: three further written entries whose real round-2 ledger category is not "upstream-library-bug"
 # (``SLIDES-CPP-003`` RD2-229 ``mcp-docs-quality``, ``SLIDES-NET-007`` RD2-250 ``coverage-gap``, ``SLIDES-PY-005``
@@ -94,7 +95,12 @@ _EXPECTED_COUNTS = {
 _ROUND2_GAP_DISCLOSURE_IDS = frozenset({"SLIDES-CPP-003", "SLIDES-NET-007", "SLIDES-PY-005"})
 # G3/TC-884: a project-minted id (no audit round recorded it): Maven Central lists a pdf/java release newer than the
 # index and than the registry check the answers quote. An explicit, additive list.
-_PROJECT_MINTED_IDS = frozenset({"PDF-JAVA-009"})
+# G3/TC-902: four more, reproduced 2026-11-26 by programs: pdf/cpp signatures are not cryptographically checked (-014)
+# and are made with a bundled test key (-015); the released slides/python 26.8.0 writes schema-invalid transition (-009)
+# and table (-010) output.
+_PROJECT_MINTED_IDS = frozenset(
+    {"PDF-JAVA-009", "PDF-CPP-014", "PDF-CPP-015", "SLIDES-PY-009", "SLIDES-PY-010"}
+)
 
 
 def _load_schema() -> dict:
@@ -156,10 +162,11 @@ def test_load_known_defects_returns_the_real_written_count_for_this_pilot(family
 
 
 def test_six_entries_total_across_all_five_pdf_slides_pilots() -> None:
-    """10 real written entries (the test name keeps its history): the 6 round-2 upstream-library-bug findings,
-    G3/TC-859's three ``_ROUND2_GAP_DISCLOSURE_IDS`` entries and G3/TC-884's one ``_PROJECT_MINTED_IDS`` entry."""
+    """14 real written entries (the test name keeps its history): the 6 round-2 upstream-library-bug findings,
+    G3/TC-859's three ``_ROUND2_GAP_DISCLOSURE_IDS`` entries and the ``_PROJECT_MINTED_IDS`` (G3/TC-884's one,
+    G3/TC-902's four)."""
     total = sum(len(load_known_defects(family, platform)) for family, platform in _PILOTS)
-    assert total == 10
+    assert total == 14
     assert total == len(_real_round2_pdf_slides_upstream_library_bug_ids()) + len(
         _ROUND2_GAP_DISCLOSURE_IDS
     ) + len(_PROJECT_MINTED_IDS)
@@ -195,7 +202,7 @@ def test_every_real_round2_pdf_slides_upstream_library_bug_finding_has_a_written
         f"{expected_ids - written_ids}"
     )
     # The written set equals the 6 real findings named in this card PLUS exactly the three G3/TC-859
-    # round-2-gap disclosure ids and G3/TC-884's one project-minted id - nothing more, nothing less.
+    # round-2-gap disclosure ids and the project-minted ids (TC-884, TC-902) - nothing more, nothing less.
     assert expected_ids | _ROUND2_GAP_DISCLOSURE_IDS | _PROJECT_MINTED_IDS == written_ids
     assert len(expected_ids) == 6
 
@@ -232,10 +239,7 @@ def test_pdf_cpp_001_is_method_scoped_not_a_whole_library_claim() -> None:
     """The card's own headline AES-256 finding is about one specific method
     (``Document::Encrypt``), not the whole library - ``subject.kind`` must be ``method``, never
     ``package``, matching this card's own instructions."""
-    defects = load_known_defects("pdf", "cpp")
-    assert len(defects) == 1
-    defect = defects[0]
-    assert defect.id == "PDF-CPP-001"
+    (defect,) = [d for d in load_known_defects("pdf", "cpp") if d.id == "PDF-CPP-001"]
     assert defect.subject.kind == "method"
     # G3/TC-660: widened to add the two real siblings this entry's own repro text names
     # (Aspose::Pdf::Text::TextAbsorber, Aspose::Pdf::CryptoAlgorithm) alongside the original

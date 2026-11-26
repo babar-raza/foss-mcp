@@ -25,3 +25,30 @@ defects:
       version: 26.7.0
       date: '2026-11-02'
   status: open
+# G3/TC-902: verified 2026-11-26 by one program run on NuGet 26.7.0 and on the sources at 59125b47 (built with the .NET
+# 10 SDK), reading every file with extract-msg 0.58.3. MapiMessage is the only type the served MSG examples name, so
+# the entry also follows the served EML-only example, which names it too.
+- id: EML-NET-008
+  subject:
+    kind: package
+    refs:
+    - Aspose.Email.Foss.Msg.MapiMessage
+  applies_to:
+    package_versions:
+    - 26.7.0
+  summary: 'MSG files written by Aspose.Email.Foss 26.7.0 have an empty __nameid_version1.0 storage (no GUID, entry
+    or string streams), so a strict reader rejects them: extract-msg stops with "Guid stream missing from named
+    properties".'
+  user_action: Do not assume other software accepts these MSG files; test with your target reader (Outlook was not
+    tested). In extract-msg, errorBehavior=SUPPRESS_ALL read the subject, recipients and attachments.
+  evidence:
+    repro: 'On NuGet 26.7.0 and on the sources at 59125b47, a new message, one converted from EML, one with an
+      embedded message, one with an extra property and a reloaded and rewritten one all held the named-property
+      storage with no streams, and extract_msg.openMsg in its default mode raised StandardViolationError for each.
+      Adding only three empty streams (__substg1.0_00020102, 00030102 and 00040102) to the package''s files let the
+      same reader open all five.'
+    verified_on:
+      package: Aspose.Email.Foss
+      version: 26.7.0
+      date: '2026-11-26'
+  status: open

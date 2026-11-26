@@ -62,3 +62,59 @@ defects:
       version: 26.8.0
       date: '2026-11-23'
   status: open
+# G3/TC-902: verified 2026-11-26 by one program run on the PyPI wheel 26.8.0 and on the sources at 4e63447b (which also
+# report 26.8.0), validating every file with the Open XML SDK 3.3.0. The table entry reaches its served example through
+# ShapeCollection.add_table, which no other served example calls.
+- id: SLIDES-PY-009
+  subject:
+    kind: package
+    refs:
+    - aspose.slides_foss.slideshow.TransitionType
+    - aspose.slides_foss.slideshow.TransitionType.TransitionType
+    - aspose.slides_foss.slideshow.SlideShowTransition
+    - aspose.slides_foss.slideshow.SlideShowTransition.SlideShowTransition
+  applies_to:
+    package_versions:
+    - 26.8.0
+  summary: 'The released aspose-slides-foss 26.8.0 writes p:transition before p:clrMapOvr, so a slide with a
+    transition is schema-invalid, though the library reads it back. The indexed source (4e63447b) writes the valid
+    order.'
+  user_action: Do not rely on a deck with transitions written by the PyPI release; install from the indexed commit
+    4e63447b, whose output passed validation, or check the file in your target application (PowerPoint was not
+    tested).
+  evidence:
+    repro: 'A circle transition with timed advance, a fade, a timing-only change and a reloaded copy, written with the
+      PyPI 26.8.0 wheel, each gave one Open XML SDK schema error (unexpected clrMapOvr after transition); an empty
+      deck gave none. The same program on the sources at 4e63447b wrote clrMapOvr first and all of those files had 0
+      errors.'
+    verified_on:
+      package: aspose-slides-foss
+      version: 26.8.0
+      date: '2026-11-26'
+  status: open
+- id: SLIDES-PY-010
+  subject:
+    kind: package
+    refs:
+    - aspose.slides_foss.ShapeCollection
+    - aspose.slides_foss.ShapeCollection.ShapeCollection
+    - aspose.slides_foss.Table
+    - aspose.slides_foss.Table.Table
+  applies_to:
+    package_versions:
+    - 26.8.0
+  summary: 'A table added with add_table in the released aspose-slides-foss 26.8.0 holds a:graphicFrameLocking, which
+    the schema does not allow, so the deck is schema-invalid. The indexed source (4e63447b) writes
+    a:graphicFrameLocks.'
+  user_action: Do not rely on a deck with tables written by the PyPI release; install from the indexed commit
+    4e63447b, whose output passed validation, or check the file in your target application (PowerPoint was not
+    tested).
+  evidence:
+    repro: 'A plain one-cell table and a merged, banded table made by add_table on the PyPI 26.8.0 wheel each gave one
+      Open XML SDK schema error naming a:graphicFrameLocking inside cNvGraphicFramePr; an empty deck gave none. On the
+      sources at 4e63447b the frame held a:graphicFrameLocks and both files had 0 errors.'
+    verified_on:
+      package: aspose-slides-foss
+      version: 26.8.0
+      date: '2026-11-26'
+  status: open
