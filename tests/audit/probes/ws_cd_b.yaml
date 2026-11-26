@@ -7,16 +7,19 @@
 - id: PDF-CPP-008
   row: RD2-183
   pilot: pdf/cpp
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: find_examples
     args:
       query: watermark
       top_k: 3
   expect:
-    found: false
-  evidence: 'Left OPEN: pdf/cpp now serves 11 verified examples against pdf/python''s 20, but ''watermark'' still misses
-    on pdf/cpp (the index has WatermarkArtifact and WatermarkAnnotation) and no answer says its example coverage lags.'
+    found: true
+    result_contains:
+    - Add a diagonal text watermark to a PDF page
+    - WatermarkArtifact
+  evidence: 'FIXED after TC-893 (2026-11-26): ''watermark'' answers with a verified WatermarkArtifact program; pdf/cpp now
+    serves 18 verified examples against pdf/python''s 20.'
 - id: PDF-CPP-011
   row: RD2-186
   pilot: pdf/cpp
@@ -37,16 +40,20 @@
 - id: PDF-GO-002
   row: RD2-189
   pilot: pdf/go
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: find_examples
     args:
       query: rotate
       top_k: 3
   expect:
-    found: false
-  evidence: 'Left OPEN: 17 verified examples (minimum 16) now answer watermark, extract, merge, split, encrypt, markdown,
-    metadata, image and fill form, but text, rotate, crop, annotate, search, sign, redact and ''create document'' miss.'
+    found: true
+    result_contains:
+    - Rotate selected pages of a PDF document clockwise
+    - pdf.Rotate90
+  evidence: 'FIXED after TC-893 (2026-11-26): verified programs create a document with text, rotate, crop, annotate, search,
+    sign and redact; ''text'', ''rotate'', ''crop'', ''annotate'', ''search'', ''sign'', ''redact'' and ''create document''
+    answer. OCR needs an external AI service and has no example.'
 - id: PDF-GO-003
   row: RD2-190
   pilot: pdf/go
@@ -137,17 +144,21 @@
 - id: PDF-TS-007
   row: RD2-223
   pilot: pdf/typescript
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: find_examples
     args:
       query: watermark
       top_k: 5
   expect:
-    found: false
-  evidence: 'Left OPEN: 12 verified examples (minimum 12) now answer text, bookmark, annotation, form, image, redact, render,
-    layers and flatten, but watermark, table, merge, split, rotate, PDF/A and flow miss and ''signature'' only reaches a
-    loose page-rendering hit.'
+    found: true
+    result_contains:
+    - Add a diagonal text watermark to every page
+    - AddWatermark
+  evidence: 'FIXED after TC-893 (2026-11-26): verified watermark, signing, PDF/A, merge/split, table, rotation and two-column
+    flow programs are served; ''watermark'', ''table'', ''merge'', ''split'', ''rotate'', ''flow'', ''signature'' and ''pdfa''
+    answer. The literal query ''PDF/A'' is still read as the family word ''pdf'' alone (''pdfa'' and ''convert to PDF/A''
+    answer), and ''repair'' has no example.'
 - id: SLIDES-JAVA-003
   row: RD2-237
   pilot: slides/java

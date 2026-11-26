@@ -5,7 +5,7 @@ library_commit: 4b83c9fec1e37fd205156770161f6843bac00ceb
 language: cpp
 examples:
 - title: Build Positioned Text and Recover It With TextFragmentAbsorber After Reload
-  description: Builds a from-scratch document with one positioned text fragment via TextBuilder and FontRepository, saves it, reopens the saved file as a fresh Document, and recovers the exact text with a phrase-search TextFragmentAbsorber, checking both the match count and the recovered text.
+  description: Add text to a page. Puts one text fragment at a chosen position on a new page with TextBuilder and FontRepository, saves, reopens, and recovers the exact text with a TextFragmentAbsorber, checking the match count and text.
   symbols:
   - Document
   - PageCollection.Add
@@ -367,7 +367,7 @@ examples:
     }
   code_sha256: dd7d118c966c7c22135500c19c44e0a38b50dd3c715c421ba651e86142a6a202
 - kind: upstream-sample
-  title: Update a document's title, author and subject and read them back
+  title: 'Update a document''s metadata: title, author and subject, then read back'
   description: Writes a tiny one-page PDF that has an Info dictionary, reads its title and author through Document::Info, changes the title, author and subject plus a custom key, saves with an incremental update and reads the new values from the saved file.
   symbols:
   - Document
@@ -562,3 +562,409 @@ examples:
     commit: 4b83c9fec1e37fd205156770161f6843bac00ceb
     license: MIT
     adaptation: Extracted the vector graphics page of the showcase program into a standalone program that keeps one diagonal line.
+- kind: upstream-sample
+  title: 'Text extraction: read all text from a PDF document'
+  description: Extracts the text of every page of a saved two-page PDF with TextAbsorber and prints HasErrors().
+  symbols:
+  - TextAbsorber
+  - TextAbsorber.Visit
+  - TextAbsorber.Text
+  - TextAbsorber.HasErrors
+  - Document
+  - TextBuilder.AppendText
+  source:
+    path: examples/04_text_extraction.cpp
+    commit: 4b83c9fec1e37fd205156770161f6843bac00ceb
+    license: MIT
+    adaptation: Replaced the command-line input with a two-page document created in the program and added a check of the extracted text.
+  code: |
+    #include <aspose/pdf/document.hpp>
+    #include <aspose/pdf/page.hpp>
+    #include <aspose/pdf/page_collection.hpp>
+    #include <aspose/pdf/position.hpp>
+    #include <aspose/pdf/text_absorber.hpp>
+    #include <aspose/pdf/text_builder.hpp>
+    #include <aspose/pdf/text_fragment.hpp>
+
+    #include <iostream>
+    #include <string>
+
+    int main() {
+        {
+            Aspose::Pdf::Document doc;
+            for (const char* line : {"First page: quarterly revenue", "Second page: regional totals"}) {
+                auto page = doc.Pages().Add();
+                Aspose::Pdf::Text::TextFragment fragment(line);
+                fragment.Position(Aspose::Pdf::Text::Position(72.0, 700.0));
+                Aspose::Pdf::Text::TextBuilder{page}.AppendText(fragment);
+            }
+            doc.Save("report.pdf");
+        }
+
+        Aspose::Pdf::Document doc("report.pdf");
+        Aspose::Pdf::Text::TextAbsorber absorber;
+        absorber.Visit(doc);
+        const std::string text = absorber.Text();
+        std::cout << text << "\n"
+                  << "HasErrors=" << (absorber.HasErrors() ? "true" : "false") << "\n";
+        const bool found = text.find("quarterly revenue") != std::string::npos &&
+                           text.find("regional totals") != std::string::npos;
+        return found ? 0 : 1;
+    }
+  code_sha256: c7c41c178ce29d02d907c26fbafaa7c0990e3587828f14d6037592b15c90b2fb
+- kind: upstream-sample
+  title: Render PDF pages with devices to multi-page or indexed TIFF
+  description: 'TiffDevice converts the pages to TIFF images: both pages into one multi-page TIFF, then page 1 as an 8-bit indexed TIFF.'
+  symbols:
+  - TiffDevice
+  - TiffDevice.Process
+  - TiffSettings
+  - TiffSettings.Depth
+  - ColorDepth
+  - Resolution
+  source:
+    path: examples/08_render_tiff.cpp
+    commit: 4b83c9fec1e37fd205156770161f6843bac00ceb
+    license: MIT
+    adaptation: Replaced the command-line input with a document created in the program, added the indexed-colour rendering of examples/09_indexed_tiff.cpp and checked both TIFF signatures.
+  code: |
+    #include <aspose/pdf/color_depth.hpp>
+    #include <aspose/pdf/document.hpp>
+    #include <aspose/pdf/page.hpp>
+    #include <aspose/pdf/page_collection.hpp>
+    #include <aspose/pdf/position.hpp>
+    #include <aspose/pdf/resolution.hpp>
+    #include <aspose/pdf/text_builder.hpp>
+    #include <aspose/pdf/text_fragment.hpp>
+    #include <aspose/pdf/tiff_device.hpp>
+    #include <aspose/pdf/tiff_settings.hpp>
+
+    #include <fstream>
+    #include <iostream>
+    #include <iterator>
+    #include <string>
+
+    static bool report_tiff(const std::string& path) {
+        std::ifstream in(path, std::ios::binary);
+        const std::string bytes((std::istreambuf_iterator<char>(in)), {});
+        const bool tiff = bytes.size() > 8 && (bytes.compare(0, 2, "II") == 0 || bytes.compare(0, 2, "MM") == 0);
+        std::cout << path << ": " << bytes.size() << " bytes, TIFF signature " << (tiff ? "present" : "missing") << "\n";
+        return tiff;
+    }
+
+    int main() {
+        Aspose::Pdf::Document doc;
+        for (const char* line : {"Page one", "Page two"}) {
+            auto page = doc.Pages().Add();
+            Aspose::Pdf::Text::TextFragment fragment(line);
+            fragment.Position(Aspose::Pdf::Text::Position(72.0, 700.0));
+            Aspose::Pdf::Text::TextBuilder{page}.AppendText(fragment);
+        }
+        doc.Save("pages.pdf");
+
+        Aspose::Pdf::Document loaded("pages.pdf");
+        {
+            Aspose::Pdf::Devices::TiffDevice tiff(Aspose::Pdf::Devices::Resolution(72));
+            std::ofstream out("all_pages.tiff", std::ios::binary | std::ios::trunc);
+            tiff.Process(loaded, 1, static_cast<int>(loaded.Pages().Count()), out);
+        }
+        {
+            Aspose::Pdf::Devices::TiffSettings settings;
+            settings.Depth(Aspose::Pdf::Devices::ColorDepth::Format8bpp);
+            Aspose::Pdf::Devices::TiffDevice tiff(Aspose::Pdf::Devices::Resolution(72), settings);
+            std::ofstream out("page1_indexed.tiff", std::ios::binary | std::ios::trunc);
+            auto page = loaded.Pages()[1];
+            tiff.Process(page, out);
+        }
+        const bool multi = report_tiff("all_pages.tiff");
+        const bool indexed = report_tiff("page1_indexed.tiff");
+        return multi && indexed ? 0 : 1;
+    }
+  code_sha256: d9a89c7a673763eb94deb62d40cfc79f1274224b25ed949d955c1c37d077981f
+- kind: upstream-sample
+  title: Render a Standard14 font page to PNG without embedded fonts
+  description: Renders an unembedded Helvetica page with PngDevice and checks that the glyphs are painted.
+  symbols:
+  - PngDevice
+  - PngDevice.Process
+  - Resolution
+  - FontRepository.FindFont
+  - TextBuilder.AppendText
+  source:
+    path: examples/11_render_standard14.cpp
+    commit: 4b83c9fec1e37fd205156770161f6843bac00ceb
+    license: MIT
+    adaptation: Replaced the command-line input with a Helvetica page created in the program and added a comparison with a blank page to show the glyphs are painted.
+  code: |
+    #include <aspose/pdf/document.hpp>
+    #include <aspose/pdf/font_repository.hpp>
+    #include <aspose/pdf/page.hpp>
+    #include <aspose/pdf/page_collection.hpp>
+    #include <aspose/pdf/png_device.hpp>
+    #include <aspose/pdf/position.hpp>
+    #include <aspose/pdf/resolution.hpp>
+    #include <aspose/pdf/text_builder.hpp>
+    #include <aspose/pdf/text_fragment.hpp>
+
+    #include <iostream>
+    #include <sstream>
+    #include <string>
+
+    static std::string render_first_page(const std::string& path) {
+        Aspose::Pdf::Document doc(path);
+        auto page = doc.Pages()[1];
+        Aspose::Pdf::Devices::PngDevice png(Aspose::Pdf::Devices::Resolution(150));
+        std::ostringstream out(std::ios::binary);
+        png.Process(page, out);
+        return out.str();
+    }
+
+    int main() {
+        {
+            Aspose::Pdf::Document doc;
+            auto page = doc.Pages().Add();
+            Aspose::Pdf::Text::TextFragment fragment("Hello World in Helvetica, a Standard14 font");
+            fragment.TextState().Font(Aspose::Pdf::Text::FontRepository::FindFont("Helvetica"));
+            fragment.TextState().FontSize(28.0f);
+            fragment.Position(Aspose::Pdf::Text::Position(50.0, 700.0));
+            Aspose::Pdf::Text::TextBuilder{page}.AppendText(fragment);
+            doc.Save("standard14.pdf");
+
+            Aspose::Pdf::Document blank;
+            blank.Pages().Add();
+            blank.Save("blank.pdf");
+        }
+
+        const std::string text_png = render_first_page("standard14.pdf");
+        const std::string blank_png = render_first_page("blank.pdf");
+        std::cout << "text page PNG: " << text_png.size() << " bytes, blank page PNG: " << blank_png.size() << " bytes\n";
+        return text_png.size() > blank_png.size() ? 0 : 1;
+    }
+  code_sha256: 8fb6ebc5ff52268da34065a0ef0ffbea7586db6d420c150f20430b9bab229266
+- kind: upstream-sample
+  title: Add a diagonal text watermark to a PDF page
+  description: Adds a translucent, rotated WatermarkArtifact behind the page and finds its text after reload.
+  symbols:
+  - WatermarkArtifact
+  - Artifact.SetTextAndState
+  - Artifact.Rotation
+  - Artifact.Opacity
+  - Artifact.IsBackground
+  - TextFragmentAbsorber
+  source:
+    path: tests/watermark_artifact_smoke_test.cpp
+    commit: 4b83c9fec1e37fd205156770161f6843bac00ceb
+    license: MIT
+    adaptation: Turned the text watermark smoke test into a standalone program on a document created in the program, printing the match count.
+  code: |
+    #include <aspose/pdf/artifact_collection.hpp>
+    #include <aspose/pdf/document.hpp>
+    #include <aspose/pdf/page.hpp>
+    #include <aspose/pdf/page_collection.hpp>
+    #include <aspose/pdf/point.hpp>
+    #include <aspose/pdf/text_fragment_absorber.hpp>
+    #include <aspose/pdf/text_fragment_collection.hpp>
+    #include <aspose/pdf/text_state.hpp>
+    #include <aspose/pdf/watermark_artifact.hpp>
+
+    #include <iostream>
+
+    int main() {
+        {
+            Aspose::Pdf::Document doc;
+            auto page = doc.Pages().Add();
+
+            Aspose::Pdf::WatermarkArtifact watermark;  // must outlive Save (Add stores a reference)
+            Aspose::Pdf::Text::TextState state;
+            state.FontSize(36.0f);
+            watermark.SetTextAndState("CONFIDENTIAL", state);
+            watermark.Position(Aspose::Pdf::Point{150.0, 400.0});
+            watermark.Rotation(45.0);
+            watermark.Opacity(0.4);
+            watermark.IsBackground(true);
+            page.Artifacts().Add(watermark);
+            doc.Save("watermarked.pdf");
+        }
+
+        Aspose::Pdf::Document doc("watermarked.pdf");
+        Aspose::Pdf::Text::TextFragmentAbsorber absorber{"CONFIDENTIAL"};
+        absorber.Visit(doc);
+        std::cout << "watermark matches: " << absorber.TextFragments().Count() << "\n";
+        return absorber.TextFragments().Count() >= 1 ? 0 : 1;
+    }
+  code_sha256: 91fef8ab776f2d2d8428deadc41dc3e95de928e2a5a5fc51f0fc142ee9212222
+- kind: upstream-sample
+  title: Add a PNG image to a PDF page and verify it
+  description: Places a small in-memory PNG image on a new page with Page::AddImage, saves, reloads and prints the size of the image stored in the page resources.
+  symbols:
+  - Document
+  - Page.AddImage
+  - Rectangle
+  - Resources.Images
+  source:
+    path: tests/page_add_image_stream_smoke_test.cpp
+    commit: 4b83c9fec1e37fd205156770161f6843bac00ceb
+    license: MIT
+    adaptation: Turned the add-image smoke test into a standalone program with an embedded 4x3 PNG on a document created in the program, printing the stored image size.
+  code: |
+    #include <aspose/pdf/document.hpp>
+    #include <aspose/pdf/page.hpp>
+    #include <aspose/pdf/page_collection.hpp>
+    #include <aspose/pdf/rectangle.hpp>
+    #include <aspose/pdf/resources.hpp>
+    #include <aspose/pdf/x_image.hpp>
+    #include <aspose/pdf/x_image_collection.hpp>
+
+    #include <cstddef>
+    #include <iostream>
+    #include <vector>
+
+    int main() {
+        // A 4x3 red and blue checkerboard PNG.
+        const unsigned char png[] = {
+            0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+            0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x03, 0x08, 0x02, 0x00, 0x00, 0x00, 0x3b, 0x96, 0x39,
+            0x91, 0x00, 0x00, 0x00, 0x18, 0x49, 0x44, 0x41, 0x54, 0x78, 0xda, 0x63, 0xb8, 0xa3, 0xa1, 0xa1,
+            0x11, 0x70, 0x07, 0x42, 0x32, 0xc0, 0x59, 0x40, 0x92, 0x01, 0x59, 0x06, 0x00, 0x24, 0x3e, 0x0f,
+            0x01, 0xf0, 0xd8, 0xcc, 0xae, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60,
+            0x82};
+        std::vector<std::byte> bytes;
+        for (unsigned char value : png) bytes.push_back(static_cast<std::byte>(value));
+
+        {
+            Aspose::Pdf::Document doc;
+            auto page = doc.Pages().Add();
+            page.AddImage(bytes, Aspose::Pdf::Rectangle{100.0, 500.0, 300.0, 650.0, true});
+            doc.Save("image.pdf");
+        }
+
+        Aspose::Pdf::Document doc("image.pdf");
+        auto& images = doc.Pages()[1].Resources().Images();
+        if (images.Count() != 1) return 1;
+        std::cout << "images on page 1: " << images.Count() << ", size " << images[1].Width() << "x"
+                  << images[1].Height() << "\n";
+        return images[1].Width() == 4 && images[1].Height() == 3 ? 0 : 1;
+    }
+  code_sha256: a49f903ac74d4913cf87091dfa64f9c149052df83bad6c70ddffab0015ce3ea7
+- kind: upstream-sample
+  title: Merge two PDF files and split the result into pages
+  description: Concatenates two PDF files with PdfFileEditor::Concatenate, splits the merged file into single pages with SplitToPages and prints each page count.
+  symbols:
+  - PdfFileEditor
+  - PdfFileEditor.Concatenate
+  - PdfFileEditor.SplitToPages
+  - Document
+  source:
+    path: tests/facades_pdf_file_editor_ops_smoke_test.cpp
+    commit: 4b83c9fec1e37fd205156770161f6843bac00ceb
+    license: MIT
+    adaptation: Turned the concatenate and split tests into one standalone program on two documents created in the program, printing the page counts and checking the text of each split page.
+  code: |
+    #include <aspose/pdf/document.hpp>
+    #include <aspose/pdf/facades/pdf_file_editor.hpp>
+    #include <aspose/pdf/page.hpp>
+    #include <aspose/pdf/page_collection.hpp>
+    #include <aspose/pdf/position.hpp>
+    #include <aspose/pdf/text_absorber.hpp>
+    #include <aspose/pdf/text_builder.hpp>
+    #include <aspose/pdf/text_fragment.hpp>
+
+    #include <iostream>
+    #include <string>
+    #include <vector>
+
+    static void one_page(const std::string& path, const std::string& line) {
+        Aspose::Pdf::Document doc;
+        auto page = doc.Pages().Add();
+        Aspose::Pdf::Text::TextFragment fragment(line);
+        fragment.Position(Aspose::Pdf::Text::Position(72.0, 700.0));
+        Aspose::Pdf::Text::TextBuilder{page}.AppendText(fragment);
+        doc.Save(path);
+    }
+
+    static std::string text_of(const std::string& path) {
+        Aspose::Pdf::Document doc(path);
+        Aspose::Pdf::Text::TextAbsorber absorber;
+        absorber.Visit(doc);
+        return absorber.Text();
+    }
+
+    int main() {
+        one_page("first.pdf", "alpha report");
+        one_page("second.pdf", "beta appendix");
+
+        Aspose::Pdf::Facades::PdfFileEditor editor;
+        if (!editor.Concatenate("first.pdf", "second.pdf", "merged.pdf")) return 1;
+        {
+            Aspose::Pdf::Document merged("merged.pdf");
+            std::cout << "merged pages: " << merged.Pages().Count() << "\n";
+            if (merged.Pages().Count() != 2) return 1;
+        }
+
+        const std::vector<std::string> parts = editor.SplitToPages("merged.pdf");
+        for (const auto& part : parts) std::cout << part << ": " << text_of(part) << "\n";
+        const bool ok = parts.size() == 2 && text_of(parts[0]).find("alpha") != std::string::npos &&
+                        text_of(parts[1]).find("beta") != std::string::npos;
+        return ok ? 0 : 1;
+    }
+  code_sha256: 37e54c4bbb8b93c085d52d4a1254a5d13beea086c302481fc306f2dafdfe34a0
+- kind: upstream-sample
+  title: Draw a table with rows and cells on a PDF page
+  description: Adds a bordered three-column table to a page through Page::Paragraphs, saves, reloads and reads the cell text back with TextAbsorber.
+  symbols:
+  - Table
+  - Row
+  - BorderInfo
+  - Page.Paragraphs
+  - TextAbsorber
+  source:
+    path: tests/table_render_smoke_test.cpp
+    commit: 4b83c9fec1e37fd205156770161f6843bac00ceb
+    license: MIT
+    adaptation: Turned the table rendering smoke test into a standalone program on a document created in the program, reading the cell text back after saving.
+  code: |
+    #include <aspose/pdf/border_info.hpp>
+    #include <aspose/pdf/border_side.hpp>
+    #include <aspose/pdf/cell.hpp>
+    #include <aspose/pdf/cells.hpp>
+    #include <aspose/pdf/document.hpp>
+    #include <aspose/pdf/page.hpp>
+    #include <aspose/pdf/page_collection.hpp>
+    #include <aspose/pdf/paragraphs.hpp>
+    #include <aspose/pdf/row.hpp>
+    #include <aspose/pdf/rows.hpp>
+    #include <aspose/pdf/table.hpp>
+    #include <aspose/pdf/text_absorber.hpp>
+
+    #include <iostream>
+    #include <string>
+
+    int main() {
+        {
+            Aspose::Pdf::Document doc;
+            auto page = doc.Pages().Add();
+
+            Aspose::Pdf::Table table;  // must stay alive until Save
+            table.Left(72.0f);
+            table.Top(700.0f);
+            table.ColumnWidths("120 80 80");
+            table.DefaultCellBorder(Aspose::Pdf::BorderInfo{Aspose::Pdf::BorderSide::All, 1.0f});
+            table.Border(Aspose::Pdf::BorderInfo{Aspose::Pdf::BorderSide::All, 1.5f});
+
+            const char* values[3][3] = {{"Product", "Qty", "Price"}, {"Widget", "3", "4.00"}, {"Gadget", "5", "2.50"}};
+            for (const auto& line : values) {
+                Aspose::Pdf::Row& row = table.Rows().Add();
+                for (const char* value : line) row.Cells().Add(value);
+            }
+            page.Paragraphs().Add(table);
+            doc.Save("table.pdf");
+        }
+
+        Aspose::Pdf::Document doc("table.pdf");
+        Aspose::Pdf::Text::TextAbsorber absorber;
+        absorber.Visit(doc);
+        const std::string text = absorber.Text();
+        std::cout << text << "\n";
+        return text.find("Widget") != std::string::npos && text.find("2.50") != std::string::npos ? 0 : 1;
+    }
+  code_sha256: 5b154a4dcdbbfc5b4ee54ad6f2039f094594bc1c2434bef6854a5080d0b84a35

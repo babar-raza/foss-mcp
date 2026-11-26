@@ -359,7 +359,8 @@ def test_3d_matches_the_compiler_counts() -> None:
 def test_optional_interface_members_stay_covered_on_pdf_typescript() -> None:
     """TC-883: the optional-interface-member count 3d/typescript used to carry is 0 (measured above), so a pilot
     whose committed fixture still has such members pins that ``?`` is read: pdf/typescript."""
-    assert measured("pdf_typescript")["interface_optional"] == 859
+    # TC-893: 859 -> 858, the one optional member of the unexported pagerender.TilingPattern (dropped by TC-883's rule)
+    assert measured("pdf_typescript")["interface_optional"] == 858
     # src/actions.ts:259 -- `keystroke?: PdfAction;` in `export interface FieldActions`
     actions = entry("pdf_typescript", "actions.FieldActions")
     assert actions["kind"] == "interface_declaration"

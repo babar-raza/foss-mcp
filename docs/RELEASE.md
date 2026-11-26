@@ -47,7 +47,7 @@ lean (next section) and why the gate measures memory per container.
 
    The tool is offline and idempotent. Per scope it keeps only the active generation file and only the vector
    points that carry the example marker. Commit the result: the image is built from committed bytes.
-   The committed tree stays under 55 MB (the lean ceiling, raised from 45 MB by OQ-029); the exact budgets are pinned in tests/deploy/test_compact_demo_manifests.py.
+   The committed tree stays under 100 MB (the lean ceiling, raised from 45 MB to 55 MB by OQ-029 and to 100 MB by the operator on 2026-11-26); the exact budgets are pinned in tests/deploy/test_compact_demo_manifests.py.
 
 2. Build the `demo` stage from a clean tree at the commit you want to ship, with an explicit tag that is not
    `latest`, and label it with the full commit id. The label is mandatory: `gatectl release-record` reads
@@ -703,6 +703,21 @@ the oracle covers, and the real result of covering it, is now stated here rather
   and RD2-208 (`pdf/net` tags a `const` field `[const]` beside `[event]` and `[static, readonly]`, with a note naming
   each tag shown). `OPEN`: RD2-047 (`barcode/python` counts each function once, 9 of 9, but a symbol miss for
   `EciHelper` or `Gs1Helper` still names no registry id or limitation). Each row has its probe in
+  `tests/audit/probes/` and its status in `tests/fixtures/round2_recorded_batch.json`.
+- **Round-2 ledger, example gaps (G3/TC-893, 2026-11-26).** Re-measured offline over the regenerated
+  `infra/demo-manifests` of the seven pilots this card re-ingests; this replaces the OPEN status the parts above give
+  these rows. `FIXED`: RD2-054 (`cells/cpp` serves conditional formatting, data validation, page setup, named range
+  and SUM formula programs; `table` still misses because the public headers declare no table type), RD2-095 and
+  RD2-097 (`cells/rust` serves the style and loading samples; `style`, `loading`, `pagesetup`, `load`, `formula` and
+  `save` answer; the loading example uses no repair flag or load diagnostic, which the library never reads or records
+  at the pinned commit), RD2-177 and RD2-183 (`pdf/cpp` serves text extraction, TIFF and Standard14 rendering,
+  watermark, image, merge/split and table programs), RD2-189 (`pdf/go` serves create, rotate, crop, annotate, search,
+  sign and redact programs) and RD2-223 (`pdf/typescript` serves watermark, signing, PDF/A, merge/split, table,
+  rotation and flow programs; the literal query `PDF/A` still reads as the word `pdf` alone). `DISCLOSED`: RD2-106
+  (`cells/typescript` serves a data validation example titled as in memory only and a `toCsv` export; protection,
+  merge and number format still miss because those calls have no effect, which the limitations and symbol answers
+  say). `OPEN`: RD2-039 (`3d/typescript` serves one Collada export example only; the 3MF, glTF, STL and Collada
+  import calls that would answer the other words are broken at the pinned commit). Each row has its probe in
   `tests/audit/probes/` and its status in `tests/fixtures/round2_recorded_batch.json`.
 - **The independent extraction-fidelity oracle program (`O1`-`O10`, REQ-G3-012) is closed** (G3/TC-781, O10's own
   closure action; every figure below re-verified directly against `docs/ORACLE_TRIAGE.md` and the real commits

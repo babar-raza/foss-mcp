@@ -187,3 +187,262 @@ examples:
         return 0;
     }
   code_sha256: 116cac644e7158cd96fbe281c14ece8e03103e9bafcf75b2f32e9bb6db45df57
+- kind: upstream-sample
+  title: Highlight cells in a range with a conditional formatting rule
+  description: Adds a conditional formatting rule with a red solid fill for values between 1 and 9 in A1:A3, saves to memory, reloads and reads the rule back.
+  symbols:
+  - Worksheet.GetConditionalFormattings
+  - ConditionalFormattingCollection.Add
+  - FormatConditionCollection.AddArea
+  - FormatConditionCollection.AddCondition
+  - FormatCondition.SetStyle
+  source:
+    path: README.md
+    commit: 9f852d0ff1cfdad2d661556d6b87a8eff8c063a2
+    license: MIT
+    adaptation: Wrapped the README's conditional formatting fragment in a standalone program that fills A1:A3, saves to memory, reloads and prints the rule it read back.
+  code: |
+    #include <iostream>
+    #include "aspose/cells_foss/Workbook.h"
+    #include "aspose/cells_foss/SaveFormat.h"
+    #include "aspose/cells_foss/WorksheetCollection.h"
+    #include "aspose/cells_foss/Worksheet.h"
+    #include "aspose/cells_foss/Cells.h"
+    #include "aspose/cells_foss/Cell.h"
+    #include "aspose/cells_foss/CellArea.h"
+    #include "aspose/cells_foss/Color.h"
+    #include "aspose/cells_foss/Style.h"
+    #include "aspose/cells_foss/ConditionalFormattingCollection.h"
+    #include "aspose/cells_foss/FormatConditionCollection.h"
+    #include "aspose/cells_foss/FormatCondition.h"
+
+    using namespace Aspose::Cells_FOSS;
+
+    int main() {
+        std::vector<std::uint8_t> bytes;
+        {
+            Workbook workbook;
+            Worksheet& sheet = workbook.GetWorksheets()[0];
+            sheet.GetCells()["A1"].PutValue(3);
+            sheet.GetCells()["A2"].PutValue(12);
+            sheet.GetCells()["A3"].PutValue(7);
+
+            auto& formattings = sheet.GetConditionalFormattings();
+            auto collection = formattings[formattings.Add()];
+            collection.AddArea(CellArea::CreateCellArea("A1", "A3"));
+            auto condition = collection[collection.AddCondition(
+                FormatConditionType::CellValue, OperatorType::Between, "=1", "=9")];
+            condition.SetPriority(1);
+            Style style = condition.GetStyle();
+            style.SetPattern(FillPattern::Solid);
+            style.SetForegroundColor(Color::FromArgb(255, 255, 0, 0));
+            condition.SetStyle(style);
+
+            workbook.Save(bytes, SaveFormat::Xlsx);
+        }
+        Workbook loaded(bytes);
+        auto& formattings = loaded.GetWorksheets()[0].GetConditionalFormattings();
+        auto collection = formattings[0];
+        auto condition = collection[0];
+        CellArea area = collection.GetCellArea(0);
+        Color fill = condition.GetStyle().GetForegroundColor();
+        std::cout << "rules: " << formattings.GetCount() << ", rows: " << area.GetTotalRows()
+                  << ", formulas: " << condition.GetFormula1() << " and " << condition.GetFormula2()
+                  << ", fill red: " << static_cast<int>(fill.GetR()) << std::endl;
+        if (formattings.GetCount() != 1 || fill.GetR() != 255) {
+            return 1;
+        }
+        return 0;
+    }
+  code_sha256: 4926acbbbaa10c9596fd8862a16fd8ef3b12c6019d141abb7bf5d3590dad9191
+- kind: upstream-sample
+  title: Restrict cell input with a whole number data validation rule
+  description: Limits A1:B2 to whole numbers from 1 to 10 with an error message and reads the rule back.
+  symbols:
+  - Worksheet.GetValidations
+  - ValidationCollection.Add
+  - Validation.SetType
+  - Validation.SetFormula1
+  - Validation.SetErrorMessage
+  source:
+    path: README.md
+    commit: 9f852d0ff1cfdad2d661556d6b87a8eff8c063a2
+    license: MIT
+    adaptation: Wrapped the README's data validation fragment in a standalone program that saves, reloads and prints the rule it read back.
+  code: |
+    #include <iostream>
+    #include "aspose/cells_foss/Workbook.h"
+    #include "aspose/cells_foss/WorksheetCollection.h"
+    #include "aspose/cells_foss/Worksheet.h"
+    #include "aspose/cells_foss/CellArea.h"
+    #include "aspose/cells_foss/ValidationCollection.h"
+    #include "aspose/cells_foss/Validation.h"
+
+    using namespace Aspose::Cells_FOSS;
+
+    int main() {
+        {
+            Workbook workbook;
+            Worksheet& sheet = workbook.GetWorksheets()[0];
+
+            auto& validations = sheet.GetValidations();
+            auto rule = validations[validations.Add(CellArea::CreateCellArea("A1", "B2"))];
+            rule.SetType(ValidationType::WholeNumber);
+            rule.SetOperator(OperatorType::Between);
+            rule.SetFormula1("=1");
+            rule.SetFormula2("=10");
+            rule.SetShowError(true);
+            rule.SetErrorTitle("Whole Number");
+            rule.SetErrorMessage("Enter 1-10");
+
+            workbook.Save("validation.xlsx");
+        }
+        Workbook loaded("validation.xlsx");
+        auto& validations = loaded.GetWorksheets()[0].GetValidations();
+        auto rule = validations[0];
+        std::cout << "rules: " << validations.GetCount() << ", whole number: "
+                  << (rule.GetType() == ValidationType::WholeNumber) << ", between "
+                  << rule.GetFormula1() << " and " << rule.GetFormula2() << ", error: "
+                  << rule.GetErrorTitle() << " - " << rule.GetErrorMessage() << std::endl;
+        return validations.GetCount() == 1 ? 0 : 1;
+    }
+  code_sha256: c746599db7ac306f382377aa7b9b220e9b3d34994b8ad44bcf1b4253314ca835
+- kind: upstream-sample
+  title: Configure page setup for landscape A4 printing
+  description: Sets landscape A4, fit to one page wide, print area, title rows and footer, then reads them back.
+  symbols:
+  - Worksheet.GetPageSetup
+  - PageSetup.SetOrientation
+  - PageSetup.SetPaperSize
+  - PageSetup.SetPrintArea
+  - PageSetup.SetCenterFooter
+  source:
+    path: README.md
+    commit: 9f852d0ff1cfdad2d661556d6b87a8eff8c063a2
+    license: MIT
+    adaptation: Wrapped the README's page setup fragment in a standalone program that saves, reloads and prints the settings it read back.
+  code: |
+    #include <iostream>
+    #include "aspose/cells_foss/Workbook.h"
+    #include "aspose/cells_foss/WorksheetCollection.h"
+    #include "aspose/cells_foss/Worksheet.h"
+    #include "aspose/cells_foss/Cells.h"
+    #include "aspose/cells_foss/Cell.h"
+    #include "aspose/cells_foss/PageSetup.h"
+
+    using namespace Aspose::Cells_FOSS;
+
+    int main() {
+        {
+            Workbook workbook;
+            Worksheet& sheet = workbook.GetWorksheets()[0];
+            sheet.GetCells()["A1"].PutValue("Quarterly report");
+
+            PageSetup& pageSetup = sheet.GetPageSetup();
+            pageSetup.SetOrientation(PageOrientationType::Landscape);
+            pageSetup.SetPaperSize(PaperSizeType::PaperA4);
+            pageSetup.SetFitToPagesWide(1);
+            pageSetup.SetPrintArea("$A$1:$D$20");
+            pageSetup.SetPrintTitleRows("$1:$2");
+            pageSetup.SetCenterFooter("Page &P of &N");
+
+            workbook.Save("page_setup.xlsx");
+        }
+        Workbook loaded("page_setup.xlsx");
+        PageSetup& pageSetup = loaded.GetWorksheets()[0].GetPageSetup();
+        std::cout << "landscape: " << (pageSetup.GetOrientation() == PageOrientationType::Landscape)
+                  << ", A4: " << (pageSetup.GetPaperSize() == PaperSizeType::PaperA4)
+                  << ", pages wide: " << pageSetup.GetFitToPagesWide().value_or(0) << std::endl;
+        std::cout << "print area: " << pageSetup.GetPrintArea() << ", title rows: "
+                  << pageSetup.GetPrintTitleRows() << ", footer: " << pageSetup.GetCenterFooter()
+                  << std::endl;
+        return pageSetup.GetOrientation() == PageOrientationType::Landscape ? 0 : 1;
+    }
+  code_sha256: 4b4a3f73a94ea2890f101c1887b7ebe6556bcd3dc64cbebd07703bc8b421a485
+- kind: upstream-sample
+  title: Define a named range and read it back after reload
+  description: Adds a workbook-wide defined name for a range with a comment and reads it back after reload.
+  symbols:
+  - Workbook.GetDefinedNames
+  - DefinedNameCollection.Add
+  - DefinedName.SetComment
+  - DefinedName.GetFormula
+  source:
+    path: README.md
+    commit: 9f852d0ff1cfdad2d661556d6b87a8eff8c063a2
+    license: MIT
+    adaptation: Wrapped the README's named range fragment in a standalone program that creates the Products sheet, saves, reloads and prints the defined name.
+  code: |
+    #include <iostream>
+    #include "aspose/cells_foss/Workbook.h"
+    #include "aspose/cells_foss/WorksheetCollection.h"
+    #include "aspose/cells_foss/Worksheet.h"
+    #include "aspose/cells_foss/Cells.h"
+    #include "aspose/cells_foss/Cell.h"
+    #include "aspose/cells_foss/DefinedNameCollection.h"
+    #include "aspose/cells_foss/DefinedName.h"
+
+    using namespace Aspose::Cells_FOSS;
+
+    int main() {
+        {
+            Workbook workbook;
+            Worksheet& sheet = workbook.GetWorksheets()[0];
+            sheet.SetName("Products");
+            sheet.GetCells()["B2"].PutValue(2.99);
+            sheet.GetCells()["B3"].PutValue(1.99);
+
+            int index = workbook.GetDefinedNames().Add("PriceRange", "=Products!$B$2:$B$3");
+            DefinedName priceRange = workbook.GetDefinedNames()[index];
+            priceRange.SetComment("Prices of the listed products.");
+
+            workbook.Save("named_range.xlsx");
+        }
+        Workbook loaded("named_range.xlsx");
+        DefinedName priceRange = loaded.GetDefinedNames()[0];
+        std::cout << priceRange.GetName() << " -> " << priceRange.GetFormula() << " ("
+                  << priceRange.GetComment() << ")" << std::endl;
+        return priceRange.GetName() == "PriceRange" ? 0 : 1;
+    }
+  code_sha256: c17d0027b0f2d6efb51117c7325cf40e3fe2fa927ea22c62a14539d80356a4e0
+- kind: upstream-sample
+  title: Set a SUM formula on a cell and read it back
+  description: Sets a SUM formula with Cell::SetFormula, saves, reloads and reads the formula text back. The library stores the formula but never calculates it, so no cached result is saved.
+  symbols:
+  - Workbook
+  - Cell.SetFormula
+  - Cell.GetFormula
+  - Workbook.Save
+  source:
+    path: README.md
+    commit: 9f852d0ff1cfdad2d661556d6b87a8eff8c063a2
+    license: MIT
+    adaptation: Reduced the Quick Start to its two prices and SUM formula and added a reload that reads the formula back and shows that no result is calculated.
+  code: |
+    #include <iostream>
+    #include "aspose/cells_foss/Workbook.h"
+    #include "aspose/cells_foss/WorksheetCollection.h"
+    #include "aspose/cells_foss/Worksheet.h"
+    #include "aspose/cells_foss/Cells.h"
+    #include "aspose/cells_foss/Cell.h"
+
+    using namespace Aspose::Cells_FOSS;
+
+    int main() {
+        {
+            Workbook workbook;
+            Worksheet& sheet = workbook.GetWorksheets()[0];
+            sheet.GetCells()["B2"].PutValue(2.99);
+            sheet.GetCells()["B3"].PutValue(1.99);
+            sheet.GetCells()["B4"].SetFormula("=SUM(B2:B3)");
+            workbook.Save("formula.xlsx");
+        }
+        Workbook loaded("formula.xlsx");
+        Worksheet& sheet = loaded.GetWorksheets()[0];
+        const std::string formula = sheet.GetCells()["B4"].GetFormula();
+        // The formula is stored for Excel to calculate; this library does not compute a result.
+        std::cout << "B4 formula: " << formula << ", cached text: '"
+                  << sheet.GetCells()["B4"].GetStringValue() << "'" << std::endl;
+        return formula.find("SUM(B2:B3)") != std::string::npos ? 0 : 1;
+    }
+  code_sha256: 7fd70ac0db37f26650aa08a05ca56a92e3669f8224da1a510557a8731c327ad5

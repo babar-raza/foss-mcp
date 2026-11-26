@@ -256,3 +256,48 @@ examples:
 
     main();
   code_sha256: 3f21d5ffe687c4b61ea5c308c580bf856076351051a61f82166da0315c866dda
+- kind: upstream-sample
+  title: Export a cube mesh to Collada DAE
+  description: Saves a cube of twelve triangles as .dae. Collada output keeps only triangles, so every face is built as two triangles. Reading the .dae back returns extra polygons in this version.
+  symbols:
+  - Scene
+  - Scene.save
+  - Mesh
+  - Mesh.createPolygon
+  - ColladaFormat.getInstance
+  source:
+    path: tests/test_collada_exporter.test.ts
+    commit: 66cb26df3b031f0bf6976d4e88dc89721983afa4
+    license: MIT
+    adaptation: Extended the single-triangle export test to a twelve-triangle cube and replaced the always-true assertion with a check that the .dae output was written.
+  code: |
+    import * as fs from 'fs';
+    import { Scene } from './dist/aspose/threed';
+    import { Mesh } from './dist/aspose/threed/entities';
+    import { Vector4 } from './dist/aspose/threed/utilities';
+    import { ColladaFormat } from './dist/aspose/threed/formats/collada';
+
+    function cubeMesh(): Mesh {
+      const mesh = new Mesh('cube');
+      for (const z of [0, 1]) for (const y of [0, 1]) for (const x of [0, 1]) mesh.addControlPoint(new Vector4(x, y, z, 1));
+      // Each face as two triangles: Collada output only contains polygons with three vertices.
+      const faces = [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]];
+      for (const [a, b, c, d] of faces) {
+        mesh.createPolygon(a, b, c);
+        mesh.createPolygon(a, c, d);
+      }
+      return mesh;
+    }
+
+    function main(): void {
+      const scene = new Scene();
+      scene.rootNode.createChildNode('cube').addEntity(cubeMesh());
+      scene.save('cube.dae', ColladaFormat.getInstance());
+
+      const bytes = fs.statSync('cube.dae').size;
+      console.log('collada bytes:', bytes);
+      if (bytes === 0) throw new Error('the Collada output is empty');
+    }
+
+    main();
+  code_sha256: cd324e4f50ac05b660f3e2f1071cf6323c64c5dd0040dbafedce445d2d440f77

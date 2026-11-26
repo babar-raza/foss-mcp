@@ -9,7 +9,7 @@ well-formed, labelled, tied to the chart's pinned commit and use only symbols th
 pilot's extraction. Whether they compile or run is decided later by the ingestion verifier, never
 here: nothing in this file imports the library, runs an example, or reaches a network.
 
-TC-875 adds eleven ``kind: upstream-sample`` entries adopted from the pilot's own ``samples/`` directory (their own
+TC-875 adds eleven (and TC-893 two more) ``kind: upstream-sample`` entries adopted from the pilot's own ``samples/`` directory (their own
 test is tests/deploy/test_adopted_samples_875.py): they carry a ``source`` block instead of the ``Authored example``
 header, and every check below that is not about that header or the README defects applies to them too.
 
@@ -53,7 +53,7 @@ API_SURFACE = FIXTURES / PILOT / "api_surface.json"
 CHART_VALUES = REPO_ROOT / "infra" / "helm" / "foss-mcp" / "values.yaml"
 
 EXPECTED_AUTHORED_EXAMPLES = 5
-EXPECTED_UPSTREAM_SAMPLES = 11  # TC-875
+EXPECTED_UPSTREAM_SAMPLES = 13  # TC-875 (11), TC-893 (2: loading, styles)
 EXPECTED_EXAMPLES = EXPECTED_AUTHORED_EXAMPLES + EXPECTED_UPSTREAM_SAMPLES
 EXAMPLE_NUMBERS = list(range(1, EXPECTED_EXAMPLES + 1))
 AUTHORED_NUMBERS = list(range(1, EXPECTED_AUTHORED_EXAMPLES + 1))
@@ -106,7 +106,7 @@ def _readme_titles() -> set[str]:
     return titles
 
 
-def test_the_sidecar_loads_and_yields_five_authored_and_eleven_upstream_sample_candidates() -> None:
+def test_the_sidecar_loads_and_yields_the_authored_and_the_adopted_upstream_sample_candidates() -> None:
     candidates = _candidates()
     assert len(candidates) == EXPECTED_EXAMPLES
     provenances = [candidate.provenance for candidate in candidates]

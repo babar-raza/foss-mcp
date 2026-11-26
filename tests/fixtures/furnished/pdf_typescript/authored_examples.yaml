@@ -224,7 +224,7 @@ examples:
 
     main();
   code_sha256: 778fe244d93ec1cd584bdaad131c3084687597ba0945dfe1bf122efa47840bdd
-- title: Convert a PDF to HTML, Markdown and DOCX, even a password-protected one
+- title: Convert a PDF to HTML, Markdown and DOCX, even encrypted and password-protected
   description: Creates a document with page text and metadata, writes it with an AES-256 encrypt option (user and owner password, copying and modifying denied), reopens it with Document.OpenFile and the password, reads the metadata title back and converts the reopened pages to HTML, Markdown and DOCX with Document.ToHtml, Document.ToMarkdown and Document.ToDocx.
   symbols:
   - Document
@@ -541,3 +541,303 @@ examples:
     commit: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
     license: MIT
     adaptation: Took the page thumbnail rendering call, dropped the imposition grid and printed the PNG signature and size instead.
+- kind: upstream-sample
+  title: Add a diagonal text watermark to every page
+  description: Stamps a diagonal watermark behind every page with Document.AddWatermark and finds it after reload.
+  symbols:
+  - Document
+  - Document.New
+  - Document.AddWatermark
+  - Page.AddText
+  - Page.GetTextFragments
+  - Document.WriteTo
+  - Document.OpenFile
+  source:
+    path: examples/feature-showcase/furniture.ts
+    commit: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
+    license: MIT
+    adaptation: Applied the showcase's diagonal underlay watermark helper to every page of a new two-page document and added a save, reload and text check.
+  code: |
+    import { Document, PageFormat } from "@asposefoss/pdf";
+
+    function main(): void {
+      const doc = Document.New(PageFormat.A4);
+      doc.AddPage(PageFormat.A4);
+      for (const page of doc.Pages) {
+        page.AddText(`Quarterly results, page ${page.Number}`, 60, 750, { fontSize: 14 });
+      }
+
+      doc.AddWatermark({
+        text: "CONFIDENTIAL",
+        position: "diagonal",
+        mode: "underlay",
+        font: "Helvetica-Bold",
+        color: [0.85, 0.85, 0.85],
+        opacity: 0.4,
+      });
+
+      const path = "outputfiles/watermarked.pdf";
+      doc.WriteTo(path);
+
+      // A diagonal watermark extracts as separate glyph runs, so order the large runs left to right.
+      for (const page of Document.OpenFile(path).Pages) {
+        const mark = page
+          .GetTextFragments()
+          .filter((f) => f.fontSize > 20)
+          .sort((a, b) => a.quad[0] - b.quad[0])
+          .map((f) => f.text)
+          .join("");
+        console.log(`page ${page.Number} watermark:`, mark);
+        if (mark !== "CONFIDENTIAL") throw new Error("the watermark is missing");
+      }
+    }
+
+    main();
+  code_sha256: 3bc3e666b87556ac28e1393003a995ab5c536a361dc7bd224563cd3f88a8b453
+- kind: upstream-sample
+  title: 'Signing a PDF: add a digital signature and verify it'
+  description: Signs a PDF with a throwaway self-signed certificate and verifies it; viewers report it as untrusted.
+  symbols:
+  - Document
+  - Document.New
+  - Page.AddText
+  - Document.Sign
+  - Document.Save
+  - Document.Open
+  - Document.VerifySignatures
+  source:
+    path: examples/feature-showcase/signing.ts
+    commit: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
+    license: MIT
+    adaptation: Reduced the showcase to one approval signature on a new document, and replaced its signcred.ts helper (which imports the library's internal encoder) with Web Crypto keys, a small DER encoder for the throwaway certificate and an external signer.
+  code: |
+    import { Document, PageFormat } from "@asposefoss/pdf";
+
+    // Minimal DER encoding, only to mint a throwaway self-signed certificate. Use your own certificate in practice.
+    function tlv(tag: number, ...parts: Uint8Array[]): Uint8Array {
+      const body = parts.flatMap((part) => Array.from(part));
+      const n = body.length;
+      const length = n < 128 ? [n] : n < 256 ? [0x81, n] : [0x82, n >> 8, n & 0xff];
+      return new Uint8Array([tag, ...length, ...body]);
+    }
+    const bytes = (...values: number[]) => new Uint8Array(values);
+    const hex = (text: string) => new Uint8Array(text.match(/../g)!.map((pair) => parseInt(pair, 16)));
+    const ascii = (text: string) => new TextEncoder().encode(text);
+
+    async function selfSignedSigner(commonName: string) {
+      const algorithm = { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: bytes(1, 0, 1), hash: "SHA-256" };
+      const keys = await crypto.subtle.generateKey(algorithm, true, ["sign", "verify"]);
+      const signWith = async (data: Uint8Array) =>
+        new Uint8Array(await crypto.subtle.sign(algorithm.name, keys.privateKey, new Uint8Array(data)));
+
+      const sha256WithRsa = tlv(0x30, hex("06092a864886f70d01010b0500"));
+      const name = tlv(0x30, tlv(0x31, tlv(0x30, hex("0603550403"), tlv(0x0c, ascii(commonName)))));
+      const validity = tlv(0x30, tlv(0x17, ascii("200101000000Z")), tlv(0x17, ascii("491231000000Z")));
+      const publicKey = new Uint8Array(await crypto.subtle.exportKey("spki", keys.publicKey));
+      const version = tlv(0xa0, tlv(0x02, bytes(2)));
+      const tbs = tlv(0x30, version, tlv(0x02, bytes(1)), sha256WithRsa, name, validity, name, publicKey);
+      const certificate = tlv(0x30, tbs, sha256WithRsa, tlv(0x03, bytes(0), await signWith(tbs)));
+      const base64 = btoa(String.fromCharCode(...certificate));
+      const lines = base64.match(/.{1,64}/g)!;
+      const pem = ["-----BEGIN CERTIFICATE-----", ...lines, "-----END CERTIFICATE-----", ""].join(String.fromCharCode(10));
+      return { certificates: [pem], sign: signWith };
+    }
+
+    async function main(): Promise<void> {
+      const doc = Document.New(PageFormat.A4);
+      doc.Pages[0].AddText("Approved budget 2026", 60, 750, { fontSize: 16 });
+
+      await doc.Sign(await selfSignedSigner("Example Approver"), {
+        reason: "Approved for publication",
+        name: "Example Approver",
+      });
+      const signed = doc.Save();
+
+      const reports = await Document.Open(signed).VerifySignatures();
+      for (const r of reports) {
+        console.log(`${r.name}: integrity=${r.integrity} signature=${r.signature} coversWholeFile=${r.coversWholeFile}`);
+      }
+      if (reports.length !== 1) throw new Error(`expected one signature, found ${reports.length}`);
+      const [report] = reports;
+      if (report.integrity !== "valid" || report.signature !== "valid") throw new Error("the signature does not verify");
+    }
+
+    main();
+  code_sha256: f5b14aa001e282b75777a8271db97cba1dad88f1ae2d55b5a8d6c643e7a7fe7d
+- kind: upstream-sample
+  title: Validate PDF/A (PDFA) compliance and convert a document toward PDF/A
+  description: Validates PDF/A-2b and converts with ConvertToPdfA; unembedded Standard-14 fonts stay unresolved.
+  symbols:
+  - Document
+  - Document.New
+  - Page.AddText
+  - Document.ValidatePdfA
+  - Document.ConvertToPdfA
+  - Document.Save
+  source:
+    path: examples/feature-showcase/compliance.ts
+    commit: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
+    license: MIT
+    adaptation: Kept only the PDF/A-2b validation and conversion of the showcase page, on a new one-line document, printing the report instead of drawing a table.
+  code: |
+    import { Document, PageFormat } from "@asposefoss/pdf";
+
+    function main(): void {
+      const doc = Document.New(PageFormat.A4);
+      doc.Pages[0].AddText("Archive copy of the annual report", 60, 750, { fontSize: 14 });
+
+      const before = doc.ValidatePdfA("2b");
+      console.log(`before: passed=${before.Passed}, errors=${before.Errors.length}`);
+      for (const issue of before.Errors) console.log(`  ${issue.rule} ${issue.clause ?? ""}`);
+
+      const conversion = doc.ConvertToPdfA("2b");
+      console.log(`conversion: ${conversion.applied.length} action(s) applied, passed=${conversion.passed}`);
+      for (const issue of conversion.unresolved) console.log(`  unresolved: ${issue.rule}`);
+
+      const bytes = doc.Save();
+      console.log("saved bytes:", bytes.length);
+      if (before.Passed) throw new Error("a new document is not expected to pass before conversion");
+    }
+
+    main();
+  code_sha256: d3bec3d1465be72b1a38be3d2051745b2464cde48786801db46f27f0b6bef3ca
+- kind: upstream-sample
+  title: Merge PDF documents and split them into pages again
+  description: Combines two documents with Document.Merge, splits the result into single-page documents with Split, copies chosen pages with ExtractPages and reads the text back.
+  symbols:
+  - Document.Merge
+  - Document.Split
+  - Document.ExtractPages
+  source:
+    path: README.md
+    commit: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
+    license: MIT
+    adaptation: Made the Split and Merge Documents snippet a standalone program on documents created in the program, saving the parts and checking their text.
+  code: |
+    import { Document, PageFormat } from "@asposefoss/pdf";
+
+    function titled(line: string): Document {
+      const doc = Document.New(PageFormat.A4);
+      doc.Pages[0].AddText(line, 60, 750, { fontSize: 14 });
+      return doc;
+    }
+
+    const textOf = (doc: Document) => doc.Pages.map((page) => page.GetText().trim()).join(" | ");
+
+    function main(): void {
+      const merged = Document.Merge(titled("Chapter one"), titled("Chapter two"), titled("Appendix"));
+      console.log("merged pages:", merged.Pages.length, "->", textOf(merged));
+
+      const parts = merged.Split();
+      console.log("split parts:", parts.length, "->", parts.map(textOf).join(" ; "));
+
+      const subset = Document.Open(merged.ExtractPages([3, 1]).Save());
+      console.log("extracted pages:", textOf(subset));
+      if (parts.length !== 3 || !textOf(subset).startsWith("Appendix")) throw new Error("unexpected page order");
+    }
+
+    main();
+  code_sha256: 44efc03a0ff59d0f76d3cd3801a24e982b403c34be3309b69e46ef604a630bff
+- kind: upstream-sample
+  title: Build a table with rows and cells on a page
+  description: Builds a three-column table with createTable, draws it with Page.AddTable, saves, reloads and extracts the cell text.
+  symbols:
+  - createTable
+  - TableBuilder.setColumnWidths
+  - TableBuilder.addRow
+  - RowBuilder.addCell
+  - Page.AddTable
+  source:
+    path: README.md
+    commit: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
+    license: MIT
+    adaptation: Made the Build and Style Tables snippet a standalone program on a new document and added a reload that checks the cell text.
+  code: |
+    import { Document, PageFormat, createTable } from "@asposefoss/pdf";
+
+    function main(): void {
+      const doc = Document.New(PageFormat.A4);
+      const table = createTable({ font: "Helvetica", fontSize: 10, border: { width: 0.5, color: [0, 0, 0] } });
+      table.setColumnWidths([{ fixed: 120 }, { fraction: 1 }, { fraction: 1 }]);
+      table.addRow(["Item", "Qty", "Price"]);
+      const row = table.addRow();
+      row.addCell("Widget", { font: "Helvetica-Bold" });
+      row.addCell("3");
+      row.addCell("$4.00");
+      doc.Pages[0].AddTable(table, 72, 720, { width: 400 });
+
+      const text = Document.Open(doc.Save()).Pages[0].GetText();
+      console.log(text);
+      if (!text.includes("Widget") || !text.includes("$4.00")) throw new Error("the table text is missing");
+    }
+
+    main();
+  code_sha256: 329ce1496130a102dcf05f3edf080fc587e20c38c828f05321cd3ed4924a776e
+- kind: upstream-sample
+  title: Rotate PDF pages and keep the rotation after saving
+  description: Sets Page.Rotate on two of three pages, saves, reloads and prints every page's rotation.
+  symbols:
+  - Page.Rotate
+  - Document.AddPage
+  - Document.Open
+  source:
+    path: README.md
+    commit: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
+    license: MIT
+    adaptation: Applied the README's page rotation property to a new three-page document and added a save, reload and check of every rotation.
+  code: |
+    import { Document, PageFormat } from "@asposefoss/pdf";
+
+    function main(): void {
+      const doc = Document.New(PageFormat.A4);
+      doc.AddPage(PageFormat.A4);
+      doc.AddPage(PageFormat.A4);
+
+      doc.Pages[0].Rotate = 90;
+      doc.Pages[2].Rotate = 270;
+
+      const rotations = Document.Open(doc.Save()).Pages.map((page) => page.Rotate);
+      console.log("rotations in degrees:", rotations.join(", "));
+      if (rotations.join(",") !== "90,0,270") throw new Error("the rotation was not saved");
+    }
+
+    main();
+  code_sha256: d8fc7232df974dbf2b22f05e3b801920932df73f91067644f732615aa0147acf
+- kind: upstream-sample
+  title: 'Flow layout: headings and paragraphs in two columns'
+  description: Flows a heading, paragraphs and a bullet list into two columns with Document.NewFlow and renders the appended pages.
+  symbols:
+  - Document.NewFlow
+  - Flow.AddHeading
+  - Flow.AddParagraph
+  - Flow.AddColumnBreak
+  - Flow.AddList
+  - Flow.Render
+  source:
+    path: README.md
+    commit: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
+    license: MIT
+    adaptation: Made the Build Multi-Column Flow Layouts snippet a standalone program without the floating boxes, and added a reload that checks the flowed text.
+  code: |
+    import { Document, PageFormat } from "@asposefoss/pdf";
+
+    function main(): void {
+      const doc = Document.New(PageFormat.A4);
+      const flow = doc.NewFlow({ format: PageFormat.A4.landscape(), columns: 2, columnGap: 34, paragraphSpacing: 7 });
+      flow.AddHeading(2, "Quarterly review");
+      flow.AddParagraph("Body text wraps to the column width. ".repeat(8), { font: "Helvetica", fontSize: 11 });
+      flow.AddColumnBreak();
+      flow.AddParagraph("This paragraph starts in the second column.");
+      flow.AddList(["First point", "Second point", "Third point"]);
+      const pages = flow.Render();
+
+      const text = Document.Open(doc.Save()).Pages.map((page) => page.GetText()).join("\n");
+      console.log("flow pages appended:", pages.length);
+      console.log(text);
+      if (pages.length < 1 || !text.includes("second column") || !text.includes("Third point")) {
+        throw new Error("the flowed text is missing");
+      }
+    }
+
+    main();
+  code_sha256: ed933c92af413d15bf2fd7b80a74eb62c5ece960327fb8ae02c380dc70141a51

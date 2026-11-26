@@ -5268,3 +5268,21 @@ card's write paths is a `known_hazards` block in `config/products/pdf/go.yaml`, 
 `tests/infra/test_serve_sidecar_tolerance.py::test_an_absent_product_reference_sidecar_is_still_none` pins pdf/go as a
 pilot whose answer is `None` without a sidecar, which such a block changes. A follow-up needs that test file; until
 then limitation L-145 states it.
+
+## 2026-11-26 — operator decisions: 100 MB data ceiling, approval before publishing, 32 pilots first, falsifiers at gate exit (TC-893)
+
+The operator answered four open questions interactively on 2026-11-26. This entry records them; TC-893 applies the first.
+
+**(a) The data ceiling is 100 MB.** The committed `infra/demo-manifests` tree may grow up to 100_000_000 bytes
+(interactive answer "100 MB"). `LEAN_CEILING_BYTES` in `tests/deploy/test_compact_demo_manifests.py` goes from
+`55_000_000` to `100_000_000` and `docs/RELEASE.md` says so. This supersedes OQ-029's 55 MB provisional ceiling. The
+measured tree budgets stay pinned to real values, so growth is still visible card by card. TC-893 is the only card that
+changes the ceiling.
+
+**(b) Product discovery and refresh automation prepares everything and waits for approval before publishing.** The
+automation may discover new products and prepare refreshed data on its own; publishing waits for an approval.
+
+**(c) The current 32 pilots ship first.** Newly launchable products follow in a later image.
+
+**(d) Falsifiers that cannot apply at gate exit.** The supervisor decides how gate exit treats a falsifier that cannot
+apply, after a deeper analysis.

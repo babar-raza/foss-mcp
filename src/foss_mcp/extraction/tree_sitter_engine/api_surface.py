@@ -5741,6 +5741,7 @@ def extract_api_surface(
     family: str,
     *,
     excluded_package_segments: frozenset[str] | None = None,
+    document_named_types: frozenset[str] = frozenset(),
 ) -> tuple[list[dict[str, Any]], list[dict], list[str], set[str], dict[str, Any]]:
     """Extract API classes, methods, and properties from source files.
 
@@ -5756,6 +5757,10 @@ def extract_api_surface(
             defaults :data:`_JAVA_DEFAULT_EXCLUDED_PACKAGE_SEGMENTS` are used
             (``{"internal", "impl"}``).  Pass ``frozenset()`` to disable all
             package filtering.  Ignored for non-Java languages.
+        document_named_types: Names a served document (the furnished page) names
+            in code.  A TypeScript type its module does not export is kept when
+            its name is one of these and no exported type carries that name
+            (TC-893); every other unexported type is dropped (TC-883).
 
     Returns:
         Tuple of (classes, claims, scanned_files, packages, scout_report).
@@ -7266,9 +7271,21 @@ def extract_api_surface(
     else:
         _flatten_inheritance(classes)
 
-    # TC-883 (RD2-043): a type its module does not export is not indexed and not counted.
+    # TC-883 (RD2-043): a type its module does not export is not indexed and not counted. TC-893: except one a
+    # served document names while no exported type has that name - a type the README names must not disappear.
+    # (A private namesake of an exported type stays out: the document means the exported one.)
     if language == "typescript":
-        classes = [entry for entry in classes if not entry.pop("_module_local", False)]
+        exported_type_names = {
+            entry.get("name")
+            for entry in classes
+            if not entry.get("_module_local") and entry.get("kind") != "function"
+        }
+        classes = [
+            entry
+            for entry in classes
+            if not entry.pop("_module_local", False)
+            or (entry.get("name") in document_named_types and entry.get("name") not in exported_type_names)
+        ]
 
     # TC-533: a TypeScript package with an entry point serves exactly its export surface. An internal
     # type or function (pdf/typescript: 2,967 of 3,060 functions, plus every unexported interface and

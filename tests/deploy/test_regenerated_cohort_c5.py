@@ -137,12 +137,14 @@ def test_every_example_chunk_carries_the_honest_level_of_its_pilot(key: str) -> 
 # TC-875: cells/rust, pdf/go and cells/go were regenerated with 11, 6 and 3 adopted upstream samples (Appendix C minimums 15, 16 and 14):
 # 6 -> 17, 11 -> 17 and 12 -> 15 example chunks; the four C++ pilots are untouched.
 # TC-877: pdf/cpp was regenerated with 3 adopted upstream samples (Appendix C minimum 11): 8 -> 11 example chunks.
+# TC-893: pdf/go, cells/rust, pdf/cpp and cells/cpp were regenerated with the samples that answer their open example
+# findings (6, 2, 7 and 5 adopted): 17 -> 23, 17 -> 19, 11 -> 18 and 5 -> 10 example chunks.
 EXPECTED_EXAMPLE_COUNTS = {
-    "pdf_go": 17,
+    "pdf_go": 23,
     "cells_go": 15,
-    "cells_rust": 17,
-    "pdf_cpp": 11,
-    "cells_cpp": 5,
+    "cells_rust": 19,
+    "pdf_cpp": 18,
+    "cells_cpp": 10,
     "slides_cpp": 7,
     "email_cpp": 7,
 }

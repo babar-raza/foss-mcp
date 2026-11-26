@@ -118,7 +118,10 @@ def test_the_fixture_is_non_empty_and_complete() -> None:
     # TC-533: 4393 -> 541: only the symbols the package entry (src/index.ts) exports are served; the other
     # internals (2,967 of the 3,060 functions among them) nobody can import. 541 = 530 distinct exported
     # names + 11 further same-name declarations of 10 of them in other files (the barrel exports by name).
-    assert data["type_count"] == 541
+    # TC-893: 541 -> 536 under TC-883's rule: five private namesakes of exported types that their modules do not
+    # export are no longer served (annotdraw.RGB, barcodeplace.Rect, floatbox.Padding, pagerender.TilingPattern,
+    # svgtext.Decoration).
+    assert data["type_count"] == 536
     assert data["reduced_type_count"] == data["type_count"]  # re-extracted by TC-550: 300 -> 4393
     assert data["truncated"] is False  # re-extracted by TC-550: True -> False
 

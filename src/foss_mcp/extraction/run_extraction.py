@@ -76,7 +76,7 @@ RECOMMENDED_MAX_TYPES: dict[str, int] = {
     "slides/python": 1025,
     "words/python": 637,
     "pdf/go": 383,
-    "pdf/typescript": 541,
+    "pdf/typescript": 536,
 }
 
 # The share of the cap that README-named types may take (after the example-used types).
@@ -624,12 +624,14 @@ def tree_sitter_parse_health(scout_report: dict[str, Any]) -> dict[str, Any]:
 
 
 def extract_with_health(
-    clone_root: Path, manifest: dict[str, Any]
+    clone_root: Path, manifest: dict[str, Any], *, document_named_types: frozenset[str] = frozenset()
 ) -> tuple[list[dict[str, Any]], list[str], dict[str, Any] | None]:
     """``extract_from_clone`` plus the extraction's parse health: ``(types, unresolved, health)``.
 
     *health* is ``python_parse_health`` for a python manifest and ``tree_sitter_parse_health`` of
     the engine's scout report for every other platform; ``None`` when the engine could not count.
+    *document_named_types* (TC-893) are the names a served document names in code: see
+    ``api_surface.extract_api_surface``.
     """
     platform = manifest["platform"]
     if platform == "python":
@@ -638,7 +640,14 @@ def extract_with_health(
     language = _LANGUAGE_BY_PLATFORM[platform]
     pkg_root = package_root.detect_package_root(clone_root, platform)
     parser = get_parser(language)
-    result = api_surface.extract_api_surface(parser, language, pkg_root, clone_root, manifest["family"])
+    result = api_surface.extract_api_surface(
+        parser,
+        language,
+        pkg_root,
+        clone_root,
+        manifest["family"],
+        document_named_types=document_named_types,
+    )
     scout = result[4] if len(result) > 4 else None
     health = tree_sitter_parse_health(scout) if isinstance(scout, dict) else None
     return result[0], [], health
@@ -752,13 +761,16 @@ def api_counts(types: list[dict[str, Any]]) -> dict[str, int]:
     return {"types": len(types) - functions, "functions": functions, "methods": methods}
 
 
-def extract_pinned_repository(manifest_path: Path, *, commit: str | None = None) -> dict[str, Any]:
+def extract_pinned_repository(
+    manifest_path: Path, *, commit: str | None = None, document_named_types: frozenset[str] = frozenset()
+) -> dict[str, Any]:
     """Clone the manifest's pinned repository shallowly, run the engine over it, and return an
     api_surface-equivalent artifact recording the source repository and the exact commit
     extracted - the fixture is meaningless without that commit.
 
     With *commit* the clone is that exact commit (the pilot's pin) and ``source_commit`` is that
-    SHA; without it the default branch HEAD is cloned, as before.
+    SHA; without it the default branch HEAD is cloned, as before. *document_named_types* (TC-893)
+    are the type names a served document names, which the engine keeps.
     """
     manifest = load_manifest(manifest_path)
     workdir = Path(tempfile.mkdtemp(prefix="foss-mcp-extract-"))
@@ -767,7 +779,9 @@ def extract_pinned_repository(manifest_path: Path, *, commit: str | None = None)
             commit_sha = clone_shallow(manifest["repository"], workdir)
         else:
             commit_sha = clone_shallow(manifest["repository"], workdir, commit=commit)
-        types, unresolved, health = extract_with_health(workdir, manifest)
+        types, unresolved, health = extract_with_health(
+            workdir, manifest, document_named_types=document_named_types
+        )
         platform = manifest["platform"]
         if platform == "python":
             fill_python_enum_members(types, workdir)
@@ -1281,6 +1295,28 @@ def readme_keep_names(page_path: Path | str) -> dict[str, int]:
     a name mentioned once in passing inside a span is not evidence. Prose words are never counted.
     Deterministic. ``reduce_fixture`` only keeps names the artifact actually defines.
     """
+    in_fences, in_spans = _page_code_name_counts(page_path)
+    counts: dict[str, int] = {}
+    for name in sorted(set(in_fences) | set(in_spans)):
+        fenced, spanned = in_fences.get(name, 0), in_spans.get(name, 0)
+        if fenced >= 1 or fenced + spanned >= 2:
+            counts[name] = fenced + spanned
+    return counts
+
+
+def document_named_identifiers(page_path: Path | str) -> frozenset[str]:
+    """TC-893: every identifier a furnished page names in code - in one inline code span or in a code fence.
+
+    The page is served as documentation, so a type it names (a single table cell is enough) must not
+    disappear from the index: the engine keeps such a type even when its TypeScript module does not
+    export it (see ``api_surface.extract_api_surface``). Prose words are never counted.
+    """
+    in_fences, in_spans = _page_code_name_counts(page_path)
+    return frozenset(in_fences) | frozenset(in_spans)
+
+
+def _page_code_name_counts(page_path: Path | str) -> tuple[dict[str, int], dict[str, int]]:
+    """``(identifier -> code fences holding it, identifier -> inline code spans holding it)`` of a page."""
     in_fences: dict[str, int] = {}
     in_spans: dict[str, int] = {}
     for text in _page_texts(Path(page_path)):
@@ -1295,12 +1331,7 @@ def readme_keep_names(page_path: Path | str) -> dict[str, int]:
         for span in _INLINE_SPAN_RE.finditer(prose):
             for name in set(_IDENTIFIER_RE.findall(span.group(1))):
                 in_spans[name] = in_spans.get(name, 0) + 1
-    counts: dict[str, int] = {}
-    for name in sorted(set(in_fences) | set(in_spans)):
-        fenced, spanned = in_fences.get(name, 0), in_spans.get(name, 0)
-        if fenced >= 1 or fenced + spanned >= 2:
-            counts[name] = fenced + spanned
-    return counts
+    return in_fences, in_spans
 
 
 # ---------------------------------------------------------------------------
@@ -1808,7 +1839,9 @@ def main() -> None:
     max_types = args.max_types
     if max_types is None:
         max_types = RECOMMENDED_MAX_TYPES.get(f"{manifest['family']}/{manifest['platform']}", 300)
-    artifact = extract_pinned_repository(args.manifest, commit=args.commit)
+    # TC-893: a type the furnished page names in code is kept even when its module does not export it.
+    named = document_named_identifiers(args.keep_names_from) if args.keep_names_from else frozenset()
+    artifact = extract_pinned_repository(args.manifest, commit=args.commit, document_named_types=named)
     if args.keep_names_from:
         # TC-559: what the pilot's own scope documentation lists as not implemented is marked, never removed.
         mark_documented_unsupported(artifact["types"], args.keep_names_from)

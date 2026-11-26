@@ -6,7 +6,8 @@ language: go
 examples:
 - title: Build a table of contents from outline bookmarks
   description: >-
-    Adds four section pages with headings and outline bookmarks, generates a linked table of
+    Adds four section pages with headings and outline bookmarks that jump to each section page,
+    generates a linked table of
     contents with GenerateTOC, saves the document to a temporary file and checks the number of
     TOC pages inserted, the resulting total page count, and the saved file's size.
   symbols:
@@ -355,7 +356,7 @@ examples:
     	return false
     }
   code_sha256: e7f2afa1b2dbc524e76319ff9dedb7cd7257e67a1f968398ba8d51a4e3c7a4ff
-- title: Locate a phrase across an entire document
+- title: 'Locate a phrase: search text across an entire document'
   description: >-
     Writes the word marketing onto two different pages in different cases, searches the whole
     document case-insensitively with SearchText, and checks that both pages are reported as
@@ -1032,3 +1033,99 @@ examples:
     commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
     license: MIT
     adaptation: Took only the PageNumberStamp of the stamps showcase, applied it to every page of a three-page document built in code with Document.AddStamp, and checked the saved file by extracting its footer text; no bundled asset is used.
+- kind: upstream-sample
+  title: Create a new PDF document and add text to it
+  description: Creates an A4 PDF from scratch, adds text with Page.AddText, writes it to a buffer and reads the saved text back as paragraphs with Page.Paragraphs.
+  symbols:
+  - NewDocumentFromFormat
+  - Page.AddText
+  - Document.WriteTo
+  - Document.Pages
+  - Page.Paragraphs
+  source:
+    path: README.md
+    commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+    license: MIT
+    adaptation: Made the README's new-document and AddText snippets a standalone program that writes to memory, reopens the bytes and prints the paragraphs read back.
+  code: "package main\n\nimport (\n\t\"bytes\"\n\t\"fmt\"\n\t\"log\"\n\t\"strings\"\n\n\tpdf \"github.com/aspose-pdf-foss/aspose-pdf-foss-for-go\"\n)\n\nfunc main() {\n\tdoc := pdf.NewDocumentFromFormat(pdf.PageFormatA4)\n\tpage := doc.Pages()[0]\n\tif err := page.AddText(\"Quarterly Report\", pdf.TextStyle{Font: pdf.FontHelveticaBold, Size: 24},\n\t\tpdf.Rectangle{LLX: 50, LLY: 740, URX: 545, URY: 790}); err != nil {\n\t\tlog.Fatalf(\"heading: %v\", err)\n\t}\n\tif err := page.AddText(\"Revenue grew in every region this quarter.\", pdf.TextStyle{Font: pdf.FontHelvetica, Size: 12},\n\t\tpdf.Rectangle{LLX: 50, LLY: 690, URX: 545, URY: 720}); err != nil {\n\t\tlog.Fatalf(\"paragraph: %v\", err)\n\t}\n\n\tvar buf bytes.Buffer\n\tif _, err := doc.WriteTo(&buf); err != nil {\n\t\tlog.Fatalf(\"write: %v\", err)\n\t}\n\topened, err := pdf.OpenStream(&buf)\n\tif err != nil {\n\t\tlog.Fatalf(\"open: %v\", err)\n\t}\n\tmarkup, err := opened.Pages()[0].Paragraphs()\n\tif err != nil {\n\t\tlog.Fatalf(\"paragraphs: %v\", err)\n\t}\n\tvar found []string\n\tfor _, section := range markup.Sections {\n\t\tfor _, p := range section.Paragraphs {\n\t\t\tfound = append(found, p.Text)\n\t\t}\n\t}\n\tfmt.Println(\"pages:\", opened.PageCount())\n\tfmt.Println(strings.Join(found, \"\\n\"))\n\tif !strings.Contains(strings.Join(found, \" \"), \"Revenue grew\") {\n\t\tlog.Fatal(\"the added text was not read back\")\n\t}\n}\n"
+  code_sha256: 0112aabb903843577914ca28655873e0e9c45543e3df6f130b727fadf8aa6667
+- kind: upstream-sample
+  title: Rotate selected pages of a PDF document clockwise
+  description: Rotates all pages by 90 degrees and page 2 once more with Document.Rotate, then reads the rotations.
+  symbols:
+  - NewDocumentFromFormat
+  - Document.AddBlankPageFromFormat
+  - Document.Rotate
+  - Page.Rotation
+  - Document.Save
+  - Open
+  source:
+    path: document_test.go
+    commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+    license: MIT
+    adaptation: Turned the document rotation tests into one standalone program on a document built in code, reading the rotation back with Page.Rotation instead of scanning the file bytes.
+  code: "package main\n\nimport (\n\t\"fmt\"\n\t\"log\"\n\t\"os\"\n\t\"path/filepath\"\n\n\tpdf \"github.com/aspose-pdf-foss/aspose-pdf-foss-for-go\"\n)\n\nfunc main() {\n\tdir, err := os.MkdirTemp(os.TempDir(), \"rotate_pages\")\n\tif err != nil {\n\t\tlog.Fatalf(\"temp dir: %v\", err)\n\t}\n\tdefer os.RemoveAll(dir)\n\n\tdoc := pdf.NewDocumentFromFormat(pdf.PageFormatA4)\n\tfor i := 0; i < 2; i++ {\n\t\tif err := doc.AddBlankPageFromFormat(pdf.PageFormatA4); err != nil {\n\t\t\tlog.Fatalf(\"add page: %v\", err)\n\t\t}\n\t}\n\n\tif err := doc.Rotate(pdf.Rotate90); err != nil {\n\t\tlog.Fatalf(\"rotate all: %v\", err)\n\t}\n\tif err := doc.Rotate(pdf.Rotate90, 2); err != nil {\n\t\tlog.Fatalf(\"rotate page 2: %v\", err)\n\t}\n\n\tpath := filepath.Join(dir, \"rotated.pdf\")\n\tif err := doc.Save(path); err != nil {\n\t\tlog.Fatalf(\"save: %v\", err)\n\t}\n\n\topened, err := pdf.Open(path)\n\tif err != nil {\n\t\tlog.Fatalf(\"open: %v\", err)\n\t}\n\twant := []pdf.RotationAngle{pdf.Rotate90, pdf.Rotate180, pdf.Rotate90}\n\tfor i, page := range opened.Pages() {\n\t\tfmt.Printf(\"page %d rotation: %d degrees\\n\", i+1, page.Rotation())\n\t\tif page.Rotation() != want[i] {\n\t\t\tlog.Fatalf(\"page %d: unexpected rotation\", i+1)\n\t\t}\n\t}\n}\n"
+  code_sha256: f453234ac02eb3f56d1fe139a2234b77603b907dd7550c78f980b68fcf797814
+- kind: upstream-sample
+  title: Crop a PDF page by setting its crop box
+  description: Sets a smaller CropBox with Page.SetCropBox and prints the saved crop and media boxes.
+  symbols:
+  - NewDocument
+  - Page.SetCropBox
+  - Page.CropBox
+  - Page.MediaBox
+  - Rectangle
+  - Document.Save
+  - Open
+  source:
+    path: page_boxes_test.go
+    commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+    license: MIT
+    adaptation: Turned the crop box round-trip tests into one standalone program that prints the boxes read back.
+  code: "package main\n\nimport (\n\t\"fmt\"\n\t\"log\"\n\t\"os\"\n\t\"path/filepath\"\n\n\tpdf \"github.com/aspose-pdf-foss/aspose-pdf-foss-for-go\"\n)\n\nfunc main() {\n\tdir, err := os.MkdirTemp(os.TempDir(), \"crop_page\")\n\tif err != nil {\n\t\tlog.Fatalf(\"temp dir: %v\", err)\n\t}\n\tdefer os.RemoveAll(dir)\n\n\tdoc := pdf.NewDocument(600, 800)\n\tpage, err := doc.Page(1)\n\tif err != nil {\n\t\tlog.Fatalf(\"page: %v\", err)\n\t}\n\tcrop := pdf.Rectangle{LLX: 50, LLY: 100, URX: 550, URY: 700}\n\tif err := page.SetCropBox(crop); err != nil {\n\t\tlog.Fatalf(\"set crop box: %v\", err)\n\t}\n\n\tpath := filepath.Join(dir, \"cropped.pdf\")\n\tif err := doc.Save(path); err != nil {\n\t\tlog.Fatalf(\"save: %v\", err)\n\t}\n\n\topened, err := pdf.Open(path)\n\tif err != nil {\n\t\tlog.Fatalf(\"open: %v\", err)\n\t}\n\tread, err := opened.Page(1)\n\tif err != nil {\n\t\tlog.Fatalf(\"page 1: %v\", err)\n\t}\n\tcropBox, err := read.CropBox()\n\tif err != nil {\n\t\tlog.Fatalf(\"crop box: %v\", err)\n\t}\n\tmediaBox, err := read.MediaBox()\n\tif err != nil {\n\t\tlog.Fatalf(\"media box: %v\", err)\n\t}\n\tfmt.Printf(\"crop box: %+v\\nmedia box: %+v\\n\", cropBox, mediaBox)\n\tif cropBox != crop {\n\t\tlog.Fatalf(\"unexpected crop box\")\n\t}\n}\n"
+  code_sha256: 5536151924b7d5586d5a926e4ac618e39d96129990ba986e861c39be4b627c3b
+- kind: upstream-sample
+  title: 'Annotate a page: add highlight and sticky note annotations'
+  description: Adds a highlight annotation over a line of text and a sticky note comment, saves, reopens and prints the annotations read back from the page.
+  symbols:
+  - Page.Annotations
+  - NewHighlightAnnotation
+  - NewTextAnnotation
+  - AnnotationCollection.Add
+  - QuadPoint
+  source:
+    path: _examples/feature_showcase/main.go
+    commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+    license: MIT
+    adaptation: Reduced the annotation gallery to one highlight with its quad points and one sticky note on a new page, and read both back after saving.
+  code: "package main\n\nimport (\n\t\"bytes\"\n\t\"fmt\"\n\t\"log\"\n\n\tpdf \"github.com/aspose-pdf-foss/aspose-pdf-foss-for-go\"\n)\n\nfunc main() {\n\tdoc := pdf.NewDocumentFromFormat(pdf.PageFormatA4)\n\tpage, err := doc.Page(1)\n\tif err != nil {\n\t\tlog.Fatalf(\"page: %v\", err)\n\t}\n\tline := pdf.Rectangle{LLX: 50, LLY: 700, URX: 300, URY: 716}\n\tif err := page.AddText(\"Highlight this phrase\", pdf.TextStyle{Font: pdf.FontTimesRoman, Size: 12}, line); err != nil {\n\t\tlog.Fatalf(\"text: %v\", err)\n\t}\n\n\thighlight := pdf.NewHighlightAnnotation(page, line)\n\thighlight.SetQuadPoints([]pdf.QuadPoint{{\n\t\tX1: line.LLX, Y1: line.URY, X2: line.URX, Y2: line.URY,\n\t\tX3: line.LLX, Y3: line.LLY, X4: line.URX, Y4: line.LLY,\n\t}})\n\thighlight.SetColor(&pdf.Color{R: 1, G: 1, B: 0, A: 1})\n\thighlight.SetContents(\"Please check this phrase\")\n\tnote := pdf.NewTextAnnotation(page, pdf.Point{X: 320, Y: 700})\n\tnote.SetContents(\"Reviewed by the editor\")\n\tfor _, a := range []pdf.Annotation{highlight, note} {\n\t\tif err := page.Annotations().Add(a); err != nil {\n\t\t\tlog.Fatalf(\"add annotation: %v\", err)\n\t\t}\n\t}\n\n\tvar buf bytes.Buffer\n\tif _, err := doc.WriteTo(&buf); err != nil {\n\t\tlog.Fatalf(\"write: %v\", err)\n\t}\n\topened, err := pdf.OpenStream(&buf)\n\tif err != nil {\n\t\tlog.Fatalf(\"open: %v\", err)\n\t}\n\tfirst, err := opened.Page(1)\n\tif err != nil {\n\t\tlog.Fatalf(\"page 1: %v\", err)\n\t}\n\tannotations := first.Annotations().All()\n\tfor _, a := range annotations {\n\t\tswitch found := a.(type) {\n\t\tcase *pdf.HighlightAnnotation:\n\t\t\tfmt.Printf(\"highlight: %q\\n\", found.Contents())\n\t\tcase *pdf.TextAnnotation:\n\t\t\tfmt.Printf(\"sticky note: %q\\n\", found.Contents())\n\t\t}\n\t}\n\tif len(annotations) != 2 {\n\t\tlog.Fatalf(\"expected 2 annotations, got %d\", len(annotations))\n\t}\n}\n"
+  code_sha256: c5d485f14cb6e53c85eab0fd81af5c68e92b8834702ea82e1cf738b37a82e638
+- kind: upstream-sample
+  title: Digitally sign a PDF and verify the signature
+  description: Signs a new PDF with a throwaway self-signed ECDSA certificate using Document.Sign and checks it with VerifySignatures. Viewers report a self-signed certificate as untrusted.
+  symbols:
+  - Document.Sign
+  - SignOptions
+  - Document.VerifySignatures
+  source:
+    path: README.md
+    commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+    license: MIT
+    adaptation: Made the Digitally Sign and Verify snippet a standalone program with its imports and error handling, and checked the integrity of the signed bytes.
+  code: "package main\n\nimport (\n\t\"bytes\"\n\t\"crypto/ecdsa\"\n\t\"crypto/elliptic\"\n\tcryptorand \"crypto/rand\"\n\t\"crypto/x509\"\n\t\"crypto/x509/pkix\"\n\t\"fmt\"\n\t\"log\"\n\t\"math/big\"\n\t\"time\"\n\n\tpdf \"github.com/aspose-pdf-foss/aspose-pdf-foss-for-go\"\n)\n\nfunc main() {\n\t// A throwaway self-signed certificate; use your own certificate in practice.\n\tkey, err := ecdsa.GenerateKey(elliptic.P256(), cryptorand.Reader)\n\tif err != nil {\n\t\tlog.Fatalf(\"key: %v\", err)\n\t}\n\ttmpl := &x509.Certificate{\n\t\tSerialNumber: big.NewInt(1),\n\t\tSubject:      pkix.Name{CommonName: \"Jane Signer\"},\n\t\tNotBefore:    time.Now().Add(-time.Hour),\n\t\tNotAfter:     time.Now().Add(24 * time.Hour),\n\t\tKeyUsage:     x509.KeyUsageDigitalSignature,\n\t}\n\tder, err := x509.CreateCertificate(cryptorand.Reader, tmpl, tmpl, &key.PublicKey, key)\n\tif err != nil {\n\t\tlog.Fatalf(\"certificate: %v\", err)\n\t}\n\tcert, err := x509.ParseCertificate(der)\n\tif err != nil {\n\t\tlog.Fatalf(\"parse certificate: %v\", err)\n\t}\n\n\tdoc := pdf.NewDocumentFromFormat(pdf.PageFormatA4)\n\tif err := doc.Sign(pdf.SignOptions{Certificate: cert, PrivateKey: key, Reason: \"Approval\"}); err != nil {\n\t\tlog.Fatalf(\"sign: %v\", err)\n\t}\n\tvar buf bytes.Buffer\n\tif _, err := doc.WriteTo(&buf); err != nil {\n\t\tlog.Fatalf(\"write: %v\", err)\n\t}\n\n\tsigned, err := pdf.OpenStream(&buf)\n\tif err != nil {\n\t\tlog.Fatalf(\"open: %v\", err)\n\t}\n\tsigs, err := signed.VerifySignatures()\n\tif err != nil {\n\t\tlog.Fatalf(\"verify: %v\", err)\n\t}\n\tif len(sigs) != 1 || !sigs[0].Valid || !sigs[0].IntegrityOK {\n\t\tlog.Fatalf(\"the signature does not verify: %+v\", sigs)\n\t}\n\tfmt.Printf(\"signatures: %d, valid: %v, covers whole file: %v, reason: %s\\n\",\n\t\tlen(sigs), sigs[0].Valid, sigs[0].CoversWholeDocument, sigs[0].Reason)\n}\n"
+  code_sha256: 904c2835b269397a6f3df1fcb3f3d0b5aaf64c76d93ae63c9423149cf9d64468
+- kind: upstream-sample
+  title: Redact sensitive text from a PDF page
+  description: Marks a line with a Redact annotation, removes the text under it with Document.ApplyRedactions, saves and shows that only the other line can still be extracted.
+  symbols:
+  - NewRedactAnnotation
+  - Document.ApplyRedactions
+  - Page.Annotations
+  - Page.ExtractText
+  source:
+    path: redact_apply_test.go
+    commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+    license: MIT
+    adaptation: Turned the redaction removes-text test into a standalone program with two lines, saving and reopening before extracting the text.
+  code: "package main\n\nimport (\n\t\"bytes\"\n\t\"fmt\"\n\t\"log\"\n\t\"strings\"\n\n\tpdf \"github.com/aspose-pdf-foss/aspose-pdf-foss-for-go\"\n)\n\nfunc main() {\n\tdoc := pdf.NewDocumentFromFormat(pdf.PageFormatA4)\n\tpage, err := doc.Page(1)\n\tif err != nil {\n\t\tlog.Fatalf(\"page: %v\", err)\n\t}\n\tstyle := pdf.TextStyle{Font: pdf.FontHelvetica, Size: 12}\n\tsecret := pdf.Rectangle{LLX: 50, LLY: 700, URX: 400, URY: 720}\n\tif err := page.AddText(\"Account 4421-9087\", style, secret); err != nil {\n\t\tlog.Fatalf(\"secret: %v\", err)\n\t}\n\tif err := page.AddText(\"Public summary\", style, pdf.Rectangle{LLX: 50, LLY: 650, URX: 400, URY: 670}); err != nil {\n\t\tlog.Fatalf(\"public: %v\", err)\n\t}\n\n\tif err := page.Annotations().Add(pdf.NewRedactAnnotation(page, secret)); err != nil {\n\t\tlog.Fatalf(\"mark: %v\", err)\n\t}\n\tif err := doc.ApplyRedactions(); err != nil {\n\t\tlog.Fatalf(\"apply: %v\", err)\n\t}\n\n\tvar buf bytes.Buffer\n\tif _, err := doc.WriteTo(&buf); err != nil {\n\t\tlog.Fatalf(\"write: %v\", err)\n\t}\n\topened, err := pdf.OpenStream(&buf)\n\tif err != nil {\n\t\tlog.Fatalf(\"open: %v\", err)\n\t}\n\tfirst, err := opened.Page(1)\n\tif err != nil {\n\t\tlog.Fatalf(\"page 1: %v\", err)\n\t}\n\ttext, err := first.ExtractText()\n\tif err != nil {\n\t\tlog.Fatalf(\"extract: %v\", err)\n\t}\n\tfmt.Println(text)\n\tif strings.Contains(text, \"4421\") || !strings.Contains(text, \"Public summary\") {\n\t\tlog.Fatalf(\"redaction did not remove exactly the marked line\")\n\t}\n}\n"
+  code_sha256: 5401e68715eddc24727187c0542dee0240d48cb298ecb6b22d08ac9fbc66c98f

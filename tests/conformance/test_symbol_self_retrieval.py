@@ -314,10 +314,15 @@ def test_pruned_baseline_has_exactly_the_expected_known_failures_count() -> None
 
     TC-851 (DG-1, 2026-11-20) re-recorded the three regenerated cohort-C4 TypeScript pilots (pdf, cells, 3d): one default-sample
     ``prefix3-findable`` entry added (pdf/typescript ``htmldom.HtmlDoctype``), 113 -> 114 and ``prefix3-findable`` 21 -> 22 (see the
-    baseline's ``tc851_rationale``)."""
+    baseline's ``tc851_rationale``).
+
+    TC-893 (DG-1, 2026-11-26) re-recorded pdf/typescript after its symbol set went 541 -> 536: three keys the default sample no
+    longer draws or that now pass (``fabricated-fqn-false-exact`` richTextToPlain, ``prefix3-findable`` cms.SignerLocation and
+    htmldom.HtmlDoctype) left and two it draws instead (saveImagesFile, htmldom.HtmlFragment) entered, 114 -> 113 and
+    ``prefix3-findable`` 22 -> 21 (see the baseline's ``tc893_rationale``)."""
     baseline = load_baseline(BASELINE_PATH)
     assert baseline.strict is True
-    assert len(baseline.known_failures) == 114
+    assert len(baseline.known_failures) == 113
     by_subcase: dict[str, int] = {}
     for failure in baseline.known_failures:
         sub = failure.case_id.split(":", 1)[0]
@@ -327,7 +332,7 @@ def test_pruned_baseline_has_exactly_the_expected_known_failures_count() -> None
         "bare-namespace-word-false-exact": 32,
         "digit-stripped-family-findable": 23,
         "fabricated-fqn-false-exact": 5,
-        "prefix3-findable": 22,
+        "prefix3-findable": 21,
     }
 
 

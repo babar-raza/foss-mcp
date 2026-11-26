@@ -47,6 +47,15 @@ from tests.mcp.tools import post_regen_simulation as sim
 
 _MODULES = (rc, fa, ta, r2, conformance_corpus)
 
+# TC-893: its card also adopts README snippets and package tests that sit at a repository's root. These are the exact
+# files, per pilot; an upstream sample from any other place outside the sample directories checked below still fails.
+_ADOPTED_ROOT_SOURCES: dict[str, tuple[str, ...]] = {
+    "cells__cpp": ("README.md",),
+    "cells__typescript": ("README.md",),
+    "pdf__go": ("README.md", "document_test.go", "page_boxes_test.go", "redact_apply_test.go"),
+    "pdf__typescript": ("README.md",),
+}
+
 
 class _Tree:
     """The simulated tree and the per-pilot example counts of the committed vs the simulated state."""
@@ -216,6 +225,7 @@ def test_every_simulated_authored_chunk_is_a_current_sidecar_entry_in_the_real_c
                             "Sample-Source: docs/",
                             "Sample-Source: tests/",
                             "Sample-Source: src/test/",
+                            *(f"Sample-Source: {path}@" for path in _ADOPTED_ROOT_SOURCES.get(pilot, ())),
                         )
                     )
                     for line in lines[:12]

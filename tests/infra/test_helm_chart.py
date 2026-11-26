@@ -49,7 +49,7 @@ PILOTS: list[dict[str, Any]] = [
         "heldBy": "ingestion-pdf-typescript",
         "apiSurface": "/app/fixtures/pdf_typescript/api_surface.json",
         "title": "pdf/typescript API surface",
-        "maxTypes": 541,  # re-extracted by TC-550: 300 -> 4393; TC-533: 4393 -> 541 (export surface only)
+        "maxTypes": 536,  # TC-550: 300 -> 4393; TC-533: 4393 -> 541 (export surface only); TC-893: 541 -> 536 (TC-883)
         "furnishedPage": "/app/fixtures/furnished/pdf_typescript/pages/_index.md",
         "manifestPath": "package.json",
         "library": {

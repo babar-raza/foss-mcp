@@ -11,6 +11,10 @@ light and camera entities). Every example deliberately avoids the export paths t
 or this pilot's known-defect registry document as broken, and the barrel-unreachable classes listed in
 ``config/products/3d/typescript.yaml``.
 
+TC-893 adds one ``kind: upstream-sample`` entry after the authored ones: a Collada export adapted from the
+upstream ``tests/test_collada_exporter.test.ts`` (its output was read by an independent Collada reader). Collada
+export is the only save path any example may take; the authored-only checks stay on the authored entries.
+
 This file proves the sidecar is well-formed, labelled, tied to the pin's commit, and uses only
 symbols that resolve in the pilot's own extraction. Whether an example compiles or runs is decided
 later by the ingestion verifier, never here: nothing in this file imports the library, compiles or
@@ -55,8 +59,12 @@ API_SURFACE = FIXTURES / PILOT / "api_surface.json"
 CHART_VALUES = REPO_ROOT / "infra" / "helm" / "foss-mcp" / "values.yaml"
 
 # TC-851: a sixth example restores an answer the TC-802 verifier rule removed (a README example that cannot run as written).
-EXPECTED_EXAMPLES = 6
-EXAMPLE_NUMBERS = [1, 2, 3, 4, 5, 6]
+EXPECTED_AUTHORED_EXAMPLES = 6
+EXPECTED_UPSTREAM_SAMPLES = 1  # TC-893
+EXPECTED_EXAMPLES = EXPECTED_AUTHORED_EXAMPLES + EXPECTED_UPSTREAM_SAMPLES
+EXAMPLE_NUMBERS = list(range(1, EXPECTED_EXAMPLES + 1))
+AUTHORED_NUMBERS = list(range(1, EXPECTED_AUTHORED_EXAMPLES + 1))
+UPSTREAM_NUMBERS = EXAMPLE_NUMBERS[EXPECTED_AUTHORED_EXAMPLES:]
 
 # The barrel-unreachable classes named by config/products/3d/typescript.yaml's known_hazards.
 UNREACHABLE_FROM_BARREL = ("Axis", "FbxElement", "FbxProperty")
@@ -106,10 +114,13 @@ def _readme_titles() -> set[str]:
     return titles
 
 
-def test_the_sidecar_loads_and_yields_six_authored_candidates() -> None:
+def test_the_sidecar_loads_and_yields_the_authored_and_the_adopted_upstream_sample_candidates() -> None:
     candidates = _candidates()
     assert len(candidates) == EXPECTED_EXAMPLES
-    assert {candidate.provenance for candidate in candidates} == {"authored"}
+    # the six authored entries come first, the adopted sample after them
+    assert [candidate.provenance for candidate in candidates] == (
+        ["authored"] * EXPECTED_AUTHORED_EXAMPLES + ["upstream-sample"] * EXPECTED_UPSTREAM_SAMPLES
+    )
     assert {candidate.language for candidate in candidates} == {"typescript"}
 
 
@@ -151,7 +162,7 @@ def test_the_code_hash_matches(number: int) -> None:
     assert example["code_sha256"] == normalised_code_sha256(example["code"])
 
 
-@pytest.mark.parametrize("number", EXAMPLE_NUMBERS)
+@pytest.mark.parametrize("number", AUTHORED_NUMBERS)
 def test_the_label_comment_is_the_first_non_blank_line(number: int) -> None:
     code = _example(number)["code"]
     first = next(line.strip() for line in code.splitlines() if line.strip())
@@ -202,7 +213,7 @@ def test_every_example_is_a_complete_program_that_calls_main(number: int) -> Non
     assert re.search(r"(?<![.\w])main\s*\(\s*\)\s*;", code), "`main()` is never called"
 
 
-@pytest.mark.parametrize("number", EXAMPLE_NUMBERS)
+@pytest.mark.parametrize("number", AUTHORED_NUMBERS)
 def test_every_static_module_specifier_is_the_built_library_entry_path(number: int) -> None:
     # 3d/typescript's declared package entry (`dist/index.js`) is never produced by the real build, so
     # a package-name import cannot resolve. Every example imports the built output by the relative
@@ -222,13 +233,29 @@ def test_no_example_imports_a_barrel_unreachable_class(number: int) -> None:
         assert not re.search(rf"(?<![A-Za-z0-9_]){name}(?![A-Za-z0-9_])", code), name
 
 
-@pytest.mark.parametrize("number", EXAMPLE_NUMBERS)
+@pytest.mark.parametrize("number", AUTHORED_NUMBERS)
 def test_no_example_uses_an_export_or_file_round_trip_path(number: int) -> None:
     # The FOSS build's export paths are documented or observed as broken (STL writes vertex indices
     # rather than positions, OBJ and binary GLB export drop or fail, FBX save does not write), so no
     # example saves a scene or reopens a file. Each example works on the in-memory scene graph only.
     code = _example(number)["code"]
     assert not re.search(r"\.(?:save|saveToBuffer|open|openFromBuffer)\s*\(", code)
+
+
+@pytest.mark.parametrize("number", UPSTREAM_NUMBERS)
+def test_an_adopted_sample_imports_the_built_library_and_saves_only_collada(number: int) -> None:
+    # Besides the built library it may import Node's ``fs`` to look at what it wrote; the only save path it takes is
+    # Collada (STL, FBX, glTF and 3MF export are broken or invalid in this build) and it reopens nothing.
+    code = _example(number)["code"]
+    specifiers = [match.group("spec") for match in _STATIC_MODULE_DECLARATION_RE.finditer(code)]
+    assert "./dist/aspose/threed" in specifiers
+    for spec in specifiers:
+        assert spec == "fs" or spec.startswith("./dist/aspose/threed"), f"unexpected import: {spec!r}"
+    assert not re.search(r"\.(?:saveToBuffer|open|openFromBuffer)\s*\(", code)
+    saves = re.findall(r"\.save\s*\(([^;]*)\);", code)
+    assert saves, "the adopted export sample saves nothing"
+    for arguments in saves:
+        assert "ColladaFormat.getInstance()" in arguments and ".dae'" in arguments, arguments
 
 
 @pytest.mark.parametrize("number", EXAMPLE_NUMBERS)

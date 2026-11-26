@@ -21,6 +21,11 @@ offline from the committed files only, per pilot:
   (``ran-produced-output`` for typescript, ``ran-exit0`` for cpp and python, whose verifiers judge by the exit code),
   carries a ``Sample-Source:`` line naming its file and the commit, and the verification cache holds a passing
   verdict for it.
+
+TC-893 adopted further samples into pdf/typescript, cells/typescript and pdf/cpp (its ``ADOPTED`` table names each
+title and file) and retitled two examples served before this card (``RETITLED``). The count, adoption cap and
+source-path pins below are this card's own entries; every other check here covers the later entries too, each of
+which must name exactly its file.
 """
 
 from __future__ import annotations
@@ -36,6 +41,7 @@ import yaml
 
 import infra.build_chunks as build_chunks
 from foss_mcp.indexing.example_candidates import CandidateExample, normalised_code_sha256
+from tests.mcp.tools.test_example_gap_queries_893 import ADOPTED as ADOPTED_BY_TC_893
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VALUES = REPO_ROOT / "infra" / "helm" / "foss-mcp" / "values.yaml"
@@ -152,6 +158,13 @@ MEASURED_SHORTFALL: dict[str, tuple[int, str]] = {}
 # when this card regenerated the four pilots, so the table is empty; a future loss is listed here with its reason.
 UNPUBLISHED_ADOPTED_SAMPLES: dict[str, str] = {}
 
+# TC-893: examples served before TC-877 that now carry a title naming the words a caller types (same program).
+RETITLED: dict[str, str] = {
+    "Convert a PDF to HTML, Markdown and DOCX, even a password-protected one": (
+        "Convert a PDF to HTML, Markdown and DOCX, even encrypted and password-protected"
+    ),
+}
+
 # Test-suite scaffolding and external inputs an adapted standalone program must not carry.
 _SCAFFOLDING = (
     "describe(",
@@ -205,6 +218,16 @@ def _samples(pilot: Pilot) -> list[dict[str, Any]]:
     return [example for example in _sidecar(pilot)["examples"] if example.get("kind") == "upstream-sample"]
 
 
+def _later_samples(pilot: Pilot) -> dict[str, str]:
+    """title -> upstream file of the samples TC-893 adopted into *pilot* after this card."""
+    return ADOPTED_BY_TC_893.get(pilot.key, {})
+
+
+def _own_samples(pilot: Pilot) -> list[dict[str, Any]]:
+    """The samples this card (TC-877) adopted."""
+    return [sample for sample in _samples(pilot) if sample["title"] not in _later_samples(pilot)]
+
+
 def _generation(pilot: Pilot) -> dict[str, Any]:
     scope = REPO_ROOT / "infra" / "demo-manifests" / pilot.scope
     pointer = json.loads((scope / "active_pointer.json").read_text(encoding="utf-8"))
@@ -230,7 +253,7 @@ def _chunk_titled(pilot: Pilot, title: str) -> str | None:
 
 def test_the_group_adopts_no_more_than_its_measured_shortfall_plus_one_example() -> None:
     shortfall = sum(pilot.minimum - len(pilot.served_before) for pilot in PILOTS)
-    adopted = sum(len(_samples(pilot)) for pilot in PILOTS)
+    adopted = sum(len(_own_samples(pilot)) for pilot in PILOTS)
     assert shortfall + 1 == GROUP_ADOPTION_CAP
     assert adopted <= GROUP_ADOPTION_CAP, adopted
 
@@ -251,7 +274,9 @@ def test_the_pilot_serves_its_appendix_c_minimum_or_pins_the_measured_shortfall(
 @pytest.mark.parametrize("key", PILOTS_BY_KEY)
 def test_every_example_served_before_this_card_is_still_served(key: str) -> None:
     pilot = PILOTS_BY_KEY[key]
-    removed = [title for title in pilot.served_before if _chunk_titled(pilot, title) is None]
+    removed = [
+        title for title in pilot.served_before if _chunk_titled(pilot, RETITLED.get(title, title)) is None
+    ]
     assert not removed, removed
 
 
@@ -261,13 +286,18 @@ def test_the_sidecar_adopts_the_samples_with_a_source_block_at_the_pinned_commit
     commit = _pinned_commit(pilot)
     assert _sidecar(pilot)["library_commit"] == commit
     samples = _samples(pilot)
-    assert len(samples) == pilot.adopted
+    later = _later_samples(pilot)
+    assert len(_own_samples(pilot)) == pilot.adopted
+    assert set(later) <= {sample["title"] for sample in samples}
     for sample in samples:
         source = sample["source"]
         assert set(source) == {"path", "commit", "license", "adaptation"}, sample["title"]
         assert source["commit"] == commit, sample["title"]
         assert source["license"] == "MIT", sample["title"]
-        assert pilot.source_path.fullmatch(source["path"]), (sample["title"], source["path"])
+        if sample["title"] in later:
+            assert source["path"] == later[sample["title"]], (sample["title"], source["path"])
+        else:
+            assert pilot.source_path.fullmatch(source["path"]), (sample["title"], source["path"])
         assert source["adaptation"].strip(), sample["title"]
 
 
@@ -347,7 +377,7 @@ def test_the_published_upstream_samples_ran_and_carry_their_source(key: str) -> 
         ), sample["title"]
         # the published program is the sidecar program, byte for byte
         assert f"\nExample:\n{sample['code'].strip()}\nSource-Commit: {commit}" in text, sample["title"]
-    assert published == pilot.adopted - len(
+    assert published == pilot.adopted + len(_later_samples(pilot)) - len(
         [title for title in UNPUBLISHED_ADOPTED_SAMPLES if title in {s["title"] for s in _samples(pilot)}]
     )
 

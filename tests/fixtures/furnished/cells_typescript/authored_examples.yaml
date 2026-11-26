@@ -466,3 +466,75 @@ examples:
     commit: fc186507e5b7124f4664aa6035f25cfd3112367d
     license: MIT
     adaptation: Joined the HTML export and HTML import functions into one program that saves and reloads the same file.
+- kind: upstream-sample
+  title: Define a drop-down list data validation rule, in memory only
+  description: A list rule held in memory only, because version 1.0.0 never writes data validation to .xlsx, and Worksheet.addDataValidation() overwrites formula1 with the range.
+  symbols:
+  - DataValidation
+  - DataValidationCollection.add
+  - DataValidation.addArea
+  - DataValidation.toXml
+  - Workbook.save
+  - Workbook.load
+  source:
+    path: examples/data_validation.ts
+    commit: fc186507e5b7124f4664aa6035f25cfd3112367d
+    license: MIT
+    adaptation: Rebuilt the sample's list rule with DataValidationCollection because worksheet.addDataValidation() overwrites formula1 with the range, and added a save and reload showing the rule is not written.
+  code: |
+    import { Workbook, DataValidation, DataValidationCollection } from "./aspose_cells";
+
+    async function main() {
+      // The rule is held in memory only: excel-cells 1.0.0 writes no data validation into the saved file.
+      const rules = new DataValidationCollection();
+      const rule: DataValidation = rules.add();
+      rule.type = "list";
+      rule.formula1 = '"Option1,Option2,Option3"';
+      rule.addArea("B1:B10");
+      console.log("rules in memory:", rules.count, "type:", rule.type, "values:", rule.formula1);
+      console.log(rule.toXml());
+
+      const workbook = new Workbook();
+      workbook.worksheets.get(0)!.putValue("A1", "Option 1");
+      await workbook.save("outputfiles/data_validation.xlsx");
+
+      const reloaded = await Workbook.load("outputfiles/data_validation.xlsx");
+      const saved = reloaded.worksheets.get(0)!.dataValidations.length;
+      console.log("data validation rules in the reloaded file:", saved);
+      if (saved !== 0) throw new Error("expected the saved file to hold no data validation rule");
+    }
+
+    main();
+  code_sha256: 2b73485f9361c3b2a766687e8e6e60928531f80401a5c62bcb43cac082556925
+- kind: upstream-sample
+  title: Export the first worksheet as CSV text with toCsv
+  description: Fills a sheet and builds CSV text with Workbook.toCsv(), which exports the first worksheet only; write that string yourself.
+  symbols:
+  - Workbook
+  - Workbook.toCsv
+  - Worksheet.putValue
+  source:
+    path: README.md
+    commit: fc186507e5b7124f4664aa6035f25cfd3112367d
+    license: MIT
+    adaptation: Applied the README's text export description (toCsv() returns a string that you write yourself) to the sample data of examples/export.ts in a standalone program that prints and checks the CSV text.
+  code: |
+    import { Workbook } from "./aspose_cells";
+
+    function main() {
+      const workbook = new Workbook();
+      const sheet = workbook.worksheets.get(0)!;
+      sheet.putValue("A1", "Name");
+      sheet.putValue("B1", "Age");
+      sheet.putValue("A2", "Alice");
+      sheet.putValue("B2", 25);
+
+      // SaveFormat.CSV is ignored in this version (XLSX is written instead), so use the toCsv() text.
+      // toCsv() returns the first worksheet only.
+      const csv = workbook.toCsv();
+      console.log(csv);
+      if (!csv.includes('"Alice",25')) throw new Error("expected the Alice row in the CSV text");
+    }
+
+    main();
+  code_sha256: 5411718943babaab4eef105cd7933a3069bd4c866c7d284733e648e8f1d80ba2

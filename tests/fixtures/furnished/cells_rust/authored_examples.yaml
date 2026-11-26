@@ -791,7 +791,7 @@ examples:
     license: MIT
     adaptation: Reduced the table to three data rows and the used options, replaced the common::output_path helper with a temporary file that is removed at the end and printed fewer properties after the reload.
 - kind: upstream-sample
-  title: 'Configure print layout: orientation, paper, print area, breaks'
+  title: 'Configure print layout and PageSetup: orientation, paper, area, breaks'
   description: Sets margins, landscape A4 paper, a print scale, the print area, repeating title rows and columns, a center header and footer, gridlines and manual page breaks, saves and reloads the workbook and prints the settings read back.
   symbols:
   - Workbook
@@ -1120,3 +1120,125 @@ examples:
     commit: 1a6004af47b1ef15385f9d36d381a8172428cc7e
     license: MIT
     adaptation: Took only the custom LEN formula rule of the sample, added an error title and message, dropped its list and decimal rules, and replaced the common::output_path helper with a temporary file that is removed at the end.
+- kind: upstream-sample
+  title: 'Loading XLSX workbooks: load a file path, bytes or stream'
+  description: Saves a small workbook, then loads it with Workbook::load_xlsx, load_xlsx_from_bytes and load_xlsx_from_stream and prints one cell from each. In this version LoadOptions repair flags have no effect and load diagnostics are always empty, so neither is used.
+  symbols:
+  - Workbook.load_xlsx
+  - Workbook.load_xlsx_from_bytes
+  - Workbook.load_xlsx_from_stream
+  - Workbook.worksheet
+  source:
+    path: samples/loading.rs
+    commit: 1a6004af47b1ef15385f9d36d381a8172428cc7e
+    license: MIT
+    adaptation: Replaced the sample-directory helper with a temporary file that is removed at the end, dropped the repair LoadOptions and the diagnostics count because this version ignores the options and records no diagnostics, and loaded from a path, bytes and a stream with assertions.
+  code: |
+    use aspose_cells_foss_rust::Workbook;
+    use std::error::Error;
+    use std::fs::File;
+
+    fn main() -> Result<(), Box<dyn Error>> {
+        let path = std::env::temp_dir().join("loading-sample.xlsx");
+
+        let mut workbook = Workbook::new();
+        {
+            let mut worksheets = workbook.get_worksheets_mut();
+            let sheet = worksheets.get(0)?;
+            let mut cells = sheet.get_cells_mut();
+            cells.get("A1")?.put_value_string("Item")?;
+            cells.get("B1")?.put_value_string("Quantity")?;
+            cells.get("A2")?.put_value_string("Apples")?;
+            cells.get("B2")?.put_value_i32(12)?;
+        }
+        workbook.save(&path)?;
+
+        // Load the saved file from a path, from bytes in memory and from a Read + Seek stream.
+        let bytes = std::fs::read(&path)?;
+        let loaded = [
+            ("path", Workbook::load_xlsx(&path)?),
+            ("bytes", Workbook::load_xlsx_from_bytes(&bytes)?),
+            ("stream", Workbook::load_xlsx_from_stream(File::open(&path)?)?),
+        ];
+        for (source, workbook) in &loaded {
+            let sheet = workbook.worksheet("Sheet1")?;
+            let cells = sheet.get_cells();
+            let item = cells.get("A2")?.display_string_value();
+            let quantity = cells.get("B2")?.int_value();
+            println!("loaded from {source}: {item} = {quantity:?}");
+            assert_eq!(item, "Apples");
+            assert_eq!(quantity, Some(12));
+        }
+        std::fs::remove_file(&path)?;
+        Ok(())
+    }
+  code_sha256: 35799c54b7eab44a92e4f841632b2249f87e00c9cc43bedf6278c4900db388b1
+- kind: upstream-sample
+  title: Style cells with fonts, solid fill, borders and alignment
+  description: Applies a bold font, solid fill, border and alignment to a cell and prints the reloaded style.
+  symbols:
+  - CellStyle
+  - CellStyle.set_horizontal_alignment
+  - CellStyle.set_borders
+  - Font.set_is_bold
+  - FillPattern
+  - BorderLineStyle
+  source:
+    path: samples/styles.rs
+    commit: 1a6004af47b1ef15385f9d36d381a8172428cc7e
+    license: MIT
+    adaptation: Reduced the style gallery to one title cell's font, fill, border and alignment, and added a reload that prints and checks the style.
+  code: |
+    use aspose_cells_foss_rust::{
+        BorderLineStyle, Borders, CellStyle, FillPattern, HorizontalAlignment, VerticalAlignment,
+        Workbook,
+    };
+    use std::error::Error;
+
+    fn main() -> Result<(), Box<dyn Error>> {
+        let mut style = CellStyle::new();
+        let font = style.get_font_mut();
+        font.set_is_bold(true);
+        font.set_size(16.0);
+        font.set_color("FFFFFFFF");
+        style.pattern = FillPattern::Solid;
+        style.fill_color = Some("FF1F4E78".to_string());
+        style.background_color = Some("FF1F4E78".to_string());
+        style.set_horizontal_alignment(HorizontalAlignment::Center);
+        style.set_vertical_alignment(VerticalAlignment::Center);
+        let mut borders = Borders::new();
+        borders.get_bottom_mut().set_line_style(BorderLineStyle::Thin);
+        borders.get_bottom_mut().set_color("FF000000");
+        style.set_borders(borders);
+
+        let mut workbook = Workbook::new();
+        {
+            let mut worksheets = workbook.get_worksheets_mut();
+            let sheet = worksheets.get(0)?;
+            let mut cells = sheet.get_cells_mut();
+            let mut title = cells.get("A1")?;
+            title.put_value_string("Quarterly Budget")?;
+            title.set_style(style)?;
+        }
+        let path = std::env::temp_dir().join("styled-cells.xlsx");
+        workbook.save(&path)?;
+
+        let loaded = Workbook::load_xlsx(&path)?;
+        std::fs::remove_file(&path)?;
+        let sheet = loaded.worksheet("Sheet1")?;
+        let cells = sheet.get_cells();
+        let cell = cells.get("A1")?;
+        let applied = cell.get_style();
+        println!(
+            "{}: bold={} size={} fill={:?} pattern={:?}",
+            cell.display_string_value(),
+            applied.font.is_bold,
+            applied.font.get_size(),
+            applied.fill_color,
+            applied.pattern
+        );
+        assert!(applied.font.is_bold);
+        assert_eq!(applied.pattern, FillPattern::Solid);
+        Ok(())
+    }
+  code_sha256: 38cc8b04319c2950cd0a8d809be5529373653d09ac685fb39b5c911ad4ea6479

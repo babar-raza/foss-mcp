@@ -61,7 +61,7 @@ CHART_VALUES = REPO_ROOT / "infra" / "helm" / "foss-mcp" / "values.yaml"
 
 # TC-851: a sixth example restores an answer the TC-802 verifier rule removed (a README example that cannot run as written).
 EXPECTED_AUTHORED_EXAMPLES = 6
-EXPECTED_UPSTREAM_SAMPLES = 5  # TC-877
+EXPECTED_UPSTREAM_SAMPLES = 12  # TC-877 (5), TC-893 (7)
 EXPECTED_EXAMPLES = EXPECTED_AUTHORED_EXAMPLES + EXPECTED_UPSTREAM_SAMPLES
 EXAMPLE_NUMBERS = list(range(1, EXPECTED_EXAMPLES + 1))
 AUTHORED_NUMBERS = list(range(1, EXPECTED_AUTHORED_EXAMPLES + 1))

@@ -126,7 +126,8 @@ def test_every_example_chunk_ran(key: str) -> None:
 TC851_AUTHORED_EXAMPLES = (
     (
         "pdf_typescript",
-        "Convert a PDF to HTML, Markdown and DOCX, even a password-protected one",
+        # TC-893: retitled so the query "encrypt" still reaches it (same program).
+        "Convert a PDF to HTML, Markdown and DOCX, even encrypted and password-protected",
         ("encrypt", "password", "metadata", "markdown", "html", "docx", "convert"),
     ),
     (

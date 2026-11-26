@@ -9,6 +9,10 @@ library before being committed here. This file proves they are well-formed, labe
 chart's pinned commit and use only symbols and headers that really exist. Whether they compile or run
 is decided later by the ingestion verifier, never here.
 
+TC-893 adds five ``kind: upstream-sample`` entries adapted from the pinned README (conditional formatting, data
+validation, page setup, named range, SUM formula); they carry a ``source`` block instead of the ``Authored example``
+header, and every other check below applies to them too.
+
 Nothing here reaches a network or a loopback server. The rules and constants come from
 ``foss_mcp.indexing.authored_examples`` and are imported, never retyped.
 """
@@ -47,7 +51,9 @@ PINNED_ROOT = FIXTURES / "cells_cpp_pinned_source" / "Aspose.Cells.Foss.Cpp"
 INCLUDE_ROOT = PINNED_ROOT / "include"
 WORKSHEET_COLLECTION_HEADER = INCLUDE_ROOT / "aspose" / "cells_foss" / "WorksheetCollection.h"
 
-EXPECTED_EXAMPLES = 5
+EXPECTED_AUTHORED_EXAMPLES = 5
+EXPECTED_UPSTREAM_SAMPLES = 5  # TC-893
+EXPECTED_EXAMPLES = EXPECTED_AUTHORED_EXAMPLES + EXPECTED_UPSTREAM_SAMPLES
 _INCLUDE_RE = re.compile(r'^\s*#\s*include\s*([<"])([^>"]+)[>"]', re.MULTILINE)
 _INTEGER_INDEX_OPERATOR_RE = re.compile(r"operator\s*\[\s*\]\s*\(\s*int\b")
 
@@ -90,12 +96,16 @@ def _readme_titles() -> set[str]:
 
 
 EXAMPLE_INDEXES = list(range(EXPECTED_EXAMPLES))
+AUTHORED_INDEXES = list(range(EXPECTED_AUTHORED_EXAMPLES))
 
 
-def test_the_sidecar_loads_as_five_authored_candidates() -> None:
+def test_the_sidecar_loads_as_the_authored_and_the_adopted_upstream_sample_candidates() -> None:
     candidates = _load()
     assert len(candidates) == EXPECTED_EXAMPLES
-    assert {candidate.provenance for candidate in candidates} == {"authored"}
+    # the five authored entries come first, the adopted samples after them
+    assert [candidate.provenance for candidate in candidates] == (
+        ["authored"] * EXPECTED_AUTHORED_EXAMPLES + ["upstream-sample"] * EXPECTED_UPSTREAM_SAMPLES
+    )
     assert {candidate.language for candidate in candidates} == {"cpp"}
 
 
@@ -149,7 +159,7 @@ def test_the_code_hash_matches(index: int) -> None:
     assert example["code_sha256"] == normalised_code_sha256(example["code"])
 
 
-@pytest.mark.parametrize("index", EXAMPLE_INDEXES)
+@pytest.mark.parametrize("index", AUTHORED_INDEXES)
 def test_the_label_comment_is_the_first_non_blank_line(index: int) -> None:
     code = _document()["examples"][index]["code"]
     first = next(line.strip() for line in code.splitlines() if line.strip())

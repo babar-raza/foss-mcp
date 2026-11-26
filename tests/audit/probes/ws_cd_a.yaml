@@ -76,23 +76,31 @@
       top_k: 5
   expect:
     found: false
-  evidence: 'Left OPEN: 7 verified examples now answer Mesh, scene, material, camera, light, vertex, texture, transform
-    and OBJ, but animation, FBX, Collada, 3MF, STL, ''box mesh'', quaternion and boolean miss, and the only ''glTF'' hit
-    configures options.'
+  evidence: 'OPEN after TC-893 (2026-11-26): one verified Collada export example was added (''collada'' answers), but animation,
+    FBX, 3MF, STL, ''box mesh'', quaternion and boolean still miss and the only ''glTF'' answer configures options. The upstream
+    calls behind them are broken at 66cb26df: Scene.save to .fbx writes OBJ text and to .stl writes indices (3D-TYPESCRIPT-FBX-001,
+    -STL-001); observed by TC-893 and not yet registered: the 3MF package holds only 3D/3dmodel.model (an independent 3MF
+    reader rejects it), the glTF export writes wrong buffer offsets and float indices, binary STL import reads each normal
+    as a vertex, and reloading an exported .dae returns 17 polygons for 12. Next: register those four defects in config/known_defects/3d__typescript.yaml
+    and adopt further 3d/typescript programs only for calls that work.'
 - id: CELLS-CPP-003
   row: RD2-054
   pilot: cells/cpp
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: find_examples
     args:
       query: conditional formatting
       top_k: 5
   expect:
-    found: false
-  evidence: 'Left OPEN: 5 verified examples now answer hyperlink, merge, bold, number format and PutValue, but formula,
-    style, named range, validation, conditional formatting, page setup and table still miss although the README''s Additional
-    Examples at 9f852d0f show conditional formatting, data validation, page setup and named ranges.'
+    found: true
+    result_contains:
+    - Highlight cells in a range with a conditional formatting rule
+    - AddCondition
+  evidence: 'FIXED after TC-893 (2026-11-26): the README''s conditional formatting, data validation, page setup and named
+    range snippets and a SUM formula program are served as verified examples; ''formula'', ''style'', ''named range'', ''validation'',
+    ''conditional formatting'' and ''page setup'' answer. ''table'' still misses: the public headers at 9f852d0f declare no
+    table or ListObject type.'
 - id: CELLS-NET-003
   row: RD2-078
   pilot: cells/net
@@ -127,44 +135,58 @@
 - id: CELLS-RUST-002
   row: RD2-095
   pilot: cells/rust
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: find_examples
     args:
       query: style
       top_k: 5
   expect:
-    found: false
-  evidence: 'Left OPEN: 17 verified examples (minimum 15) now serve charts, pictures, shapes, hyperlinks, conditional formatting,
-    validations, tables, comments, page setup and properties, but upstream samples/styles.rs and samples/loading.rs are
-    not served and ''style'', ''font'', ''loading'' and ''page setup'' miss.'
+    found: true
+    result_contains:
+    - Style cells with fonts, solid fill, borders and alignment
+    - set_is_bold
+  evidence: 'FIXED after TC-893 (2026-11-26): samples/styles.rs and samples/loading.rs are served as verified examples and
+    the page setup sample is titled with ''PageSetup''; ''style'', ''font'', ''loading'', ''page setup'' and ''pagesetup''
+    answer. The loading example does not use LoadOptions repair flags or load diagnostics: at 1a6004af the flags are never
+    read and no diagnostic is ever recorded.'
 - id: CELLS-RUST-004
   row: RD2-097
   pilot: cells/rust
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: find_examples
     args:
       query: load
       top_k: 5
   expect:
-    found: false
-  evidence: 'Left OPEN: ''formula'' now hits and so does ''load a workbook'', but the one-word query ''load'' still misses
-    although ''Create, Save, and Reload a Workbook'' and most other examples call Workbook::load_xlsx.'
+    found: true
+    result_contains:
+    - 'Loading XLSX workbooks: load a file path, bytes or stream'
+    - load_xlsx_from_bytes
+    result_not_contains:
+    - get_load_diagnostics
+  evidence: 'FIXED after TC-893 (2026-11-26): ''load'', ''formula'' and ''save'' answer; ''load'' reaches ''Loading XLSX workbooks:
+    load a file path, bytes or stream'' through its title (the matcher''s rule for a word inside a snake_case call is unchanged).'
 - id: CELLS-TYPESCRIPT-002
   row: RD2-106
   pilot: cells/typescript
-  disposition: OPEN
+  disposition: DISCLOSED
   probe:
     tool: find_examples
     args:
       query: data validation
       top_k: 5
   expect:
-    found: false
-  evidence: 'Left OPEN: 10 verified examples (minimum 10) serve HTML export, auto filter, file export, hyperlinks, styles
-    and sheet management, but upstream examples/data_validation.ts and examples/protection.ts are not served: ''data validation'',
-    ''protection'', ''merge'', ''csv'' and ''number format'' miss.'
+    found: true
+    result_contains:
+    - Define a drop-down list data validation rule, in memory only
+    - have zero effect on the saved file
+  evidence: 'DISCLOSED after TC-893 (2026-11-26): examples/data_validation.ts (titled as in memory only) and a toCsv export
+    are served; ''data validation'', ''validation'' and ''csv'' answer with their defect lines (CELLS-TYPESCRIPT-005 on the
+    validation rule, -006 and -009 on Workbook). ''protection'', ''merge'' and ''number format'' still miss because those
+    calls have no effect in excel-cells 1.0.0, which callers are told: CELLS-TYPESCRIPT-016 in the limitations answer, CELLS-TYPESCRIPT-003
+    on Worksheet and -008 on Style.'
 - id: EMAIL-CPP-005
   row: RD2-121
   pilot: email/cpp
@@ -244,14 +266,17 @@
 - id: PDF-CPP-002
   row: RD2-177
   pilot: pdf/cpp
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: find_examples
     args:
       query: tiff
       top_k: 5
   expect:
-    found: false
-  evidence: 'Left OPEN: 11 verified examples (minimum 11) now answer Document, encrypt, bookmark, annotation, form, draw
-    and png, but only 3 of the 12 upstream programs are served (03, 07, 12): tiff, standard14, extraction, image, split,
-    merge, table and watermark miss.'
+    found: true
+    result_contains:
+    - Render PDF pages with devices to multi-page or indexed TIFF
+    - TiffDevice
+  evidence: 'FIXED after TC-893 (2026-11-26): upstream examples 04, 08 (with 09''s indexed output) and 11 and focused watermark,
+    image, merge/split and table programs are served; ''tiff'', ''standard14'', ''extraction'', ''image'', ''split'', ''merge'',
+    ''table'' and ''watermark'' answer. The sample-name words ''bmp'', ''features'' and ''roundtrip'' still miss.'

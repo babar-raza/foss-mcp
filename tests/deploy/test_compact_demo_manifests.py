@@ -120,7 +120,12 @@ EXPECTED_SCOPES = 32
 # shrank by 12_818, 2_509 and 229 bytes), and pdf/net's 123 const members carry a tag (+1_969 bytes). The committed tree measures
 # 54_595_383 bytes (generation files, pointers and sidecars). The measurement rounded up to the next 10_000. The margin under the
 # 55_000_000 lean ceiling is 404_617 bytes (400_000 from the budget).
-TREE_BYTES_BUDGET = 54_600_000
+# re-pinned by TC-893: 54_600_000 -> 55_850_000. 3d/typescript, cells/typescript, pdf/typescript, cells/rust, pdf/go, cells/cpp and pdf/cpp were
+# regenerated with 30 adopted upstream samples (1, 2, 7, 2, 6, 5 and 7; one gateway 4096-dim example vector point each): their seven generation
+# files grew by 40_679, 79_015, 278_301, 84_278, 250_029, 215_370 and 299_265 bytes (1_246_937 bytes in total; pdf/typescript also serves 5
+# fewer type chunks). The committed tree measures 55_842_320 bytes (generation files, pointers and sidecars). The measurement rounded up to the
+# next 10_000. The margin under the 100_000_000 lean ceiling is 44_157_680 bytes (44_150_000 from the budget).
+TREE_BYTES_BUDGET = 55_850_000
 # re-pinned by TC-778: 6_060_000 -> 7_390_000 (the largest generation file is pdf/java again, now
 # 7_031_594 bytes, after the supervisor's TC-743/TC-744/TC-748 authored-examples re-ingest finally
 # caught pdf/java's own generation up to the per-member documentation rendering already present on
@@ -155,14 +160,18 @@ LARGEST_FILE_BYTES_BUDGET = 7_630_000
 # re-pinned by TC-877: 1_240_000 -> 1_340_000. The pdf/typescript generation file grew from 1_215_025 to 1_419_856 bytes with its 5
 # adopted samples, moving it from below to above the middle of the 32 scopes: the median generation file (over the 32 scopes) is now
 # 1_338_294.5 bytes. The measurement rounded up to the next 10_000 (a re-pin only upward).
-MEDIAN_FILE_BYTES_BUDGET = 1_340_000
+# re-pinned by TC-893: 1_340_000 -> 1_400_000. The adopted samples moved the middle of the 32 scopes up (cells/rust is now 1_341_011 bytes and
+# words/python 1_451_663 bytes sit in the middle): the median generation file (over the 32 scopes) is now 1_396_337 bytes. The measurement
+# rounded up to the next 10_000 (a re-pin only upward).
+MEDIAN_FILE_BYTES_BUDGET = 1_400_000
 # The lean standalone image was agreed with the operator at 45 MB for the baked tree. Raised to 55 MB by TC-854 on 2026-11-14,
-# recorded as OQ-029 (PROVISIONAL_ACCEPT, decided by the supervisor under the standing directive; the operator can still overrule it).
+# recorded as OQ-029 (PROVISIONAL_ACCEPT, decided by the supervisor under the standing directive), and to 100 MB by the operator
+# on 2026-11-26 (interactive answer '100 MB', recorded by TC-893 in docs/DECISION_LOG.md).
 # Why: gateway-dimension (4096) example vectors make find_examples hybrid instead of permanently lexical-only, at about 33 KB per
 # example point; the committed tree is 44.46 MB after cohort C1 and about 49.7 MB once the ~21 remaining pilots are regenerated.
 # Quantising the vectors and changing their on-disk encoding were rejected (see docs/DECISION_LOG.md). A worker never moves it
 # without such a recorded decision.
-LEAN_CEILING_BYTES = 55_000_000
+LEAN_CEILING_BYTES = 100_000_000
 # Added by TC-778 as {64, 4096}, tightened to {4096} by TC-869. While the pilots were being regenerated the committed tree
 # legitimately served TWO vector dimensions: the local offline hashing fallback's 64
 # (src/foss_mcp/indexing/hashing_embedding_provider.py, `dimension: int = 64`) and the real gateway's 4096
@@ -481,21 +490,21 @@ def test_the_tree_budgets_stay_under_the_agreed_lean_ceiling() -> None:
         sidecars_test.TREE_BYTES_BUDGET,
         LEAN_CEILING_BYTES,
     )
-    assert LEAN_CEILING_BYTES == 55_000_000
+    assert LEAN_CEILING_BYTES == 100_000_000
 
 
 def test_the_ceiling_helper_rejects_a_budget_above_the_ceiling() -> None:
-    assert budget_is_within_the_lean_ceiling(55_000_000)
-    assert not budget_is_within_the_lean_ceiling(55_000_001)
-    assert budget_is_within_the_lean_ceiling(45_000_001)
-    assert not budget_is_within_the_lean_ceiling(60_000_000)
+    assert budget_is_within_the_lean_ceiling(100_000_000)
+    assert not budget_is_within_the_lean_ceiling(100_000_001)
+    assert budget_is_within_the_lean_ceiling(55_000_001)
+    assert not budget_is_within_the_lean_ceiling(105_000_000)
     assert budget_is_within_the_lean_ceiling(1_000, ceiling=1_000)
     assert not budget_is_within_the_lean_ceiling(1_001, ceiling=1_000)
 
 
 def test_release_md_names_the_lean_ceiling_and_this_test_file() -> None:
     text = " ".join((REPO_ROOT / "docs" / "RELEASE.md").read_text(encoding="utf-8").split())
-    assert "55 MB" in text
+    assert "100 MB" in text
     assert "test_compact_demo_manifests.py" in text
 
 

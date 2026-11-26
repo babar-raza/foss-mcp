@@ -15,6 +15,10 @@ and regenerated only those three pilots. This test pins, offline from the commit
 * every adopted entry is published (honest publish, TC-802: a sample whose run failed or printed nothing is not)
   with the upstream-sample provenance and a ``Sample-Source:`` line naming its file and the commit, and the
   verification cache holds a passing verdict for it.
+
+TC-893 adopted further samples into cells/rust and pdf/go (from ``samples/``, the README and the repository's own
+tests; its ``ADOPTED`` table names each title and file). The count and source-path pins below are this card's own
+entries; every other check here covers those later entries too, and each of them must name exactly its file.
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ import pytest
 import yaml
 
 from foss_mcp.indexing.example_candidates import normalised_code_sha256
+from tests.mcp.tools.test_example_gap_queries_893 import ADOPTED as ADOPTED_BY_TC_893
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VALUES = REPO_ROOT / "infra" / "helm" / "foss-mcp" / "values.yaml"
@@ -87,6 +92,11 @@ def _samples(pilot: Pilot) -> list[dict[str, Any]]:
     return [example for example in _sidecar(pilot)["examples"] if example.get("kind") == "upstream-sample"]
 
 
+def _later_samples(pilot: Pilot) -> dict[str, str]:
+    """title -> upstream file of the samples TC-893 adopted into *pilot* after this card."""
+    return ADOPTED_BY_TC_893.get(pilot.key, {})
+
+
 def _generation(pilot: Pilot) -> dict[str, Any]:
     scope = REPO_ROOT / "infra" / "demo-manifests" / pilot.scope
     pointer = json.loads((scope / "active_pointer.json").read_text(encoding="utf-8"))
@@ -129,13 +139,18 @@ def test_the_sidecar_adopts_the_samples_with_a_source_block_at_the_pinned_commit
     commit = _pinned_commit(pilot)
     assert _sidecar(pilot)["library_commit"] == commit
     samples = _samples(pilot)
-    assert len(samples) == pilot.adopted
+    later = _later_samples(pilot)
+    assert len([sample for sample in samples if sample["title"] not in later]) == pilot.adopted
+    assert set(later) <= {sample["title"] for sample in samples}
     for sample in samples:
         source = sample["source"]
         assert set(source) == {"path", "commit", "license", "adaptation"}, sample["title"]
         assert source["commit"] == commit, sample["title"]
         assert source["license"] == "MIT", sample["title"]
-        assert pilot.source_path.fullmatch(source["path"]), (sample["title"], source["path"])
+        if sample["title"] in later:
+            assert source["path"] == later[sample["title"]], (sample["title"], source["path"])
+        else:
+            assert pilot.source_path.fullmatch(source["path"]), (sample["title"], source["path"])
         assert source["adaptation"].strip(), sample["title"]
 
 
@@ -204,7 +219,7 @@ def test_the_published_upstream_samples_carry_their_source(key: str) -> None:
             text,
             re.MULTILINE,
         ), sample["title"]
-    assert published == pilot.adopted - len(UNPUBLISHED_ADOPTED_SAMPLES)
+    assert published == pilot.adopted + len(_later_samples(pilot)) - len(UNPUBLISHED_ADOPTED_SAMPLES)
 
 
 @pytest.mark.parametrize("key", PILOTS_BY_KEY)
