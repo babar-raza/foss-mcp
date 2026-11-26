@@ -1,0 +1,48 @@
+id: TC-894
+gate: G3
+lane: verification
+purpose: 'Record, now, the findings that accepted cards already fixed or disclosed but never wrote to the ledger (REQ-G3-010): RD2-015, RD2-017, RD2-021, RD2-028, RD2-056, RD2-062, RD2-068, RD2-084, RD2-091, RD2-111, RD2-116, RD2-168, RD2-182, RD2-185, RD2-200, RD2-206, RD2-210, RD2-214, RD2-222, RD2-224, RD2-230, RD2-232, RD2-240, RD2-263, RD2-271. TC-879, TC-884, TC-887 and TC-889 changed the behaviour without editing docs/ROUND2_REVIEW.md, so these rows still read OPEN. For EACH row: read the finding and its repro (docs/round2/issues.json), the row''s probe in tests/audit/probes and the fixing commit (git log --grep), then verify live yourself against the committed data through the real tools. Set the row''s Status on that evidence only (FIXED, DISCLOSED with the registry id or L- limitation that a caller actually sees, NOT_REPRODUCED, DEFINITIONAL, or ACCEPTED(P3) for a P3-severity residual) with a short note; every non-OPEN row gets or updates a replay probe that MATCHES, and its expectation
+  must fail if the defect came back. A row whose defect still reproduces in whole or in a material part STAYS OPEN with the exact remaining symptom and a concrete next action: never force a disposition; P0-P2 rows may close only as FIXED, DISCLOSED, NOT_REPRODUCED or DEFINITIONAL. Add an L- limitation (docs/RELEASE.md section 8 plus the tuple in tests/deploy/test_release_known_limitations.py) only where a measured limit has no other disclosure. Add tests/fixtures/round2_recorded_batch.json (row id, status, probe id) and tests/deploy/test_round2_recorded_batch.py, which fails when a listed row''s ledger status or probe disposition differs or a non-OPEN listed row has no probe. Other cards are regenerating 3d/typescript, barcode/python, tex/python and pdf/net: for those pilots pin probes on behaviour, not on counts. Do not edit product code or config. RD2-191 stays with TC-885.'
+depends_on:
+- TC-881
+- TC-889
+write_paths:
+- docs/ROUND2_REVIEW.md
+- docs/RELEASE.md
+- tests/deploy/test_release_known_limitations.py
+- tests/audit/probes/*
+- tests/deploy/test_round2_recorded_batch.py
+- tests/fixtures/round2_recorded_batch.json
+satisfies:
+- REQ-G3-010
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-11-14 — TC-790 (chunk-truncation API-Coverage preservation) lands, plus 2 more pre-existing stale-fixture breaks'
+  sha256: 13bbc08926dd377f4940bfa06350eeff74eb1c324787a81d3a2d8b8bdd76e3da
+inputs:
+- 'SUPERVISION CHANGE 2026-11-25 (docs/DECISION_LOG.md; it overrides every earlier instruction about sweeps or running checks twice): do NOT run full directory sweeps, and run the card check once only. gatectl review runs the card check twice, the falsifier and the WHOLE offline suite in parallel at your commit. Before committing, run in parallel (add `-n 8 --dist loadfile` to pytest) the tests you added or changed and the test files that name the files you changed; a card that changes served data also runs tests/e2e once, alone and without -n. What the gate rejects comes back to you as rework.'
+- 'READ FIRST: the TC-881, TC-865 and TC-864 commits (probe file shape, ledger note style), scripts/audit/replay.py, tests/deploy/test_round2_ledger.py, plans/TC-885.yaml (the list of rows each fixing card claimed).'
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any test run. No venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. No docker. Upstream sources only in a new scratch directory outside the repository and OneDrive, deleted afterwards. Never print credential values. A failure outside write_paths: report file + test + what it pins and stop. One commit with FOSS_MCP_WORKER=TC-894; report once with a per-row table (status, evidence in one line).'
+actions:
+- Verify and record the already-fixed round-2 rows, with replayable probes.
+checks:
+- command: '{python} -m pytest tests/deploy/test_round2_ledger.py tests/deploy/test_round2_recorded_batch.py tests/deploy/test_release_known_limitations.py tests/audit -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 1800
+  junitxml: true
+  proves:
+  - REQ-G3-010
+min_tests: 300
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''docs/ROUND2_REVIEW.md'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - nothing was recorded''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverse-applies the worker's ledger edits, keeping the new batch list; the batch test must then fail.
+evidence:
+- evidence/build/G3/TC-894/receipt.json
+closeout:
+- Every fix already delivered is recorded, or the row states what still fails.
+recovery: Re-run from a clean tree.
