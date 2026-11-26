@@ -127,19 +127,18 @@
 - id: PDF-PYTHON-005
   row: RD2-214
   pilot: pdf/python
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: get_product_reference
     args:
       section: formats
   expect:
     result_contains:
+    - '`Document.validate_pdfa()`, `Document.convert_to_pdfa()`, `Document.validate_pdfua()`'
+    - run heuristic PDF/A and PDF/UA compliance checks
     - '`Document.validate_pdfx()` and `Document.convert_to_pdfx()` do the same for the print-exchange'
-    result_not_contains:
-    - validate_pdfa
-    - PDF/UA
-  evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): Still reproduces in part: PDF/A and PDF/UA are absent
-    and the PDF/X line refers back to the missing bullet.'
+  evidence: 'TC-895 (2026-11-26, in-process over infra/demo-manifests): the PDF/A and PDF/UA bullet is served verbatim
+    right before the PDF/X line that refers to it.'
 - id: PDF-TS-005
   row: RD2-221
   pilot: pdf/typescript

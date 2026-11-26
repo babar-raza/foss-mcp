@@ -1,6 +1,8 @@
 """G3/TC-894 (REQ-G3-010): the batch of round-2 rows recorded after the cards that changed their behaviour.
 
 TC-879, TC-884, TC-887 and TC-889 fixed or disclosed these findings without editing docs/ROUND2_REVIEW.md.
+G3/TC-895 closes RD2-214, adds RD2-078, RD2-121 and RD2-191 (TC-890's matching and the pdf/go hazard), and
+records RD2-043, RD2-047 and RD2-208 after TC-883.
 ``tests/fixtures/round2_recorded_batch.json`` holds, for each of them, the row id, the Status recorded from a
 live observation and the id of the replay probe that observation rests on. This module fails when a listed
 row's ledger status or probe disposition differs from the list, or when a listed row that is not OPEN has no
@@ -27,11 +29,12 @@ if str(REPO_ROOT / "scripts" / "audit") not in sys.path:
 
 import replay  # noqa: E402
 
-# The rows the card names. Kept here as well, so that a row cannot leave the batch by leaving the list.
+# The rows the cards name. Kept here as well, so that a row cannot leave the batch by leaving the list.
 BATCH_ROWS = tuple(
     f"RD2-{number}"
     for number in (
-        "015 017 021 028 056 062 068 084 091 111 116 168 182 185 200 206 210 214 222 224 230 232 240 263 271"
+        "015 017 021 028 043 047 056 062 068 078 084 091 111 116 121 168 182 185 191 200 206 208 210 214 222 "
+        "224 230 232 240 263 271"
     ).split()
 )
 

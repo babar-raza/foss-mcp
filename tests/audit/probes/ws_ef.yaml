@@ -10,23 +10,19 @@
 - id: 3D-TYPESCRIPT-007
   row: RD2-043
   pilot: 3d/typescript
-  disposition: OPEN
+  disposition: FIXED
   probe:
-    tool: get_symbol
+    tool: report_index_freshness
     args:
-      fqn: aspose.threed.formats.gltf.GltfExporter.GltfPrimitive
-      include_raw_text: true
+      current_source_commit: 66cb26df3b031f0bf6976d4e88dc89721983afa4
   expect:
-    found: true
     result_contains:
-    - aspose.threed.formats.gltf.GltfExporter.GltfPrimitive
-    - 'API-Coverage: 150 of 150 types; 3 of 3 functions'
-  evidence: 'Still reproduces, but the gap is now explained. At the pinned commit 66cb26df the upstream tree has 141 exported
-    class/abstract class/interface/enum declarations (140 distinct names, which is the audit''s own 141/140), and the index counts
-    150: the extra 9 are file-private interfaces that are not exported (GltfBufferView, GltfAccessor, GltfPrimitive, GltfMesh,
-    GltfNode, GltfMaterial, GltfScene and GltfData in GltfExporter.ts, and GltfData in GltfImporter.ts, declared without
-    `export`). get_symbol serves them as ordinary types and the 150 of 150 line counts them. Needs an extractor change (skip
-    non-exported TypeScript interfaces) or a stated counting rule; both are outside this card''s write_paths.'
+    - '"indexed_types": 141'
+    - '"total_types": 141'
+    - '"symbol_chunks": 144'
+  evidence: 'TC-895 (2026-11-26, in-process over infra/demo-manifests, after TC-883): 141 of 141 types, which is the
+    number of exported class, interface and enum declarations under src/ at 66cb26df (read statically, 140 distinct
+    names); the 9 glTF interfaces declared without `export` in GltfExporter.ts and GltfImporter.ts answer a miss.'
 - id: BARCODE-PY-002
   row: RD2-047
   pilot: barcode/python
@@ -34,22 +30,19 @@
   probe:
     tool: search_symbols
     args:
-      query: ean13
-      top_k: 5
+      query: EciHelper
   expect:
-    min_results: 3
+    found: false
     result_contains:
-    - 'FQN: aspose_barcode_foss.ean13'
-    - 'FQN: aspose_barcode_foss.api.ean13'
-    - 'API-Coverage: 26 of 26 types; 18 of 18 functions'
-  evidence: 'Half fixed. The types clause is now exact: the package __all__ at the pinned commit 06eca5c0 lists 26 classes and
-    enums and 9 module-level functions, and the index says 26 of 26 types (the 52 of the audit was every class counted under
-    both its definition path and its re-export path, collapsed by TC-614/TC-620). The functions clause is still doubled: each of
-    the 9 public functions is indexed twice, as aspose_barcode_foss.ean13 and as aspose_barcode_foss.api.ean13 (different
-    chunk_id, identical signature, no Exported-As/Defined-In link), so the line says 18 of 18 functions where the public surface
-    has 9. EciHelper and Gs1Helper exist only under aspose_barcode_foss._internal (private by the project''s python public-API
-    definition) and a search_symbols miss for them carries no pointer to the README limitation that names them, although
-    search_docs EciHelper returns it. Needs an extractor/identity change for function re-exports (outside write_paths).'
+    - no symbol matches 'EciHelper'
+    result_not_contains:
+    - BARCODE-PY-
+    - L-1
+  evidence: 'TC-895 (2026-11-26, in-process over infra/demo-manifests, after TC-883): Half fixed. The counts are no
+    longer doubled (26 of 26 types; 9 of 9 functions, and aspose_barcode_foss.ean13 and aspose_barcode_foss.api.ean13
+    resolve to one definition). Still open: the search_symbols and get_symbol misses for EciHelper and Gs1Helper (private,
+    under aspose_barcode_foss._internal) name no registry id or limitation; lookup and search_docs return the README
+    limitation that names EciHelper.'
 - id: CELLS-GO-006
   row: RD2-066
   pilot: cells/go
@@ -267,25 +260,25 @@
 - id: PDF-GO-004
   row: RD2-191
   pilot: pdf/go
-  disposition: OPEN
+  disposition: DISCLOSED
   probe:
-    tool: find_examples
+    tool: get_product_reference
     args:
-      query: OCR
-      top_k: 3
+      section: limitations
   expect:
-    found: false
+    found: true
     result_contains:
-    - no verified example matches this query
-  evidence: 'Still reproduces in part. The ai subpackage is findable by name (search_symbols(OCR) returns NewOcrCopilot,
-    OcrCopilot and the OCR types, search_docs(OCR) returns the developer_guide chunk that names the ai copilots, lookup finds
-    them) but get_product_reference(formats), (limitations), (agent_guidance), (install) and (support) never mention OCR, the ai
-    package or the copilots, and find_examples(OCR) is still found:false. Needs an authored example sidecar and a reference-section
-    mention, outside this card''s write_paths.'
+    - github.com/aspose-pdf-foss/aspose-pdf-foss-for-go/ai
+    - ai.OpenAIClient
+    - It runs no model itself
+    - 'No verified example for the ai package is offered: find_examples has none'
+  evidence: 'TC-895 (2026-11-26, in-process over infra/demo-manifests): limitations carries the project statement on
+    the ai package (known_hazards of config/products/pdf/go.yaml, read at cdf43df1). find_examples still answers no
+    verified example for OCR, NewOcrCopilot, summary copilot, chat copilot, OpenAIClient or image description.'
 - id: PDF-NET-007
   row: RD2-208
   pilot: pdf/net
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: get_symbol
     args:
@@ -293,13 +286,11 @@
   expect:
     found: true
     result_contains:
-    - 'Product: string (read-only)'
-    - 'Note: [static, readonly] = static readonly field; they are listed with the properties.'
-  evidence: 'Partly fixed by TC-822, which added a notes line explaining the [event] and [static, readonly] tags (Document
-    answers Note: [event] = event; they are listed with the properties.). Still reproduces for a const field: the extraction knows
-    BuildVersionInfo.Product is kind constant, but it is rendered as Product: string (read-only), the same as a property, with no
-    tag and not covered by the note, although the field is accessed statically. Needs a chunk_builder change (tag constants),
-    outside this card.'
+    - 'Product: string [const] (read-only)'
+    - 'Note: [static, readonly] = static readonly field; [const] = constant; they are listed with the properties.'
+  evidence: 'TC-895 (2026-11-26, in-process over infra/demo-manifests, after TC-883): Product is tagged [const] beside
+    the [static, readonly] fields in get_symbol and list_members, Document.FontSubstitution is tagged [event], and the
+    note names each tag shown. Plain instance fields carry no tag.'
 - id: PDF-PYTHON-001
   row: RD2-210
   pilot: pdf/python

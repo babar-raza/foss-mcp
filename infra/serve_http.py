@@ -1882,7 +1882,11 @@ class SidecarWatcher:
             return self._snapshot
 
     def _reload(self) -> None:
-        inputs = _serving_product_reference_inputs(self._dir, self._config)
+        # G3/TC-895: a sidecar's state is what its files say, so it is read BEFORE this deployment's
+        # ``known_hazards`` (local config) are merged in; the merge turns "no sidecar" (None) into inputs that
+        # carry the hazards, which must never make a missing file look present.
+        sidecar = _serving_product_reference_inputs_without_known_hazards(self._dir, self._config)
+        inputs = _with_deployment_known_hazards(sidecar, self._config)
         releases, releases_state = _resolve_recent_releases(
             self._dir,
             self._config,
@@ -1897,7 +1901,7 @@ class SidecarWatcher:
         ):
             registry_state = SIDECAR_FETCH_FAILED
         self._states = {
-            _KIND_PRODUCT_REFERENCE: SIDECAR_NOT_PRESENT if inputs is None else inputs.sidecar_state,
+            _KIND_PRODUCT_REFERENCE: SIDECAR_NOT_PRESENT if sidecar is None else sidecar.sidecar_state,
             _KIND_RECENT_RELEASES: releases_state,
             _KIND_PACKAGE_REGISTRY: registry_state,
         }

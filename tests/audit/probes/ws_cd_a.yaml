@@ -96,18 +96,20 @@
 - id: CELLS-NET-003
   row: RD2-078
   pilot: cells/net
-  disposition: OPEN
+  disposition: DISCLOSED
   probe:
     tool: find_examples
     args:
       query: style
       top_k: 5
   expect:
-    found: false
-  evidence: 'Left OPEN: 18 verified examples answer font, chart, picture, comment, validation, date, formula and workbook,
-    but ''style'' misses although the code of ''Quick Start'' and ''Apply bold font and solid yellow fill to a cell'' calls
-    GetStyle, and ''merge'' misses although ''Restrict edits, resize layout dimensions, and combine a header block'' calls
-    Cells.Merge.'
+    found: true
+    result_contains:
+    - 'Example: Apply bold font and solid yellow fill to a cell'
+    - identifier_in_example_code_last_resort
+  evidence: 'TC-895 (2026-11-26, in-process over infra/demo-manifests): style and merge answer through the TC-890
+    last-resort tier, and font, chart, picture, comment, validation, date, formula, workbook, worksheet and shape
+    answer; cell misses as the product-family word (rule L-054) and csv misses with no served example holding it.'
 - id: CELLS-PY-006
   row: RD2-088
   pilot: cells/python
@@ -166,17 +168,20 @@
 - id: EMAIL-CPP-005
   row: RD2-121
   pilot: email/cpp
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: find_examples
     args:
       query: save_to_eml
       top_k: 5
   expect:
-    found: false
-  evidence: 'Left OPEN: every query of the repro now answers (quick start, mapi_message, subject, attachment, sender, alice,
-    bob, create, save, msg, eml), but the identifier ''save_to_eml'' still misses although ''Save a Message as EML and Load
-    It Back'' and ''Create a message and save it as both MSG and EML'' call it (''save to eml'' hits).'
+    found: true
+    result_contains:
+    - 'Example: Save a Message as EML and Load It Back'
+    - 'Example: Create a message and save it as both MSG and EML'
+  evidence: 'TC-895 (2026-11-26, in-process over infra/demo-manifests): save_to_eml answers both examples that call
+    it (TC-890, labelled loose), and quick start, mapi_message, subject, attachment, sender, sender_name,
+    add_attachment, alice, bob, create, save, msg and eml answer too.'
 - id: HTML-PY-006
   row: RD2-143
   pilot: html/python

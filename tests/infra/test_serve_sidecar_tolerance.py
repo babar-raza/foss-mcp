@@ -28,6 +28,7 @@ from foss_mcp.extraction.github_release_reader import Release
 from foss_mcp.indexing.generation_manifest import GenerationManifestStore
 from foss_mcp.mcp.routing import DeploymentConfig
 from foss_mcp.mcp.sidecar_state import SIDECAR_FETCH_FAILED, SIDECAR_NOT_PRESENT, SIDECAR_PRESENT
+from foss_mcp.mcp.tools.get_product_reference import ProductReferenceInputs
 
 REPO_ROOT = Path(__file__).parents[2]
 INFRA_DIR = REPO_ROOT / "infra"
@@ -147,12 +148,19 @@ def test_the_placeholder_carries_its_fetched_at_into_the_inputs(tmp_path: Path) 
     assert inputs.sidecar_fetched_at == GOOD_FETCHED_AT
 
 
-def test_an_absent_product_reference_sidecar_is_still_none(
+def test_an_absent_product_reference_sidecar_adds_nothing_but_the_known_hazard(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
+    # G3/TC-895: pdf/go's manifest now carries one ``known_hazards`` entry, which reaches the answer without any
+    # sidecar (G3/TC-582, as for cells/go). Nothing else may appear: the inputs are the hazard and nothing more.
     manifests = _stage(tmp_path)
     with caplog.at_level(logging.WARNING):
-        assert serve_http._serving_product_reference_inputs(manifests, CONFIG) is None
+        inputs = serve_http._serving_product_reference_inputs(manifests, CONFIG)
+    assert inputs is not None
+    assert inputs.manifest_text is None
+    (hazard,) = inputs.known_hazards
+    assert "ai.OpenAIClient" in hazard.text
+    assert inputs == ProductReferenceInputs(platform="go", known_hazards=(hazard,))
     assert not _sidecar_records(caplog)
 
 
@@ -597,3 +605,126 @@ def test_build_stdio_server_survives_a_corrupt_sidecar(
     assert "could not be fetched" in install.structured_content["result"]["reason"]
     assert changes.is_error
     assert changes.structured_content["code"] == "unavailable"
+
+
+# --- G3/TC-895: the sidecar's state is read before the known-hazard merge ----------------------------
+#
+# A deployment whose manifest carries ``known_hazards`` gets inputs even with no product-reference sidecar
+# (G3/TC-582). Those inputs used to be read as "present": no WARNING, no /readyz warning, a metric saying the
+# file was there. cells/go, 3d/net and pdf/go carry hazards; email/net carries none and is the control.
+
+HAZARD_PILOTS = ("cells/go", "3d/net", "pdf/go")
+SIDECAR_PILOTS = (*HAZARD_PILOTS, "email/net")
+NOT_FOUND = "sidecar not loaded, the file was not found"
+
+
+def _watched(tmp_path: Path, pilot: str) -> tuple[Path, DeploymentConfig, str]:
+    """An empty manifests directory, *pilot*'s config and its product-reference sidecar's file name."""
+    family, platform = pilot.split("/")
+    directory = tmp_path / "manifests"
+    directory.mkdir()
+    return (
+        directory,
+        DeploymentConfig(family=family, platform=platform),
+        f"product_reference_{family}_{platform}.json",
+    )
+
+
+def _not_found_files(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [record.file for record in caplog.records if record.getMessage() == NOT_FOUND]  # type: ignore[attr-defined]
+
+
+def _product_reference_warnings(watcher: Any) -> list[str]:
+    return [warning for warning in watcher.warnings() if warning.startswith("product_reference ")]
+
+
+@pytest.mark.parametrize("pilot", SIDECAR_PILOTS)
+def test_a_missing_product_reference_sidecar_is_not_present_with_or_without_a_hazard(
+    pilot: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    directory, config, name = _watched(tmp_path, pilot)
+    with caplog.at_level(logging.INFO):
+        watcher = serve_http.SidecarWatcher(directory, config)
+
+    assert watcher.states()["product_reference"] == SIDECAR_NOT_PRESENT
+    assert _product_reference_warnings(watcher) == [
+        f"product_reference sidecar not loaded: {name} was not found"
+    ]
+    assert _not_found_files(caplog).count(name) == 1
+    inputs = watcher.snapshot().product_reference_inputs
+    assert inputs.manifest_text is None
+    # the hazards still reach the answer: the fix moves the state, not the merge
+    assert bool(inputs.known_hazards) is (pilot in HAZARD_PILOTS)
+
+
+@pytest.mark.parametrize("pilot", SIDECAR_PILOTS)
+def test_a_good_product_reference_sidecar_is_present_with_no_warning(
+    pilot: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    directory, config, name = _watched(tmp_path, pilot)
+    shutil.copy(DEMO / name, directory / name)
+    with caplog.at_level(logging.INFO):
+        watcher = serve_http.SidecarWatcher(directory, config)
+
+    assert watcher.states()["product_reference"] == SIDECAR_PRESENT
+    assert _product_reference_warnings(watcher) == []
+    assert name not in _not_found_files(caplog)
+    assert bool(watcher.snapshot().product_reference_inputs.known_hazards) is (pilot in HAZARD_PILOTS)
+
+
+@pytest.mark.parametrize("shape", ["corrupt", "marker-only"])
+@pytest.mark.parametrize("pilot", SIDECAR_PILOTS)
+def test_an_unusable_product_reference_sidecar_is_fetch_failed_never_not_present(
+    pilot: str, shape: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    directory, config, name = _watched(tmp_path, pilot)
+    if shape == "corrupt":
+        (directory / name).write_bytes(b"{")
+    else:
+        (directory / (name + ".failed")).write_text("HTTPError 2026-10-15T09:30:00Z\n", encoding="utf-8")
+    with caplog.at_level(logging.INFO):
+        watcher = serve_http.SidecarWatcher(directory, config)
+
+    assert watcher.states()["product_reference"] == SIDECAR_FETCH_FAILED
+    assert _product_reference_warnings(watcher) == []
+    assert name not in _not_found_files(caplog)
+    inputs = watcher.snapshot().product_reference_inputs
+    assert inputs.sidecar_state == SIDECAR_FETCH_FAILED
+    assert bool(inputs.known_hazards) is (pilot in HAZARD_PILOTS)
+
+
+@pytest.mark.parametrize("pilot", HAZARD_PILOTS)
+def test_a_hazard_pilots_sidecar_that_appears_and_disappears_is_followed(
+    pilot: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    directory, config, name = _watched(tmp_path, pilot)
+    with caplog.at_level(logging.INFO):
+        watcher = serve_http.SidecarWatcher(directory, config)
+        shutil.copy(DEMO / name, directory / name)
+        assert watcher.states()["product_reference"] == SIDECAR_PRESENT
+        assert [r.file for r in caplog.records if r.getMessage() == "sidecar loaded after startup"] == [name]  # type: ignore[attr-defined]
+        (directory / name).unlink()
+        assert watcher.states()["product_reference"] == SIDECAR_NOT_PRESENT
+
+    assert _not_found_files(caplog).count(name) == 2
+
+
+def test_readyz_metrics_and_limitations_of_a_hazard_pilot_without_its_sidecar(tmp_path: Path) -> None:
+    manifests = tmp_path / "manifests"
+    shutil.copytree(DEMO / "pdf__go__self_extracted", manifests / "pdf__go__self_extracted")
+    app = serve_http.build_app(
+        CONFIG, manifest_store=GenerationManifestStore(manifests), allowed_origins=[], manifests_dir=manifests
+    )
+    with TestClient(app) as client:
+        ready = client.get(serve_http.READYZ_PATH)
+        metrics = client.get("/metrics").text
+        (limitations,) = _call_over_http(client, [("get_product_reference", {"section": "limitations"})])
+
+    assert ready.status_code == 200
+    assert (
+        f"product_reference sidecar not loaded: {PRODUCT_REFERENCE} was not found" in ready.json()["warnings"]
+    )
+    series = 'foss_mcp_sidecar_state{family="pdf",platform="go",sidecar="product_reference",state='
+    assert f'{series}"not_present"}} 1' in metrics
+    assert f'{series}"present"}} 0' in metrics
+    assert "ai.OpenAIClient" in limitations["structuredContent"]["result"]["text"]

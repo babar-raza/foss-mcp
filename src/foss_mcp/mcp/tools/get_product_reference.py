@@ -1039,27 +1039,31 @@ def _negative_label(statement: str) -> str:
     return match.group(1) if match is not None and _is_negated(match.group(1)) else ""
 
 
-def _items_with_leads(text: str) -> list[tuple[str, str]]:
+def _items_with_leads(text: str) -> list[tuple[str, str, bool]]:
     """The bullets and paragraphs of *text*, each hard-wrapped item joined onto one line, each with the
     negative lead-in that governs it (G3/TC-887): a paragraph such as "The following are not implemented:"
     for the bullets after it, else "". Code fences, table rows, headings and ``<details>`` markers are not
-    items (they end the one being built, and a lead-in)."""
-    items: list[tuple[str, str]] = []
+    items (they end the one being built, and a lead-in). The third value (G3/TC-895) is True when the item
+    before it in the list is its neighbour in *text*: none of those non-items stands between the two."""
+    items: list[tuple[str, str, bool]] = []
     current: list[str] = []
     current_is_bullet = False
     lead = ""
     in_fence = False
+    separated = True
 
     def flush() -> None:
-        nonlocal lead
+        nonlocal lead, separated
         if not current:
             return
         item = " ".join(current)
         current.clear()
+        adjoins = not separated
+        separated = False
         if current_is_bullet:
-            items.append((item, lead))
+            items.append((item, lead, adjoins))
             return
-        items.append((item, ""))
+        items.append((item, "", adjoins))
         lead = item if item.endswith(":") and _is_negated(item) else ""
 
     for line in text.splitlines():
@@ -1067,6 +1071,7 @@ def _items_with_leads(text: str) -> list[tuple[str, str]]:
         if _FENCE_RE.match(stripped):
             flush()
             lead = ""
+            separated = True
             in_fence = not in_fence
             continue
         if in_fence:
@@ -1075,6 +1080,7 @@ def _items_with_leads(text: str) -> list[tuple[str, str]]:
             flush()
             if stripped:
                 lead = ""
+                separated = True
             continue
         if _BULLET_RE.match(line):
             flush()
@@ -1093,7 +1099,7 @@ def _items_with_leads(text: str) -> list[tuple[str, str]]:
 
 def _logical_items(text: str) -> list[str]:
     """The items of ``_items_with_leads`` without their lead-ins."""
-    return [item for item, _ in _items_with_leads(text)]
+    return [item for item, _, _ in _items_with_leads(text)]
 
 
 def _sentences(item: str) -> list[str]:
@@ -1184,16 +1190,93 @@ def _is_signature_only(sentence: str) -> bool:
 _SELF_REFERENCE_RE = re.compile(r"^(?:\*\*)?everything (?:below|above)\b", re.IGNORECASE)
 # A sentence that ends "... instead" means nothing without the sentences before it in the same item.
 _BACK_REFERENCE_RE = re.compile(r"\binstead\b[.:]?$", re.IGNORECASE)
+# G3/TC-895 (RD2-214): wording whose content stands in the neighbouring statement ("... do the same for the
+# print-exchange standards" says nothing about PDF/X without the sentence that says what is done for PDF/A).
+_NEIGHBOUR_REFERENCE_RE = re.compile(
+    r"\b(?:do|does|did)\s+(?:the\s+same|likewise|so)\b"
+    r"|\bthe\s+same\s+(?:is\s+true|applies|goes|holds)\b"
+    r"|^(?:\*\*)?(?:likewise|similarly|ditto|so\s+(?:do|does|is|are))\b",
+    re.IGNORECASE,
+)
+
+
+def _under_lead(statement: str, lead: str) -> str:
+    """*statement* led by the negative lead-in *lead* that governs it, unless it says on its own what it
+    restricts (G3/TC-887)."""
+    if not lead or _is_negated(statement):
+        return statement
+    if _RESTRICTION_RE.search(statement) or _SENTENCE_VERB_RE.search(statement):
+        return statement
+    return f"{lead} {statement}"
+
+
+def _quoted_statement(item: str, lead: str, sentences: Sequence[str], index: int) -> str:
+    """Sentence *index* of *item* as the ``formats`` answer quotes it, before the line cap."""
+    sentence = sentences[index]
+    statement = sentence
+    if index and _BACK_REFERENCE_RE.search(sentence):
+        joined = " ".join(sentences[: index + 1])
+        if len(joined) <= _FORMATS_LINE_CAP:
+            statement = joined
+    elif index == 1 and item.startswith("**") and not _FORMAT_WORD_RE.search(sentences[0]):
+        # "**Save formats**: `SaveFormat` declares 25 values. `save()` writes ..." is one statement.
+        statement = f"{sentences[0]} {sentence}"
+    # As before this card, the full stop that separates one sentence of an item from the next
+    # is not part of the quoted statement (the item's last sentence keeps its own).
+    if index < len(sentences) - 1 and statement.endswith("."):
+        statement = statement[:-1]
+    if not _is_negated(statement):
+        label = _negative_label(item)
+        led = _under_lead(statement, lead)
+        if led != statement:
+            statement = led
+        elif index and label and not statement.startswith(label):
+            statement = f"{label}: {_FORMATS_ELLIPSIS}{statement}"
+    return statement
+
+
+def _referred_statements(
+    items: Sequence[tuple[str, str, bool]], position: int, index: int
+) -> list[str] | None:
+    """G3/TC-895: the statements that sentence *index* of item *position*, which refers to its neighbour, leans
+    on, in reading order: the sentence before it in the same item or, for an item's first sentence, the whole
+    item before it - and, while that one refers further back, what it leans on in turn. None when there is
+    nothing to quote (no adjoining item, or one this answer never quotes): the referring sentence is then not
+    served either."""
+    item, lead, adjoins = items[position]
+    if index:
+        sentences = _sentences(item)
+        referred = sentences[index - 1]
+        quoted = _quoted_statement(item, lead, sentences, index - 1)
+        before = (position, index - 1)
+    elif adjoins and position:
+        previous, previous_lead, _ = items[position - 1]
+        referred = _sentences(previous)[0]
+        quoted = _under_lead(previous, previous_lead)
+        before = (position - 1, 0)
+    else:
+        return None
+    if _COMMERCIAL_TAIL_RE.search(quoted) or _SELF_REFERENCE_RE.match(quoted) or _is_signature_only(quoted):
+        return None
+    if not _NEIGHBOUR_REFERENCE_RE.search(referred):
+        return [quoted]
+    earlier = _referred_statements(items, *before)
+    return None if earlier is None else [*earlier, quoted]
 
 
 def _format_statement_pairs(text: str) -> list[tuple[str, str]]:
     """``(served line, whole statement)`` for each bullet or sentence of *text* that names a file format and
     says it is supported, read, written, loaded, saved, exported, imported or converted. G3/TC-887: one taken
-    from under a negative lead-in or label keeps it, and one that refers back keeps what it refers to."""
+    from under a negative lead-in or label keeps it, and one that refers back keeps what it refers to.
+
+    G3/TC-895: a sentence that refers to its neighbour ("... do the same ...") comes after the statement it
+    refers to, quoted from the source whether or not that one names a format and a verb of its own; without
+    such a statement it is left out. The order matters: a later cut to the line limit can then never keep a
+    referring line and lose the line it refers to."""
     pairs: list[tuple[str, str]] = []
-    for item, lead in _items_with_leads(text):
+    items = _items_with_leads(text)
+    for position, (item, lead, _) in enumerate(items):
         sentences = _sentences(item)
-        label = _negative_label(item)
         for index, sentence in enumerate(sentences):
             if _COMMERCIAL_TAIL_RE.search(sentence) or _is_signature_only(sentence):
                 continue
@@ -1201,23 +1284,15 @@ def _format_statement_pairs(text: str) -> list[tuple[str, str]]:
                 continue
             if not (_FORMAT_WORD_RE.search(sentence) and _FORMAT_VERB_RE.search(sentence)):
                 continue
-            statement = sentence
-            if index and _BACK_REFERENCE_RE.search(sentence):
-                joined = " ".join(sentences[: index + 1])
-                if len(joined) <= _FORMATS_LINE_CAP:
-                    statement = joined
-            elif index == 1 and item.startswith("**") and not _FORMAT_WORD_RE.search(sentences[0]):
-                # "**Save formats**: `SaveFormat` declares 25 values. `save()` writes ..." is one statement.
-                statement = f"{sentences[0]} {sentence}"
-            # As before this card, the full stop that separates one sentence of an item from the next
-            # is not part of the quoted statement (the item's last sentence keeps its own).
-            if index < len(sentences) - 1 and statement.endswith("."):
-                statement = statement[:-1]
-            if not _is_negated(statement):
-                if lead and not (_RESTRICTION_RE.search(statement) or _SENTENCE_VERB_RE.search(statement)):
-                    statement = f"{lead} {statement}"
-                elif index and label and not statement.startswith(label):
-                    statement = f"{label}: {_FORMATS_ELLIPSIS}{statement}"
+            statement = _quoted_statement(item, lead, sentences, index)
+            if _NEIGHBOUR_REFERENCE_RE.search(sentence):
+                referred = _referred_statements(items, position, index)
+                if referred is None:
+                    continue
+                for earlier in referred:
+                    pair = (_cap_statement(earlier), earlier)
+                    if pair not in pairs:
+                        pairs.append(pair)
             pairs.append((_cap_statement(statement), statement))
     return pairs
 
@@ -1258,8 +1333,8 @@ def _supplement_statements(
 ) -> tuple[list[str], bool]:
     """G3/TC-887: *lines* followed, while there is room, by what the keyword selection cannot see: the
     format statements of the README's introduction, then capability sentences that name a further format
-    only inside an identifier. Only sentences that fit the cap whole are added. Returns the lines and whether
-    an introduction sentence was added."""
+    only inside an identifier. Only sentences that fit the cap whole are added, and (G3/TC-895) none that
+    refers to a neighbouring one. Returns the lines and whether an introduction sentence was added."""
     result = list(lines)
     used_introduction = False
     if introduction is not None:
@@ -1269,6 +1344,8 @@ def _supplement_statements(
                 if len(result) >= _FORMATS_MAX_LINES or added >= _INTRODUCTION_STATEMENTS:
                     break
                 if _COMMERCIAL_TAIL_RE.search(sentence) or not _FORMAT_WORD_RE.search(sentence):
+                    continue
+                if _NEIGHBOUR_REFERENCE_RE.search(sentence):
                     continue
                 if _SUPPLEMENT_VERB_RE.search(sentence) and len(sentence) <= _FORMATS_LINE_CAP:
                     if sentence in result:
@@ -1284,6 +1361,7 @@ def _supplement_statements(
                     break
                 if (
                     _COMMERCIAL_TAIL_RE.search(sentence)
+                    or _NEIGHBOUR_REFERENCE_RE.search(sentence)
                     or _is_signature_only(sentence)
                     or _is_negated(sentence)
                 ):
@@ -1349,7 +1427,11 @@ _CLAUSE_SPLIT_RE = re.compile(r";|—| but | however | although | yet ", re.IGNO
 # TC-680 rule ("a negation word shares a clause with the format") disclosed 27 on the real corpus, none of
 # them true: "does not read PDF" beside "writes PDF", "mesh shadings (PDF types 4-7) are not supported".
 _READ_AND_WRITE = frozenset({"read", "write"})
-_FORMAT_ALTERNATION = "|".join(sorted(_FORMAT_WORDS, key=len, reverse=True))
+# G3/TC-895: the names a contradiction can be about - the format words plus LaTeX, an input language a README can
+# both claim and deny. It is deliberately not a format word of the line selection, which it leaves as it was.
+_RECONCILED_WORDS = (*_FORMAT_WORDS, "latex")
+_RECONCILED_WORD_RE = re.compile(r"\b(?:" + "|".join(_RECONCILED_WORDS) + r")\b", re.IGNORECASE)
+_FORMAT_ALTERNATION = "|".join(sorted(_RECONCILED_WORDS, key=len, reverse=True))
 _ONE_FORMAT = rf"(?<![\w-])\.?\b(?:{_FORMAT_ALTERNATION})\b(?![\w-])"
 # A list item and what joins it to the next: "image or HTML", "PDF, HTML, SVG, image, or text".
 _LIST_ITEM = r"[\w.+-]+(?:\s*\([^()]*\))?"
@@ -1389,7 +1471,15 @@ _DENIAL_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
         rf"(?P<formats>{_LIST_ITEM}(?:{_LIST_JOIN}{_LIST_ITEM})*)",
         # "so FBX is import-only at best": the other direction is denied
         rf"(?P<formats>{_ONE_FORMAT})\s+is\s+(?P<operation>(?:read|import|write|export)-only)",
+        # "LaTeX and the e-TeX and pdfTeX extensions are not implemented yet": neither direction (G3/TC-895)
+        rf"(?P<formats>{_ONE_FORMAT})(?:{_LIST_JOIN}(?:the\s+)?[\w-]+){{1,4}}\s+(?:extensions|features)"
+        rf"(?P<operation>)\s+{_NOT_THERE}",
     )
+)
+# "with no external TeX installation required" says what is not needed, never what the library cannot do, so it
+# does not turn the clause that holds it into a negated one (G3/TC-895).
+_NOTHING_NEEDED_RE = re.compile(
+    r",?\s*\b(?:with\s+)?no\s+[^,;.()—]{0,60}?\b(?:required|needed|necessary)\b", re.IGNORECASE
 )
 _OPERATION_RE = re.compile(
     r"\b(?:(?P<read>read(?:s|ing)?|load(?:s|ed|ing)?|open(?:s|ed|ing)?|import(?:s|ed|ing)?|pars(?:e|es|ed|ing)"
@@ -1426,7 +1516,7 @@ def _denied_formats(statement: str) -> dict[str, set[str]]:
         for pattern in _DENIAL_PATTERNS:
             for match in pattern.finditer(sentence):
                 directions = _operation_directions(match.group("operation"))
-                for word in _FORMAT_WORD_RE.findall(match.group("formats")):
+                for word in _RECONCILED_WORD_RE.findall(match.group("formats")):
                     denied.setdefault(word.lower(), set()).update(directions)
     return denied
 
@@ -1437,7 +1527,7 @@ def _claimed_formats(statement: str) -> dict[str, set[str]]:
     and write")."""
     claimed: dict[str, set[str]] = {}
     for sentence in _sentences(re.sub(r"[`*]", "", statement)):
-        for clause in _CLAUSE_SPLIT_RE.split(sentence):
+        for clause in _CLAUSE_SPLIT_RE.split(_NOTHING_NEEDED_RE.sub("", sentence)):
             if _NEGATION_CUE_RE.search(clause):
                 continue
             groups: list[tuple[int, int, set[str]]] = []
@@ -1450,7 +1540,7 @@ def _claimed_formats(statement: str) -> dict[str, set[str]]:
                     groups.append((verb.start(), verb.end(), {direction}))
             if not groups:
                 continue
-            for name in _FORMAT_WORD_RE.finditer(clause):
+            for name in _RECONCILED_WORD_RE.finditer(clause):
                 nearest = min(
                     groups, key=lambda group: max(group[0] - name.end(), name.start() - group[1], 0)
                 )
@@ -1458,37 +1548,45 @@ def _claimed_formats(statement: str) -> dict[str, set[str]]:
     return claimed
 
 
-def reconcile_format_claims(statements: list[tuple[str, bool]]) -> tuple[str, ...]:
+def reconcile_format_claims(
+    statements: list[tuple[str, bool]], introduction: Sequence[str] = ()
+) -> tuple[str, ...]:
     """The contradiction disclosures for *statements* - each entry a ``(text, is_from_limitations)`` pair,
-    the whole README statements behind the selected formats lines, tagged by the section each came from.
+    the whole README statements behind the selected formats lines, tagged by the section each came from -
+    and, G3/TC-895, for *introduction*, the README introduction sentences the answer serves.
     A read-only pass: nothing is changed, dropped, merged or reordered.
 
-    Returns one sentence per format word (``_FORMAT_WORDS``, in that order) for which a limitations
-    statement denies a direction (``_denied_formats``) that a capabilities statement claims for the same
-    format (``_claimed_formats``) - only such a cross-section disagreement is a contradiction. A limitation
-    that merely names a format near a negation (a partial gap, another operation, another format) is not.
-    The disclosure quotes both whole statements."""
+    Returns one sentence per name (``_RECONCILED_WORDS``, in that order) for which a limitations
+    statement denies a direction (``_denied_formats``) that a capabilities or introduction statement claims
+    for the same name (``_claimed_formats``) - only such a cross-section disagreement is a contradiction. A
+    limitation that merely names a format near a negation (a partial gap, another operation, another format)
+    is not. The disclosure quotes both whole statements and says where the claim comes from."""
     denials: dict[str, list[tuple[str, set[str]]]] = {}
-    claims: dict[str, list[tuple[str, set[str]]]] = {}
+    claims: dict[str, list[tuple[str, set[str], str]]] = {}
     for text, is_limitation in statements:
-        found = _denied_formats(text) if is_limitation else _claimed_formats(text)
-        for word, directions in found.items():
-            (denials if is_limitation else claims).setdefault(word, []).append((text, directions))
+        if is_limitation:
+            for word, directions in _denied_formats(text).items():
+                denials.setdefault(word, []).append((text, directions))
+    capabilities = [(text, "capabilities/formats section") for text, limit in statements if not limit]
+    for text, source in [*capabilities, *((text, "README introduction") for text in introduction)]:
+        for word, directions in _claimed_formats(text).items():
+            claims.setdefault(word, []).append((text, directions, source))
     contradictions: list[str] = []
-    for word in _FORMAT_WORDS:
-        pair = next(
+    for word in _RECONCILED_WORDS:
+        found = next(
             (
-                (claim, denial)
+                (claim, source, denial)
                 for denial, denied in denials.get(word, [])
-                for claim, claimed in claims.get(word, [])
+                for claim, claimed, source in claims.get(word, [])
                 if denied & claimed
             ),
             None,
         )
-        if pair is not None:
+        if found is not None:
+            claim, source, denial = found
             contradictions.append(
-                f"Contradiction disclosed, not resolved, for {word.upper()}: the capabilities/"
-                f'formats section says "{pair[0]}" while the limitations section says "{pair[1]}". '
+                f'Contradiction disclosed, not resolved, for {word.upper()}: the {source} says "{claim}" '
+                f'while the limitations section says "{denial}". '
                 "Both statements are quoted from the README; neither is dropped, merged, or preferred."
             )
     return tuple(contradictions)
@@ -1510,7 +1608,10 @@ def _page_format_statements(
     found: list[str] = []
     for line, statement in _format_statement_pairs(capabilities.superseded)[:_FORMATS_MAX_LINES]:
         stale = declared and any(version != declared for version in _STATED_VERSION_RE.findall(statement))
-        if stale or not _named_formats(line) - covered or occurs_in_readme(statement, document.content):
+        # G3/TC-895: a page line is quoted alone, so one that refers to a neighbouring line is not quoted.
+        if stale or _NEIGHBOUR_REFERENCE_RE.search(statement):
+            continue
+        if not _named_formats(line) - covered or occurs_in_readme(statement, document.content):
             continue
         found.append(line)
         covered |= _named_formats(line)
@@ -1529,8 +1630,9 @@ def _formats_from_readme(
     G3/TC-887: after the keyword statements (and the table rows when they are few) the README
     introduction's format statements and the formats named only in identifiers fill the room left
     (``_supplement_statements``). ``reconcile_format_claims`` then compares the WHOLE statements behind the
-    lines and appends any contradiction to the ``notice``, never to ``text``: ``text`` is the heading plus
-    one bullet per line, each starting "- " and at most 302 characters."""
+    lines (G3/TC-895: the served introduction sentences among them) and appends any contradiction to the
+    ``notice``, never to ``text``: ``text`` is the heading plus one bullet per line, each starting "- " and at
+    most 302 characters."""
     if readme.formats is not None:
         return ReferenceContent(
             "formats",
@@ -1564,7 +1666,14 @@ def _formats_from_readme(
     commit = next((source for source in sources if source.commit), None)
     where = _commit_phrase(commit) if commit is not None else "at an unrecorded commit"
     body = "\n".join(f"- {line}" for line in lines)
-    contradictions = reconcile_format_claims(tagged_statements)
+    introduced = {
+        sentence
+        for item in _logical_items(readme.introduction.text if readme.introduction is not None else "")
+        for sentence in _sentences(item)
+    }
+    contradictions = reconcile_format_claims(
+        tagged_statements, introduction=[line for line in lines if line in introduced]
+    )
     introduction = "introduction and the README " if used_introduction else ""
     outside = [f"'{source.title}'" for source in sources if source.unpinned]
     page_note = (

@@ -22,3 +22,22 @@ schedule:
   cron: "0 10 * * *"
   timezone: UTC
 storage_topology: embedded
+
+# G3/TC-895 (round-2 audit PDF-GO-004 / RD2-191): a project-authored, project-verified statement about the
+# ai package, which the index holds and for which find_examples offers nothing. Read 2026-11-26 in
+# ai/client.go, ai/openai.go, ai/ocr.go, ai/summary.go, ai/chat.go, ai/imagedesc.go and ai/example_test.go at
+# the indexed commit cdf43df1. Keep this the LAST top-level key.
+known_hazards:
+  - text: >-
+      The ai package of pdf/go (import github.com/aspose-pdf-foss/aspose-pdf-foss-for-go/ai, indexed
+      commit cdf43df1) holds the AI copilots - NewSummaryCopilot, NewOcrCopilot, NewChatCopilot and
+      NewImageDescriptionCopilot - with ai.OpenAIClient and ai.LLMOCREngine behind them. It runs no
+      model itself: summaries, chat and image descriptions take an ai.AIClient, and OCR takes an
+      ai.OCREngine, either the bundled ai.LLMOCREngine, which calls an ai.AIClient, or your own
+      implementation. The one bundled AIClient, ai.OpenAIClient, sends HTTP requests to an
+      OpenAI-compatible /chat/completions endpoint (default https://api.openai.com/v1; BaseURL can
+      point at a local server such as Ollama; Model is required; APIKey, when set, is sent as the
+      bearer token), so extracted document text, chat questions and page or figure images go to
+      that endpoint. No verified example for the ai package is offered: find_examples has none, and
+      the package's own example needs a live endpoint.
+    verified_at: "2026-11-26"

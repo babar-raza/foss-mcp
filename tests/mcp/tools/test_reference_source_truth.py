@@ -334,8 +334,8 @@ def test_a_clause_only_the_skipped_text_negates_is_never_served_alone() -> None:
 # --- 3. only real contradictions -------------------------------------------------------------------
 
 _CONTRADICTION = re.compile(
-    r'Contradiction disclosed, not resolved, for (\w+): the capabilities/formats section says "(.*?)" '
-    r'while the limitations section says "(.*?)"\. Both statements',
+    r"Contradiction disclosed, not resolved, for (\w+): the (?:capabilities/formats section|README introduction) "
+    r'says "(.*?)" while the limitations section says "(.*?)"\. Both statements',
     re.DOTALL,
 )
 
@@ -347,12 +347,27 @@ def test_the_confirmed_contradictions_are_the_only_ones_disclosed(pilots: dict[s
         for match in _CONTRADICTION.findall(pilot.content("formats").notice or "")
     }
 
-    assert sorted(found) == [("3d/java", "OBJ")]
+    # G3/TC-895 added tex/python (a claim of the README introduction); every disclosure must be one of these,
+    # whatever source it names.
+    assert sorted(found) == [("3d/java", "OBJ"), ("tex/python", "LATEX")]
+    disclosed = sum(
+        (p.content("formats").notice or "").count("Contradiction disclosed") for p in pilots.values()
+    )
+    assert disclosed == len(found)
     capability, limitation = found[("3d/java", "OBJ")]
     assert capability == "`ObjLoadOptions` — options for importing Wavefront OBJ geometry."
     assert "still ships a stub there — do not rely on OBJ import from the published package" in limitation
-    for quoted in (capability, limitation):
-        assert _squash(quoted) in _squash(pilots["3d/java"].readme)
+    claim, denial = found[("tex/python", "LATEX")]
+    assert claim.startswith("It parses real TeX/LaTeX source through its own from-scratch interpreter")
+    assert denial == "LaTeX and the e-TeX and pdfTeX extensions are not implemented yet"
+    for name, quoted in (
+        ("3d/java", capability),
+        ("3d/java", limitation),
+        ("tex/python", claim),
+        ("tex/python", denial),
+    ):
+        assert _squash(quoted) in _squash(pilots[name].readme)
+        assert name != "tex/python" or any(quoted in line for line in pilots[name].lines())
 
 
 @pytest.mark.parametrize(

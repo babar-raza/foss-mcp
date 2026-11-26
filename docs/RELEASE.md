@@ -307,11 +307,22 @@ the oracle covers, and the real result of covering it, is now stated here rather
 - **L-022** A request whose `MCP-Protocol-Version` header is `2026-07-28` is rejected. The server accepts only the
   protocol revisions a client reaches through the `initialize` handshake, and 2026-07-28 is the stateless revision,
   which has no handshake. A client that starts with `initialize`, as the MCP SDK clients do, is not affected.
-- **L-054** A `find_examples` query of one or two distinctive words is answered only by an example whose title
-  contains one of them, so `save` no longer returns every example whose code calls Save. A longer question needs 60%
-  of its other words in the example, so "split a pdf into pages" or "bake a cake" get an honest miss. The
-  product-family word never counts. Every example states in `match_basis` what its coverage number means. Ask with a
-  few specific words to get a specific example.
+- **L-054** `find_examples` does not return every example whose text merely uses a word of the query. It judges a
+  query on its distinctive words (the product-family word, the platform word and generic words such as `example` do
+  not count, and a query with none gets an honest miss), and its word match needs at least 60% of them, weighted by
+  rarity, in the example. For up to four distinctive words that is not enough: one of them, or a synonym (`export`
+  for `save`), must be in the example's title or begin a longer title word, or a generically titled README example's
+  opening sentence must name them, or the example's code must hold an identifier-like query word, an indexed type
+  name typed in its own letter case, or, for a single distinctive word, a word few of the product's examples use
+  (under further limits). So `save` no longer returns every example whose code calls Save. When all of that finds
+  nothing (the standalone image has no semantic search), one word of four characters or more can still be answered,
+  by at most three examples whose code holds that compound identifier, or calls or reaches through a member of that
+  name (or its get/set accessor) that an indexed type declares; plain `save`, `open`, `create`, `load`, `add`,
+  `page`, `text`, `document` and a few runtime member names such as `replace` never are. Such a match says
+  `confidence: loose`, `match_basis: identifier_in_example_code_last_resort` and `coverage: 0.0`. "bake a cake"
+  and "hello world" get an honest miss, and so does the product-family word alone (`cell` on the cells pilots).
+  Every example states in `match_basis` what its coverage number means. Ask with a few specific words to get a
+  specific example.
 - **L-071** Fixed in this release (TC-507, TC-518, TC-542; review finding AGT-02, D-12): get_product_reference now
   fills formats and limitations from the pilot's own indexed README sections (Key Capabilities, Scope and Limitations)
   instead of answering a fixed NotAvailable, so a peer sees the real supported-format and limitation list for every
@@ -445,11 +456,11 @@ the oracle covers, and the real result of covering it, is now stated here rather
 - **L-145** pdf/go's `ai` package (`github.com/aspose-pdf-foss/aspose-pdf-foss-for-go/ai`: summary, OCR, chat and
   image-description copilots, `OpenAIClient`, `LLMOCREngine`) is found by name but has no verified example. It runs no
   model itself: its one bundled AI client, `ai.OpenAIClient`, calls an OpenAI-compatible HTTP endpoint (by default
-  api.openai.com; a local server such as Ollama also works), so summaries, chat, image descriptions and the bundled
-  OCR engine need such a service, and `NewOcrCopilot` also accepts your own `ai.OCREngine`. `find_examples` answers
-  that no verified example matches, and `get_product_reference` does not yet carry this project's own statement: the
-  README's AI privacy bullet in the limitations section is all it says about the package's service. (Round-2 finding
-  RD2-191, read at commit cdf43df1; G3/TC-884.)
+  api.openai.com; a local server such as Ollama also works), so with that client summaries, chat, image descriptions
+  and the bundled OCR engine need such a service, and `NewOcrCopilot` also accepts your own `ai.OCREngine`.
+  `find_examples` answers that no verified example matches; `get_product_reference(limitations)` carries this
+  project's own statement of the above (the `known_hazards` entry of `config/products/pdf/go.yaml`) beside the
+  README's AI privacy bullet. (Round-2 finding RD2-191, read at commit cdf43df1; G3/TC-884, G3/TC-895.)
 - **L-146** cells/typescript: the README statement 'Add hyperlinks and defined names' (and its diagram's 'Hyperlinks
   and defined names') is not backed by an API. At commit fc186507 the only code for defined names is an always-empty
   `definedNames` element in the workbook writer. `search_docs` serves the upstream statement with no caveat;
@@ -575,14 +586,11 @@ the oracle covers, and the real result of covering it, is now stated here rather
   (`Load`/`LoadWorkbook`, `put_date_time`/`put_datetime`) is a separate public declaration upstream, so it is served as
   its own symbol and no canonical name is marked. `ACCEPTED(P3)`: RD2-123 (C++ data-member default initializers are not
   shown) and RD2-130 (a C# record's synthesized `IEquatable<T>` is not in `bases`); both omit information, neither states
-  anything wrong, and both need an extractor change. `OPEN`, each with its exact probe in
-  `tests/audit/probes/ws_ef.yaml`: RD2-043 (the 150 of 150 of `3d/typescript` includes 9 file-private `Gltf*` interfaces
-  that upstream does not export; the audit's 141 exported declarations are otherwise exact), RD2-047 (`barcode/python`
-  types are now exact at 26, but its 9 public functions are each indexed twice and counted as 18), RD2-191 (`pdf/go`'s `ai`
-  package is findable by name but absent from every reference section and has no example), RD2-208 (`pdf/net` tags
-  events and static readonly fields with a note since TC-822, but a `const` field such as `BuildVersionInfo.Product` is
-  still shown as a plain property) and RD2-210 (`pdf/python` still lacks `Permissions`; a `known_hazards` paragraph says
-  so, but no registry entry or limitation id covers it).
+  anything wrong, and both need an extractor change. `OPEN` at that closure, each with its exact probe in
+  `tests/audit/probes/ws_ef.yaml`: RD2-047 (`barcode/python`: a symbol miss for `EciHelper` or `Gs1Helper` does not
+  point to the README limitation that names them; its doubled function count was fixed by TC-883) and RD2-210
+  (`pdf/python` still lacks `Permissions`; a `known_hazards` paragraph says so, but no registry entry or limitation id
+  covers it). RD2-043, RD2-191 and RD2-208 were open at that closure too; the G3/TC-895 part below records them.
 - **Round-2 ledger closure, part 3 (workstream G, reference-content truth; G3/TC-863, 2026-11-25).** Eighteen rows
   re-measured live in-process over `infra/demo-manifests` (through `serve_stdio.build_stdio_server` and an MCP client),
   with ground truth read statically from the upstream repositories at the pinned commits (nothing upstream was built or
@@ -681,6 +689,21 @@ the oracle covers, and the real result of covering it, is now stated here rather
   `ACCEPTED(P3)`: RD2-240. `OPEN`: RD2-214 (`pdf/python` formats omits the README bullet on PDF/A and PDF/UA, and its
   PDF/X line refers back to it). Each has its probe in `tests/audit/probes/` and its status in
   `tests/fixtures/round2_recorded_batch.json`.
+- **Round-2 ledger, rows recorded with the last reference fixes (G3/TC-895, 2026-11-26).** Re-measured live
+  in-process over `infra/demo-manifests`, without an embedding gateway; this replaces the OPEN status the parts
+  above give these rows. `FIXED`: RD2-214 (`pdf/python` formats serves the PDF/A and PDF/UA bullet right before the
+  PDF/X line that refers to it; the eight-line limit now leaves out the line about greyscale and multi-page TIFF
+  output) and RD2-121 (`email/cpp` answers every query of the finding, `save_to_eml` included). `DISCLOSED`:
+  RD2-078 (`cells/net` now answers `style` and `merge` too; `cell`, the product-family word, stays a miss by the
+  rule L-054 states, and no served `cells/net` example holds `csv`) and RD2-191 (L-145). Two answers changed
+  without a row of their own here: the `3d/net` known hazard presents no export format as safe and names the
+  registered export defects, and `tex/python` formats discloses that its README both claims to parse LaTeX and says
+  LaTeX is not implemented. Recorded after TC-883: `FIXED`: RD2-043 (`3d/typescript` reports 141 of 141 types, the
+  141 exported declarations at 66cb26df; the 9 `Gltf*` interfaces their modules do not export are no longer served)
+  and RD2-208 (`pdf/net` tags a `const` field `[const]` beside `[event]` and `[static, readonly]`, with a note naming
+  each tag shown). `OPEN`: RD2-047 (`barcode/python` counts each function once, 9 of 9, but a symbol miss for
+  `EciHelper` or `Gs1Helper` still names no registry id or limitation). Each row has its probe in
+  `tests/audit/probes/` and its status in `tests/fixtures/round2_recorded_batch.json`.
 - **The independent extraction-fidelity oracle program (`O1`-`O10`, REQ-G3-012) is closed** (G3/TC-781, O10's own
   closure action; every figure below re-verified directly against `docs/ORACLE_TRIAGE.md` and the real commits
   named, not transcribed from any card's prose). Nine implementation cards each fixed one real, distinct

@@ -272,3 +272,47 @@ def test_negation_about_a_different_format_in_the_same_sentence_does_not_cross_c
     # flagged, and since no capabilities statement mentions DOCX positively, DOCX is not flagged
     # either (there is nothing to contradict it).
     assert "Contradiction" not in (result.notice or "")
+
+
+# --- G3/TC-895: a claim of the README introduction, and LaTeX. --------------------------------------
+
+_LATEX_CLAIM = "It parses real LaTeX source and writes PDF, with no external installation required."
+_LATEX_DENIAL = "LaTeX and the e-TeX and pdfTeX extensions are not implemented yet."
+
+
+def test_an_introduction_claim_a_limitation_denies_is_disclosed_under_its_own_source() -> None:
+    (disclosure,) = reconcile_format_claims([(_LATEX_DENIAL, True)], introduction=[_LATEX_CLAIM])
+
+    assert disclosure.startswith(
+        f'Contradiction disclosed, not resolved, for LATEX: the README introduction says "{_LATEX_CLAIM}" '
+        f'while the limitations section says "{_LATEX_DENIAL}". '
+    )
+
+
+def test_a_denial_of_latex_does_not_deny_tex_itself() -> None:
+    claim = "It parses real TeX source."
+
+    assert reconcile_format_claims([(claim, False), (_LATEX_DENIAL, True)]) == ()
+
+
+def test_an_introduction_claim_alone_discloses_nothing() -> None:
+    assert reconcile_format_claims([], introduction=[_LATEX_CLAIM]) == ()
+
+
+def test_a_negation_of_the_capability_itself_is_still_no_claim() -> None:
+    claim = "It parses no LaTeX source, with no external installation required."
+
+    assert reconcile_format_claims([(_LATEX_DENIAL, True)], introduction=[claim]) == ()
+
+
+def test_the_served_introduction_sentence_is_compared_with_the_limitations_and_nothing_is_dropped() -> None:
+    readme = ReadmeSections(
+        introduction=_section("introduction", _LATEX_CLAIM),
+        limitations=_section("Scope and Limitations", f"- {_LATEX_DENIAL}\n- Reads no SVG; it writes SVG."),
+    )
+
+    result = _content(get_product_reference(ProductReferenceInputs(), "formats", readme=readme))
+
+    assert f"- {_LATEX_CLAIM}" in result.text.splitlines()
+    assert "- LaTeX and the e-TeX and pdfTeX extensions are not implemented yet." in result.text.splitlines()
+    assert "for LATEX: the README introduction says" in (result.notice or "")
