@@ -54,17 +54,18 @@
 - id: 3D-PYTHON-007
   row: RD2-032
   pilot: 3d/python
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: find_examples
     args:
       query: load
       top_k: 5
   expect:
-    found: false
-  evidence: 'Left OPEN: ''OBJ'' now answers ''Quick Start'' (ObjLoadOptions, scene.open), but ''load'', ''reimport'', ''from_file'',
-    ''save and reload a scene'' and ''load a scene from a file'' miss, and no served example saves a scene and loads it
-    again.'
+    found: true
+    result_contains:
+    - 'Save a model to a file, then load or reimport it'
+    - 'Scene.from_file'
+  evidence: 'FIXED after TC-891 (2026-11-27): ''load'' answers with the verified save-then-Scene.from_file program.'
 - id: 3D-TYPESCRIPT-003
   row: RD2-039
   pilot: 3d/typescript
@@ -121,17 +122,17 @@
 - id: CELLS-PY-006
   row: RD2-088
   pilot: cells/python
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: find_examples
     args:
       query: date
       top_k: 5
   expect:
-    found: false
-  evidence: 'Left OPEN: 43 verified examples (minimum 30) answer chart, merge, table, sparkline, comment, autofilter and
-    number format, but no example writes a date value or adds a picture, and ''encryption'', ''shape'', ''style'', ''font''
-    and ''load'' miss although examples cover them.'
+    found: true
+    result_contains:
+    - 'Write a date value to a cell with a date format'
+  evidence: 'FIXED after TC-891 (2026-11-27): ''date'' answers with a verified date-value program.'
 - id: CELLS-RUST-002
   row: RD2-095
   pilot: cells/rust
@@ -235,34 +236,31 @@
 - id: NOTE-PY-006
   row: RD2-163
   pilot: note/python
-  disposition: OPEN
+  disposition: DISCLOSED
   probe:
-    tool: find_examples
+    tool: get_product_reference
     args:
-      query: table
-      top_k: 5
+      section: limitations
   expect:
-    found: true
     result_contains:
-    - SimpleTable.one
-    result_not_contains:
-    - testfiles/
-  evidence: 'Left OPEN: examples still open named .one files and no find_examples, lookup, search_docs or install answer
-    says they are in testfiles/ of the repository at 0014dbee (only a chunk''s Harness line, which find_examples does not
-    serve).'
+    - 'are not part of the installed package'
+    - 'testfiles/'
+    - '0014dbee'
+  evidence: 'TC-891 (2026-11-27, in-process over infra/demo-manifests): the limitations answer says where the .one sample files the examples open are.'
 - id: PAGE-PYTHON-001
   row: RD2-167
   pilot: page/python
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: find_examples
     args:
       query: PsCanvas
       top_k: 5
   expect:
-    found: false
-  evidence: 'Left OPEN: 8 verified examples now show PsDocument.create and XpsDocument.create (both found by symbol name),
-    but none draws: ''PsCanvas'', ''canvas'', ''draw_text'' and ''create'' miss.'
+    found: true
+    result_contains:
+    - 'Create a PS page, draw text on its PsCanvas, convert to PDF'
+  evidence: 'FIXED after TC-891 (2026-11-27): ''PsCanvas'' answers with a verified drawing program.'
 - id: PDF-CPP-002
   row: RD2-177
   pilot: pdf/cpp

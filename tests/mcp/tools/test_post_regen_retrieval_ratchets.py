@@ -145,7 +145,7 @@ def test_the_simulation_covers_every_baked_pilot_and_every_sidecar_example(tree:
     with_sidecar = {
         pilot: value for pilot, value in tree.counts.items() if value.sidecar_examples is not None
     }
-    # TC-878: 3d/java gained a sidecar beside its two built-in examples (30 -> 31; only tex/python has none). Its
+    # TC-878: 3d/java gained a sidecar beside its two built-in examples (30 -> 31); TC-891 gave tex/python one (32). Its
     # published entries are those built-ins and the sidecar's, so neither may vanish from the simulated tree.
     # TC-903: whether a pilot has a sidecar is its own pin (``has_sidecar``), compared for every pilot.
     pins = pilot_pins.all_pins()

@@ -387,7 +387,13 @@ def test_rd2_143_a_three_word_query_finds_it_too_judged_by_the_coverage_floor(tm
 
 def test_rd2_143_css_still_finds_the_cascade_example(tmp_path: Path) -> None:
     store = _real_store(tmp_path, "html__python")
-    assert _titles(find_examples(store, HTML_SCOPE, "css")) == [CASCADE_TITLE]
+    # TC-891: two added html/python examples use the word too, so it is no longer rare in one example's code and
+    # the last-resort code-word tier lists all three; the cascade example is the second of them.
+    assert _titles(find_examples(store, HTML_SCOPE, "css")) == [
+        "Edit stylesheet rules through the object model",
+        CASCADE_TITLE,
+        "Select matching HTML with matches() and closest()",
+    ]
 
 
 def test_rd2_143_the_other_html_python_generic_example_and_specific_titles_still_answer_as_before(

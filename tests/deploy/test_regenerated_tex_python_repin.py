@@ -227,7 +227,7 @@ def test_the_examples_are_verified_ran_and_hold_one_example_each() -> None:
 EXPECTED_EXAMPLE_TITLES: list[str] = PIN_FILE["served_titles"]
 
 
-def test_the_published_examples_are_the_nine_that_run() -> None:
+def test_the_published_examples_are_the_ones_that_run() -> None:
     titles = sorted(re.match(r"FQN: Example: (.*)", text).group(1) for text in _examples().values())  # type: ignore[union-attr]
     assert titles == sorted(EXPECTED_EXAMPLE_TITLES)
 

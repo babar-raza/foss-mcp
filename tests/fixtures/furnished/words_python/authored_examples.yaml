@@ -187,3 +187,221 @@ examples:
     assert rtf_text == docx_text
     print("OK")
   code_sha256: ca414659403f846002d57d8a0ea20ba3c0ec1b6bb288d8a174f9db94f1684f22
+- kind: upstream-sample
+  title: Read and change a paragraph style, then save as DOCX
+  description: Loads Markdown so headings receive Word paragraph styles, prints the styles the document defines and each paragraph's style_name, gives the body paragraph a heading style the document already defines, saves to DOCX, reloads it and confirms the new style name.
+  symbols:
+  - Document
+  - Document.save
+  - Document.light_document_model
+  - MarkdownLoadOptions
+  - ParagraphFormat.style_name
+  - Document.styles
+  - SaveFormat.DOCX
+  source:
+    path: ApiExamples/loading_markdown.py
+    commit: 2d2efee2787cb9e56d071d17f8d7b740dce8b784
+    license: MIT
+    adaptation: The heading-style check of the Markdown loading API example became a standalone program that reads paragraph style names, assigns one to the body paragraph, saves to the temp directory and reloads the DOCX.
+  code: |
+    import io
+    import os
+    import tempfile
+
+    import aspose.words_foss as aw
+
+    markdown = "# Release Notes\n\n## Highlights\n\nFaster loading.\n"
+    document = aw.Document(io.BytesIO(markdown.encode("utf-8")), aw.loading.MarkdownLoadOptions())
+
+    model = document.light_document_model
+    print("styles defined:", sorted(style.name for style in model.styles)[:6])
+    paragraphs = [p for p in model.all_paragraphs if p.text]
+    for paragraph in paragraphs:
+        print(repr(paragraph.text), "style:", paragraph.paragraph_format.style_name)
+
+    # Give the body paragraph a style the document already defines. (On a heading paragraph, a style
+    # name that the document does not define is not kept when the DOCX is saved.)
+    paragraphs[-1].paragraph_format.style_name = "Heading 2"
+
+    path = os.path.join(tempfile.mkdtemp(), "output_styled.docx")
+    document.save(path, aw.SaveFormat.DOCX)
+
+    reloaded = [p for p in aw.Document(path).light_document_model.all_paragraphs if p.text]
+    styles = [p.paragraph_format.style_name for p in reloaded]
+    print("styles after reload:", styles)
+    assert styles == ["Heading 1", "Heading 2", "Heading 2"]
+  code_sha256: d48bac90baaeba616db30cbcdaafb57a93e17f12be01468a3f4a9bd217709efe
+- title: Write a DOCX with a header and footer, then read them
+  description: Builds a one-section document whose HeaderFooter objects hold a primary header and a primary footer paragraph, writes it to a DOCX file, reloads it and reads the header and footer text back from header_paragraphs and footer_paragraphs.
+  symbols:
+  - Document
+  - Document.light_document_model
+  - Section
+  - Body
+  - HeaderFooter
+  - Document.header_paragraphs
+  - Document.footer_paragraphs
+  - LdmDocxWriter
+  - LdmDocxWriter.write
+  code: |
+    # Authored example: write a document with a header and a footer as DOCX and read both back.
+    import io
+    import os
+    import tempfile
+
+    import aspose.words_foss as aw
+    import aspose.words_foss.light_document_model as ldm
+    from aspose.words_foss.docx_writer import LdmDocxWriter
+
+
+    def paragraph(text):
+        # Paragraph(children=[...]) is a private idiom, so a ready-made Paragraph comes from the public Markdown loader.
+        seed = aw.Document(io.BytesIO(text.encode("utf-8")), aw.loading.MarkdownLoadOptions())
+        return next(p for p in seed.light_document_model.all_paragraphs if p.text)
+
+
+    section = ldm.Section(
+        body=ldm.Body(children=[paragraph("Body text.")]),
+        headers_footers=[
+            ldm.HeaderFooter(header_footer_type=0, children=[paragraph("Company header")]),  # primary header
+            ldm.HeaderFooter(header_footer_type=1, children=[paragraph("Confidential footer")]),  # primary footer
+        ],
+    )
+    path = os.path.join(tempfile.mkdtemp(), "output_header_footer.docx")
+    LdmDocxWriter().write(ldm.Document(sections=[section]), path)
+
+    # Read them from the model: Document.get_text() does not include header or footer text.
+    model = aw.Document(path).light_document_model
+    header = [p.text for p in model.header_paragraphs]
+    footer = [p.text for p in model.footer_paragraphs]
+    print("header:", header)
+    print("footer:", footer)
+    assert header == ["Company header"]
+    assert footer == ["Confidential footer"]
+  code_sha256: 01d9805d123e6a9e15a113effae28291a827f76af4a3f0ee71e046c738b49b46
+- kind: upstream-sample
+  title: Walk a DOCX file's sections, paragraphs, runs and tables
+  description: Saves a Markdown source as DOCX, opens that file and walks its content model, section by section, printing every body paragraph with its style and bold runs, and every table cell.
+  symbols:
+  - Document
+  - Document.sections
+  - Section.body
+  - Body.children
+  - Paragraph.runs
+  - Table.rows
+  - MarkdownLoadOptions
+  source:
+    path: ApiExamples/loading_markdown.py
+    commit: 2d2efee2787cb9e56d071d17f8d7b740dce8b784
+    license: MIT
+    adaptation: The Markdown loading example now saves a DOCX with a table, reopens it and prints the structure it contains.
+  code: |
+    import io
+
+    import aspose.words_foss as aw
+    from aspose.words_foss.light_document_model import Paragraph, Table
+
+    source = (
+        "# Order summary\n\n"
+        "Delivery is **confirmed** for Friday.\n\n"
+        "| Item | Quantity |\n| --- | --- |\n| Chairs | 4 |\n| Desks | 2 |\n"
+    )
+    aw.Document(io.BytesIO(source.encode("utf-8")), aw.loading.MarkdownLoadOptions()).save("output_order_summary.docx")
+
+    document = aw.Document("output_order_summary.docx")
+    for number, section in enumerate(document.sections, start=1):
+        print(f"section {number}: {len(section.body.children)} blocks")
+        for node in section.body.children:
+            if isinstance(node, Paragraph):
+                bold = [run.text for run in node.runs if run.font.bold]
+                print("  paragraph", repr(node.text), "style:", node.paragraph_format.style_name, "bold:", bold)
+            elif isinstance(node, Table):
+                for row in node.rows:
+                    print("  table row", [" ".join(p.text for p in cell.paragraphs) for cell in row.cells])
+
+    tables = [node for node in document.sections[0].body.children if isinstance(node, Table)]
+    assert tables and tables[0].rows[1].cells[0].paragraphs[0].text == "Chairs"
+  code_sha256: 0699d762bc0cc3f79dc765023b384cbcbe702eef807db142c6ea3216a0a82cde
+- kind: upstream-sample
+  title: Create bulleted and numbered lists in a DOCX
+  description: Loads Markdown with a bulleted list and a numbered list, saves it as DOCX, reopens the file and prints every list paragraph with its list id, level and label from the document's list definitions.
+  symbols:
+  - Document
+  - Document.save
+  - Document.lists
+  - Paragraph.list_format
+  - ListFormat.list_id
+  - MarkdownLoadOptions
+  source:
+    path: ApiExamples/loading_markdown.py
+    commit: 2d2efee2787cb9e56d071d17f8d7b740dce8b784
+    license: MIT
+    adaptation: The Markdown list example now adds a numbered list, saves DOCX and reads the list settings back.
+  code: |
+    import io
+
+    import aspose.words_foss as aw
+
+    source = (
+        "Packing list:\n\n- Tent\n- Stove\n- Lantern\n\n"
+        "Steps:\n\n1. Choose a site\n2. Pitch the tent\n3. Light the stove\n"
+    )
+    aw.Document(io.BytesIO(source.encode("utf-8")), aw.loading.MarkdownLoadOptions()).save("output_camping_lists.docx")
+
+    document = aw.Document("output_camping_lists.docx")
+    levels = {item.list_id: item.list_levels for item in document.lists}
+    items = []
+    for paragraph in document.sections[0].body.paragraphs:
+        list_format = paragraph.list_format
+        if list_format is not None and list_format.is_list_item:
+            level = levels[list_format.list_id][list_format.list_level_number]
+            items.append((list_format.list_id, paragraph.text))
+            print(f"list {list_format.list_id} level {list_format.list_level_number}", repr(level.number_format), paragraph.text)
+    bullets = {list_id for list_id, text in items if text in ("Tent", "Stove", "Lantern")}
+    numbered = {list_id for list_id, text in items if text.startswith(("Choose", "Pitch", "Light"))}
+    assert len(items) == 6 and len(bullets) == 1 and len(numbered) == 1 and bullets != numbered
+  code_sha256: 4d69029643072b6eda7ea47399d5f9d21baa91916cd0dd3645d49d007c22749e
+- kind: upstream-sample
+  title: Create clickable hyperlinks in DOCX and PDF output
+  description: Loads Markdown with links, saves it as DOCX and PDF, then reads the DOCX package to print the hyperlink targets stored in the file.
+  symbols:
+  - Document
+  - Document.save
+  - SaveFormat.DOCX
+  - SaveFormat.PDF
+  - MarkdownLoadOptions
+  source:
+    path: ApiExamples/loading_markdown.py
+    commit: 2d2efee2787cb9e56d071d17f8d7b740dce8b784
+    license: MIT
+    adaptation: The links part of the base64 image example became its own program that lists the saved DOCX link targets.
+  code: |
+    import io
+    import re
+    import zipfile
+
+    import aspose.words_foss as aw
+
+    source = (
+        "# Travel notes\n\n"
+        "Read the [booking guide](https://example.com/booking) first.\n\n"
+        "Then check the [packing list](https://example.org/packing).\n"
+    )
+    document = aw.Document(io.BytesIO(source.encode("utf-8")), aw.loading.MarkdownLoadOptions())
+    document.save("output_travel_links.docx", aw.SaveFormat.DOCX)
+    document.save("output_travel_links.pdf", aw.SaveFormat.PDF)
+
+    with zipfile.ZipFile("output_travel_links.docx") as package:
+        parts = {
+            name: package.read(name).decode("utf-8")
+            for name in package.namelist()
+            if name.endswith(".rels") or name.startswith("word/document")
+        }
+    body = next(text for name, text in parts.items() if not name.endswith(".rels"))
+    relationships = "".join(text for name, text in parts.items() if name.endswith(".rels"))
+    targets = re.findall(r'Target="([^"]+)" TargetMode="External"', relationships)
+    print("hyperlink elements:", body.count("<w:hyperlink "))
+    for target in targets:
+        print("link target:", target)
+    assert body.count("<w:hyperlink ") == 2 and len(targets) == 2
+  code_sha256: 08871e441471dc4c1b0c79d26631b4e98d48f4f5285d355b8f9c3075687c44e5

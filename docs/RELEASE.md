@@ -519,6 +519,11 @@ the oracle covers, and the real result of covering it, is now stated here rather
   that same answer names each of these and quotes the text; it does not say which side is right. For what saving
   FBX does in 26.1.0 see registry entry 3D-NET-003 on `get_symbol(Aspose.ThreeD.Scene)`. (Round-2 findings RD2-015
   and RD2-021; G3/TC-894.)
+- **L-156** barcode/python `search_symbols` and `get_symbol` answer a plain miss for `EciHelper` and `Gs1Helper`
+  (private classes under `aspose_barcode_foss._internal`, so they are not indexed) and name no registry id and no
+  limitation. The README limitations that say ECI and GS1 parsing and validation are not implemented, and that name
+  both classes, are served by `get_product_reference(limitations)`, `lookup` and `search_docs`; ask one of those
+  after such a miss. (Round-2 finding RD2-047; G3/TC-891.)
 - **tex/python** serves one verified example, not two. The pinned upstream library (aspose-tex-foss, commit 181015d2,
   which is also the upstream head) does not import: `src/aspose_tex/_input/catcode.py` has an IndentationError at line
   66, so no example that imports `aspose_tex` can run and none can be verified. The rest of the tex/python content is
@@ -719,6 +724,18 @@ the oracle covers, and the real result of covering it, is now stated here rather
   say). `OPEN`: RD2-039 (`3d/typescript` serves one Collada export example only; the 3MF, glTF, STL and Collada
   import calls that would answer the other words are broken at the pinned commit). Each row has its probe in
   `tests/audit/probes/` and its status in `tests/fixtures/round2_recorded_batch.json`.
+- **Round-2 ledger, Python example gaps (G3/TC-891, 2026-11-27).** Re-measured offline over the regenerated
+  `infra/demo-manifests` of the ten Python pilots this card re-ingests, without an embedding gateway; this replaces
+  the OPEN status the parts above give these rows. `FIXED`: RD2-032 (`3d/python` serves a save-then-reload program;
+  `load`, `reimport` and `from_file` answer), RD2-088 (`cells/python` serves picture, date and encrypted-load
+  programs), RD2-167 (`page/python` serves PostScript and XPS drawing programs), RD2-211 (`pdf/python` answers
+  encrypt, decrypt, split, form, rotate, crop, search, replace, annotation, sign, redact, compress, attachment and
+  create) and RD2-277 (`words/python` serves paragraph style and header-and-footer programs; no find-and-replace
+  symbol exists). `DISCLOSED`: RD2-047 (L-156) and RD2-163 (the `note/python` limitations answer says the sample
+  `.one` files are in `testfiles/` of the repository and not in the installed package). `OPEN`: RD2-255
+  (`slides/python` answers image, notes, clone, markdown, connector, picture, animation and save; `chart` and
+  `hyperlink` still miss, and chart examples stay excluded). Each row has its probe in `tests/audit/probes/` and its
+  status in `tests/fixtures/round2_recorded_batch.json`.
 - **The independent extraction-fidelity oracle program (`O1`-`O10`, REQ-G3-012) is closed** (G3/TC-781, O10's own
   closure action; every figure below re-verified directly against `docs/ORACLE_TRIAGE.md` and the real commits
   named, not transcribed from any card's prose). Nine implementation cards each fixed one real, distinct

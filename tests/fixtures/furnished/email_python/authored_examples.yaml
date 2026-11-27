@@ -191,3 +191,38 @@ examples:
     os.remove(path)
     print("OK")
   code_sha256: 741af9f6580565eda6b5aa2daa2753978f7291bb248383d30361aa7c818cbce6
+- kind: upstream-sample
+  title: Attach an email message inside an MSG, then read it
+  description: 'Adds one MapiMessage to another with add_embedded_message_attachment, saves the outer message as MSG, reopens it and prints the embedded message''s subject, body and recipients. Keep to MSG: the EML export of an embedded message is not covered here.'
+  symbols:
+  - MapiMessage.create
+  - MapiMessage.add_embedded_message_attachment
+  - MapiMessage.save
+  - MapiMessage.from_file
+  - MapiAttachment.embedded_message
+  - MapiAttachment.is_embedded_message
+  source:
+    path: tests/test_msg_formats.py
+    commit: 10a906b48c0c11005c4d93b524e4431901c9717c
+    license: MIT
+    adaptation: The embedded message round-trip test became a program that saves a file and reads the nested message back.
+  code: |
+    from aspose.email_foss import msg
+
+    inner = msg.MapiMessage.create("Original request", "Please send the contract.")
+    inner.add_recipient("legal@example.com", display_name="Legal")
+    outer = msg.MapiMessage.create("Fwd: Original request", "Forwarding the request below.")
+    outer.add_recipient("team@example.com")
+    outer.add_embedded_message_attachment(inner)
+    outer.save("output_forwarded.msg")
+
+    with msg.MapiMessage.from_file("output_forwarded.msg") as loaded:
+        print("outer subject:", loaded.subject)
+        for attachment in loaded.iter_attachments_info():
+            print("attachment:", attachment.filename, "embedded:", attachment.is_embedded_message)
+            nested = attachment.embedded_message
+            print("  subject:", nested.subject)
+            print("  body:", nested.body)
+            print("  to:", [recipient.email_address for recipient in nested.recipients])
+            assert nested.subject == "Original request" and nested.body == "Please send the contract."
+  code_sha256: 696222249bee4bda501c57859dd685ab388359b4db824a53b77cd1d6d67a0397

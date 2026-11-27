@@ -1595,3 +1595,207 @@ examples:
     commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
     license: MIT
     adaptation: Took test_create_line_chart, removed the pytest-style module wrapper, output directory helper and assertions, shortened the data, saved to a temporary file, and print the reloaded chart count.
+- kind: upstream-sample
+  title: Add a picture image to a worksheet and reload it
+  description: Writes a small PNG image file, adds it to the worksheet pictures collection anchored between two cells, saves the workbook, reloads it and confirms the picture and its image bytes survived.
+  symbols:
+  - Workbook
+  - Workbook.save
+  - Worksheet.pictures
+  - PictureCollection.add
+  - Picture.image_bytes
+  - Picture.image_extension
+  source:
+    path: examples/test_create_picture.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: The unittest became a standalone program that generates its own one-pixel PNG instead of reading an input picture the repository does not hold, keeps one data cell and prints the reloaded picture.
+  code: |
+    import os
+    import struct
+    import tempfile
+    import zlib
+
+    from aspose.cells_foss import Workbook
+
+
+    def png_chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+
+    # A one-pixel red PNG, written here so the program needs no input file.
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + png_chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+        + png_chunk(b"IDAT", zlib.compress(b"\x00\xff\x00\x00"))
+        + png_chunk(b"IEND", b"")
+    )
+    folder = tempfile.mkdtemp()
+    image_path = os.path.join(folder, "output_pixel.png")
+    with open(image_path, "wb") as handle:
+        handle.write(png)
+
+    workbook = Workbook()
+    sheet = workbook.worksheets[0]
+    sheet.cells["A1"].value = "Logo below"
+    # The picture is anchored from its upper-left cell to its lower-right cell.
+    index = sheet.pictures.add(
+        image_path, upper_left_row=2, upper_left_column=1, lower_right_row=8, lower_right_column=4
+    )
+    print("picture index:", index)
+
+    path = os.path.join(folder, "output_picture.xlsx")
+    workbook.save(path)
+
+    reloaded = Workbook(path).worksheets[0]
+    picture = reloaded.pictures[0]
+    print("pictures:", reloaded.pictures.count)
+    print("type:", picture.image_extension, "bytes:", len(picture.image_bytes))
+    assert reloaded.pictures.count == 1
+    assert picture.image_bytes == png
+  code_sha256: b14ddcb0b18b34fb3df0de22a16085986df82a96647ac155bf4005e66f121a11
+- kind: upstream-sample
+  title: Write a date value to a cell with a date format
+  description: Writes a Python date into a cell and sets a date number format so the saved file shows it as a date, then saves and reloads the workbook. The reloaded Python value is the Excel serial number, so the program converts it back to a date.
+  symbols:
+  - Workbook
+  - Workbook.save
+  - Cell.value
+  - Cell.style
+  - Style.set_number_format
+  - Cell.is_date_time_value
+  source:
+    path: examples/test_number_formats.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: The ISO date number format cases became a standalone program that writes a Python date, saves and reloads the XLSX and converts the reloaded serial number back to a date.
+  code: |
+    import os
+    import tempfile
+    from datetime import date, timedelta
+
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    cell = workbook.worksheets[0].cells["A1"]
+    cell.value = date(2026, 1, 15)
+    # Set a date format: save() assigns none, so without it a spreadsheet shows a bare number.
+    cell.style.set_number_format("yyyy-mm-dd")
+    print("before save:", cell.value, cell.is_date_time_value())
+
+    path = os.path.join(tempfile.mkdtemp(), "output_dates.xlsx")
+    workbook.save(path)
+    reloaded = Workbook(path).worksheets[0].cells["A1"]
+    # The file keeps the date format, but the reloaded Python value is the Excel serial number.
+    print("after reload:", reloaded.value, "format:", reloaded.style.number_format)
+    restored = date(1899, 12, 30) + timedelta(days=int(reloaded.value))
+    print("as a date:", restored)
+    assert reloaded.style.number_format == "yyyy-mm-dd"
+    assert restored == date(2026, 1, 15)
+  code_sha256: 2f768b8f181bf88c3ecdb988070f93b6ff7b5235c6c16f46cd0aef44781b3a5f
+- kind: upstream-sample
+  title: Load a workbook protected by encryption
+  description: Saves a workbook with a password, loads it again with that password, and shows that loading without a password or with a wrong one raises ValueError.
+  symbols:
+  - Workbook
+  - Workbook.save
+  - Cell.value
+  source:
+    path: examples/test_encryption.py
+    commit: 4f6768a7b349a1309644f456eb43bc35f70c16d7
+    license: MIT
+    adaptation: The wrong-password and no-password unittests became one standalone program that writes to the temp directory and prints each rejection and the value read with the right password.
+  code: |
+    import os
+    import tempfile
+
+    from aspose.cells_foss import Workbook
+
+    path = os.path.join(tempfile.mkdtemp(), "output_locked.xlsx")
+    workbook = Workbook()
+    workbook.worksheets[0].cells["A1"].value = "Confidential"
+    workbook.save(path, password="example-password")
+
+    for attempt in (None, "wrong-password"):
+        try:
+            Workbook(path, password=attempt)
+        except ValueError as error:
+            print(f"rejected {attempt!r}: {error}")
+        else:
+            raise AssertionError("the workbook opened without the right password")
+
+    loaded = Workbook(path, password="example-password")
+    value = loaded.worksheets[0].cells["A1"].value
+    print("loaded value:", value)
+    assert value == "Confidential"
+  code_sha256: 5d3b26c0bc25cd3218d7b63c98606fa9ab9bfa79eabd81d2949aec402e506cbf
+- title: Calculate text and logic formulas with the built-in evaluator
+  description: Writes CONCATENATE, UPPER, LEN, IF and AND formulas into a worksheet, computes each result with FormulaEvaluator and saves the workbook. The evaluator covers text and logic functions only; arithmetic functions such as SUM return None, and save() does not compute results.
+  symbols:
+  - Workbook
+  - Cell.formula
+  - FormulaEvaluator
+  - FormulaEvaluator.evaluate
+  - Workbook.save
+  code: |
+    # Authored example: evaluate text and logic formulas with the built-in formula evaluator.
+    from aspose.cells_foss import Workbook
+    from aspose.cells_foss.formula_evaluator import FormulaEvaluator
+
+    workbook = Workbook()
+    sheet = workbook.worksheets[0]
+    sheet.cells["A1"].value = "Ada"
+    sheet.cells["B1"].value = "Lovelace"
+    sheet.cells["C1"].value = 36
+    formulas = {
+        "A3": '=CONCATENATE(A1, " ", B1)',
+        "A4": "=UPPER(B1)",
+        "A5": "=LEN(A1)",
+        "A6": '=IF(AND(A1="Ada", B1="Lovelace"), "match", "no match")',
+        "A7": "=NOT(FALSE)",
+    }
+    for reference, formula in formulas.items():
+        sheet.cells[reference].formula = formula
+
+    evaluator = FormulaEvaluator(workbook)
+    results = {}
+    for reference in formulas:
+        results[reference] = evaluator.evaluate(sheet.cells[reference].formula, sheet)
+        print(reference, formulas[reference], "->", repr(results[reference]))
+    workbook.save("formula_results.xlsx")
+    assert results["A3"] == "Ada Lovelace" and results["A4"] == "LOVELACE" and results["A5"] == 3
+  code_sha256: f6ba1c4d08d2740eaee00d3f580ef200bbb9fe841ec98ba6df0cd80ec5473bea
+- title: Freeze the header row and first column of a worksheet
+  description: Freezes the first row and first column through the worksheet's pane settings, saves the workbook, reloads it and prints the pane settings read back.
+  symbols:
+  - Workbook
+  - Pane.x_split
+  - Pane.y_split
+  - Pane.state
+  - Pane.top_left_cell
+  - Workbook.save
+  code: |
+    # Authored example: freeze the header row and the first column, then reload and check the pane settings.
+    from aspose.cells_foss import Workbook
+
+    workbook = Workbook()
+    sheet = workbook.worksheets[0]
+    for column, heading in enumerate(["Region", "Q1", "Q2"]):
+        sheet.cells[f"{'ABC'[column]}1"].value = heading
+    for row in range(2, 40):
+        sheet.cells[f"A{row}"].value = f"Region {row - 1}"
+        sheet.cells[f"B{row}"].value = row * 10
+
+    pane = sheet.properties.pane
+    pane.x_split = 1  # columns frozen on the left
+    pane.y_split = 1  # rows frozen at the top
+    pane.top_left_cell = "B2"
+    pane.active_pane = "bottomRight"
+    pane.state = "frozen"
+    workbook.save("output_frozen_header.xlsx")
+
+    reloaded = Workbook("output_frozen_header.xlsx").worksheets[0].properties.pane
+    print("frozen columns:", reloaded.x_split, "frozen rows:", reloaded.y_split)
+    print("state:", reloaded.state, "top left cell:", reloaded.top_left_cell)
+    assert (int(reloaded.x_split), int(reloaded.y_split), reloaded.state) == (1, 1, "frozen")
+  code_sha256: 3f49edf375315f9512e78e8a1747276a22b1dc1a90c2b7d80d5649494993f54b

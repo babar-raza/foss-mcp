@@ -182,3 +182,40 @@ examples:
         assert tag.Label
     print("OK")
   code_sha256: a3d8833b24c4c75934818649fe52b29afdbf56e6cbe25c83c7f2fb384318437d
+- kind: upstream-sample
+  title: Read bold, italic, font and size of OneNote text
+  description: Opens a OneNote section file, walks every RichText node and prints each formatted text run with its bold, italic, underline, strikethrough, font name, size and colour, plus the paragraph style's font. FormattedRichText.one is a sample file under testfiles/ in the upstream repository.
+  symbols:
+  - Document
+  - Document.GetChildNodes
+  - RichText
+  - RichText.TextRuns
+  - TextRun.Style
+  - RichText.ParagraphStyle
+  - TextStyle.IsBold
+  source:
+    path: tests/test_aspose_note_richtext_formatting.py
+    commit: 0014dbeef9511af360b936d95d47947d6b1d8a4f
+    license: MIT
+    adaptation: The rich text formatting tests became one program that prints every styled run of the same sample file.
+  code: |
+    from aspose.note import Document, RichText
+
+    document = Document("FormattedRichText.one")
+    flags = ("IsBold", "IsItalic", "IsUnderline", "IsStrikethrough", "IsSuperscript", "IsSubscript")
+    styled = 0
+    for rich_text in document.GetChildNodes(RichText):
+        paragraph = rich_text.ParagraphStyle
+        print("paragraph style font:", paragraph.FontName, paragraph.FontSize)
+        for run in rich_text.TextRuns:
+            style = run.Style
+            if style.IsHyperlink or "﷟" in run.Text:
+                continue  # hyperlink field runs carry internal field codes; see the hyperlink example
+            marks = [flag[2:] for flag in flags if getattr(style, flag)]
+            details = [value for value in (style.FontName, style.FontSize, style.FontColor) if value is not None]
+            if marks or details:
+                styled += 1
+                print("  run", repr(run.Text), "marks:", marks, "font/size/colour:", details)
+    print("styled runs:", styled)
+    assert styled > 0
+  code_sha256: 00bc7b5a1b4a20f208463677545b33f1c849a9efcbce5a59373797136206d8d2

@@ -74,6 +74,7 @@ STANDALONE_IDS = (
     "L-153",
     "L-154",
     "L-155",
+    "L-156",
 )
 # Kubernetes chart only.
 KUBERNETES_IDS = ("L-115", "L-116", "L-117", "L-118", "L-134", "L-135", "L-141")
@@ -82,7 +83,7 @@ NOT_DEFECT_IDS = ("L-104", "L-130", "L-131", "L-132", "L-136")
 
 ACCEPTED_LEDGER_IDS = STANDALONE_IDS + KUBERNETES_IDS + NOT_DEFECT_IDS
 
-# One phrase for some ids (the ten of G3/TC-489, the eleven of G3/TC-884, one of G3/TC-894) that the id's bullet text must contain.
+# One phrase for some ids (the ten of G3/TC-489, the eleven of G3/TC-884, one of G3/TC-894, one of G3/TC-891) that the id's bullet text must contain.
 KEY_PHRASES = {
     "L-144": "aspose_pdf.Permissions",
     "L-145": "ai.OpenAIClient",
@@ -96,6 +97,7 @@ KEY_PHRASES = {
     "L-153": "28845 to 27405 of 30417",
     "L-154": "CELLS-GO-002",
     "L-155": "ArrayList<T> Interface Fix",
+    "L-156": "EciHelper",
     "L-022": "2026-07-28",
     "L-054": "find_examples",
     "L-071": "limitations",

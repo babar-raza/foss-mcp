@@ -18,12 +18,17 @@ network.
 
 Every rule and constant is imported from ``foss_mcp.indexing.authored_examples`` rather than
 retyped.
+
+G3/TC-891 appends 1 entries (1 kind: upstream-sample) after the 5 described above. The rules
+that fit only the earlier entries (their import list, temporary-file handling and the like) stay scoped to
+``EXAMPLE_INDEXES``; the added entries have their own rules at the end of this module.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -54,8 +59,14 @@ API_SURFACE = FIXTURES / PILOT / "api_surface.json"
 CHART_VALUES = REPO_ROOT / "infra" / "helm" / "foss-mcp" / "values.yaml"
 KNOWN_DEFECTS = REPO_ROOT / "config" / "known_defects" / "note__python.yaml"
 
-EXPECTED_EXAMPLES = 5
-EXAMPLE_INDEXES = list(range(EXPECTED_EXAMPLES))
+EXPECTED_AUTHORED_EXAMPLES = 5
+EXPECTED_UPSTREAM_SAMPLES = 1  # TC-891
+EXPECTED_EXAMPLES = EXPECTED_AUTHORED_EXAMPLES + EXPECTED_UPSTREAM_SAMPLES
+# The entries that were there before TC-891 keep every rule below; the ones TC-891 added follow them.
+EXAMPLE_INDEXES = list(range(5))
+NEW_INDEXES = list(range(len(EXAMPLE_INDEXES), EXPECTED_EXAMPLES))
+ALL_INDEXES = list(range(EXPECTED_EXAMPLES))
+AUTHORED_INDEXES = [0, 1, 2, 3, 4]
 
 _IMPORT_RE = re.compile(r"(?m)^[ \t]*(?:import\s+([^\s#]+)|from\s+([^\s#]+)\s+import\b)")
 
@@ -105,10 +116,13 @@ def _readme_titles() -> set[str]:
     return titles
 
 
-def test_the_sidecar_loads_and_yields_exactly_five_authored_candidates() -> None:
+def test_the_sidecar_loads_and_yields_the_authored_and_the_upstream_sample_candidates() -> None:
     candidates = _candidates()
     assert len(candidates) == EXPECTED_EXAMPLES
-    assert {candidate.provenance for candidate in candidates} == {"authored"}
+    provenances = [candidate.provenance for candidate in candidates]
+    assert provenances.count("authored") == EXPECTED_AUTHORED_EXAMPLES
+    assert provenances.count("upstream-sample") == EXPECTED_UPSTREAM_SAMPLES
+    assert [i for i, kind in enumerate(provenances) if kind == "authored"] == AUTHORED_INDEXES
     assert {candidate.language for candidate in candidates} == {"python"}
 
 
@@ -160,13 +174,13 @@ def test_the_example_titles_are_unique_and_differ_from_every_readme_title() -> N
         assert len(example["symbols"]) >= 2, example["title"]
 
 
-@pytest.mark.parametrize("index", EXAMPLE_INDEXES)
+@pytest.mark.parametrize("index", ALL_INDEXES)
 def test_the_code_hash_matches(index: int) -> None:
     example = _example(index)
     assert example["code_sha256"] == normalised_code_sha256(example["code"])
 
 
-@pytest.mark.parametrize("index", EXAMPLE_INDEXES)
+@pytest.mark.parametrize("index", AUTHORED_INDEXES)
 def test_the_label_comment_is_the_first_non_blank_line(index: int) -> None:
     code = _example(index)["code"]
     first = next(line.strip() for line in code.splitlines() if line.strip())
@@ -174,7 +188,7 @@ def test_the_label_comment_is_the_first_non_blank_line(index: int) -> None:
     assert "Authored example" in first
 
 
-@pytest.mark.parametrize("index", EXAMPLE_INDEXES)
+@pytest.mark.parametrize("index", ALL_INDEXES)
 def test_every_declared_symbol_resolves_and_appears_in_the_code(index: int) -> None:
     example = _example(index)
     index_of_symbols = qualified_symbol_index_from_api_surface(_api_types())
@@ -186,7 +200,7 @@ def test_every_declared_symbol_resolves_and_appears_in_the_code(index: int) -> N
         )
 
 
-@pytest.mark.parametrize("index", EXAMPLE_INDEXES)
+@pytest.mark.parametrize("index", ALL_INDEXES)
 def test_no_forbidden_pattern_matches(index: int) -> None:
     code = _example(index)["code"]
     hits = [pattern.pattern for pattern in FORBIDDEN_CODE_PATTERNS if pattern.search(code)]
@@ -207,7 +221,7 @@ def test_every_example_imports_from_the_pilots_own_package(index: int) -> None:
         assert module.startswith("aspose.note") or top_level in stdlib_modules, f"unexpected import: {module}"
 
 
-@pytest.mark.parametrize("index", EXAMPLE_INDEXES)
+@pytest.mark.parametrize("index", ALL_INDEXES)
 def test_no_example_carries_unittest_or_sys_path_scaffolding(index: int) -> None:
     # The upstream examples/*.py scripts carry no unittest harness of their own, but the sibling
     # cells/python sidecar (the template for this file) came from unittest.TestCase sources, so
@@ -262,7 +276,7 @@ def test_every_example_loads_a_one_test_fixture_that_really_exists_in_the_pinned
         "TagSizes.one",
     }
     fixture_re = re.compile(r'"([A-Za-z0-9_.]+\.one)"')
-    for index in EXAMPLE_INDEXES:
+    for index in ALL_INDEXES:
         code = _example(index)["code"]
         named = set(fixture_re.findall(code))
         assert named, f"example {index} names no .one fixture"
@@ -283,3 +297,51 @@ def test_the_two_examples_that_anchored_the_query_read_page_titles_do_not_start_
         assert title in titles
         assert "read" not in re.findall(r"[A-Za-z]+", title.lower()), title
         assert len(title.split()) <= 12, title
+
+
+# --------------------------------------------------------------------------- the entries G3/TC-891 added
+
+LIBRARY_PACKAGE = "aspose.note"
+# Third-party packages an added example may import: only ones the library itself declares as a dependency.
+DECLARED_EXTRAS: frozenset[str] = frozenset(())
+
+
+@pytest.mark.parametrize("index", NEW_INDEXES)
+def test_an_added_entry_is_a_pinned_upstream_sample_or_a_labelled_authored_example(index: int) -> None:
+    example = _example(index)
+    if example.get("kind") == "upstream-sample":
+        source = example["source"]
+        assert source["commit"] == _pilot_library()["commit"]
+        assert source["license"] == "MIT"
+        assert source["path"] and source["adaptation"].strip()
+    else:
+        assert "source" not in example
+        assert index in AUTHORED_INDEXES
+
+
+@pytest.mark.parametrize("index", NEW_INDEXES)
+def test_an_added_example_imports_only_the_library_the_stdlib_and_declared_extras(index: int) -> None:
+    code = _example(index)["code"]
+    modules = [module or package for module, package in _IMPORT_RE.findall(code)]
+    assert any(module.startswith(LIBRARY_PACKAGE) for module in modules), "imports nothing from the library"
+    for module in modules:
+        top_level = module.split(".", 1)[0]
+        assert (
+            module.startswith(LIBRARY_PACKAGE)
+            or top_level in sys.stdlib_module_names
+            or top_level in DECLARED_EXTRAS
+        ), f"unexpected import: {module}"
+
+
+@pytest.mark.parametrize("index", NEW_INDEXES)
+def test_an_added_example_needs_no_test_harness_and_names_no_machine_path(index: int) -> None:
+    code = _example(index)["code"]
+    for marker in ("MY_DIR", "ARTIFACTS_DIR", "conftest", "__file__", "pytest", "tmp_path", "/home/", "C:\\"):
+        assert marker not in code, marker
+
+
+@pytest.mark.parametrize("index", NEW_INDEXES)
+def test_an_added_example_prints_and_asserts_real_output(index: int) -> None:
+    code = _example(index)["code"]
+    assert "print(" in code
+    assert "assert " in code

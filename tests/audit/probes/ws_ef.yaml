@@ -26,23 +26,17 @@
 - id: BARCODE-PY-002
   row: RD2-047
   pilot: barcode/python
-  disposition: OPEN
+  disposition: DISCLOSED
   probe:
-    tool: search_symbols
+    tool: get_product_reference
     args:
-      query: EciHelper
+      section: limitations
   expect:
-    found: false
     result_contains:
-    - no symbol matches 'EciHelper'
-    result_not_contains:
-    - BARCODE-PY-
-    - L-1
-  evidence: 'TC-895 (2026-11-26, in-process over infra/demo-manifests, after TC-883): Half fixed. The counts are no
-    longer doubled (26 of 26 types; 9 of 9 functions, and aspose_barcode_foss.ean13 and aspose_barcode_foss.api.ean13
-    resolve to one definition). Still open: the search_symbols and get_symbol misses for EciHelper and Gs1Helper (private,
-    under aspose_barcode_foss._internal) name no registry id or limitation; lookup and search_docs return the README
-    limitation that names EciHelper.'
+    - 'EciHelper'
+    - 'Gs1Helper'
+    - 'are not implemented in this FOSS'
+  evidence: 'TC-891 (2026-11-27, in-process over infra/demo-manifests): the symbol misses for EciHelper and Gs1Helper still name nothing (L-156); this limitations answer is where a caller finds both. Fails if it stops naming them (then L-156 needs review).'
 - id: CELLS-GO-006
   row: RD2-066
   pilot: cells/go

@@ -1,0 +1,140 @@
+schema_version: 1
+pilot: tex_python
+library_repository: aspose-tex-foss/Aspose.TeX-FOSS-for-Python
+library_commit: 07db320334a0a58e11107b6ca8092b2e5047c1f8
+language: python
+examples:
+- kind: upstream-sample
+  title: Typeset math, tables and footnotes with Plain TeX
+  description: Runs a TeX document with the bundled plain format (the default TeXOptions), so display math with an equation number, an \halign table, a footnote and automatic hyphenation work, writes the PDF to a file and prints its page count.
+  symbols:
+  - TeXJob
+  - TeXJob.run
+  - PdfDevice
+  - StringInputSource
+  source:
+    path: testdata/e2e/owner_table.tex
+    commit: 07db320334a0a58e11107b6ca8092b2e5047c1f8
+    license: MIT
+    adaptation: The table fixture was combined with the display-math, footnote and hyphenation fixtures of the same folder into one string that a program typesets to a PDF file.
+  code: |
+    from pathlib import Path
+
+    from aspose_tex import PdfDevice, StringInputSource, TeXJob
+
+    # No TeXOptions(load_format=False): the bundled plain format is loaded by default.
+    document = r"""
+    \hsize=4.5in \vsize=7in \nopagenumbers
+    \noindent Plain TeX typesets a numbered display equation:
+    $$x = {a+b\over c}\eqno(1)$$
+    \halign{#\hfil\quad&\hfil#\quad&#\hfil\cr
+    Item&Count&Comment\cr
+    \noalign{\smallskip\hrule\smallskip}
+    Alpha&12&first row\cr
+    Beta&345&second row\cr}
+    \medskip
+    \noindent A sentence with a footnote.\footnote*{This is the footnote text.}
+    \par\medskip
+    {\hsize=2in \parindent=0pt \tolerance=2000 Representatives of international organizations
+    discussed extraordinarily complicated administrative responsibilities.\par}
+    \bye
+    """
+
+    output = Path("output_plain_tex_report.pdf")
+    TeXJob(StringInputSource(document), PdfDevice(output)).run()
+
+    data = output.read_bytes()
+    pages = data.count(b"/Type /Page") - data.count(b"/Type /Pages")
+    print("wrote", output.name, len(data), "bytes,", pages, "page(s)")
+    assert data.startswith(b"%PDF-") and pages == 1
+  code_sha256: c1fafb5a01b601f249f88369a3c3d6d6a143f556306bf1f2a354a2d238ef2a92
+- kind: upstream-sample
+  title: Include another TeX file with \input from a search folder
+  description: Writes a chapter file into a folder, lists that folder in TeXOptions.extra_format_paths so that \input finds it, typesets the main document to PDF and prints the message the included file sent.
+  symbols:
+  - TeXJob
+  - TeXOptions
+  - TeXOptions.extra_format_paths
+  - TeXJob.messages
+  - PdfDevice
+  - StringInputSource
+  source:
+    path: tests/test_format_loader.py
+    commit: 07db320334a0a58e11107b6ca8092b2e5047c1f8
+    license: MIT
+    adaptation: The extra_format_paths test became a program that writes its own chapter file, typesets a PDF and prints the engine messages.
+  code: |
+    from pathlib import Path
+
+    from aspose_tex import PdfDevice, StringInputSource, TeXJob, TeXOptions
+
+    folder = Path("tex-parts")
+    folder.mkdir(exist_ok=True)
+    (folder / "chapter_one.tex").write_text(
+        "\\def\\chaptertitle{Chapter One from the included file}\n"
+        "\\message{chapter file was read}\n",
+        encoding="utf-8",
+    )
+
+    main = r"\input chapter_one \noindent\chaptertitle\par Text of the main file. \bye"
+    output = Path("output_document_with_input.pdf")
+    job = TeXJob(
+        StringInputSource(main),
+        PdfDevice(output),
+        options=TeXOptions(load_format=False, extra_format_paths=[folder]),
+    )
+    job.run()
+
+    print("messages:", job.messages)
+    print("wrote", output.name, output.stat().st_size, "bytes")
+    assert "chapter file was read" in job.messages
+  code_sha256: ea3986f72d3ea7edfd61f2b5a44e3c99de38bea79a42ebccbf5cc9dbd3f175ab
+- kind: upstream-sample
+  title: Collect TeX run messages and aspose_tex log records
+  description: Runs a document that uses \message and \write16, then prints TeXJob.messages and the records the aspose_tex logger received through a handler attached by the program.
+  symbols:
+  - TeXJob
+  - TeXJob.messages
+  - TeXJob.run
+  - TeXOptions
+  - DviDevice
+  - StringInputSource
+  source:
+    path: tests/test_io_primitives.py
+    commit: 07db320334a0a58e11107b6ca8092b2e5047c1f8
+    license: MIT
+    adaptation: The message and logging test became a program that attaches its own logging handler and prints both message channels.
+  code: |
+    import logging
+
+    from aspose_tex import DviDevice, StringInputSource, TeXJob, TeXOptions
+
+    records = []
+
+
+    class Collect(logging.Handler):
+        def emit(self, record):
+            records.append((record.levelname, record.getMessage()))
+
+
+    logger = logging.getLogger("aspose_tex")
+    logger.setLevel(logging.INFO)
+    logger.addHandler(Collect())
+
+    source = (
+        r"\message{starting the run}"
+        r"\immediate\write16{line width is \the\hsize}"
+        r"Hello from TeX. "
+        r"\message{finished the text}\bye"
+    )
+    job = TeXJob(StringInputSource(source), DviDevice(), options=TeXOptions(load_format=False))
+    dvi = job.run()
+
+    for message in job.messages:
+        print("message:", message)
+    for level, text in records:
+        print("log:", level, text)
+    print("DVI bytes:", len(dvi))
+    assert any("line width is" in message for message in job.messages)
+    assert any(text == "starting the run" for _, text in records)
+  code_sha256: fa07b9bd7f368c48edd48101a945b1db0405869b1be5cd921ba30a1a52ed0877

@@ -5286,3 +5286,24 @@ automation may discover new products and prepare refreshed data on its own; publ
 
 **(d) Falsifiers that cannot apply at gate exit.** The supervisor decides how gate exit treats a falsifier that cannot
 apply, after a deeper analysis.
+
+## 2026-11-27 — the Python example drafts are served for ten pilots (TC-891)
+
+The sidecars of 3d, cells, email, html, note, page, pdf, slides, tex (new) and words Python take 63 entries from the
+drafts; each was run by the product verifier in this card's own regeneration (not from the drafts' caches) and, before
+that, checked outside the repository against the pinned source and the published packages. Served examples:
+3d 14 -> 20, cells 43 -> 48, email 8 -> 9, html 12 -> 18, note 16 -> 17, page 8 -> 12, pdf 20 -> 40, slides 9 -> 21,
+tex 9 -> 12, words 15 -> 20. `infra/demo-manifests` grows by 2_533_298 bytes to 58_375_618 (ceiling 100_000_000).
+
+Draft text corrected before regeneration, each against the upstream files: two pdf/python entries named an upstream
+file that does not test what the program does (PDF/A check, attachment extraction), two pdf/python descriptions
+claimed something the program does not do (an image in the auto-tag program, a description on both attachments), one
+slides/python adaptation named bullet tests that the file does not hold, the page/python JPEG remark now says "can
+be", the pdf/python signing description says that `valid` does not judge certificate trust, and the pdf/python
+reorder program gained a comment on its two page numberings.
+
+Over the 729-case corpus (no embedding gateway) lookup hit@3 goes from 640 to 642 with 19 wrong-confident cases
+unchanged; `find_examples` hit@3 goes from 248 to 275 and its answered-but-not-the-intended-API cases from 35 to 40
+(pinned ceiling 0.059; measured 0.0549). Nine such cases are new, four are gone; of the nine, five are the right
+program judged by another platform's symbol name and four are loose-tier answers to questions no example covers.
+Of 2699 single-word queries answered before on the ten pilots, none is lost. RD2-255 stays OPEN (`chart` and `hyperlink`).

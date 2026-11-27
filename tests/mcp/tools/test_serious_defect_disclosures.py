@@ -64,6 +64,9 @@ _EXERCISING: dict[tuple[str, str], tuple[str, ...]] = {
     ("3d__typescript", "3D-TYPESCRIPT-016"): (),
     ("page__python", "PAGE-PYTHON-012"): (
         "Attach and Remove a Print Ticket Scoped to One XPS Fixed Page",
+        # TC-891: both new XPS examples build a new XPS document.
+        "Convert an XPS document to PDF",
+        "Draw shapes on a new XPS page, then export PDF",
         "Reorder XPS Fixed Pages by Inserting and Removing Them by Index",
     ),
     ("page__python", "PAGE-PYTHON-013"): ("Round-Trip an XMP Packet Through a Save and Reload",),
@@ -98,9 +101,12 @@ _UNAVOIDABLE_EXTRA: dict[tuple[str, str], tuple[str, ...]] = {
         "Assign Lambert and Phong materials to scene objects",
         "Convert box, cylinder, sphere and torus primitives to meshes",
     ),
-    # The XMP example names only PsDocument.
+    # The XMP example names only PsDocument. TC-891: its two new PostScript examples name PsDocument too and call no
+    # set_xmp.
     ("page__python", "PAGE-PYTHON-013"): (
+        "Create a PS page, draw text on its PsCanvas, convert to PDF",
         "Insert and Remove Document Pages by Index While Tracking Page Size",
+        "Render a PostScript file to PNG and TIFF images",
     ),
     # The EML-only example names MapiMessage, as every MSG example does.
     ("email__net", "EML-NET-008"): ("Round-trip a message through EML bytes entirely in memory",),

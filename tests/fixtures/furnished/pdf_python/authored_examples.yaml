@@ -276,3 +276,774 @@ examples:
     commit: c391ee72ca153070e5ba0c62d42484861070debc
     license: MIT
     adaptation: Rewrote the background text stamp test as a standalone program that builds its pages with the public Document API and prints the extracted text.
+- kind: upstream-sample
+  title: Create a PDF, encrypt it with a password, then decrypt
+  description: Creates a one-page PDF, encrypts it with AES-256 user and owner passwords, shows that a wrong password does not open it, reopens it with the user password and removes the protection with decrypt.
+  symbols:
+  - Document
+  - Document.encrypt
+  - Document.decrypt
+  - Document.save
+  - Page.add_text
+  - PdfSecurityException
+  source:
+    path: tests/test_encrypted_cos_writer.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The encrypted-save checks became a standalone program that builds its own page, uses in-memory buffers and prints each step.
+  code: |
+    import io
+
+    from aspose_pdf import Document
+    from aspose_pdf.exceptions import PdfSecurityException
+
+    document = Document()
+    document.pages.add().add_text("Quarterly figures", 72, 720, font_size=18)
+    document.encrypt("user-password", "owner-password", algorithm="AES-256")
+    buffer = io.BytesIO()
+    document.save(buffer)
+    locked = buffer.getvalue()
+    print("encrypted bytes:", len(locked), "has /Encrypt:", b"/Encrypt" in locked)
+
+    try:
+        Document(io.BytesIO(locked), password="wrong-password")
+    except PdfSecurityException as error:
+        print("wrong password rejected:", error)
+    else:
+        raise AssertionError("a wrong password opened the document")
+
+    opened = Document(io.BytesIO(locked), password="user-password")
+    print("pages:", opened.page_count)
+    opened.decrypt("user-password")  # the next save writes an unprotected file
+    unlocked = io.BytesIO()
+    opened.save(unlocked)
+    reopened = Document(io.BytesIO(unlocked.getvalue()))
+    print("decrypted, has /Encrypt:", b"/Encrypt" in unlocked.getvalue(), "pages:", reopened.page_count)
+    assert b"/Encrypt" not in unlocked.getvalue()
+    assert reopened.page_count == 1
+  code_sha256: c99ca08718116c2df9e51ae09f24bab89bdb55983caa7a7680dc23d590c4bdf9
+- kind: upstream-sample
+  title: Search a PDF, then replace or redact matching words
+  description: Finds text on a page, replaces one phrase with replace_text, removes an account number with a regular-expression redact_text and an overlay bar, saves, reloads and confirms what the extracted text holds.
+  symbols:
+  - Document
+  - Document.replace_text
+  - Document.redact_text
+  - Document.extract_text
+  - Page.add_text
+  - Document.save
+  source:
+    path: tests/test_text_editing.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The replace and redact tests became one standalone program on a page it writes itself, with a regular-expression redaction and a reload check.
+  code: |
+    import io
+
+    from aspose_pdf import Document
+
+    document = Document()
+    page = document.pages.add()
+    page.add_text("Draft invoice for ACME", 72, 720)
+    page.add_text("Account 1234-5678", 72, 690)
+
+    replaced = document.replace_text("Draft", "Final")
+    redacted = document.redact_text(r"\d{4}-\d{4}", regex=True, overlay=True)
+    print("replaced:", replaced, "redacted:", redacted)
+
+    buffer = io.BytesIO()
+    document.save(buffer)
+    text = Document(io.BytesIO(buffer.getvalue())).extract_text()
+    print("text after reload:", text)
+    assert "Final invoice" in text
+    assert "1234-5678" not in text
+    assert replaced == 1 and redacted == 1
+  code_sha256: 611b34d32a8b7ab2c7f5c18f5af088e1968d843f7e692c30e407d407c70309fe
+- kind: upstream-sample
+  title: Rotate and crop a PDF page
+  description: Sets a page's rotation to 90 degrees and its crop_box to an inner rectangle, saves the document, reloads it and reads both values back.
+  symbols:
+  - Document
+  - Page.rotation
+  - Page.crop_box
+  - Document.save
+  source:
+    path: tests/test_page_rotation_cropbox.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The round-trip tests for Page.rotation and Page.crop_box became one standalone program that uses an in-memory buffer and prints the reloaded values.
+  code: |
+    import io
+
+    from aspose_pdf import Document
+
+    document = Document()
+    page = document.pages.add()
+    page.add_text("Scanned page", 72, 720)
+    page.rotation = 90  # clockwise; must be a multiple of 90
+    page.crop_box = (36, 36, 576, 756)
+
+    buffer = io.BytesIO()
+    document.save(buffer)
+    reloaded = Document(io.BytesIO(buffer.getvalue())).pages[0]
+    print("rotation:", reloaded.rotation)
+    print("crop box:", reloaded.crop_box)
+    assert reloaded.rotation == 90
+    assert tuple(reloaded.crop_box) == (36, 36, 576, 756)
+  code_sha256: e59cc51a1a500ac06678a6b6310d9a5925c8d99c832a5f0734ab1cc538aac79b
+- kind: upstream-sample
+  title: Sign a PDF with a certificate and check the signature
+  description: Creates a self-signed certificate with the cryptography package, queues a digital signature with Document.sign, saves, reloads the signed file and reads the signature's name, reason and validity. The valid flag checks the signed bytes and the signature, not whether the certificate is trusted.
+  symbols:
+  - Document
+  - Document.sign
+  - Document.signatures
+  - Document.save
+  source:
+    path: tests/test_document_signing.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The signing test became a standalone program that creates its own throwaway self-signed certificate and adds an invisible signature field.
+  code: |
+    import io
+    from datetime import datetime, timedelta, timezone
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.x509.oid import NameOID
+
+    from aspose_pdf import Document
+
+    # A throwaway self-signed certificate; use your own signer certificate in production.
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Example Signer")])
+    now = datetime.now(timezone.utc)
+    certificate = (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(name)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - timedelta(minutes=5))
+        .not_valid_after(now + timedelta(days=1))
+        .sign(key, hashes.SHA256())
+    )
+
+    document = Document()
+    document.pages.add().add_text("Signed agreement", 72, 720)
+    document.sign(certificate=certificate, private_key=key, reason="Approved")
+    buffer = io.BytesIO()
+    document.save(buffer)  # the signature is made while saving
+
+    signatures = Document(io.BytesIO(buffer.getvalue())).signatures
+    for signature in signatures:
+        print(signature.name, "valid:", signature.valid, "reason:", signature.reason)
+    assert len(signatures) == 1 and signatures[0].valid
+  code_sha256: 5fe95d67c245b85135dc35b9e122875af0ab3b2ca42dd41297db059ae2a2cede
+- kind: upstream-sample
+  title: Put a sticky note annotation on a PDF page
+  description: Adds a sticky-note annotation and a square annotation to a page, saves the document, reloads it and lists each annotation's subtype and contents.
+  symbols:
+  - Document
+  - AnnotationCollection.add_text
+  - AnnotationCollection.add_square
+  - Page.annotations
+  - Document.save
+  source:
+    path: tests/test_annotations.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The annotation add tests became a standalone program using the typed add_text and add_square helpers, with a reload check.
+  code: |
+    import io
+
+    from aspose_pdf import Document
+
+    document = Document()
+    page = document.pages.add()
+    page.annotations.add_text((72, 700, 92, 720), "Please review this section", title="Reviewer")
+    page.annotations.add_square((100, 500, 300, 600), "Area to check", color=(1.0, 0.0, 0.0))
+
+    buffer = io.BytesIO()
+    document.save(buffer)
+    annotations = Document(io.BytesIO(buffer.getvalue())).pages[0].annotations
+    for annotation in annotations:
+        print(annotation.subtype, "-", annotation.contents)
+    assert len(annotations) == 2
+    assert [a.subtype for a in annotations] == ["Text", "Square"]
+  code_sha256: b3cc96069b909be8b049d1d1f59633dc1ed27515478d5669528031f5b5ba3405
+- kind: upstream-sample
+  title: Add an image to a PDF page, then replace it
+  description: Places a PNG on a page with Page.add_image, saves, finds it with ImagePlacementAbsorber and swaps in another picture with ImagePlacement.replace, which keeps the position and size.
+  symbols:
+  - Document
+  - Page.add_image
+  - ImagePlacementAbsorber
+  - ImagePlacement.replace
+  - Document.save
+  source:
+    path: tests/test_image_placement_editing.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The image replacement tests became one program that generates its own PNG files and saves both versions.
+  code: |
+    import struct
+    import zlib
+
+    from aspose_pdf import Document
+    from aspose_pdf.images import ImagePlacementAbsorber
+
+
+    def png(rgb, size=16):
+        def chunk(tag, data):
+            return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+
+        rows = b"".join(b"\x00" + bytes(rgb) * size for _ in range(size))
+        header = struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)
+        return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+
+
+    with Document() as document:
+        page = document.pages.add()
+        page.add_image(png((200, 30, 30)), 72, 500, width=200, height=150)
+        document.save("output_picture_added.pdf")
+
+    with Document("output_picture_added.pdf") as document:
+        absorber = ImagePlacementAbsorber()
+        absorber.visit(document)
+        placement = absorber.image_placements[0]
+        rect = placement.rectangle
+        print("images:", len(absorber.image_placements), "at", rect.x, rect.y, "size", rect.width, rect.height)
+        print("replaced:", placement.replace(png((30, 60, 200))))
+        document.save("output_picture_replaced.pdf")
+
+    with Document("output_picture_replaced.pdf") as document:
+        absorber = ImagePlacementAbsorber()
+        absorber.visit(document)
+        samples = absorber.image_placements[0].image_data
+        print("first pixel after replacing:", tuple(samples[:3]))
+        assert tuple(samples[:3]) == (30, 60, 200)
+  code_sha256: 72b49b975d2861d01dbbcf38ff2dd3a6e9f6ef64c3d63c75fbdf4af94914081f
+- kind: upstream-sample
+  title: Extract the images from a PDF into PNG files
+  description: Builds a PDF holding two pictures, binds it to PdfExtractor, collects the images with extract_image and writes each one to its own image file with get_next_image.
+  symbols:
+  - PdfExtractor
+  - PdfExtractor.bind_pdf
+  - PdfExtractor.extract_image
+  - PdfExtractor.has_next_image
+  - PdfExtractor.get_next_image
+  - Page.add_image
+  source:
+    path: tests/test_extractor_facade.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The extractor facade test became a program that creates a two-image PDF and saves the extracted images to files.
+  code: |
+    import struct
+    import zlib
+    from pathlib import Path
+
+    from aspose_pdf import Document
+    from aspose_pdf.facades import PdfExtractor
+
+
+    def png(rgb, width, height):
+        def chunk(tag, data):
+            return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+
+        rows = b"".join(b"\x00" + bytes(rgb) * width for _ in range(height))
+        header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+        return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+
+
+    with Document() as document:
+        page = document.pages.add()
+        page.add_image(png((200, 30, 30), 40, 20), 72, 600, width=200, height=100)
+        page.add_image(png((20, 150, 60), 24, 24), 72, 400, width=120, height=120)
+        document.save("output_two_pictures.pdf")
+
+    extractor = PdfExtractor()
+    extractor.bind_pdf("output_two_pictures.pdf")
+    extractor.extract_image()
+    saved = []
+    while extractor.has_next_image():
+        path = extractor.get_next_image(f"extracted_image_{len(saved) + 1}.png")
+        saved.append(Path(path))
+
+    for path in saved:
+        data = path.read_bytes()
+        width = int.from_bytes(data[16:20], "big")
+        height = int.from_bytes(data[20:24], "big")
+        print(path.name, width, "x", height, "pixels,", len(data), "bytes")
+    assert len(saved) == 2
+  code_sha256: 9b3b1677eb0e37aa9efa4616760cc96147d01ee22912139b05ee8b50b4b51eaa
+- kind: upstream-sample
+  title: Split a PDF into page ranges or single pages
+  description: Splits a five-page PDF with the Splitter plugin, first into chosen page ranges and then into one file per page, and writes every part to disk.
+  symbols:
+  - Splitter
+  - Splitter.process
+  - SplitOptions
+  - ByteArrayDataSource
+  - Document.extract_text
+  source:
+    path: tests/test_lowcode.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The Splitter tests became a program that builds its own five pages, uses page selections and saves each part.
+  code: |
+    import io
+    from pathlib import Path
+
+    from aspose_pdf import Document
+    from aspose_pdf.lowcode import ByteArrayDataSource, SplitOptions, Splitter
+
+    source = Document()
+    for number in range(1, 6):
+        source.pages.add().add_text(f"Report page {number}", 72, 720)
+    buffer = io.BytesIO()
+    source.save(buffer)
+    data = buffer.getvalue()
+
+    ranges = SplitOptions(selections=[range(0, 2), [2], slice(3, None)])
+    ranges.add_input(ByteArrayDataSource(data))
+    for number, part in enumerate(Splitter().process(ranges), start=1):
+        name = f"range_part_{number}.pdf"
+        Path(name).write_bytes(part.to_array())
+        with Document(name) as piece:
+            print(name, piece.page_count, "page(s):", piece.extract_text().split())
+
+    single = SplitOptions()
+    single.add_input(ByteArrayDataSource(data))
+    pages = Splitter().process(single)
+    for number, part in enumerate(pages, start=1):
+        Path(f"single_page_{number}.pdf").write_bytes(part.to_array())
+    print("single-page files:", len(pages))
+    assert len(pages) == 5
+  code_sha256: c3fd3b9759c8c44a64cc839169aead0053e0a6277cbb5df2b728777aa84a0fd6
+- kind: upstream-sample
+  title: Flow justified paragraphs and numbered lists onto PDF pages
+  description: Wraps a justified TextBlock with a heading paragraph and a numbered TextList onto an A4 page with add_text_block and add_list, then prints the lines placed and the text read back.
+  symbols:
+  - Document
+  - Page.add_text_block
+  - Page.add_list
+  - TextBlock
+  - Paragraph
+  - TextList
+  - ListItem
+  source:
+    path: tests/test_text_blocks.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The paragraph layout and list tests became one program that places a block and a list on one page.
+  code: |
+    from aspose_pdf import Document, ListItem, PageSize, Paragraph, TextBlock, TextList
+
+    body = (
+        "The quarterly review covers delivery dates, open risks and the budget. "
+        "Every team reports progress against the plan, and this paragraph is long enough "
+        "to wrap over several lines of the measure."
+    )
+    with Document() as document:
+        page = document.pages.add(PageSize.A4)
+        block = TextBlock(
+            paragraphs=[Paragraph("Quarterly review", font_size=18, alignment="center"), Paragraph(body)],
+            width=360,
+            alignment="justify",
+            paragraph_gap=8,
+        )
+        placed = page.add_text_block(block, 72, 760)
+        steps = TextList([ListItem("Collect the reports"), ListItem("Agree the actions")], ordered=True)
+        listed = page.add_list(steps, 72, placed["bottom"] - 12)
+        document.save("output_flowed_text.pdf")
+
+    with Document("output_flowed_text.pdf") as reloaded:
+        text = reloaded.pages[0].extract_text()
+    print("paragraph lines:", placed["lines"], "| list items:", listed["items"])
+    print(text)
+    assert placed["lines"] > 3 and "Collect the reports" in text
+  code_sha256: 6d72d1983ceb4b14006adb887025a031f13b26ea9be54fd4e8b51f4d5d6004df
+- kind: upstream-sample
+  title: Stamp headers and page numbers on every PDF page
+  description: Stamps a header line at the top and a "page of total" number at the bottom of every page with TextStamp and PageNumberStamp, then prints each page's text.
+  symbols:
+  - Document.add_stamp
+  - TextStamp
+  - PageNumberStamp
+  - VerticalAlignment
+  - Document.save
+  source:
+    path: tests/test_stamps.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The page number stamp test now builds a three-page document and adds a header and footer to each page.
+  code: |
+    from aspose_pdf import Document, PageNumberStamp, TextStamp, VerticalAlignment
+
+    with Document() as document:
+        for number in range(3):
+            document.pages.add().add_text(f"Chapter {number + 1}", 72, 600, font_size=24)
+        document.add_stamp(TextStamp("Annual report", vertical_alignment=VerticalAlignment.TOP, y_indent=-20))
+        document.add_stamp(
+            PageNumberStamp("Page {page} of {total}", vertical_alignment=VerticalAlignment.BOTTOM, y_indent=20)
+        )
+        document.save("output_headers_and_numbers.pdf")
+
+    with Document("output_headers_and_numbers.pdf") as reloaded:
+        pages = [reloaded.pages[index].extract_text().split("\n") for index in range(reloaded.page_count)]
+    for index, lines in enumerate(pages, start=1):
+        print(index, lines)
+    assert all("Annual report" in "\n".join(lines) for lines in pages)
+    assert "Page 3 of 3" in "\n".join(pages[2])
+  code_sha256: 15e544795d32313f4fe8d5ec02d24865142d8498144b0911523caddea45ec585
+- kind: upstream-sample
+  title: Insert, reorder and delete pages in a PDF
+  description: Inserts a new page in the middle with pages.insert, moves a page with PdfPageEditor.move_page, deletes one with pages.delete and prints the page order after saving.
+  symbols:
+  - Document.pages
+  - PageCollection.insert
+  - PageCollection.delete
+  - PdfPageEditor
+  - PdfPageEditor.move_page
+  source:
+    path: tests/test_pages.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The insert and delete page tests became one program that also reorders pages and prints the text of each.
+  code: |
+    from aspose_pdf import Document
+    from aspose_pdf.facades import PdfPageEditor
+
+    with Document() as document:
+        for name in ("Cover", "Summary", "Appendix"):
+            document.pages.add().add_text(name, 72, 700, font_size=24)
+        # pages.insert, pages.delete and document.pages[i] count from 0; editor.move_page counts from 1.
+        document.pages.insert(1)
+        document.pages[1].add_text("Contents", 72, 700, font_size=24)
+        editor = PdfPageEditor()
+        editor.bind_pdf(document)
+        moved = editor.move_page(4, 3)
+        document.pages.delete(3)
+        document.save("output_reordered_pages.pdf")
+
+    with Document("output_reordered_pages.pdf") as reloaded:
+        order = [reloaded.pages[index].extract_text().strip() for index in range(reloaded.page_count)]
+    print("moved:", moved, "| page order:", order)
+    assert order == ["Cover", "Contents", "Appendix"]
+  code_sha256: 4aa429102dd2fc3ce928df5ea71961a0f4e159f2fa21f38473fb220a3a6d3e09
+- kind: upstream-sample
+  title: Add web links and internal page links to PDF
+  description: Draws two boxes, makes one a clickable URI link and the other a go-to-page link with add_link, saves and prints the link annotations read back.
+  symbols:
+  - Page.add_link
+  - URIAction
+  - GoToAction
+  - XYZDestination
+  - Page.annotations
+  source:
+    path: tests/test_link_destinations.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The link destination tests became one program that writes a web link and an internal link and lists them.
+  code: |
+    from aspose_pdf import Document
+    from aspose_pdf.interactive import GoToAction, URIAction, XYZDestination
+
+    with Document() as document:
+        first = document.pages.add()
+        second = document.pages.add()
+        first.draw_rectangle(72, 695, 168, 20)  # marks the web link area
+        first.draw_rectangle(72, 655, 168, 20)  # marks the jump to the second page
+        first.add_link((72, 695, 240, 715), URIAction("https://example.com/project"))
+        first.add_link((72, 655, 240, 675), GoToAction(XYZDestination(page=1, top=720)))
+        document.save("output_document_links.pdf")
+
+    with Document("output_document_links.pdf") as reloaded:
+        links = list(reloaded.pages[0].annotations)
+        for link in links:
+            print(link.subtype, tuple(link.rect), link.properties.get("A"))
+    assert len(links) == 2
+  code_sha256: 46746ec5410cf7ca0055def89fbdbf2889dd3ab37b5107d906c5ef58a0e031d9
+- kind: upstream-sample
+  title: Flatten filled form fields into PDF page content
+  description: Creates a text field and a ticked check box, flattens them with Document.flatten so the values become ordinary page content, and prints the field count and text afterwards.
+  symbols:
+  - Document.form
+  - Form.add_text_field
+  - Form.add_checkbox
+  - Document.flatten
+  - Page.extract_text
+  source:
+    path: tests/test_form_creation.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The widget flattening test became a program that creates two fields, flattens them and reads the page text.
+  code: |
+    from aspose_pdf import Document
+
+    with Document() as document:
+        page = document.pages.add()
+        page.add_text("Name:", 72, 700)
+        document.form.add_text_field("customer", page, (120, 692, 320, 712), value="Grace Hopper")
+        document.form.add_checkbox("agreed", page, (72, 660, 88, 676), checked=True)
+        print("fields before:", len(document.form))
+        document.flatten()
+        document.save("output_flattened_form.pdf")
+
+    with Document("output_flattened_form.pdf") as reloaded:
+        remaining = len(reloaded.form)
+        text = reloaded.pages[0].extract_text()
+    print("fields after:", remaining)
+    print(text)
+    assert remaining == 0 and "Grace Hopper" in text
+  code_sha256: d2d4210e36be51b93a647e9c646e0e9deee7be8b7e50cefc6c640a1bbab550f0
+- kind: upstream-sample
+  title: Export PDF form data to XFDF and import it
+  description: Writes the values of a filled form to an XFDF file with Form.export_xfdf and fills an empty copy of the form from that file with Form.import_xfdf.
+  symbols:
+  - Form.export_xfdf
+  - Form.import_xfdf
+  - Form.add_text_field
+  - Document.form
+  source:
+    path: tests/test_form_data.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The form data tests became a program that exports one form's values and imports them into an empty one.
+  code: |
+    from pathlib import Path
+
+    from aspose_pdf import Document
+
+
+    def make_form(path, name_value, city_value):
+        with Document() as document:
+            page = document.pages.add()
+            document.form.add_text_field("name", page, (72, 690, 300, 710), value=name_value)
+            document.form.add_text_field("city", page, (72, 650, 300, 670), value=city_value)
+            document.save(path)
+
+
+    make_form("output_filled_form.pdf", "Ada Lovelace", "London")
+    make_form("output_empty_form.pdf", "", "")
+
+    with Document("output_filled_form.pdf") as source:
+        source.form.export_xfdf("form_values.xfdf")
+    print(Path("form_values.xfdf").read_text(encoding="utf-8"))
+
+    with Document("output_empty_form.pdf") as target:
+        names = target.form.import_xfdf("form_values.xfdf")
+        target.save("output_imported_form.pdf")
+
+    with Document("output_imported_form.pdf") as result:
+        values = {name: result.form[name].value for name in ("name", "city")}
+    print("imported fields:", names, values)
+    assert values == {"name": "Ada Lovelace", "city": "London"}
+  code_sha256: ffe85a1d0824083d9ee7b55781a41d24444acd98883f227a3cb3fe4f2df532bb
+- kind: upstream-sample
+  title: Embed file attachments in a PDF
+  description: Attaches a data file and a delivery note to a document with add_attachment, giving each a media type and the data file a description and relationship, saves and prints the attachment names stored.
+  symbols:
+  - Document.add_attachment
+  - Document.attachments
+  - Document.save
+  source:
+    path: tests/test_attachments.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The attachment persistence test became a program that embeds two files with metadata and lists them after reload.
+  code: |
+    from aspose_pdf import Document
+
+    with Document() as document:
+        document.pages.add().add_text("Order confirmation (data attached)", 72, 700)
+        document.add_attachment(
+            "order-lines.tsv",
+            b"item\tqty\nchair\t4\n",
+            mime="application/octet-stream",
+            description="Order lines",
+            relationship="Data",
+        )
+        document.add_attachment("delivery-note.log", b"Leave at reception", mime="application/octet-stream")
+        document.save("output_with_attachments.pdf")
+
+    with Document("output_with_attachments.pdf") as reloaded:
+        names = sorted(reloaded.attachments)
+        for name in names:
+            print(name, len(reloaded.attachments[name]), "bytes")
+    assert names == ["delivery-note.log", "order-lines.tsv"]
+  code_sha256: a9648e7ef43e19c3eda7ca68850ae81a0d891476aef860a91458dd13ca0610ff
+- kind: upstream-sample
+  title: List and extract attachments from a PDF
+  description: Binds a PDF with embedded files to PdfExtractor, lists the attachment names and writes each one to its own file.
+  symbols:
+  - PdfExtractor
+  - PdfExtractor.extract_attachment
+  - PdfExtractor.get_attach_names
+  - PdfExtractor.get_attachment
+  - Document.add_attachment
+  source:
+    path: README.md
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The attachment methods the README lists for PdfExtractor became a program that creates its own attachments and saves each extracted file.
+  code: |
+    from pathlib import Path
+
+    from aspose_pdf import Document
+    from aspose_pdf.facades import PdfExtractor
+
+    with Document() as document:
+        document.pages.add()
+        document.add_attachment("minutes.log", b"Meeting minutes", mime="application/octet-stream")
+        document.add_attachment("scores.tsv", b"team\tscore\nblue\t3\n", mime="application/octet-stream")
+        document.save("output_bundle.pdf")
+
+    extractor = PdfExtractor()
+    extractor.bind_pdf("output_bundle.pdf")
+    extractor.extract_attachment()
+    names = extractor.get_attach_names()
+    folder = Path("extracted_files")
+    folder.mkdir(exist_ok=True)
+    for name in names:
+        data = extractor.get_attachment(name)
+        (folder / Path(name).name).write_bytes(data)
+        print(name, len(data), "bytes ->", folder / Path(name).name)
+    assert (folder / "minutes.log").read_bytes() == b"Meeting minutes" and len(names) == 2
+  code_sha256: 07a4f641485e9477089d49415d6920f19c0b6492618b29aabadefb8e0e8845f7
+- kind: upstream-sample
+  title: Check a PDF for PDF/A compliance problems
+  description: Runs the library's heuristic PDF/A-2b check with validate_pdfa on a new document and prints the reported errors and warnings. The check is not a certified validator.
+  symbols:
+  - Document.validate_pdfa
+  - Document.save
+  source:
+    path: tests/test_audit_issue_29_pdfa_heuristic.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The heuristic validation tests became a program that validates a freshly written document and prints every finding.
+  code: |
+    from aspose_pdf import Document
+
+    with Document() as document:
+        document.pages.add().add_text("Archive me", 72, 700)
+        document.save("output_before_archive_check.pdf")
+
+    with Document("output_before_archive_check.pdf") as document:
+        result = document.validate_pdfa("2b")
+    print("level:", result.level, "| compliant (heuristic):", result.is_valid)
+    for error in result.errors:
+        print("error:", error)
+    for warning in result.warnings:
+        print("warning:", warning)
+    assert result.is_heuristic and result.errors and not result.is_valid
+  code_sha256: 619fb1b969af9ffc454281567fc910d61831c2ba6a2f42fb9f6e8a1d26ddf8bf
+- kind: upstream-sample
+  title: Convert a PDF to PDF/A-2b for archiving
+  description: Converts a document that uses a standard font to PDF/A-2b with convert_to_pdfa, which embeds the font and adds the output intent and XMP metadata, then rechecks it with the library's heuristic validator.
+  symbols:
+  - Document.convert_to_pdfa
+  - Document.validate_pdfa
+  - Document.save
+  source:
+    path: tests/test_pdfa_conversion.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The conversion tests became a program that converts its own document, saves it and validates the saved file.
+  code: |
+    from aspose_pdf import Document
+
+    with Document() as document:
+        document.pages.add().add_text("Contract text to archive", 72, 700)
+        problems = document.convert_to_pdfa("2b")
+        document.save("output_archived_2b.pdf")
+    print("unresolved problems:", problems)
+
+    with Document("output_archived_2b.pdf") as archived:
+        result = archived.validate_pdfa("2b")
+    print("saved file passes the heuristic PDF/A-2b check:", result.is_valid)
+    for message in list(result.errors) + list(result.warnings):
+        print(" ", message)
+    assert result.is_valid and not problems
+  code_sha256: 2447d819a5a5590a6295a4f76fd264cdde2f3d30b30eb5a34d676801e14a31ce
+- kind: upstream-sample
+  title: Auto-tag a PDF and read its structure tree
+  description: Adds heuristic structure tags to a page holding a heading and a body sentence with auto_tag, saves, and prints the structure elements read through tagged_content.
+  symbols:
+  - Document.auto_tag
+  - Document.tagged_content
+  - TaggedContent.root_elements
+  - StructureElement.structure_type
+  source:
+    path: tests/test_auto_tag.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The auto-tagging tests became a program that tags its own document and prints the tree.
+  code: |
+    from aspose_pdf import Document
+
+    with Document() as document:
+        page = document.pages.add()
+        page.add_text("Heading of the report", 72, 720, font_size=26, tag=None)
+        page.add_text("This sentence is the body text of the report.", 72, 680, font_size=12, tag=None)
+        document.save("output_untagged.pdf")
+
+    with Document("output_untagged.pdf") as document:
+        created = document.auto_tag()
+        document.save("output_auto_tagged.pdf")
+
+    with Document("output_auto_tagged.pdf") as tagged:
+        def walk(element, depth=0):
+            print("  " * depth + element.structure_type)
+            for child in element.children:
+                walk(child, depth + 1)
+
+        roots = tagged.tagged_content.root_elements
+        for root in roots:
+            walk(root)
+        kinds = [element.structure_type for root in roots for element in [root, *root.children]]
+    print("elements created:", created)
+    assert created >= 2 and "H1" in kinds and "P" in kinds
+  code_sha256: 1de1df013726d40353e46ca7037c641ece05d9254ddfee738a6fc2992b11b3aa
+- kind: upstream-sample
+  title: Compress and optimize a PDF to reduce size
+  description: Saves a document whose pages repeat the same picture, then optimizes it with OptimizationOptions (unused objects, duplicate images, stream compression) and prints both file sizes.
+  symbols:
+  - Document.optimize
+  - OptimizationOptions
+  - Page.add_image
+  - Document.save
+  source:
+    path: tests/test_optimization_options.py
+    commit: c391ee72ca153070e5ba0c62d42484861070debc
+    license: MIT
+    adaptation: The optimization option tests became a program that builds a wasteful document and compares sizes.
+  code: |
+    import random
+    from pathlib import Path
+
+    from aspose_pdf import Document, OptimizationOptions
+
+    random.seed(7)
+    pixels = bytes(random.randrange(256) for _ in range(120 * 120 * 3))
+    with Document() as document:
+        for number in range(4):
+            page = document.pages.add()
+            page.add_image(pixels, 72, 500, 200, 200, pixel_width=120, pixel_height=120)
+            page.add_text(f"Copy {number + 1}", 72, 720)
+        document.save("output_repeated_pictures.pdf")
+
+    with Document("output_repeated_pictures.pdf") as document:
+        document.optimize(OptimizationOptions(remove_duplicate_images=True))
+        document.save("output_optimized_pictures.pdf")
+
+    before = Path("output_repeated_pictures.pdf").stat().st_size
+    after = Path("output_optimized_pictures.pdf").stat().st_size
+    print("before:", before, "bytes, after:", after, "bytes")
+    with Document("output_optimized_pictures.pdf") as optimized:
+        print("pages:", optimized.page_count, optimized.pages[3].extract_text().strip())
+    assert after < before
+  code_sha256: 29ceb30d0c77e82de15c9c65f9bd0379b5239376da0e737869ee1c765f1cbcbe

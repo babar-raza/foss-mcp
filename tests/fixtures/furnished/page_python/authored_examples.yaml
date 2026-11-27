@@ -167,3 +167,175 @@ examples:
     os.remove(path)
     print("OK")
   code_sha256: ce0619ad555c471e6a6c11a673eb9fd230d88550fa5b995167e5072adc429bea
+- kind: upstream-sample
+  title: Create a PS page, draw text on its PsCanvas, convert to PDF
+  description: Creates a PostScript document (it already holds one page), draws a filled rectangle, a line and text through the page's PsCanvas, saves the PostScript, and converts it to PDF bytes with to_pdf.
+  symbols:
+  - PsDocument
+  - PsDocument.create
+  - PsCanvas.draw_text
+  - PsCanvas.rect
+  - PsCanvas.fill
+  - PsCanvas.set_fill_color
+  - PsDocument.save
+  - PsDocument.to_pdf
+  source:
+    path: tests/ps/test_ps_creation_editing.py
+    commit: 43cef367cd0b2cf00cc03064ca9d29d1ff507967
+    license: MIT
+    adaptation: The unittest test_draw_path_and_text_appends_operators became a standalone program that draws on a plain PS page, saves it to the temp directory, converts it to PDF and prints the output sizes.
+  code: |
+    import os
+    import tempfile
+
+    from aspose.page.ps import PsDocument
+
+    # PsDocument.create() already holds one page, so draw on it directly.
+    document = PsDocument.create()
+    canvas = document.pages[0].canvas
+
+    canvas.set_fill_color((0.2, 0.4, 0.8))
+    canvas.rect(72, 600, 200, 80)
+    canvas.fill()
+    canvas.set_fill_color((0.0,))
+    canvas.draw_text("Hello from PsCanvas", 72, 560, "Helvetica", 18)
+    canvas.move_to(72, 540)
+    canvas.line_to(272, 540)
+    canvas.stroke()
+
+    path = os.path.join(tempfile.mkdtemp(), "output_drawing.ps")
+    data = document.save(path)
+    print("PostScript bytes:", len(data))
+    assert b"(Hello from PsCanvas) show" in data
+
+    pdf = document.to_pdf()
+    print("PDF bytes:", len(pdf), "header:", pdf[:8])
+    assert pdf.startswith(b"%PDF-")
+  code_sha256: 50e99fba05614451b3a16278e50a7dd9d60c4d7b465eca521d8f73fbf2abe2f5
+- kind: upstream-sample
+  title: Render a PostScript file to PNG and TIFF images
+  description: Writes a small PostScript program with two filled shapes, opens it with PsDocument.from_file and renders it with to_image and the pure-Python DefaultRasterWriter to a PNG at 144 dpi and a TIFF at 72 dpi, printing each image's size. The default Skia renderer also needs native graphics libraries, and the pure-Python writer's JPEG output can be corrupt in its last pixel block, so choose PNG or TIFF.
+  symbols:
+  - PsDocument
+  - PsDocument.from_file
+  - PsDocument.to_image
+  - ImageSaveOptions
+  - DefaultRasterWriter
+  source:
+    path: README.md
+    commit: 43cef367cd0b2cf00cc03064ca9d29d1ff507967
+    license: MIT
+    adaptation: The README raster snippet now writes its own PostScript input and renders it to PNG and TIFF files.
+  code: |
+    from pathlib import Path
+
+    import aspose.page.ps  # import this first: importing the raster writer first fails with a circular import
+    from aspose.page.image.raster_writer import DefaultRasterWriter
+    from aspose.page.ps.document import PsDocument
+    from aspose.page.ps.output import ImageSaveOptions
+
+    program = b"""%!PS-Adobe-3.0
+    %%BoundingBox: 0 0 200 120
+    %%Pages: 1
+    %%EndComments
+    << /PageSize [200 120] >> setpagedevice
+    0.1 0.35 0.8 setrgbcolor
+    newpath 20 20 moveto 110 20 lineto 110 100 lineto 20 100 lineto closepath fill
+    0.9 0.2 0.1 setrgbcolor
+    newpath 150 60 35 0 360 arc fill
+    showpage
+    %%EOF
+    """
+    Path("output_two_shapes.ps").write_bytes(program)
+
+    document = PsDocument.from_file("output_two_shapes.ps")
+    renderer = DefaultRasterWriter()  # the pure-Python renderer: no native graphics libraries needed
+    png = document.to_image(ImageSaveOptions(format="png", dpi=144, raster_writer=renderer))
+    Path("two_shapes.png").write_bytes(png)
+    width = int.from_bytes(png[16:20], "big")
+    height = int.from_bytes(png[20:24], "big")
+    print("PNG", width, "x", height, "pixels,", len(png), "bytes")
+
+    tiff = document.to_image(ImageSaveOptions(format="tiff", dpi=72, raster_writer=renderer))
+    Path("two_shapes.tif").write_bytes(tiff)
+    print("TIFF", len(tiff), "bytes, byte order", tiff[:2].decode("ascii"))
+    assert png.startswith(b"\x89PNG") and tiff[:2] in (b"II", b"MM")
+    assert (width, height) == (400, 240)
+  code_sha256: 728bbf4336e99ade5531a72c8b41185513cd67b0e7064b5b167b9d5fd61a8de6
+- kind: upstream-sample
+  title: Convert an XPS document to PDF
+  description: Opens an XPS document with XpsDocument.from_bytes (XpsDocument.from_file reads one from disk) and converts it to a PDF file with to_pdf. The input is built in memory with the library.
+  symbols:
+  - XpsDocument
+  - XpsDocument.from_bytes
+  - XpsDocument.to_pdf
+  - XpsDocument.create
+  - XpsPath
+  source:
+    path: tests/xps/test_xps_integration.py
+    commit: 43cef367cd0b2cf00cc03064ca9d29d1ff507967
+    license: MIT
+    adaptation: The XPS to PDF test now builds its own XPS bytes with the library instead of reading a repository test file.
+  code: |
+    from pathlib import Path
+
+    import aspose.page.ps  # import this first: converting XPS in a fresh interpreter fails without it
+    from aspose.page.xps.document import XpsDocument
+    from aspose.page.xps.editing import XpsPath
+
+    # Input: XPS bytes made here. For a file on disk use XpsDocument.from_file(path).
+    sample = XpsDocument.create()
+    page = sample.add_page(320, 200)
+    page.elements.append(XpsPath(data="M 20,20 L 200,20 200,180 20,180 Z", fill="#FF1E5AC8"))
+    page.elements.append(XpsPath(data="M 220,180 L 260,40 300,180 Z", fill="#FFE06010"))
+    xps_bytes = sample.save()
+
+    document = XpsDocument.from_bytes(xps_bytes)
+    pdf = document.to_pdf()
+    Path("shapes_from_xps.pdf").write_bytes(pdf)
+    print("XPS pages:", len(document.builder.pages))
+    print("PDF bytes:", len(pdf), pdf[:8].decode("ascii"))
+    assert pdf.startswith(b"%PDF-")
+  code_sha256: 9e565d6a92e75394d77d174bf94d8546c8d4470962a3e5aa9f56af6e06dd0588
+- kind: upstream-sample
+  title: Draw shapes on a new XPS page, then export PDF
+  description: Creates an XPS document in memory with XpsDocument.create, adds a page with a stroked outline and a filled triangle grouped in an XpsCanvas, and converts the page to a PDF file. The example writes no .xps file.
+  symbols:
+  - XpsDocument
+  - XpsDocument.create
+  - XpsDocument.add_page
+  - XpsDocument.save
+  - XpsDocument.to_pdf
+  - XpsPath
+  - XpsCanvas
+  source:
+    path: tests/xps/test_xps_creation_editing.py
+    commit: 43cef367cd0b2cf00cc03064ca9d29d1ff507967
+    license: MIT
+    adaptation: The create-document-with-path test became a program that adds a canvas group and exports the new page to PDF.
+  code: |
+    from pathlib import Path
+
+    import aspose.page.ps  # import this first: converting XPS in a fresh interpreter fails without it
+    from aspose.page.xps.document import XpsDocument
+    from aspose.page.xps.editing import XpsCanvas, XpsPath
+
+    document = XpsDocument.create()
+    page = document.add_page(300, 200)
+    page.elements.append(
+        XpsPath(data="M 10,10 L 290,10 290,190 10,190 Z", stroke="#FF000000", stroke_thickness=4)
+    )
+    page.elements.append(
+        XpsCanvas(
+            elements=[XpsPath(data="M 0,100 L 60,0 120,100 Z", fill="#FFCC3300")],
+            transform="1,0,0,1,90,50",
+        )
+    )
+
+    document.save()  # builds the in-memory package that to_pdf() reads; no .xps file is written
+    pdf = document.to_pdf()
+    Path("drawn_page.pdf").write_bytes(pdf)
+    print("pages:", len(document.builder.pages), "elements:", len(page.elements))
+    print("PDF bytes:", len(pdf))
+    assert pdf.startswith(b"%PDF-")
+  code_sha256: 0af28bf74e1c43112a07a3b984e2a6712d2d0039c06b24b07d5b9e7b3caee0ce

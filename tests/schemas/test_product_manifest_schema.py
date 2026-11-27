@@ -64,9 +64,9 @@ def test_schema_accepts_a_manifest_with_no_known_hazards_field():
 # cells/python, cells/rust, email/cpp, page/python, slides/cpp - G3/TC-720..726, confirmed by
 # G3/TC-784); G3/TC-796 adds 2 more (cells/cpp, cells/typescript); G3/TC-815 adds 2 more
 # (words/python, 3d/python); G3/TC-820 added pdf/cpp; G3/TC-832 adds pdf/python; G3/TC-895 adds
-# pdf/go - this is the full set of every pilot manifest that does, today.
+# pdf/go; G3/TC-891 adds note/python - this is the full set of every pilot manifest that does, today.
 # test_every_other_real_pilot_manifest_still_validates_with_no_known_hazards_field below excludes
-# all 20 of them, not only cells/go.
+# all 21 of them, not only cells/go.
 PILOTS_WITH_KNOWN_HAZARDS = frozenset(
     {
         ("cells", "go"),
@@ -89,17 +89,18 @@ PILOTS_WITH_KNOWN_HAZARDS = frozenset(
         ("pdf", "cpp"),
         ("pdf", "python"),
         ("pdf", "go"),
+        ("note", "python"),
     }
 )
 
 
 def test_every_other_real_pilot_manifest_still_validates_with_no_known_hazards_field():
-    """Every one of the other 12 real pilot manifests (today, every pilot outside
+    """Every one of the other 11 real pilot manifests (today, every pilot outside
     PILOTS_WITH_KNOWN_HAZARDS) has no ``known_hazards`` field and still validates - no regression
     from adding the OPTIONAL field."""
     paths = sorted(CONFIG_PRODUCTS.glob("*/*.yaml"))
     others = [path for path in paths if (path.parent.name, path.stem) not in PILOTS_WITH_KNOWN_HAZARDS]
-    assert len(others) == 12, others
+    assert len(others) == 11, others
     for path in others:
         manifest = yaml.safe_load(path.read_text(encoding="utf-8"))
         assert "known_hazards" not in manifest, path

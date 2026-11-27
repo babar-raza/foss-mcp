@@ -169,3 +169,258 @@ examples:
     assert "sortOrder" not in card.dataset
     print("OK")
   code_sha256: 7f105dc6a742ba78a19a497571831bfb11390d1e40f3f95fe7b23fce1feb8854
+- kind: upstream-sample
+  title: Select matching HTML with matches() and closest()
+  description: Parses an HTML page and selects elements with query_selector, query_selector_all and css.select (class, attribute, child, nth-child, :not and :has selectors), then tests an element with matches and closest.
+  symbols:
+  - HTMLDocument.parse
+  - select
+  - Element.matches
+  - Element.closest
+  - Element.query_selector
+  - Element.query_selector_all
+  source:
+    path: tests/test_css/test_select.py
+    commit: bf0f1e7a6d29ca9e14de576fe3ff1aa49ddbaf11
+    license: MIT
+    adaptation: The selector tests became one program that parses an HTML string and prints every selection.
+  code: |
+    from aspose_html import HTMLDocument
+    from aspose_html.css import select
+
+    document = HTMLDocument.parse(
+        "<html><body><nav id='menu'><ul>"
+        "<li class='item'><a href='/home'>Home</a></li>"
+        "<li class='item active'><a href='https://example.com/docs'>Docs</a></li>"
+        "<li class='item'><span>Soon</span></li>"
+        "</ul></nav><p class='note'>Footer</p></body></html>"
+    )
+    body = document.query_selector("body")
+
+    print("by class:", [li.text_content for li in body.query_selector_all("li.item")])
+    print("active:", body.query_selector("li.active a").text_content)
+    print("secure links:", [a.get_attribute("href") for a in select(document, "a[href^='https:']")])
+    print("second item:", body.query_selector("ul > li:nth-child(2)").text_content)
+    print("not active:", [li.text_content for li in select(document, "li:not(.active)")])
+    print("items with a link:", len(select(document, "li:has(a)")))
+
+    link = body.query_selector("li.active a")
+    print("matches 'nav a':", link.matches("nav a"))
+    print("closest nav id:", link.closest("nav").get_attribute("id"))
+    assert link.matches("nav a") and len(select(document, "li:has(a)")) == 2
+  code_sha256: 18e2eb497dfc6bb437e796a5515aabb07287ce1bfcfa8524dcd311806790899e
+- kind: upstream-sample
+  title: Update the DOM from JavaScript and total values
+  description: Runs JavaScript in a JSContext that queries the parsed document, adds up data attributes and writes the total back with setAttribute, then reads the new attribute from Python (needs the optional quickjs package).
+  symbols:
+  - HTMLDocument.parse
+  - JSContext
+  - JSContext.evaluate
+  - Element.get_attribute
+  - Element.query_selector
+  source:
+    path: tests/test_js/test_quickjs_bridge.py
+    commit: bf0f1e7a6d29ca9e14de576fe3ff1aa49ddbaf11
+    license: MIT
+    adaptation: The querySelector bridge tests became one program that sums values in JavaScript and checks the attribute from Python.
+  code: |
+    # Requires the optional quickjs package: pip install "quickjs>=1.19,<2"
+    from aspose_html import HTMLDocument
+    from aspose_html.js import JSContext
+
+    document = HTMLDocument.parse(
+        "<html><body><ul id='cart'>"
+        "<li data-price='4'>Pen</li><li data-price='7'>Book</li><li data-price='3'>Clip</li>"
+        "</ul></body></html>"
+    )
+
+    script = """
+    var items = document.querySelectorAll('#cart li');
+    var total = 0;
+    var names = [];
+    for (var i = 0; i < items.length; i++) {
+        total += Number(items[i].getAttribute('data-price'));
+        names.push(items[i].textContent);
+    }
+    document.getElementById('cart').setAttribute('data-total', String(total));
+    names.join(', ') + ' = ' + total;
+    """
+    with JSContext(document) as context:
+        summary = context.evaluate(script)
+
+    cart = document.query_selector("#cart")
+    print("JavaScript result:", summary)
+    print("data-total read from Python:", cart.get_attribute("data-total"))
+    assert cart.get_attribute("data-total") == "14"
+  code_sha256: cf04a17ad9b58dd952e14a2850e49446e88ce890f72cf0a8449d6dcce73ed829
+- kind: upstream-sample
+  title: Walk a DOM tree with TreeWalker and NodeIterator
+  description: Visits the elements of a parsed page with a TreeWalker that rejects one subtree through a filter, and collects its non-blank text nodes in document order with a NodeIterator.
+  symbols:
+  - Document.create_tree_walker
+  - Document.create_node_iterator
+  - NodeFilter.SHOW_ELEMENT
+  - NodeFilter.SHOW_TEXT
+  - NodeFilter.FILTER_REJECT
+  - HTMLDocument.parse
+  source:
+    path: tests/test_dom/test_traversal.py
+    commit: bf0f1e7a6d29ca9e14de576fe3ff1aa49ddbaf11
+    license: MIT
+    adaptation: The traversal tests became one program that walks a parsed page and prints the visited nodes.
+  code: |
+    from aspose_html import HTMLDocument
+    from aspose_html.dom import NodeFilter
+
+    document = HTMLDocument.parse(
+        "<html><body><main><h1>News</h1><p>First story</p></main>"
+        "<aside><p>Advert</p></aside><footer>End</footer></body></html>"
+    )
+    body = document.query_selector("body")
+
+
+    def skip_aside(node):
+        if node.node_name == "ASIDE":
+            return NodeFilter.FILTER_REJECT  # skips the whole subtree
+        return NodeFilter.FILTER_ACCEPT
+
+
+    walker = document.create_tree_walker(body, NodeFilter.SHOW_ELEMENT, skip_aside)
+    names = []
+    node = walker.next_node()
+    while node is not None:
+        names.append(node.node_name)
+        node = walker.next_node()
+    print("elements:", names)
+
+    iterator = document.create_node_iterator(body, NodeFilter.SHOW_TEXT)
+    texts = []
+    node = iterator.next_node()
+    while node is not None:
+        if node.text_content.strip():
+            texts.append(node.text_content.strip())
+        node = iterator.next_node()
+    print("text nodes:", texts)
+    assert names == ["MAIN", "H1", "P", "FOOTER"] and texts == ["News", "First story", "Advert", "End"]
+  code_sha256: fca771a2ece1edb3492dfcdb7d250e2ead88db55d60309e8417f6fe7c607e95f
+- kind: upstream-sample
+  title: Build an HTML table and pick select options
+  description: 'Uses the typed element classes: inserts rows and cells into an HTMLTableElement, reads the table back row by row, and changes the chosen option of a parsed HTMLSelectElement.'
+  symbols:
+  - HTMLTableElement.insert_row
+  - HTMLTableRowElement.insert_cell
+  - HTMLTableElement.rows
+  - HTMLSelectElement.value
+  - HTMLSelectElement.options
+  - serialise
+  source:
+    path: tests/test_dom/html/test_html_elements.py
+    commit: bf0f1e7a6d29ca9e14de576fe3ff1aa49ddbaf11
+    license: MIT
+    adaptation: The table insert_row tests and select behaviour became one program that prints the table and the options.
+  code: |
+    from aspose_html import HTMLDocument, serialise
+    from aspose_html.dom import HTMLSelectElement, HTMLTableElement
+
+    document = HTMLDocument.parse(
+        "<html><body><select id='size'><option value='s'>Small</option>"
+        "<option value='m' selected>Medium</option><option value='l'>Large</option></select></body></html>"
+    )
+    table = document.create_element("table")
+    for values in (("Size", "Stock"), ("Small", "4"), ("Large", "9")):
+        row = table.insert_row()
+        for value in values:
+            row.insert_cell().text_content = value
+    document.query_selector("body").append_child(table)
+
+    for row in table.rows:
+        print("row:", [cell.text_content for cell in row.cells])
+
+    select = document.query_selector("select")
+    print("selected:", select.value, "index", select.selected_index)
+    select.value = "l"
+    print("options:", [(option.value, option.selected) for option in select.options])
+    print(serialise(table))
+    assert isinstance(table, HTMLTableElement) and isinstance(select, HTMLSelectElement)
+    assert len(list(table.rows)) == 3 and select.value == "l" and select.selected_index == 2
+  code_sha256: 0ea4c146ca518c1a076089b8f7e64f413d5332b17327f8295b06b7b8661b295c
+- kind: upstream-sample
+  title: Validate form inputs with check_validity and ValidityState
+  description: Checks a parsed form with check_validity, reports each input's ValidityState flags (missing value, type mismatch, range overflow, pattern mismatch), then fixes the values and checks again.
+  symbols:
+  - HTMLFormElement.check_validity
+  - HTMLInputElement.validity
+  - ValidityState.value_missing
+  - HTMLInputElement.value
+  - HTMLDocument.parse
+  source:
+    path: tests/test_dom/html/test_form_check_validity.py
+    commit: bf0f1e7a6d29ca9e14de576fe3ff1aa49ddbaf11
+    license: MIT
+    adaptation: The check_validity tests became one program that prints each control's validity flags before and after fixing them.
+  code: |
+    from aspose_html import HTMLDocument
+
+    document = HTMLDocument.parse(
+        "<form><input name='user' required>"
+        "<input name='mail' type='email' value='not-an-address'>"
+        "<input name='age' type='number' min='18' max='99' value='140'>"
+        "<input name='code' pattern='[A-Z]{3}' value='ab1'></form>"
+    )
+    form = document.query_selector("form")
+    FLAGS = ("value_missing", "type_mismatch", "range_overflow", "pattern_mismatch")
+
+
+    def report():
+        for field in form.query_selector_all("input"):
+            raised = [flag for flag in FLAGS if getattr(field.validity, flag)]
+            print(" ", field.get_attribute("name"), "valid" if field.validity.valid else raised)
+
+
+    print("form valid:", form.check_validity())
+    report()
+    for name, value in (("user", "kim"), ("mail", "kim@example.org"), ("age", "30"), ("code", "ABC")):
+        form.query_selector(f"input[name='{name}']").value = value
+    print("form valid after fixing:", form.check_validity())
+    report()
+    assert form.check_validity()
+  code_sha256: b6f22d7100b717a18d56f9593aeb7dd18dfc8bacd052e09ac25adb1907e3f47c
+- kind: upstream-sample
+  title: Edit stylesheet rules through the object model
+  description: Loads CSS into a CSSStyleSheet, lists its style and media rules, inserts and deletes rules, changes a declaration through the rule's style and prints the resulting CSS text.
+  symbols:
+  - CSSStyleSheet.replace_sync
+  - CSSStyleSheet.insert_rule
+  - CSSStyleSheet.delete_rule
+  - CSSStyleSheet.css_rules
+  - CSSMediaRule
+  - CSSStyleRule.selector_text
+  source:
+    path: tests/test_cssom/test_rule_objects.py
+    commit: bf0f1e7a6d29ca9e14de576fe3ff1aa49ddbaf11
+    license: MIT
+    adaptation: The insert, delete and media rule tests became one program that edits one stylesheet and prints it.
+  code: |
+    from aspose_html.cssom import CSSMediaRule, CSSStyleSheet
+
+    sheet = CSSStyleSheet()
+    sheet.replace_sync("p { color: red } @media screen { div { margin: 0 } }")
+
+
+    def describe(rule):
+        if isinstance(rule, CSSMediaRule):
+            return f"@media {rule.media_text}: " + ", ".join(inner.selector_text for inner in rule.css_rules)
+        return rule.selector_text
+
+
+    print("rules:", [describe(rule) for rule in sheet.css_rules])
+    sheet.insert_rule("h1 { font-size: 24px }", 0)
+    sheet.css_rules[1].style.set_property("color", "navy")
+    media = sheet.css_rules[2]
+    media.insert_rule("span { display: none }", 1)
+    for rule in sheet.css_rules:
+        print(rule.css_text)
+    sheet.delete_rule(0)
+    print("after delete:", [describe(rule) for rule in sheet.css_rules])
+    assert sheet.css_rules[0].style.get_property_value("color") == "navy"
+  code_sha256: 42482fcedeab982509ef55636eb1db6ba16f5188721889ec388c6927ca6cdee9

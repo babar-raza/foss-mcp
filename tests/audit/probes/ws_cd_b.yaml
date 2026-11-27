@@ -130,17 +130,17 @@
 - id: PDF-PYTHON-002
   row: RD2-211
   pilot: pdf/python
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: find_examples
     args:
       query: encrypt
       top_k: 5
   expect:
-    found: false
-  evidence: 'Left OPEN: 20 verified examples (minimum 20) now answer bookmark, outline, stamp, merge, convert, image, extract
-    and table, but encrypt, decrypt, split, form, rotate, crop, search, replace, annotation, sign, redact, compress, attachment
-    and create miss because no served example covers most of them.'
+    found: true
+    result_contains:
+    - 'Create a PDF, encrypt it with a password, then decrypt'
+  evidence: 'FIXED after TC-891 (2026-11-27): ''encrypt'' answers with a verified encrypt-and-decrypt program.'
 - id: PDF-TS-007
   row: RD2-223
   pilot: pdf/typescript
@@ -196,12 +196,11 @@
   probe:
     tool: find_examples
     args:
-      query: notes
+      query: hyperlink
       top_k: 5
   expect:
     found: false
-  evidence: 'Left OPEN: 9 verified examples now answer table, transition, group, comment, layout and effect, but image,
-    notes, clone, markdown, chart, hyperlink, connector, picture, animation and save miss.'
+  evidence: 'Left OPEN by TC-891 (2026-11-27): 21 verified examples answer image, notes, clone, markdown, connector, picture, animation and save, but ''chart'' and ''hyperlink'' miss.'
 - id: WORDS-NET-002
   row: RD2-266
   pilot: words/net
@@ -235,17 +234,17 @@
 - id: WORDS-PY-003
   row: RD2-277
   pilot: words/python
-  disposition: OPEN
+  disposition: FIXED
   probe:
     tool: find_examples
     args:
       query: style
       top_k: 5
   expect:
-    found: false
-  evidence: 'Left OPEN: 15 verified examples now answer table, pdf, save, markdown, docx and rtf, but style and ''header
-    and footer'' miss (''header'' only reaches a loose image-conversion hit) although the index has Style and HeaderFooter;
-    no find-and-replace symbol exists.'
+    found: true
+    result_contains:
+    - 'Read and change a paragraph style, then save as DOCX'
+  evidence: 'FIXED after TC-891 (2026-11-27): ''style'' answers with a verified paragraph-style program.'
 - id: WORDS-PY-010
   row: RD2-284
   pilot: words/python

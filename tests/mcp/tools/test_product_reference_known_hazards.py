@@ -19,7 +19,7 @@ slides/python), the 1 more G3/TC-653 later added (words/net), the 6 more G3/TC-7
 already carried by later, already-accepted disclosure work (3d/typescript, cells/python,
 cells/rust, email/cpp, page/python, slides/cpp), the 2 more G3/TC-796 added (cells/cpp,
 cells/typescript), and the 2 more G3/TC-815 added (words/python, 3d/python) - carries no
-``known_hazards`` field (G3/TC-895 later added pdf/go), and feeding that absence through the real merge
+``known_hazards`` field (G3/TC-895 later added pdf/go, G3/TC-891 note/python), and feeding that absence through the real merge
 path changes nothing - no regression.
 (3) A synthetic manifest with two ``known_hazards`` entries produces both, in a stable,
 deterministic order.
@@ -60,9 +60,9 @@ KNOWN_HAZARD_LEAD = "Known hazard (verified by this project)"
 # 1 more (words/net); G3/TC-784 confirms 6 more already carried by later, already-accepted
 # disclosure work (3d/typescript, cells/python, cells/rust, email/cpp, page/python, slides/cpp);
 # G3/TC-796 adds 2 more (cells/cpp, cells/typescript); G3/TC-815 adds 2 more (words/python,
-# 3d/python); G3/TC-820 added pdf/cpp; G3/TC-832 adds pdf/python; G3/TC-895 adds pdf/go - this is
-# the full set of every pilot manifest that does, today, and OTHER_PILOT_MANIFEST_PATHS below
-# excludes all 20 of them, not only cells/go.
+# 3d/python); G3/TC-820 added pdf/cpp; G3/TC-832 adds pdf/python; G3/TC-895 adds pdf/go; G3/TC-891
+# adds note/python - this is the full set of every pilot manifest that does, today, and
+# OTHER_PILOT_MANIFEST_PATHS below excludes all 21 of them, not only cells/go.
 PILOTS_WITH_KNOWN_HAZARDS = frozenset(
     {
         ("cells", "go"),
@@ -85,6 +85,7 @@ PILOTS_WITH_KNOWN_HAZARDS = frozenset(
         ("pdf", "cpp"),
         ("pdf", "python"),
         ("pdf", "go"),
+        ("note", "python"),
     }
 )
 
@@ -94,15 +95,16 @@ OTHER_PILOT_MANIFEST_PATHS = [
     for path in ALL_PRODUCT_MANIFEST_PATHS
     if (path.parent.name, path.stem) not in PILOTS_WITH_KNOWN_HAZARDS
 ]
-# 32 is every real pilot manifest under config/products/; 12 is that count minus the 20 pilots that
+# 32 is every real pilot manifest under config/products/; 11 is that count minus the 21 pilots that
 # carry a real known_hazards entry today (cells/go, the 5 G3/TC-650 added: 3d/net, html/python,
 # pdf/java, slides/java, slides/python; the 1 G3/TC-653 added: words/net; the 6 G3/TC-784
 # confirmed: 3d/typescript, cells/python, cells/rust, email/cpp, page/python, slides/cpp; and the 2
-# G3/TC-796 added: cells/cpp, cells/typescript; and the 2 G3/TC-815 added: words/python, 3d/python; and the 1 G3/TC-820 added: pdf/cpp; and the 1 G3/TC-832 added: pdf/python; and the 1 G3/TC-895 added: pdf/go).
+# G3/TC-796 added: cells/cpp, cells/typescript; and the 2 G3/TC-815 added: words/python, 3d/python; and the 1 G3/TC-820 added: pdf/cpp; and the 1 G3/TC-832 added: pdf/python; and the 1 G3/TC-895 added: pdf/go; and the 1
+# G3/TC-891 added: note/python).
 # If a pilot is ever added or removed, or another known_hazards entry is added, re-pin both counts
 # here to match the new total.
 assert len(ALL_PRODUCT_MANIFEST_PATHS) == 32, ALL_PRODUCT_MANIFEST_PATHS
-assert len(OTHER_PILOT_MANIFEST_PATHS) == 12, OTHER_PILOT_MANIFEST_PATHS
+assert len(OTHER_PILOT_MANIFEST_PATHS) == 11, OTHER_PILOT_MANIFEST_PATHS
 
 
 def _real_manifest(family: str, platform: str) -> dict[str, Any]:

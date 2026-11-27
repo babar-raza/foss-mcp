@@ -22,7 +22,7 @@ What is simulated, per pilot that has an authored sidecar:
   way ``lexical_index_writer.build_lexical_index`` / ``generation_manifest.payload_stats`` build them, so the
   retrieval code sees the same BM25 statistics a real ingestion would give it.
 
-A pilot with no sidecar file (tex/python has none) is copied as committed. For a pilot that
+A pilot with no sidecar file is copied as committed (none since TC-891 gave tex/python one). For a pilot that
 ``authored_examples.py`` also carries examples for (3d/java, TC-878) the simulated entries are those built-ins
 followed by the sidecar's, exactly the list the ingestion publishes. Nothing here verifies, compiles or runs an example (the real ingestion does that and may reject one);
 the simulation assumes every sidecar example is published, which is the worst case for a ratchet. Nothing is ever

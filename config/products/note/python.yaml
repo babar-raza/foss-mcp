@@ -21,3 +21,18 @@ schedule:
   cron: "0 6 * * *"
   timezone: UTC
 storage_topology: embedded
+
+# G3/TC-891 (round-2 audit NOTE-PY-006 / RD2-163): the served examples open named .one sample files and nothing
+# said where they are. Checked 2026-11-27: at the indexed commit 0014dbee the files are under testfiles/ of the
+# repository, and the aspose-note-foss 26.9.0 wheel on PyPI contains no .one file. Keep this the LAST top-level
+# key.
+known_hazards:
+  - text: >-
+      The .one files the examples of this index open by name (for example SimpleTable.one and
+      FormattedRichText.one) are not part of the installed package: the aspose-note-foss 26.9.0 wheel
+      holds no .one file. They are sample files under testfiles/ of the upstream repository
+      aspose-note-foss/Aspose.Note-FOSS-for-Python at the indexed commit 0014dbee, and an example
+      raises FileNotFoundError unless the file it names is in the working directory. Copy that file
+      from testfiles/ at commit 0014dbeef9511af360b936d95d47947d6b1d8a4f next to the program, or pass
+      the path of your own .one section file.
+    verified_at: "2026-11-27"

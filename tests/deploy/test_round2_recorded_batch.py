@@ -3,7 +3,8 @@
 TC-879, TC-884, TC-887 and TC-889 fixed or disclosed these findings without editing docs/ROUND2_REVIEW.md.
 G3/TC-895 closes RD2-214, adds RD2-078, RD2-121 and RD2-191 (TC-890's matching and the pdf/go hazard), and
 records RD2-043, RD2-047 and RD2-208 after TC-883. G3/TC-893 adds the example findings it dispositions: RD2-039,
-RD2-054, RD2-095, RD2-097, RD2-106, RD2-177, RD2-183, RD2-189 and RD2-223.
+RD2-054, RD2-095, RD2-097, RD2-106, RD2-177, RD2-183, RD2-189 and RD2-223. G3/TC-891 adds the Python rows it
+dispositions: RD2-032, RD2-088, RD2-163, RD2-167, RD2-211, RD2-255 and RD2-277 (RD2-047 was already listed).
 ``tests/fixtures/round2_recorded_batch.json`` holds, for each of them, the row id, the Status recorded from a
 live observation and the id of the replay probe that observation rests on. This module fails when a listed
 row's ledger status or probe disposition differs from the list, or when a listed row that is not OPEN has no
@@ -34,8 +35,8 @@ import replay  # noqa: E402
 BATCH_ROWS = tuple(
     f"RD2-{number}"
     for number in (
-        "015 017 021 028 039 043 047 054 056 062 068 078 084 091 095 097 106 111 116 121 168 177 182 183 185 "
-        "189 191 200 206 208 210 214 222 223 224 230 232 240 263 271"
+        "015 017 021 028 032 039 043 047 054 056 062 068 078 084 088 091 095 097 106 111 116 121 163 167 168 "
+        "177 182 183 185 189 191 200 206 208 210 211 214 222 223 224 230 232 240 255 263 271 277"
     ).split()
 )
 

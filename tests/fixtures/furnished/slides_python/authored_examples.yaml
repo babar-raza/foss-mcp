@@ -297,3 +297,474 @@ examples:
     os.remove(path)
     print("OK")
   code_sha256: 10987d1fe095b65be6fffb57c665da59ef2d264dc5e614b1deed103af01f3fc9
+- kind: upstream-sample
+  title: Add speaker notes to a slide, save and reload
+  description: Adds a notes slide to the first slide, writes the speaker notes into its notes text frame, saves the file, reloads it and reads the notes back.
+  symbols:
+  - Presentation
+  - Presentation.save
+  - NotesSlideManager.add_notes_slide
+  - NotesSlide.notes_text_frame
+  source:
+    path: tests/test_notes_slide.py
+    commit: 4e63447ba79d1c27a5192844847d9f872c5b92ad
+    license: MIT
+    adaptation: The pytest test_add_notes became a standalone program that saves to the temp directory, reopens the file and prints the notes text.
+  code: |
+    import os
+    import tempfile
+
+    from aspose.slides_foss import Presentation
+    from aspose.slides_foss.export import SaveFormat
+
+    path = os.path.join(tempfile.mkdtemp(), "output_notes.pptx")
+    with Presentation() as deck:
+        slide = deck.slides[0]
+        notes = slide.notes_slide_manager.add_notes_slide()
+        notes.notes_text_frame.text = "Speaker notes: open with the quarterly numbers."
+        deck.save(path, SaveFormat.PPTX)
+
+    with Presentation(path) as reloaded:
+        saved = reloaded.slides[0].notes_slide_manager.notes_slide
+        print("reloaded notes:", saved.notes_text_frame.text)
+        assert saved.notes_text_frame.text == "Speaker notes: open with the quarterly numbers."
+  code_sha256: 8f7ee4283ee73d718f1d51fdee64bca2145a193b182ca38914779688493bca82
+- kind: upstream-sample
+  title: Insert a picture image into a slide as a picture frame
+  description: Adds image bytes to the image collection, places the image on the first slide with add_picture_frame, saves, reloads and confirms the picture frame and the stored image.
+  symbols:
+  - Presentation
+  - Presentation.save
+  - ImageCollection.add_image
+  - ShapeCollection.add_picture_frame
+  - PictureFrame
+  - ShapeType
+  source:
+    path: tests/test_images.py
+    commit: 4e63447ba79d1c27a5192844847d9f872c5b92ad
+    license: MIT
+    adaptation: The pytest test_picture_frame and the create_test_png helper from tests/conftest.py became one standalone program that saves to the temp directory and prints the reloaded counts.
+  code: |
+    import os
+    import struct
+    import tempfile
+    import zlib
+
+    from aspose.slides_foss import PictureFrame, Presentation, ShapeType
+    from aspose.slides_foss.export import SaveFormat
+
+
+    def png_chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+
+    # A one-pixel blue PNG; add_image takes image bytes or a binary file object, not a path.
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + png_chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+        + png_chunk(b"IDAT", zlib.compress(b"\x00\x00\x00\xff"))
+        + png_chunk(b"IEND", b"")
+    )
+
+    path = os.path.join(tempfile.mkdtemp(), "output_picture.pptx")
+    with Presentation() as deck:
+        image = deck.images.add_image(png)
+        deck.slides[0].shapes.add_picture_frame(ShapeType.RECTANGLE, 50, 50, 200, 200, image)
+        deck.save(path, SaveFormat.PPTX)
+
+    with Presentation(path) as reloaded:
+        frames = [shape for shape in reloaded.slides[0].shapes if isinstance(shape, PictureFrame)]
+        print("images:", len(reloaded.images), "picture frames:", len(frames))
+        assert len(frames) == 1
+        assert len(reloaded.images) >= 1
+  code_sha256: aeac09442f8854c77a77c322468b8cb32dea8ff7440c32d1759976171e9ff8b4
+- kind: upstream-sample
+  title: Export slide text to Markdown, with options and chosen slides
+  description: Writes two slides of text to a Markdown file with MarkdownSaveOptions (Unix line ends, slide headings) and exports selected slides in a chosen order to a second file, then prints both.
+  symbols:
+  - Presentation
+  - Presentation.save
+  - MarkdownSaveOptions
+  - MarkdownSaveOptions.slide_number_format
+  - NewLineType
+  - SaveFormat.MD
+  source:
+    path: tests/test_markdown_export.py
+    commit: 4e63447ba79d1c27a5192844847d9f872c5b92ad
+    license: MIT
+    adaptation: The Markdown export tests became one program that writes two files and prints them.
+  code: |
+    from pathlib import Path
+
+    from aspose.slides_foss import Presentation, ShapeType
+    from aspose.slides_foss.export import MarkdownSaveOptions, NewLineType, SaveFormat
+
+    with Presentation() as presentation:
+        first = presentation.slides[0]
+        first.shapes.add_auto_shape(ShapeType.RECTANGLE, 40, 40, 500, 60).text_frame.text = "Roadmap for next year"
+        presentation.slides.add_empty_slide(presentation.layout_slides[0])
+        second = presentation.slides[1]
+        second.shapes.add_auto_shape(ShapeType.RECTANGLE, 40, 200, 500, 60).text_frame.text = "Budget and staffing"
+
+        options = MarkdownSaveOptions()
+        options.new_line_type = NewLineType.UNIX
+        options.show_slide_number = True
+        options.slide_number_format = "## Slide {0}"
+        presentation.save("output_deck_outline.md", SaveFormat.MD, options)
+        presentation.save("output_deck_reordered.md", [2, 1], SaveFormat.MD, options)
+
+    full = Path("output_deck_outline.md").read_text(encoding="utf-8")
+    reordered = Path("output_deck_reordered.md").read_text(encoding="utf-8")
+    print(full)
+    print("--- slides 2 then 1 ---")
+    print(reordered)
+    assert full.index("Roadmap") < full.index("Budget")
+    assert reordered.index("Budget") < reordered.index("Roadmap")
+  code_sha256: c17c22a5da80f074378fbb700c6be879a65ddb64bb236f8edbcbe87cbd90ef72
+- kind: upstream-sample
+  title: Add, insert, hide and remove slides
+  description: Names the first slide, appends and inserts empty slides from a layout, hides one, removes another by index, saves the presentation and prints the slides read back from the file.
+  symbols:
+  - Presentation
+  - SlideCollection.add_empty_slide
+  - SlideCollection.insert_empty_slide
+  - SlideCollection.remove_at
+  - Slide.hidden
+  - Presentation.layout_slides
+  source:
+    path: tests/test_slides.py
+    commit: 4e63447ba79d1c27a5192844847d9f872c5b92ad
+    license: MIT
+    adaptation: The add, insert, remove and hidden-slide tests became one program that saves, reloads and lists the slides.
+  code: |
+    from aspose.slides_foss import Presentation
+    from aspose.slides_foss.export import SaveFormat
+
+    with Presentation() as presentation:
+        layout = presentation.layout_slides[0]
+        presentation.slides[0].name = "Cover"
+        presentation.slides.add_empty_slide(layout)
+        presentation.slides[1].name = "Agenda"
+        presentation.slides.add_empty_slide(layout)
+        presentation.slides[2].name = "Appendix"
+        presentation.slides.insert_empty_slide(1, layout)
+        presentation.slides[1].name = "Summary"
+        presentation.slides[3].hidden = True
+        presentation.slides.remove_at(2)
+        presentation.save("output_managed_slides.pptx", SaveFormat.PPTX)
+
+    with Presentation("output_managed_slides.pptx") as reloaded:
+        listing = [(slide.name, slide.hidden) for slide in reloaded.slides]
+    for position, (name, hidden) in enumerate(listing, start=1):
+        print(position, name, "(hidden)" if hidden else "")
+    assert listing == [("Cover", False), ("Summary", False), ("Appendix", True)]
+  code_sha256: c2f5ec2fb407abb9faa29d59933c234467a9d4ea09aebbdb965efef207e670fc
+- kind: upstream-sample
+  title: Duplicate a slide with its shapes and text
+  description: 'Clones a slide that holds a text shape with SlideCollection.add_clone, saves the presentation and prints the shape texts of both slides. Clone slides without notes only: cloning a slide that has notes fails.'
+  symbols:
+  - Presentation
+  - SlideCollection.add_clone
+  - ShapeCollection.add_auto_shape
+  - Presentation.save
+  source:
+    path: tests/test_slides.py
+    commit: 4e63447ba79d1c27a5192844847d9f872c5b92ad
+    license: MIT
+    adaptation: The clone test now puts text on the source slide, saves, reloads and compares the two slides.
+  code: |
+    from aspose.slides_foss import Presentation, ShapeType
+    from aspose.slides_foss.export import SaveFormat
+
+    with Presentation() as presentation:
+        source = presentation.slides[0]
+        source.shapes.clear()
+        shape = source.shapes.add_auto_shape(ShapeType.RECTANGLE, 60, 80, 320, 120)
+        shape.text_frame.text = "Weekly status"
+        presentation.slides.add_clone(source)
+        presentation.save("output_cloned_slide.pptx", SaveFormat.PPTX)
+
+    with Presentation("output_cloned_slide.pptx") as reloaded:
+        texts = []
+        for number, slide in enumerate(reloaded.slides, start=1):
+            texts.append([item.text_frame.text for item in slide.shapes])
+            print("slide", number, "shape texts:", texts[-1])
+    assert len(texts) == 2 and texts[0] == texts[1] == ["Weekly status"]
+  code_sha256: b8492adb04aae10daf41bf7586650f8a2299f94c9d6113869f0162a62413dc27
+- kind: upstream-sample
+  title: Connect two shapes with an elbow connector
+  description: Adds two rectangles and a bent connector, attaches its ends to connection sites on the shapes, saves and prints the connection sites read back.
+  symbols:
+  - Presentation
+  - ShapeCollection.add_connector
+  - Connector.start_shape_connected_to
+  - Connector.end_shape_connected_to
+  - Connector.start_shape_connection_site_index
+  - ShapeType
+  source:
+    path: README.md
+    commit: 4e63447ba79d1c27a5192844847d9f872c5b92ad
+    license: MIT
+    adaptation: The README connector snippet now saves, reloads and prints the connection site indexes.
+  code: |
+    from aspose.slides_foss import Presentation, ShapeType
+    from aspose.slides_foss.export import SaveFormat
+
+    with Presentation() as presentation:
+        slide = presentation.slides[0]
+        slide.shapes.clear()
+        start = slide.shapes.add_auto_shape(ShapeType.RECTANGLE, 50, 100, 150, 60)
+        end = slide.shapes.add_auto_shape(ShapeType.RECTANGLE, 350, 250, 150, 60)
+        connector = slide.shapes.add_connector(ShapeType.BENT_CONNECTOR3, 0, 0, 10, 10)
+        connector.start_shape_connected_to = start
+        connector.start_shape_connection_site_index = 3  # right side
+        connector.end_shape_connected_to = end
+        connector.end_shape_connection_site_index = 1  # left side
+        presentation.save("output_connected_shapes.pptx", SaveFormat.PPTX)
+
+    with Presentation("output_connected_shapes.pptx") as reloaded:
+        connector = reloaded.slides[0].shapes[2]
+        sites = (connector.start_shape_connection_site_index, connector.end_shape_connection_site_index)
+    print("connector joins connection sites:", sites)
+    assert sites == (3, 1)
+  code_sha256: 45e6905d4b4d45eff5cf2e76389082dff9cf3d9d98bc84829108929668c44b6a
+- kind: upstream-sample
+  title: Add fade and fly-in animations to slide shapes
+  description: Adds a fade entrance on click and a fly-in from the left after it to two shapes through the slide timeline's main sequence, saves and prints the effects read back.
+  symbols:
+  - Slide.timeline
+  - Sequence.add_effect
+  - EffectType
+  - EffectSubtype
+  - EffectTriggerType
+  source:
+    path: tests/test_animation.py
+    commit: 4e63447ba79d1c27a5192844847d9f872c5b92ad
+    license: MIT
+    adaptation: The effect and round-trip tests became one program that saves, reloads and lists the effects.
+  code: |
+    from aspose.slides_foss import Presentation, ShapeType
+    from aspose.slides_foss import animation as anim
+    from aspose.slides_foss.export import SaveFormat
+
+    with Presentation() as presentation:
+        slide = presentation.slides[0]
+        slide.shapes.clear()
+        first = slide.shapes.add_auto_shape(ShapeType.RECTANGLE, 60, 80, 200, 80)
+        second = slide.shapes.add_auto_shape(ShapeType.ELLIPSE, 360, 80, 140, 140)
+        sequence = slide.timeline.main_sequence
+        sequence.add_effect(first, anim.EffectType.FADE, anim.EffectSubtype.NONE, anim.EffectTriggerType.ON_CLICK)
+        sequence.add_effect(second, anim.EffectType.FLY, anim.EffectSubtype.LEFT, anim.EffectTriggerType.AFTER_PREVIOUS)
+        presentation.save("output_animated_shapes.pptx", SaveFormat.PPTX)
+
+    with Presentation("output_animated_shapes.pptx") as reloaded:
+        sequence = reloaded.slides[0].timeline.main_sequence
+        effects = [(sequence[i].type.name, sequence[i].subtype.name) for i in range(sequence.count)]
+    print("effects:", effects)
+    assert effects == [("FADE", "NONE"), ("FLY", "LEFT")]
+  code_sha256: a4b35ce609e86634c677c94aa901c1ee2f093b0a389c658e5949b59db3cffdd0
+- kind: upstream-sample
+  title: Set solid and gradient slide backgrounds
+  description: Gives the first slide a solid background colour and a second slide a two-stop linear gradient, saves and prints each slide's background fill read back.
+  symbols:
+  - BackgroundType.OWN_BACKGROUND
+  - FillType
+  - GradientShape
+  - Slide.background
+  - Color
+  source:
+    path: tests/test_background.py
+    commit: 4e63447ba79d1c27a5192844847d9f872c5b92ad
+    license: MIT
+    adaptation: The solid and gradient background tests became one program that saves, reloads and prints both backgrounds.
+  code: |
+    from aspose.slides_foss import BackgroundType, FillType, GradientShape, Presentation
+    from aspose.slides_foss.drawing import Color
+    from aspose.slides_foss.export import SaveFormat
+
+    with Presentation() as presentation:
+        first = presentation.slides[0]
+        first.background.type = BackgroundType.OWN_BACKGROUND
+        first.background.fill_format.fill_type = FillType.SOLID
+        first.background.fill_format.solid_fill_color.color = Color.from_argb(255, 20, 40, 90)
+
+        presentation.slides.add_empty_slide(presentation.layout_slides[0])
+        second = presentation.slides[1]
+        second.background.type = BackgroundType.OWN_BACKGROUND
+        second.background.fill_format.fill_type = FillType.GRADIENT
+        gradient = second.background.fill_format.gradient_format
+        gradient.gradient_shape = GradientShape.LINEAR
+        gradient.linear_gradient_angle = 90
+        gradient.gradient_stops.add(0.0, Color.white)
+        gradient.gradient_stops.add(1.0, Color.blue)
+        presentation.save("output_slide_backgrounds.pptx", SaveFormat.PPTX)
+
+    with Presentation("output_slide_backgrounds.pptx") as reloaded:
+        fills = [slide.background.fill_format.fill_type for slide in reloaded.slides]
+        colour = reloaded.slides[0].background.fill_format.solid_fill_color.color
+    print("fills:", [fill.name for fill in fills], "first colour:", (colour.r, colour.g, colour.b))
+    assert fills == [FillType.SOLID, FillType.GRADIENT]
+  code_sha256: 67196b5553be3be5e9bd9ecc815310ef00d0dc51051d116edbc383538a6201d7
+- kind: upstream-sample
+  title: Change a presentation's theme colors and fonts
+  description: Renames the master theme, replaces its first accent colour and the body font, saves and prints the theme values read back.
+  symbols:
+  - Presentation.master_theme
+  - ColorScheme.accent1
+  - FontScheme.minor
+  - FontData
+  source:
+    path: tests/test_theme.py
+    commit: 4e63447ba79d1c27a5192844847d9f872c5b92ad
+    license: MIT
+    adaptation: The theme name, colour scheme and font scheme round-trip tests became one program.
+  code: |
+    from aspose.slides_foss import Presentation, ShapeType
+    from aspose.slides_foss.FontData import FontData
+    from aspose.slides_foss.drawing import Color
+    from aspose.slides_foss.export import SaveFormat
+
+    with Presentation() as presentation:
+        theme = presentation.master_theme
+        theme.name = "Company Theme"
+        theme.color_scheme.accent1.color = Color.from_argb(255, 200, 60, 20)
+        theme.font_scheme.minor.latin_font = FontData("Georgia")
+        presentation.slides[0].shapes.add_auto_shape(ShapeType.RECTANGLE, 80, 80, 300, 120).text_frame.text = "Themed"
+        presentation.save("output_custom_theme.pptx", SaveFormat.PPTX)
+
+    with Presentation("output_custom_theme.pptx") as reloaded:
+        theme = reloaded.master_theme
+        accent = theme.color_scheme.accent1.color
+        font = theme.font_scheme.minor.latin_font.font_name
+        name = theme.name
+    print("theme:", name, "| accent1:", (accent.r, accent.g, accent.b), "| body font:", font)
+    assert name == "Company Theme" and (accent.r, accent.g, accent.b) == (200, 60, 20) and font == "Georgia"
+  code_sha256: e215392a0807ddfe8c56ccb45ff60d2b66a48e311fc6d1a2eb99408b89fe8048
+- kind: upstream-sample
+  title: Format paragraphs with alignment, indent, spacing and numbering
+  description: Writes three paragraphs into a text box, centres the heading, gives the others numbered bullets with a left margin and spacing, saves and prints the paragraph settings read back.
+  symbols:
+  - ParagraphFormat.alignment
+  - ParagraphFormat.bullet
+  - ParagraphFormat.margin_left
+  - ParagraphFormat.space_before
+  - BulletType.NUMBERED
+  - TextAlignment.CENTER
+  source:
+    path: tests/test_text_formatting.py
+    commit: 4e63447ba79d1c27a5192844847d9f872c5b92ad
+    license: MIT
+    adaptation: The paragraph alignment test became one program that also numbers the paragraphs, sets margin, indent and spacing and reads them back from the saved file.
+  code: |
+    from aspose.slides_foss import BulletType, NumberedBulletStyle, Presentation, ShapeType, TextAlignment
+    from aspose.slides_foss.export import SaveFormat
+
+    with Presentation() as presentation:
+        slide = presentation.slides[0]
+        slide.shapes.clear()
+        box = slide.shapes.add_auto_shape(ShapeType.RECTANGLE, 50, 50, 500, 250)
+        box.text_frame.text = "Release checklist\nRun the tests\nTag the version"
+        paragraphs = list(box.text_frame.paragraphs)
+        paragraphs[0].paragraph_format.alignment = TextAlignment.CENTER
+        for paragraph in paragraphs[1:]:
+            formatting = paragraph.paragraph_format
+            formatting.alignment = TextAlignment.LEFT
+            formatting.bullet.type = BulletType.NUMBERED
+            formatting.bullet.numbered_bullet_style = NumberedBulletStyle.BULLET_ARABIC_PERIOD
+            formatting.margin_left = 36
+            formatting.indent = -18
+            formatting.space_before = 6
+        presentation.save("output_formatted_paragraphs.pptx", SaveFormat.PPTX)
+
+    with Presentation("output_formatted_paragraphs.pptx") as reloaded:
+        read = [
+            (p.text, p.paragraph_format.alignment.name, p.paragraph_format.margin_left, p.paragraph_format.bullet.type.name)
+            for p in reloaded.slides[0].shapes[0].text_frame.paragraphs
+        ]
+    for line in read:
+        print(line)
+    assert read[0][1] == "CENTER" and read[2][3] == "NUMBERED"
+  code_sha256: 409a9872002a555203710c976fd91d5100f87fbb8e3f78bb402633688e89fd67
+- kind: upstream-sample
+  title: Format shape outline width, dash style and arrowheads
+  description: Gives a rectangle a thick dashed coloured outline and a straight connector arrowheads at both ends, saves and prints the line settings read back.
+  symbols:
+  - LineFormat.width
+  - LineFormat.dash_style
+  - LineFormat.end_arrowhead_style
+  - LineDashStyle.DASH
+  - LineArrowheadStyle
+  source:
+    path: tests/test_line_format.py
+    commit: 4e63447ba79d1c27a5192844847d9f872c5b92ad
+    license: MIT
+    adaptation: The dash style and width tests became one program that also sets connector arrowheads and reloads the file.
+  code: |
+    from aspose.slides_foss import FillType, LineArrowheadStyle, LineDashStyle, Presentation, ShapeType
+    from aspose.slides_foss.drawing import Color
+    from aspose.slides_foss.export import SaveFormat
+
+    with Presentation() as presentation:
+        slide = presentation.slides[0]
+        slide.shapes.clear()
+        box = slide.shapes.add_auto_shape(ShapeType.RECTANGLE, 60, 60, 260, 120)
+        box.line_format.width = 4
+        box.line_format.dash_style = LineDashStyle.DASH
+        box.line_format.fill_format.fill_type = FillType.SOLID
+        box.line_format.fill_format.solid_fill_color.color = Color.dark_red
+
+        arrow = slide.shapes.add_connector(ShapeType.STRAIGHT_CONNECTOR1, 60, 260, 360, 10)
+        arrow.line_format.width = 2
+        arrow.line_format.begin_arrowhead_style = LineArrowheadStyle.OVAL
+        arrow.line_format.end_arrowhead_style = LineArrowheadStyle.TRIANGLE
+        presentation.save("output_outlines_and_arrows.pptx", SaveFormat.PPTX)
+
+    with Presentation("output_outlines_and_arrows.pptx") as reloaded:
+        box, arrow = reloaded.slides[0].shapes[0], reloaded.slides[0].shapes[1]
+        width, dash = box.line_format.width, box.line_format.dash_style
+        ends = (arrow.line_format.begin_arrowhead_style, arrow.line_format.end_arrowhead_style)
+    print("box outline:", width, "pt", dash.name, "| arrow ends:", [end.name for end in ends])
+    assert dash == LineDashStyle.DASH and ends[1] == LineArrowheadStyle.TRIANGLE
+  code_sha256: 74c52f8bbfa411baa6ece5aff9956086a0c8234b4f13cc8eb6d2111859207d89
+- kind: upstream-sample
+  title: Add drop shadow and glow effects to shapes
+  description: Enables an outer shadow on one shape and a glow on another, sets their properties and colours, saves and prints the effect values read back.
+  symbols:
+  - EffectFormat.enable_outer_shadow_effect
+  - EffectFormat.enable_glow_effect
+  - Shape.effect_format
+  - Color
+  source:
+    path: tests/test_effect_format.py
+    commit: 4e63447ba79d1c27a5192844847d9f872c5b92ad
+    license: MIT
+    adaptation: The outer shadow and glow tests became one program that saves and reloads both effects.
+  code: |
+    from aspose.slides_foss import Presentation, ShapeType
+    from aspose.slides_foss.drawing import Color
+    from aspose.slides_foss.export import SaveFormat
+
+    with Presentation() as presentation:
+        slide = presentation.slides[0]
+        slide.shapes.clear()
+        card = slide.shapes.add_auto_shape(ShapeType.RECTANGLE, 80, 80, 220, 110)
+        card.effect_format.enable_outer_shadow_effect()
+        shadow = card.effect_format.outer_shadow_effect
+        shadow.blur_radius = 10
+        shadow.direction = 45
+        shadow.distance = 8
+        shadow.shadow_color.color = Color.from_argb(128, 0, 0, 0)
+
+        badge = slide.shapes.add_auto_shape(ShapeType.ELLIPSE, 380, 80, 140, 140)
+        badge.effect_format.enable_glow_effect()
+        badge.effect_format.glow_effect.radius = 15
+        badge.effect_format.glow_effect.color.color = Color.gold
+        presentation.save("output_shadow_and_glow.pptx", SaveFormat.PPTX)
+
+    with Presentation("output_shadow_and_glow.pptx") as reloaded:
+        shadow = reloaded.slides[0].shapes[0].effect_format.outer_shadow_effect
+        glow = reloaded.slides[0].shapes[1].effect_format.glow_effect
+        values = (shadow.blur_radius, shadow.direction, shadow.distance, glow.radius)
+    print("shadow blur, direction, distance, glow radius:", values)
+    assert values == (10, 45, 8, 15)
+  code_sha256: 26877330d50da53db3ee782a08a9a0e256b6f2c363a1553c08eb30441fd52b37

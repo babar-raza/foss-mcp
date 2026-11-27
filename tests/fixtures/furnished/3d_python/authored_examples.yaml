@@ -161,3 +161,287 @@ examples:
     assert dotted == 0.0
     print("OK")
   code_sha256: "be11e42d2a916759a531d0b155c203d724a3d70c2e4caa39f06a86bad47e1075"
+- kind: upstream-sample
+  title: Save a model to a file, then load or reimport it
+  description: Saves a one-triangle scene to an STL file, then reloads it two ways - Scene.from_file builds a new scene from the file in one call, and Scene.open reimports the same file into an existing scene, replacing what it held - and confirms the polygon survives each reload.
+  symbols:
+  - Scene
+  - Scene.save
+  - Scene.from_file
+  - Scene.open
+  - Mesh
+  - Mesh.create_polygon
+  - Node.create_child_node
+  source:
+    path: tests/test_scene_save_stl.py
+    commit: 65b1f577c0f16d0d9112bb6c1153d3024543ac02
+    license: MIT
+    adaptation: The unittest round-trip test_roundtrip_file became a standalone program that builds the mesh through the public control_points collection, writes to the temp directory, also reloads with Scene.open and prints the reloaded counts.
+  code: |
+    import os
+    import tempfile
+
+    from aspose.threed import Scene
+    from aspose.threed.entities import Mesh
+    from aspose.threed.utilities import Vector4
+
+    mesh = Mesh("triangle")
+    for x, y in ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0)):
+        mesh.control_points.add(Vector4(x, y, 0.0, 1.0))
+    mesh.create_polygon(0, 1, 2)
+
+    scene = Scene()
+    scene.root_node.create_child_node("triangle", entity=mesh)
+
+    path = os.path.join(tempfile.mkdtemp(), "output_triangle.stl")
+    scene.save(path)  # the file extension selects the format
+    print("saved bytes:", os.path.getsize(path))
+
+    # Load: Scene.from_file builds a new scene from the file in one call.
+    loaded = Scene.from_file(path)
+    node = loaded.root_node.child_nodes[0]
+    print("loaded polygons:", node.entity.polygon_count)
+    assert node.entity.polygon_count == 1
+
+    # Reimport: Scene.open reads a file into an existing scene and replaces its content.
+    existing = Scene()
+    existing.root_node.create_child_node("old content")
+    existing.open(path)
+    print("nodes after reimport:", len(existing.root_node.child_nodes))
+    print("reimported polygons:", existing.root_node.child_nodes[0].entity.polygon_count)
+    assert len(existing.root_node.child_nodes) == 1
+    assert existing.root_node.child_nodes[0].entity.polygon_count == 1
+  code_sha256: 23ffd3988e2bfcab47ef4620acd5be991c6e09c11e4cc942c60e95e78e1b68c3
+- kind: upstream-sample
+  title: Move, rotate and scale nodes, then read world positions
+  description: 'Places a child node under a translated, rotated and scaled parent with Transform.translation, Transform.scaling and Quaternion.from_angle_axis, and prints each node''s world position from global_transform. Set rotation with a quaternion: assigning Transform.euler_angles raises TypeError in this release.'
+  symbols:
+  - Scene
+  - Node.create_child_node
+  - Transform.translation
+  - Transform.rotation
+  - Transform.scaling
+  - Quaternion.from_angle_axis
+  - Node.global_transform
+  source:
+    path: README.md
+    commit: 65b1f577c0f16d0d9112bb6c1153d3024543ac02
+    license: MIT
+    adaptation: The README transform snippet drops its failing OBJ save, adds a quaternion rotation and prints world positions.
+  code: |
+    import math
+
+    from aspose.threed import Scene
+    from aspose.threed.entities import Box
+    from aspose.threed.utilities import Quaternion, Vector3
+
+    scene = Scene()
+    table = scene.root_node.create_child_node("table", entity=Box().to_mesh())
+    table.transform.translation = Vector3(10.0, 0.0, 0.0)
+    table.transform.scaling = Vector3(2.0, 2.0, 2.0)
+    table.transform.rotation = Quaternion.from_angle_axis(math.pi / 2, Vector3(0.0, 0.0, 1.0))  # 90 degrees about Z
+
+    lamp = table.create_child_node("lamp", entity=Box().to_mesh())
+    lamp.transform.translation = Vector3(1.0, 0.0, 0.0)
+
+    for node in (table, lamp):
+        local = node.transform.translation
+        world = node.global_transform.translation
+        position = (round(world.x, 6), round(world.y, 6), round(world.z, 6))
+        print(node.name, "local", (local.x, local.y, local.z), "world", position)
+
+    assert position == (10.0, 2.0, 0.0)
+  code_sha256: 43caa57d7594bd081c1e71bcdb604ee7afd01b2f60c72f68f4ab1045cb0d4f10
+- kind: upstream-sample
+  title: Add normals, UVs and vertex colors to a mesh
+  description: Builds a quad mesh, adds a VertexElementNormal layer with add_element, a diffuse UV layer with create_element_uv and a vertex color layer, then exports the mesh as glTF JSON and prints which attributes were written.
+  symbols:
+  - Mesh
+  - VertexElementNormal
+  - Mesh.add_element
+  - Mesh.create_element_uv
+  - VertexElementVertexColor
+  - MappingMode.CONTROL_POINT
+  source:
+    path: tests/test_gltf_exporter.py
+    commit: 65b1f577c0f16d0d9112bb6c1153d3024543ac02
+    license: MIT
+    adaptation: The export-with-normals test became a program that also adds UV and color layers and prints the glTF attributes.
+  code: |
+    import json
+    from pathlib import Path
+
+    from aspose.threed import Scene
+    from aspose.threed.entities import MappingMode, Mesh, TextureMapping, VertexElementNormal, VertexElementVertexColor
+    from aspose.threed.utilities import Vector4
+    from aspose.threed.utilities.FVector4 import FVector4
+
+    mesh = Mesh("panel")
+    for x, y in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]:
+        mesh.control_points.add(Vector4(x, y, 0.0, 1.0))
+    mesh.create_polygon(0, 1, 2)
+    mesh.create_polygon(0, 2, 3)
+
+    # Use VertexElementNormal: the glTF exporter drops the layer mesh.create_element(NORMAL) returns.
+    normals = VertexElementNormal()
+    normals.set_data([FVector4(0.0, 0.0, 1.0, 0.0)] * 4)
+    mesh.add_element(normals)
+    uvs = mesh.create_element_uv(TextureMapping.DIFFUSE, MappingMode.CONTROL_POINT)
+    uvs.set_data([FVector4(x, y, 0.0, 0.0) for x, y in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]])
+    colors = VertexElementVertexColor()
+    colors.set_data([FVector4(1.0, 0.0, 0.0, 1.0)] * 4)
+    mesh.add_element(colors)
+
+    for element in mesh.vertex_elements:
+        print(type(element).__name__, len(element.data), "entries")
+
+    scene = Scene()
+    scene.root_node.create_child_node("panel", entity=mesh)
+    scene.save("output_panel_attributes.gltf")
+    attributes = json.loads(Path("output_panel_attributes.gltf").read_text(encoding="utf-8"))["meshes"][0]["primitives"][0]
+    print("glTF attributes:", sorted(attributes["attributes"]))
+    assert sorted(attributes["attributes"]) == ["COLOR_0", "NORMAL", "POSITION", "TEXCOORD_0"]
+  code_sha256: 7fa345e7e81655b6d094ba957cb9b9520f9e3b58b92464a9ac6a616fa4ee4ced
+- kind: upstream-sample
+  title: Load a glTF model and list its meshes
+  description: Writes a small glTF 2.0 file with an embedded buffer (two nodes, one a child, translations only), opens it with Scene.open and prints every node, its position, vertex count and triangle count.
+  symbols:
+  - Scene
+  - Scene.open
+  - Node.child_nodes
+  - Mesh.control_points
+  - Mesh.polygon_count
+  source:
+    path: tests/test_gltf_importer.py
+    commit: 65b1f577c0f16d0d9112bb6c1153d3024543ac02
+    license: MIT
+    adaptation: The glTF JSON importer test became a program that writes an indexed two-node file and walks the loaded scene.
+  code: |
+    import base64
+    import json
+    import struct
+    from pathlib import Path
+
+    from aspose.threed import Scene
+
+    positions = [(0.0, 0.0, 0.0), (2.0, 0.0, 0.0), (2.0, 2.0, 0.0), (0.0, 2.0, 0.0)]
+    indices = [0, 1, 2, 0, 2, 3]
+    vertex_bytes = b"".join(struct.pack("<3f", *point) for point in positions)
+    index_bytes = struct.pack("<6H", *indices)
+    buffer = vertex_bytes + index_bytes
+    model = {
+        "asset": {"version": "2.0"},
+        "scene": 0,
+        "scenes": [{"nodes": [0]}],
+        "nodes": [
+            {"name": "frame", "mesh": 0, "children": [1]},
+            {"name": "insert", "mesh": 0, "translation": [0.0, 0.0, 5.0]},
+        ],
+        "meshes": [{"name": "square", "primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}],
+        "accessors": [
+            {"bufferView": 0, "componentType": 5126, "count": 4, "type": "VEC3", "min": [0, 0, 0], "max": [2, 2, 0]},
+            {"bufferView": 1, "componentType": 5123, "count": 6, "type": "SCALAR"},
+        ],
+        "bufferViews": [
+            {"buffer": 0, "byteOffset": 0, "byteLength": len(vertex_bytes)},
+            {"buffer": 0, "byteOffset": len(vertex_bytes), "byteLength": len(index_bytes)},
+        ],
+        "buffers": [
+            {
+                "byteLength": len(buffer),
+                "uri": "data:application/octet-stream;base64," + base64.b64encode(buffer).decode("ascii"),
+            }
+        ],
+    }
+    Path("output_two_squares.gltf").write_text(json.dumps(model), encoding="utf-8")
+
+    scene = Scene()
+    scene.open("output_two_squares.gltf")
+
+
+    def walk(node, depth=0):
+        for child in node.child_nodes:
+            mesh = child.entity
+            print(
+                "  " * depth + child.name,
+                "z =", child.transform.translation.z,
+                "vertices:", len(mesh.control_points),
+                "triangles:", mesh.polygon_count,
+            )
+            walk(child, depth + 1)
+
+
+    walk(scene.root_node)
+    frame = scene.root_node.child_nodes[0]
+    assert frame.name == "frame" and frame.child_nodes[0].entity.polygon_count == 2
+  code_sha256: b26ec523c18a9478265185b639edc8cc713c08818946ee28060bf4e2e47d438f
+- kind: upstream-sample
+  title: Load a 3MF package and read its mesh
+  description: Produces 3MF bytes of a small pyramid in memory, opens them with Scene.open and prints the mesh's vertices and triangles; use scene.open("model.3mf") for a file. Coordinates are converted from the file's unit to metres.
+  symbols:
+  - Scene
+  - Scene.open
+  - ThreeMfLoadOptions
+  - ThreeMfSaveOptions
+  - Mesh.control_points
+  source:
+    path: tests/test_3mf_roundtrip.py
+    commit: 65b1f577c0f16d0d9112bb6c1153d3024543ac02
+    license: MIT
+    adaptation: The 3MF round-trip test now builds a pyramid, loads the in-memory package and prints the loaded geometry.
+  code: |
+    import io
+
+    from aspose.threed import Scene
+    from aspose.threed.entities import Mesh
+    from aspose.threed.formats import ThreeMfLoadOptions, ThreeMfSaveOptions
+    from aspose.threed.utilities import Vector4
+
+    # Sample input: a pyramid packaged as 3MF in memory. For a file: scene.open("model.3mf").
+    source = Scene()
+    mesh = Mesh("pyramid")
+    for point in [(0, 0, 0), (2, 0, 0), (2, 2, 0), (0, 2, 0), (1, 1, 1.5)]:
+        mesh.control_points.add(Vector4(*point, 1.0))
+    for face in [(0, 2, 1), (0, 3, 2), (0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)]:
+        mesh.create_polygon(*face)
+    source.root_node.create_child_node("pyramid", entity=mesh)
+    package = io.BytesIO()
+    source.save(package, ThreeMfSaveOptions())
+    package.seek(0)
+
+    scene = Scene()
+    scene.open(package, ThreeMfLoadOptions())
+    node = scene.root_node.child_nodes[0]
+    loaded = node.entity
+    top = max(point.z for point in loaded.control_points)
+    print("node:", node.name, "| vertices:", len(loaded.control_points), "| triangles:", loaded.polygon_count)
+    print("highest point:", round(top, 6))
+    assert loaded.polygon_count == 6 and abs(top - 1.5) < 1e-6
+  code_sha256: c4f04257077828dbdb40621212a7c506fab5fad62de8cba2dd09497b3e0ddfe5
+- title: Add an orthographic camera node to a scene
+  description: 'Creates a Camera with the orthographic projection type, attaches it to a node placed above the model and prints the scene''s nodes. Only the projection type is stored by this release: the near, far and field of view settings ignore assignments.'
+  symbols:
+  - Camera
+  - Camera.projection_type
+  - ProjectionType
+  - Node.create_child_node
+  - Transform.translation
+  code: |
+    # Authored example: place an orthographic camera in a scene.
+    from aspose.threed import Scene
+    from aspose.threed.entities import Box, Camera, ProjectionType
+    from aspose.threed.utilities import Vector3
+
+    scene = Scene()
+    scene.root_node.create_child_node("model", entity=Box().to_mesh())
+
+    camera = Camera("top view", ProjectionType.ORTHOGRAPHIC)
+    camera_node = scene.root_node.create_child_node("camera", entity=camera)
+    camera_node.transform.translation = Vector3(0.0, 0.0, 10.0)
+
+    for node in scene.root_node.child_nodes:
+        position = node.transform.translation
+        print(node.name, type(node.entity).__name__, "at", (position.x, position.y, position.z))
+    print("projection:", camera_node.entity.projection_type)
+    assert str(camera_node.entity.projection_type) == str(ProjectionType.ORTHOGRAPHIC)
+  code_sha256: 673d61d8707ac5380677eaab7fc7e0ae6cc4e91266a484f5742321a8b3d0c81a
