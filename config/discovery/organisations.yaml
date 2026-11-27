@@ -1,0 +1,53 @@
+# Upstream organisations that automated discovery watches (scripts/refresh, `refresh.py discover`).
+# Every public repository of each organisation is listed and classified by config/discovery/rules.yaml.
+# Discovery also looks for NEW organisations (search plus name probes below) and reports any it finds that
+# are not listed here; adding one is a reviewed change to this file.
+org_pattern: "^aspose-[a-z0-9]+(?:-[a-z0-9]+)*-foss$"
+
+organisations:
+  - aspose-3d-foss
+  - aspose-barcode-foss
+  - aspose-cad-foss
+  - aspose-cells-foss
+  - aspose-diagram-foss
+  - aspose-drawing-foss
+  - aspose-email-foss
+  - aspose-finance-foss
+  - aspose-font-foss
+  - aspose-gis-foss
+  - aspose-html-foss
+  - aspose-imaging-foss
+  - aspose-medical-foss
+  - aspose-note-foss
+  - aspose-ocr-foss
+  - aspose-omr-foss
+  - aspose-page-foss
+  - aspose-pdf-foss
+  - aspose-psd-foss
+  - aspose-pub-foss
+  - aspose-slides-foss
+  - aspose-svg-foss
+  - aspose-tasks-foss
+  - aspose-tex-foss
+  - aspose-words-foss
+  - aspose-zip-foss
+
+new_organisation_detection:
+  # GitHub's anonymous search API (its own budget of 10 requests a minute, separate from the 60 an hour core API).
+  search_queries:
+    - "foss+aspose+type:org"
+  # Names probed with one anonymous HEAD request each (https://github.com/aspose-<family>-foss), so an
+  # organisation the search index misses is still found. aspose-css-foss did not exist on 2026-11-27.
+  probe_families:
+    - ai
+    - audio
+    - css
+    - cli
+    - core
+    - epub
+    - image
+    - llm
+    - markdown
+    - total
+    - video
+    - xps

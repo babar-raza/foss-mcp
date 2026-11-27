@@ -1,0 +1,55 @@
+# Keyword heuristic that flags upstream changes since a served library's indexed commit as possible security or
+# data-loss fixes (`refresh.py check-updates`). It reads commit messages, added changelog lines and release notes -
+# upstream text, treated only as data.
+#
+# LIMITS (also printed in every report):
+#   * a match means "a person should read this", never "this is a vulnerability" - upstream wording is not verified;
+#   * a fix described without these words is NOT flagged (false negatives are certain);
+#   * code is not read, so a security change with a neutral message is invisible;
+#   * unreleased fixes are only visible through commit messages and changelog lines;
+#   * a "strong" match is an explicit term (CVE, GHSA, security, data loss, corrupt, silently drop);
+#     a "weak" match is a related term that is often an ordinary change.
+changelog_file_pattern: "(?i)(?:^|/)(?:change[-_ ]?log|changes|release[-_ ]?notes|history)[^/]*\\.(?:md|markdown|txt|rst)$"
+max_changelog_lines: 4000
+max_examples_per_library: 12
+
+categories:
+  security:
+    # A new-feature commit that uses a security word is not a fix: its strong match counts as weak.
+    downgrade: ["^feat(?:\\([^)]*\\))?!?:"]
+    strong:
+      - "(?i)\\bCVE-\\d{4}-\\d{3,}"
+      - "(?i)\\bGHSA(?:-[0-9a-z]{4}){3}\\b"
+      - "(?i)\\bsecurity\\b(?![- ]handler)"
+      - "(?i)\\bvulnerab"
+      - "\\bXXE\\b"
+      - "(?i)\\bpath[- ]traversal\\b"
+      - "(?i)\\bzip[- ]?slip\\b"
+      - "(?i)\\bremote code execution\\b"
+      - "(?i)\\bdecompression bomb\\b"
+      - "(?i)\\bredact\\w*[^.\\n]{0,100}\\b(?:recoverable|leak\\w*|remain\\w*|escape\\w*|still)\\b"
+      - "(?i)\\b(?:signature|password|encrypt\\w*|permission)\\w*[^.\\n]{0,80}\\b(?:bypass\\w*|ignored|unchecked|not (?:checked|verified|validated))\\b"
+      - "(?i)(?:verif|validat)\\w*[^\\n]{0,60}\\b(?:always (?:returns? |reports? )?\\W{0,2}(?:true|succe|valid)|unconditionally)"
+    weak:
+      - "(?i)\\binjection\\b"
+      - "(?i)\\b(?:denial[- ]of[- ]service|DoS)\\b"
+      - "(?i)\\bstack overflow\\b"
+      - "(?i)\\b(?:infinite loop|unbounded)\\b"
+      - "(?i)\\b(?:buffer overflow|use[- ]after[- ]free|out[- ]of[- ]bounds)\\b"
+      - "(?i)\\bsanitiz"
+      - "(?i)\\bredact"
+      - "(?i)\\bunsafe deserializ"
+  data_loss:
+    strong:
+      - "(?i)\\bdata[- ]loss\\b"
+      - "(?i)\\bcorrupt(?:s|ed|ion|ing)?\\b"
+      - "(?i)\\bsilent(?:ly)?\\b[^.\\n]{0,40}\\b(?:drop\\w*|discard\\w*|los[ets]\\w*|delet\\w*|truncat\\w*|overwr\\w*|eras\\w*|remov\\w*)"
+      - "(?i)\\b(?:drop(?:s|ped|ping)?|delet(?:es|ed|ing)|discard(?:s|ed|ing)?|eras(?:es|ed|ing)|los(?:es|t|ing))\\b[^.\\n]{0,80}\\b(?:on|when|during|after)\\b[^.\\n]{0,20}\\b(?:sav\\w*|load\\w*|round[- ]?trip\\w*|convert\\w*|merg\\w*)"
+      - "(?i)\\blost on (?:save|load|round[- ]?trip)\\b"
+      - "(?i)\\b(?:erased|erases|destroyed|destroys|wiped|wipes)\\b[^.\\n]{0,60}\\b(?:forms?|pages?|documents?|files?|data|content|fields?|annotations?|values?|worksheets?|sheets?)\\b"
+    weak:
+      - "(?i)\\bround[- ]?trip"
+      - "(?i)\\btruncat"
+      - "(?i)\\boverwr(?:ite|ites|itten|iting|ote)"
+      - "(?i)\\bpreserv"
+      - "(?i)\\b(?:erase[sd]?|destroy\\w*|wipe[sd]?|lost|loses)\\b"

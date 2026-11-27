@@ -1,0 +1,109 @@
+# Deterministic classification of upstream repositories (scripts/refresh/refreshlib/classify.py).
+# The same collected facts and the same rules always give the same class and the same reasons.
+#
+# Order of the rules (the first matching class wins):
+#   1. served               the repository is named by a chart pilot or a config/products manifest;
+#   2. not_a_product        by name (below), or no library source in any known language;
+#   3. unsupported_platform the platform is not one this project serves;
+#   4. not_yet              a requirement below fails (every failing requirement is listed);
+#   5. launchable           everything required holds (warnings are listed, they do not block).
+version: 1
+
+supported_platforms: [cpp, go, java, net, python, rust, typescript]
+
+# Platform from the repository name, first match wins; otherwise from GitHub's primary language.
+platform_name_patterns:
+  - {platform: net, pattern: "(?i)for[-_.]*\\.?net(?:$|[-_.])"}
+  - {platform: typescript, pattern: "(?i)for[-_.]*typescript(?:$|[-_.])"}
+  - {platform: nodejs, pattern: "(?i)for[-_.]*node(?:\\.?js)?(?:$|[-_.])"}
+  - {platform: javascript, pattern: "(?i)for[-_.]*javascript(?:$|[-_.])"}
+  - {platform: java, pattern: "(?i)for[-_.]*java(?:$|[-_.])"}
+  - {platform: python, pattern: "(?i)for[-_.]*python(?:$|[-_.])"}
+  - {platform: cpp, pattern: "(?i)for[-_.]*(?:cpp|c\\+\\+)(?:$|[-_.])"}
+  - {platform: go, pattern: "(?i)for[-_.]*go(?:$|[-_.])"}
+  - {platform: rust, pattern: "(?i)for[-_.]*rust(?:$|[-_.])"}
+  - {platform: php, pattern: "(?i)for[-_.]*php(?:$|[-_.])"}
+
+language_platforms:
+  "C#": net
+  "C++": cpp
+  Go: go
+  Java: java
+  JavaScript: javascript
+  PHP: php
+  Python: python
+  Rust: rust
+  TypeScript: typescript
+
+not_a_product:
+  names: [".github"]
+  # A wrapper server around a library is not a library.
+  name_patterns: ["(?i)[-_.]mcp$"]
+
+source:
+  # Library source files per platform. Test, example, sample, vendored and build-output folders never count.
+  extensions:
+    cpp: [".cpp", ".cc", ".cxx", ".h", ".hpp"]
+    go: [".go"]
+    java: [".java"]
+    javascript: [".js", ".mjs"]
+    net: [".cs"]
+    php: [".php"]
+    python: [".py"]
+    rust: [".rs"]
+    typescript: [".ts", ".tsx"]
+  excluded_dirs:
+    [test, tests, testing, example, examples, _examples, sample, samples, apiexamples, docs, doc, vendor,
+     third_party, thirdparty, node_modules, obj, bin, dist, build, benchmark, benchmarks, legacy, ".github"]
+  excluded_file_patterns: ["_test\\.go$", "\\.d\\.ts$"]
+  minimum_files: 5
+
+licence:
+  # A licence file at the root or in a License/ folder (any spelling).
+  file_pattern: "(?i)^(?:licen[sc]es?/)?(?:licen[sc]e|copying)(?:[-_.][a-z0-9]+)*$"
+  permissive_markers:
+    MIT: "Permission is hereby granted, free of charge"
+    Apache-2.0: "Apache License[\\s\\S]{0,80}Version 2\\.0"
+    BSD: "Redistribution and use in source and binary forms"
+  # Any other licence file in the tree whose name carries one of these words raises a warning.
+  restrictive_name_pattern: "(?i)(?:agpl|(?<![a-z])gpl|lgpl|proprietary|eula)"
+
+readme:
+  minimum_bytes: 500
+
+# Build manifest per platform: a path (repository root) or a file-name pattern searched outside excluded dirs.
+build_manifests:
+  cpp: ["(?i)^(?:[^/]+/)?CMakeLists\\.txt$"]
+  go: ["^go\\.mod$"]
+  java: ["^pom\\.xml$", "^build\\.gradle(?:\\.kts)?$"]
+  javascript: ["^package\\.json$"]
+  net: ["(?i)\\.csproj$"]
+  php: ["^composer\\.json$"]
+  python: ["^pyproject\\.toml$", "^setup\\.py$"]
+  rust: ["^Cargo\\.toml$"]
+  typescript: ["^package\\.json$"]
+
+# Package names tried when the manifest declares none. {family} is the organisation's family word,
+# {Family} the display name from config/discovery/onboarding.yaml.
+registry:
+  ecosystems: {cpp: nuget, go: go, java: maven, javascript: npm, net: nuget, php: packagist, python: pypi,
+               rust: cargo, typescript: npm}
+  guesses:
+    cpp: ["Aspose.{Family}.Cpp.FOSS"]
+    java: ["org.aspose:aspose-{family}-foss"]
+    javascript: ["aspose-{family}-foss"]
+    net: ["Aspose.{Family}.FOSS"]
+    python: ["aspose-{family}-foss"]
+    rust: ["aspose-{family}-foss", "aspose-{family}-foss-rust"]
+    typescript: ["@asposefoss/{family}", "aspose-{family}-foss"]
+
+warnings:
+  # Example projects that reference a commercial (non-FOSS) package must be excluded from served examples.
+  commercial_reference_pattern: "PackageReference\\s+Include=\"Aspose\\.(?![A-Za-z0-9.]*FOSS)[A-Za-z0-9.]+\""
+  # Font files named after proprietary system fonts: their licence needs a person's check.
+  suspect_asset_pattern: "(?i)(?:^|/)(?:arial|calibri|cambria|mingliu|msgothic|msmincho|simsun|tahoma|times|verdana|segoe)[a-z0-9 _-]*\\.(?:ttf|ttc|otf)$"
+  pre_release_version_pattern: "(?i)(?:\\.|-)?(?:dev|alpha|beta|rc|preview)\\.?\\d*$"
+  large_file_count: 2000
+
+# Ordering of launchable repositories (higher first; ties by repository name). Informative only.
+readiness_points: {published: 40, tagged: 20, examples: 15, tests: 10, aspose_org_listed: 15, per_warning: -2}

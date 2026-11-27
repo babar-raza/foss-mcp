@@ -1,0 +1,112 @@
+# What `refresh.py prepare` writes when it onboards a new library or moves a pin, and which checks it runs.
+# Everything here is a default the proposal records; a person reviews the proposal before anything is published.
+
+# Family word (from the organisation name) -> display name. A family missing here stops onboarding with a
+# manual item: the name is public text and is never invented.
+family_display:
+  3d: 3D
+  barcode: Barcode
+  cad: CAD
+  cells: Cells
+  diagram: Diagram
+  drawing: Drawing
+  email: Email
+  finance: Finance
+  font: Font
+  gis: GIS
+  html: HTML
+  imaging: Imaging
+  medical: Medical
+  note: Note
+  ocr: OCR
+  omr: OMR
+  page: Page
+  pdf: PDF
+  psd: PSD
+  pub: PUB
+  slides: Slides
+  svg: SVG
+  tasks: Tasks
+  tex: TeX
+  words: Words
+  zip: ZIP
+
+# New product manifest defaults.
+schedule:
+  cron: "0 6 * * *"
+  timezone: UTC
+storage_topology: embedded
+
+# The chart's library.platform spelling per platform.
+library_platform: {cpp: cpp, go: go, java: java, net: dotnet, python: python, rust: rust, typescript: typescript}
+
+# Which release cohort (scripts/release/regenerate_local.py COHORTS) a new pilot joins.
+cohort: {python: C1, net: C2, java: C3, typescript: C4, go: C5, rust: C5, cpp: C5}
+
+# maxTypes is the extracted type count (nothing cut), never below the project default of 300. Above the ceiling a
+# person must choose a cap (memory and image size were never measured that high).
+max_types_default: 300
+max_types_ceiling: 1500
+
+# Ingestion containers. The default memory cap is the chart's; a pilot with ingestionMemoryLimit uses that.
+ingestion_image: foss-mcp-ingestion:regen
+container_cpus: "2"
+container_pids: 2048
+# A run needing more than 4 GB starts only when this much host memory is free.
+free_memory_required_gb_for_large: 12
+container_timeout_minutes: 60
+
+# The data ceiling for infra/demo-manifests (DECISION_LOG 2026-11-26, 100 MB). The test file named here owns the
+# number; the value below is used only when that constant cannot be read.
+size_ceiling_file: tests/deploy/test_compact_demo_manifests.py
+size_ceiling_constant: LEAN_CEILING_BYTES
+size_ceiling_bytes: 100000000
+
+# Files a proposal may never touch (the gate, its configuration, governance and hooks).
+protected_paths:
+  - scripts/refresh/
+  - tests/refresh/
+  - config/discovery/
+  - .github/
+  - .githooks/
+  - .claude/
+  - .gitattributes
+  - .gitignore
+  - AGENTS.md
+  - ops/
+  - project/
+  - plans/
+  - evidence/
+  - schemas/
+
+# Offline checks run in the prepared worktree (never tests/e2e, never the whole suite). A file that does not
+# exist in the base revision is skipped and recorded.
+tests:
+  - tests/schemas/test_product_manifest_schema.py
+  - tests/config
+  - tests/deploy/test_pilot_roster.py
+  - tests/deploy/test_pilots.py
+  - tests/deploy/test_chart_max_types.py
+  - tests/deploy/test_demo_compose.py
+  - tests/deploy/test_fleet_consistency.py
+  - tests/deploy/test_compact_demo_manifests.py
+  - tests/deploy/test_demo_manifests_sidecars.py
+  - tests/deploy/test_product_reference_sidecars_are_current.py
+  - tests/deploy/test_regenerate_local.py
+  - tests/deploy/test_served_coverage_matches_fixtures.py
+  - tests/deploy/test_verified_examples_coverage.py
+  - tests/deploy/test_verified_example_vectors.py
+  - tests/deploy/test_readme_matches_release.py
+  - tests/infra/test_helm_pilots_match_compose.py
+  - tests/infra/test_hosting_config.py
+  - tests/infra/test_ingestion_image_fixtures.py
+  - tests/infra/test_furnished_fixtures_valid.py
+  - tests/infra/test_verification_cache_committed.py
+  - tests/infra/test_helm_ingestion_memory.py
+  - tests/mcp/test_handshake_identity.py
+  - tests/extraction/test_docs_identifiers_resolve.py
+  - tests/conformance
+  - tests/test_unwired_modules.py
+  - tests/test_layout.py
+  - tests/test_repo_hygiene.py
+test_timeout_minutes: 40

@@ -1,0 +1,47 @@
+name: Product discovery
+
+# Scheduled, read-only detection (operator decision 2026-11-26, "prepare, you approve"). Once a day it lists the
+# upstream organisations, classifies every repository and checks every served library for upstream changes, then
+# compares both with the committed baseline (config/discovery/baseline.json). The report is the job summary; the
+# job fails when something needs attention (a new organisation or launchable repository, a served repository gone,
+# a new strong security signal) or when the run was incomplete. After acting on it, refresh the baseline with
+# `python scripts/refresh/refresh.py baseline --out config/discovery/baseline.json` and commit it.
+#
+# It uses no secret, requests no write permission, pushes nothing and opens no issue or pull request. All reads
+# are anonymous. Preparing and publishing a proposal never happen here: they need the build host (Docker and the
+# embedding gateway) and the operator's signed approval.
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: product-discovery
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install dependencies (hash-verified)
+        run: pip install --no-cache-dir --require-hashes -r requirements.lock
+
+      - name: Detect new products and upstream changes
+        run: >-
+          python scripts/refresh/refresh.py --home "$RUNNER_TEMP/refresh" detect
+          --baseline config/discovery/baseline.json
+          --summary "$GITHUB_STEP_SUMMARY"
+          --fail-on new_organisation,new_launchable,served_missing,new_security_signal,incomplete
