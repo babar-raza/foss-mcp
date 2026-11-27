@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "card": "TC-907",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-11-27T09:54:44Z",
+  "base_rev": "a473d7f1417007aed12a890210168501708f845e",
+  "head_rev": "570158265a36da2060d3bd836aa13aec266bbf67",
+  "card_sha256": "23b4547642f770ed70c76f3725f8a0a54ec08e6f7a0643ade43c6031e51378a8",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      ".github/workflows/product-discovery.yml",
+      "config/discovery/allowed_signers",
+      "config/discovery/baseline.json",
+      "config/discovery/onboarding.yaml",
+      "config/discovery/organisations.yaml",
+      "config/discovery/rules.yaml",
+      "config/discovery/update_signals.yaml",
+      "scripts/refresh/refresh.py",
+      "scripts/refresh/refreshlib/__init__.py",
+      "scripts/refresh/refreshlib/approval.py",
+      "scripts/refresh/refreshlib/bundle.py",
+      "scripts/refresh/refreshlib/classify.py",
+      "scripts/refresh/refreshlib/common.py",
+      "scripts/refresh/refreshlib/discover.py",
+      "scripts/refresh/refreshlib/facts.py",
+      "scripts/refresh/refreshlib/in_worktree.py",
+      "scripts/refresh/refreshlib/listing.py",
+      "scripts/refresh/refreshlib/net.py",
+      "scripts/refresh/refreshlib/onboard.py",
+      "scripts/refresh/refreshlib/prepare.py",
+      "scripts/refresh/refreshlib/registry.py",
+      "scripts/refresh/refreshlib/updates.py",
+      "tests/refresh/__init__.py",
+      "tests/refresh/conftest.py",
+      "tests/refresh/fixtures/replay/api_aspose-font-foss.json",
+      "tests/refresh/fixtures/replay/atom_pdf_go.xml",
+      "tests/refresh/fixtures/replay/go_pdf_list.txt",
+      "tests/refresh/fixtures/replay/index.json",
+      "tests/refresh/fixtures/replay/maven_psd.xml",
+      "tests/refresh/fixtures/replay/nuget_aspose.psd.foss.json",
+      "tests/refresh/fixtures/replay/orgpage_aspose-pdf-foss.html",
+      "tests/refresh/fixtures/replay/orgpage_aspose-psd-foss.html",
+      "tests/refresh/fixtures/replay/orgpage_aspose-slides-foss.html",
+      "tests/refresh/fixtures/replay/pypi_aspose-font-foss.json",
+      "tests/refresh/fixtures/replay/pypi_aspose-psd-foss.json",
+      "tests/refresh/fixtures/replay/search_orgs.json",
+      "tests/refresh/support.py",
+      "tests/refresh/test_approval.py",
+      "tests/refresh/test_classify.py",
+      "tests/refresh/test_cli_workflow.py",
+      "tests/refresh/test_discover.py",
+      "tests/refresh/test_onboard.py",
+      "tests/refresh/test_prepare.py",
+      "tests/refresh/test_updates.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/refresh tests/test_unwired_modules.py tests/test_layout.py tests/test_repo_hygiene.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 154.385,
+          "stdout_sha256": "14080c85994aee5d6e9594d0ed242e92e1c253dd8cb8a22d523b0a9991e826f8",
+          "tests": 172,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/refresh tests/test_unwired_modules.py tests/test_layout.py tests/test_repo_hygiene.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 136.318,
+          "stdout_sha256": "14080c85994aee5d6e9594d0ed242e92e1c253dd8cb8a22d523b0a9991e826f8",
+          "tests": 172,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import pathlib; p=pathlib.Path('scripts/refresh/refreshlib/approval.py'); s=p.read_text(encoding='utf-8'); old='    verify_signature(approval, signers, record['; assert s.count(old)==1; p.write_text(s.replace(old,'    (lambda *a: None)(approval, signers, record[',1),encoding='utf-8')\"\n",
+    "patch_sha256": "6a820ce53d70119faa6f7ac59ece6b44792cf1cbbbe8b258abff75338b767612",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M scripts/refresh/refreshlib/approval.py",
+      "?? .junit-0.xml"
+    ]
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}

@@ -1,0 +1,114 @@
+
+===== CLEAN RUN 1 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/refresh tests/test_unwired_modules.py tests/test_layout.py tests/test_repo_hygiene.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-mt_h67ns\.junit-0.xml"
+--- stdout ---
+........................................................................ [ 41%]
+........................................................................ [ 83%]
+............................                                             [100%]
+
+--- stderr ---
+
+
+===== CLEAN RUN 2 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/refresh tests/test_unwired_modules.py tests/test_layout.py tests/test_repo_hygiene.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-mt_h67ns\.junit-0.xml"
+--- stdout ---
+........................................................................ [ 41%]
+........................................................................ [ 83%]
+............................                                             [100%]
+
+--- stderr ---
+
+
+===== NEGATIVE CONTROL (checks MUST now fail) =====
+mutated: M scripts/refresh/refreshlib/approval.py, ?? .junit-0.xml
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/refresh tests/test_unwired_modules.py tests/test_layout.py tests/test_repo_hygiene.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-mt_h67ns\.junit-0.xml"
+--- stdout ---
+..F.........FFF......................................................... [ 41%]
+..F..................................................................... [ 83%]
+............................                                             [100%]
+================================== FAILURES ===================================
+_________ test_an_unsigned_record_is_refused_even_with_the_right_hash _________
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-8674/test_an_unsigned_record_is_ref0')
+
+    def test_an_unsigned_record_is_refused_even_with_the_right_hash(tmp_path: Path) -> None:
+        world = World(tmp_path)
+>       with pytest.raises(approval.ApprovalRefused, match="not signed"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ApprovalRefused
+
+tests\refresh\test_approval.py:138: Failed
+________________ test_a_record_edited_after_signing_is_refused ________________
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-8674/test_a_record_edited_after_sig0')
+
+    @needs_ssh
+    def test_a_record_edited_after_signing_is_refused(tmp_path: Path) -> None:
+        world = World(tmp_path)
+        record = world.sign(world.record(decision="reject"))
+        record.write_text(
+            record.read_text(encoding="utf-8").replace("reject", "approve"), encoding="utf-8", newline="\n"
+        )
+>       with pytest.raises(approval.ApprovalRefused, match="does not verify"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ApprovalRefused
+
+tests\refresh\test_approval.py:201: Failed
+_____ test_another_key_or_namespace_is_refused[stranger-foss-mcp-refresh] _____
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-8674/test_another_key_or_namespace_0')
+key = 'stranger', namespace = 'foss-mcp-refresh'
+
+    @needs_ssh
+    @pytest.mark.parametrize(("key", "namespace"), [("stranger", approval.NAMESPACE), ("operator", "git")])
+    def test_another_key_or_namespace_is_refused(tmp_path: Path, key: str, namespace: str) -> None:
+        world = World(tmp_path)
+>       with pytest.raises(approval.ApprovalRefused, match="does not verify"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ApprovalRefused
+
+tests\refresh\test_approval.py:209: Failed
+___________ test_another_key_or_namespace_is_refused[operator-git] ____________
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-8674/test_another_key_or_namespace_1')
+key = 'operator', namespace = 'git'
+
+    @needs_ssh
+    @pytest.mark.parametrize(("key", "namespace"), [("stranger", approval.NAMESPACE), ("operator", "git")])
+    def test_another_key_or_namespace_is_refused(tmp_path: Path, key: str, namespace: str) -> None:
+        world = World(tmp_path)
+>       with pytest.raises(approval.ApprovalRefused, match="does not verify"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ApprovalRefused
+
+tests\refresh\test_approval.py:209: Failed
+___ test_every_public_function_and_class_is_used_outside_its_own_definition ___
+
+    def test_every_public_function_and_class_is_used_outside_its_own_definition() -> None:
+        statements = [(module, top, names_in(top)) for module, tree in sources().items() for top in tree.body]
+        unused = [
+            f"{module}.{node.name}"
+            for module, node, _ in statements
+            if isinstance(node, ast.FunctionDef | ast.ClassDef)
+            and not node.name.startswith("_")
+            and not any(node.name in names for _, other, names in statements if other is not node)
+        ]
+        # ReplayClient is the recorded-answers client the offline tests use in place of HttpClient.
+>       assert unused == ["net.ReplayClient"], unused
+E       AssertionError: ['approval.verify_signature', 'net.ReplayClient']
+E       assert ['approval.ve...ReplayClient'] == ['net.ReplayClient']
+E         
+E         At index 0 diff: 'approval.verify_signature' != 'net.ReplayClient'
+E         Left contains one more item: 'net.ReplayClient'
+E         Use -v to get more diff
+
+tests\refresh\test_cli_workflow.py:221: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/refresh/test_approval.py::test_an_unsigned_record_is_refused_even_with_the_right_hash
+FAILED tests/refresh/test_approval.py::test_a_record_edited_after_signing_is_refused
+FAILED tests/refresh/test_approval.py::test_another_key_or_namespace_is_refused[stranger-foss-mcp-refresh]
+FAILED tests/refresh/test_approval.py::test_another_key_or_namespace_is_refused[operator-git]
+FAILED tests/refresh/test_cli_workflow.py::test_every_public_function_and_class_is_used_outside_its_own_definition
+
+--- stderr ---
+
