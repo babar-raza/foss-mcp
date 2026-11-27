@@ -170,6 +170,16 @@ def test_latest_release_version_branch_does_not_rewrite_the_drift_for_an_older_r
 # --- report_index_freshness: the git_ancestry branch (RD2-170) -----------------------------------
 
 
+def _assert_only_the_published_version_is_the_registrys(
+    with_registry: FreshnessReport, without: FreshnessReport, served: str
+) -> None:
+    for name in ("freshness_state", "freshness_basis", "stale", "drift", "drift_commit_distance"):
+        assert getattr(with_registry, name) == getattr(without, name), name
+    assert (with_registry.published_version, without.published_version) == (served, "26.7.0")
+    assert with_registry.drift_message is not None and served in with_registry.drift_message
+    assert with_registry.warnings == (with_registry.drift_message,)
+
+
 def test_git_ancestry_branch_says_the_registry_is_ahead_of_every_tag(tmp_path: Path) -> None:
     # No manifest version at all (a dynamic version), as for page/python.
     report = _freshness(
@@ -191,7 +201,10 @@ def test_git_ancestry_branch_says_the_registry_is_ahead_of_every_tag(tmp_path: P
     assert report.drift_message in report.warnings
     # The ancestry facts themselves are untouched.
     assert report.drift_commit_distance == 5
-    assert report.published_version == "26.7.0"
+    # G3/TC-906 (F20): the published version is the registry's, never the older git tag.
+    assert report.published_version == "26.9.0"
+    assert report.latest_release_tag == "26.7.0"
+    assert "published package" not in report.drift_message and "published package" not in report.reason
 
 
 def test_git_ancestry_branch_is_unchanged_when_the_registry_serves_the_latest_tag(tmp_path: Path) -> None:
@@ -220,15 +233,16 @@ def test_git_ancestry_branch_is_unchanged_when_the_registry_is_older_than_the_la
 def test_git_ancestry_branch_is_unchanged_when_the_registry_equals_the_manifest_version(
     tmp_path: Path,
 ) -> None:
-    # The registry serves exactly the manifest's version: nothing differs, so nothing is added even though
-    # that version happens to carry no tag.
+    # The registry serves exactly the manifest's version, so no "no release tag" sentence is added. G3/TC-906
+    # (F20): that version is newer than the only tag, so the tag is not reported as the published version; the
+    # verdict measured from the commits is unchanged.
     inputs = _inputs("26.9.0", served="26.9.0", drift=_AHEAD_OF_26_7)
     releases = [_release("26.7.0", _AHEAD_OF_26_7)]
 
     same = _freshness(tmp_path, inputs, releases, "26.9.0")
     absent = _freshness(tmp_path, inputs, releases, None)
 
-    assert same == absent
+    _assert_only_the_published_version_is_the_registrys(same, absent, "26.9.0")
 
 
 def test_git_ancestry_branch_is_unchanged_for_a_placeholder_manifest_major(tmp_path: Path) -> None:
@@ -238,7 +252,9 @@ def test_git_ancestry_branch_is_unchanged_for_a_placeholder_manifest_major(tmp_p
     guarded = _freshness(tmp_path, inputs, releases, "26.9.0")
     absent = _freshness(tmp_path, inputs, releases, None)
 
-    assert guarded == absent
+    # no "no release tag" sentence from a placeholder manifest; G3/TC-906 (F20) still reports the registry's version
+    assert "no release tag" not in (guarded.drift_message or "")
+    _assert_only_the_published_version_is_the_registrys(guarded, absent, "26.9.0")
 
 
 # --- get_product_reference: compatibility / formats / limitations / install (RD2-083/084/091) -----

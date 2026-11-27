@@ -40,6 +40,7 @@ import jsonschema
 import yaml
 
 from foss_mcp.indexing.generation_manifest import GenerationManifestStore
+from foss_mcp.indexing.known_defects import load_known_defects
 from foss_mcp.mcp.routing import Scope
 from foss_mcp.mcp.tools.get_product_reference import (
     ReferenceContent,
@@ -121,7 +122,8 @@ def test_get_product_reference_limitations_surfaces_the_real_hazard(tmp_path: Pa
     """The REAL baked sidecar's "limitations" answer, with words/net's manifest-sourced
     known_hazards merged in exactly as the live server does, discloses the WORDS-NET-003 hazard -
     distinctly framed, never marked untrusted_upstream_content. Before this card the section had
-    no data source at all; the merged hazard text is the only content, and it must be present."""
+    no data source at all; G3/TC-906 (F02) adds one paragraph for each registry entry of words/net,
+    so the manifest hazard is exactly one of them."""
     inputs, readme = _load_baked(tmp_path)
     manifest = _real_manifest()
     hazards = known_hazards_from_manifest(manifest)
@@ -135,8 +137,9 @@ def test_get_product_reference_limitations_surfaces_the_real_hazard(tmp_path: Pa
     # G3/TC-824: the flag stays True while upstream README text heads the answer; it is False only for a
     # hazard-only answer (one that starts with the project's own hazard paragraph).
     assert result.untrusted_upstream_content is (not result.text.startswith(KNOWN_HAZARD_LEAD))
-    assert result.text.count(KNOWN_HAZARD_LEAD) == 1
-    assert ROUND2_VERIFIED_AT in result.text
+    assert result.text.count(KNOWN_HAZARD_LEAD) == 1 + len(load_known_defects(FAMILY, PLATFORM))
+    assert result.text.count(f"{KNOWN_HAZARD_LEAD}, {ROUND2_VERIFIED_AT}: ") >= 1
+    assert "SaveFormat.Markdown" in result.text
 
 
 # --------------------------------------- (3) names real unsupported values, not a blanket claim

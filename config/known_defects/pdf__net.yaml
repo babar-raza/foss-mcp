@@ -115,8 +115,8 @@ defects:
     this index does not list, e.g. Page.AddShading, Page.AddLuminositySoftMask, Table.CornerRadii and
     TextFragment.BlockBorder.'
   user_action: 'Do not conclude that a member is absent from the installed package because this answer
-    omits it: check the 26.11.0 assembly (IntelliSense or reflection), or pin Aspose.PDF.FOSS 26.9.0 to
-    stay close to the indexed source.'
+    omits it: check the 26.11.0 assembly (IntelliSense or reflection). Do not pin 26.9.0 to stay close
+    to the indexed source: it has this library''s open redaction security defect.'
   evidence:
     repro: '2026-11-26, assembly metadata: against a build of b7172877 (same public member names as published
       26.9.0), 26.11.0 adds public methods or properties on 36 indexed types, e.g. Page (AddLuminositySoftMask,
@@ -128,4 +128,48 @@ defects:
       package: Aspose.PDF.FOSS
       version: 26.11.0
       date: '2026-11-26'
+  status: open
+- id: PDF-NET-011
+  subject:
+    kind: package
+    refs:
+    - Aspose.PDF.FOSS
+    - Aspose.Pdf.Annotations.RedactionAnnotation
+    - Aspose.Pdf.Document
+  applies_to:
+    indexed_commit: b7172877651413cff57a8bfe41fb8a8befb2406b
+  summary: 'SECURITY: at b7172877 (26.9.0), Save() or ToArray() on a document opened from a writable stream
+    appends an update, so content removed by Redact() stays in the previous revision (read in the code,
+    not reproduced).'
+  user_action: Do not share a redacted file made this way. Use Aspose.PDF.FOSS 26.11.0, whose release
+    notes say redaction now saves the whole document, and check the saved bytes.
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. src/Document/SaveApi.cs Save() and Save.cs
+      ToArray() call SaveIncremental unconditionally when the source stream is writable. Upstream 1d21c95
+      adds Document.MustRewriteWhole for redaction.
+    verified_on:
+      package: Aspose.PDF.FOSS
+      version: b7172877651413cff57a8bfe41fb8a8befb2406b
+      date: '2026-11-27'
+  status: open
+- id: PDF-NET-012
+  subject:
+    kind: method
+    refs:
+    - Aspose.Pdf.Annotations.RedactionAnnotation
+    - Aspose.Pdf.Document
+  applies_to:
+    indexed_commit: b7172877651413cff57a8bfe41fb8a8befb2406b
+  summary: 'PRIVACY: RedactionAnnotation.Redact() at b7172877 swallows every failure while deleting text
+    and still draws the box, so text can stay in the file under an opaque rectangle (read in the code,
+    not reproduced).'
+  user_action: After Redact(), extract the text of the saved file and confirm the content is gone; use
+    26.11.0 or newer.
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. src/Annotations/RedactionAnnotation.cs wraps
+      the text and form-field removal in empty catch blocks ('fall back to overlay-only redaction').
+    verified_on:
+      package: Aspose.PDF.FOSS
+      version: b7172877651413cff57a8bfe41fb8a8befb2406b
+      date: '2026-11-27'
   status: open

@@ -164,7 +164,11 @@ def test_the_existing_recipe_and_readme_text_are_kept(family: str) -> None:
     assert inputs is not None and inputs.source_ref is not None
     text = _install(family, "cpp").text
 
-    assert text.startswith("Build from source with CMake. Repository: ")
+    # G3/TC-906 (F01): pdf/cpp, with open security defects at the indexed commit, says so first; the recipe
+    # (of the newer code advised there) follows.
+    generated = text.split("\n\n", 1)[1] if text.startswith("SECURITY WARNING") else text
+    assert text.startswith("SECURITY WARNING") == (family == "pdf")
+    assert generated.startswith("Build from source with CMake. Repository: ")
     assert inputs.source_ref in text
     assert "The repository README's installation section" in text
 

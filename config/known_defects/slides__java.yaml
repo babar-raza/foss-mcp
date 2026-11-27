@@ -74,6 +74,7 @@ defects:
       kind: method
       refs:
         - org.aspose.slides.foss.ISlideCollection
+        - org.aspose.slides.foss.Presentation
     applies_to:
       package_versions:
         - "26.7.0"
@@ -93,4 +94,53 @@ defects:
         package: org.aspose:aspose-slides-foss
         version: "26.7.0"
         date: "2026-10-29"
+    status: open
+  - id: SLIDES-JAVA-013
+    subject:
+      kind: package
+      refs:
+      - org.aspose:aspose-slides-foss
+      - org.aspose.slides.foss.Presentation
+      - org.aspose.slides.foss.IPresentation
+    applies_to:
+      package_versions:
+      - 26.7.0
+    summary: 'SECURITY: org.aspose:aspose-slides-foss 26.7.0, the only published jar, parses package XML
+      with DTDs and external entities enabled (XXE): a crafted .pptx can read local files or open connections
+      (read in its sources).'
+    user_action: Do not open untrusted .pptx files with 26.7.0. The indexed commit 620a2614 disables DTDs
+      (internal/xml/SecureXml, read); build it from source instead.
+    evidence:
+      repro: Static read, 2026-11-27; nothing was built or run. The 26.7.0 sources jar creates DocumentBuilderFactory.newInstance()
+        with no disallow-doctype or external-entity settings in OpcPackage, RelationshipsManager, SlidePart
+        and ContentTypesManager.
+      verified_on:
+        package: org.aspose:aspose-slides-foss
+        version: 26.7.0
+        date: '2026-11-27'
+    status: open
+  - id: SLIDES-JAVA-014
+    subject:
+      kind: method
+      refs:
+      - org.aspose.slides.foss.ISlideCollection
+      - org.aspose.slides.foss.SlideCollection
+      - org.aspose.slides.foss.Presentation
+      - org.aspose.slides.foss.IPresentation
+    applies_to:
+      package_versions:
+      - 26.7.0
+    summary: 'PRIVACY: in the 26.7.0 jar, slide remove/removeAt only change memory, so save() still writes
+      the slide, and the save(..., int[] slides, ...) overloads write every slide (read in its sources,
+      not reproduced).'
+    user_action: 'Do not rely on 26.7.0 to keep slide content out of a file, whatever an example shows:
+      build the indexed commit 620a2614 or check the slides inside the saved file before sharing it.'
+    evidence:
+      repro: Static read, 2026-11-27; nothing was built or run. In the 26.7.0 sources jar SlideCollection.remove
+        and removeAt only edit the in-memory list, save(OutputStream) writes the package parts without them,
+        and save(path, int[], format) calls save(path).
+      verified_on:
+        package: org.aspose:aspose-slides-foss
+        version: 26.7.0
+        date: '2026-11-27'
     status: open

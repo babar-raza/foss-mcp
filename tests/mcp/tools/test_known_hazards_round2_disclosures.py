@@ -317,11 +317,8 @@ def _load_baked(tmp_path: Path, family: str, platform: str) -> tuple[Any, Readme
 
 def _library_level_defect_count(family: str, platform: str) -> int:
     """How many of this pilot's real ``known_defects`` registry entries ``get_product_reference``
-    merges into "limitations" (``subject.kind`` "package" or "commit" - method/class-scoped
-    entries surface through get_symbol instead)."""
-    return sum(
-        1 for defect in load_known_defects(family, platform) if defect.subject.kind in ("package", "commit")
-    )
+    merges into "limitations" - G3/TC-906 (F02): every one, whatever its ``subject.kind``."""
+    return len(load_known_defects(family, platform))
 
 
 # --------------------------------------------------------------------- (1) schema validation
@@ -384,7 +381,7 @@ def test_get_product_reference_limitations_surfaces_the_real_hazard_for_each_pil
     # G3/TC-824: the flag stays True while upstream README text heads the answer; it is False only for a
     # hazard-only answer (one that starts with the project's own hazard paragraph).
     assert result.untrusted_upstream_content is (not result.text.startswith(KNOWN_HAZARD_LEAD))
-    # get_product_reference merges a pilot's library-level (package/commit-kind) known_defects
+    # get_product_reference merges a pilot's known_defects
     # registry entries into "limitations" through the SAME paragraph mechanism and lead as
     # known_hazards (G3/TC-641), so the real expected lead count is this pilot's hazards PLUS
     # those registry entries - computed from the real registry, never hardcoded.

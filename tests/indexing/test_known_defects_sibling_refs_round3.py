@@ -37,7 +37,7 @@ from typing import Any, NamedTuple
 
 import pytest
 
-from foss_mcp.indexing.known_defects import KnownDefect, load_known_defects
+from foss_mcp.indexing.known_defects import ENTRY_POINT_REFS, KnownDefect, load_known_defects
 from foss_mcp.mcp import server as server_module
 from foss_mcp.mcp.tools import get_symbol as get_symbol_module
 from foss_mcp.mcp.tools.get_symbol import (
@@ -318,7 +318,9 @@ def test_the_card_touches_28_entries_and_adds_46_refs() -> None:
 @pytest.mark.parametrize("case", _CASES, ids=[f"{c.pilot}:{c.defect_id}" for c in _CASES])
 def test_entry_refs_are_exactly_the_baseline_plus_the_added_refs(case: _Case) -> None:
     defect = _defects(case.pilot)[case.defect_id]
-    assert set(defect.subject.refs) == set(case.baseline_refs) | set(case.added_refs)
+    # G3/TC-906 (F10): the type that loads or saves is a further, entry-point ref of some entries.
+    entry_points = ENTRY_POINT_REFS.get(case.defect_id, frozenset())
+    assert set(defect.subject.refs) == set(case.baseline_refs) | set(case.added_refs) | entry_points
     assert len(defect.subject.refs) == len(set(defect.subject.refs)), "a ref is listed twice"
     assert not set(case.baseline_refs) & set(case.added_refs), "an added ref was already a ref"
 
@@ -360,7 +362,12 @@ def test_list_members_on_the_added_ref_carries_the_entrys_disclosure(
 
 
 def _registry_with_baseline_refs(pilot: str) -> list[KnownDefect]:
-    baseline = {case.defect_id: case.baseline_refs for case in _CASES if case.pilot == pilot}
+    # G3/TC-906: entry-point refs (``ENTRY_POINT_REFS``) are not this card's sibling refs, so they stay.
+    baseline = {
+        case.defect_id: (*case.baseline_refs, *sorted(ENTRY_POINT_REFS.get(case.defect_id, ())))
+        for case in _CASES
+        if case.pilot == pilot
+    }
     return [
         dataclasses.replace(defect, subject=dataclasses.replace(defect.subject, refs=baseline[defect.id]))
         if defect.id in baseline

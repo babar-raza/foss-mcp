@@ -239,8 +239,9 @@ def test_get_symbol_end_to_end_surfaces_the_real_written_defect(store: _InMemory
     assert isinstance(result, SymbolSignature)
     assert result.fqn == "aspose_cells.workbook.Workbook"
     # G3/TC-796: three Workbook-scoped entries now (013, plus 006 and 009); 013 is still there,
-    # exactly once.
-    assert len(result.known_defects) == 3
+    # exactly once. G3/TC-906 (F10): the entries that lose data on load or save,
+    # name Workbook too (11 in all on this synthetic chunk; the commit-scoped upstream-API warning needs its commit).
+    assert len(result.known_defects) == 11
     line = _line_for(result.known_defects, "past the 2nd")
     assert "save" in line.lower()
     assert "worksheet" in line.lower()
@@ -253,7 +254,7 @@ def test_get_symbol_resolved_member_save_also_surfaces_the_real_defect(store: _I
 
     assert isinstance(result, ResolvedSignature)
     assert result.fqn == "aspose_cells.workbook.Workbook"
-    assert len(result.known_defects) == 3
+    assert len(result.known_defects) == 11
     assert "save" in _line_for(result.known_defects, "past the 2nd").lower()
 
 
@@ -267,7 +268,7 @@ def test_search_symbols_end_to_end_surfaces_the_real_written_defect(store: _InMe
     assert isinstance(result, list), f"expected a real symbol hit, got a Miss: {result!r}"
     matches: list[SymbolMatch] = result
     assert len(matches) == 1
-    assert len(matches[0].known_defects) == 3
+    assert len(matches[0].known_defects) == 11
     line = _line_for(matches[0].known_defects, "past the 2nd")
     assert "save" in line.lower()
     assert "worksheet" in line.lower()

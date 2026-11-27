@@ -100,8 +100,15 @@ def test_pdf_net_registry_file_parses_and_validates_against_schema() -> None:
     assert errors == [], f"pdf/net registry file failed schema validation: {errors}"
     assert document["schema_version"] == 1
     assert document["pilot"] == "pdf_net"
-    # PDF-NET-003, PDF-NET-009 and, since G3/TC-884, the registry-lag entry PDF-NET-005.
-    assert len(document["defects"]) == 3
+    # PDF-NET-003, PDF-NET-009, since G3/TC-884 the registry-lag entry PDF-NET-005, and since G3/TC-906 the
+    # two redaction entries confirmed in the code at the indexed commit (PDF-NET-011, PDF-NET-012).
+    assert [defect["id"] for defect in document["defects"]] == [
+        "PDF-NET-003",
+        "PDF-NET-009",
+        "PDF-NET-005",
+        "PDF-NET-011",
+        "PDF-NET-012",
+    ]
 
 
 # --------------------------------------------------------------------------------------------

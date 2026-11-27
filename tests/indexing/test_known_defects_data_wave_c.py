@@ -41,6 +41,7 @@ import pytest
 import yaml
 
 from foss_mcp.indexing.generation_manifest import GenerationManifestStore
+from foss_mcp.indexing.known_defects import public_text
 from foss_mcp.mcp.routing import Scope
 from foss_mcp.mcp.tools.get_product_reference import (
     ProductReferenceInputs,
@@ -347,7 +348,8 @@ def test_the_real_limitations_answer_carries_the_new_hazard_distinctly_framed(
 ) -> None:
     result = _limitations(tmp_path, family, platform)
     text = _flat(result.text)
-    expected = _new_hazard_text(family, platform)
+    # G3/TC-906 (F23): the manifest text is served without this project's own card ids.
+    expected = _flat(public_text(_new_hazard_text(family, platform)))
     assert expected in text, (family, platform)
     assert VERIFIED_DATE in text
     assert text.count(KNOWN_HAZARD_LEAD) >= PILOTS[(family, platform)][0]

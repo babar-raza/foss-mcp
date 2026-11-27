@@ -50,3 +50,27 @@ defects:
       version: 86c441b5d81e707f2ea9e01b197dbb6ff7a3859b
       date: '2026-11-23'
   status: open
+- id: SLIDES-NET-010
+  subject:
+    kind: method
+    refs:
+    - Aspose.Slides.Foss.ISlide
+    - Aspose.Slides.Foss.Slide
+    - Aspose.Slides.Foss.Presentation
+  applies_to:
+    package_versions:
+    - 26.9.0
+  summary: 'PRIVACY: in NuGet Aspose.Slides.FOSS 26.9.0, ISlide.Remove() only takes the slide out of the
+    object model, so the saved file still contains it (read in the package''s commit 3a5de34, not reproduced).'
+  user_action: 'Use presentation.Slides.Remove(slide) or RemoveAt(index). Upstream''s unreleased changelog
+    also reports removed slides'' comments, text included, being written back: check the saved file before
+    sharing it.'
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. At 3a5de34 (the commit the 26.9.0 package
+      names) Slide.Remove() calls SlidesInternal.Remove(this) on the internal list, bypassing SlideCollection.RemoveAt,
+      which deletes the slide's parts. The CHANGELOG of the indexed commit describes the same under Unreleased.
+    verified_on:
+      package: Aspose.Slides.FOSS
+      version: 26.9.0
+      date: '2026-11-27'
+  status: open

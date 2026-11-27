@@ -6,6 +6,7 @@ defects:
     kind: method
     refs:
     - aspose_cells.worksheet.Worksheet
+    - aspose_cells.workbook.Workbook
   applies_to:
     package_versions:
     - 1.0.0
@@ -32,6 +33,7 @@ defects:
     - aspose_cells.cell.Cell
     - aspose_cells.worksheet.Worksheet
     - aspose_cells.hyperlink.HyperlinkCollection
+    - aspose_cells.workbook.Workbook
   applies_to:
     package_versions:
     - 1.0.0
@@ -62,6 +64,7 @@ defects:
     - aspose_cells.comment.Comment
     - aspose_cells.types.Comment
     - aspose_cells.conditionalformat.ConditionalFormat
+    - aspose_cells.workbook.Workbook
   applies_to:
     package_versions:
     - 1.0.0
@@ -117,6 +120,7 @@ defects:
     refs:
     - aspose_cells.style.Style
     - aspose_cells.types.Style
+    - aspose_cells.workbook.Workbook
   applies_to:
     package_versions:
     - 1.0.0
@@ -238,6 +242,7 @@ defects:
     - aspose_cells.types.Font
     - aspose_cells.types.Fill
     - aspose_cells.types.Alignment
+    - aspose_cells.workbook.Workbook
   applies_to:
     package_versions:
     - 1.0.0
@@ -263,6 +268,7 @@ defects:
     refs:
     - aspose_cells.types.Protection
     - aspose_cells.types.EncryptionType
+    - aspose_cells.workbook.Workbook
   applies_to:
     package_versions:
     - 1.0.0
@@ -289,6 +295,7 @@ defects:
     refs:
     - aspose_cells.autofilter.AutoFilter
     - aspose_cells.worksheet.Worksheet
+    - aspose_cells.workbook.Workbook
   applies_to:
     package_versions:
     - 1.0.0
@@ -334,6 +341,7 @@ defects:
     refs:
     - aspose_cells.cell.Cell
     - aspose_cells.types.Font
+    - aspose_cells.workbook.Workbook
   applies_to:
     package_versions:
     - 1.0.0
@@ -356,4 +364,26 @@ defects:
       package: excel-cells
       version: 1.0.0
       date: '2026-11-26'
+  status: open
+- id: CELLS-TYPESCRIPT-020
+  subject:
+    kind: package
+    refs:
+    - excel-cells
+    - aspose_cells.workbook.Workbook
+  applies_to:
+    indexed_commit: fc186507e5b7124f4664aa6035f25cfd3112367d
+  summary: 'WARNING: the API and examples here match commit fc186507 only: upstream''s default branch
+    replaced the Workbook class (the old one is LegacyWorkbook, still writing at most two worksheets)
+    (read in the code, not run).'
+  user_action: After git clone, run git checkout fc186507e5b7124f4664aa6035f25cfd3112367d before building;
+    do not build the default branch against these examples.
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. At default-branch commit 9ff8ec0, aspose_cells/workbook.ts
+      exports class LegacyWorkbook (formerly Workbook) and a new, different class Workbook; LegacyWorkbook
+      still indexes only worksheets[0] and [1] in workbook.xml.
+    verified_on:
+      package: excel-cells
+      version: fc186507e5b7124f4664aa6035f25cfd3112367d
+      date: '2026-11-27'
   status: open

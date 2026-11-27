@@ -91,3 +91,89 @@ defects:
       version: 1.0.1
       date: '2026-11-26'
   status: open
+- id: PDF-CPP-016
+  subject:
+    kind: package
+    refs:
+    - Aspose::Pdf::Annotations::RedactionAnnotation
+    - Aspose::Pdf::Document
+  applies_to:
+    indexed_commit: 4b83c9fec1e37fd205156770161f6843bac00ceb
+  summary: 'SECURITY/PRIVACY: RedactionAnnotation::Redact() then Save() keeps the removed text in an earlier
+    revision of the file (saved as an update over the original bytes; read in the code at 4b83c9f, not
+    reproduced). Not fixed upstream.'
+  user_action: 'Do not share a file redacted with this library: remove the content with another tool and
+    check the saved bytes. Upstream main at 3b9edb5 still saves this way.'
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. document.cpp Save() copies the original
+      bytes and appends AppendTextEditsUpdate and the redaction update incrementally; CompactDocument
+      runs only after Optimize(). The edit also only matches literal (text) show operands, and images
+      under the region are only covered.
+    verified_on:
+      package: Aspose.PDF FOSS for C++
+      version: 4b83c9fec1e37fd205156770161f6843bac00ceb
+      date: '2026-11-27'
+  status: open
+- id: PDF-CPP-017
+  subject:
+    kind: method
+    refs:
+    - Aspose::Pdf::Facades::PdfFileSignature
+  applies_to:
+    indexed_commit: 4b83c9fec1e37fd205156770161f6843bac00ceb
+  summary: 'SECURITY: PdfFileSignature::RemoveSignature, RemoveSignatures and RemoveUsageRights have empty
+    bodies at 4b83c9f: they return normally and the signature stays in the file (read in the code, not
+    reproduced).'
+  user_action: Do not rely on these calls to remove a signature or usage rights; check the saved file.
+    Upstream main at 3b9edb5 implements signature removal (read, not built).
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. pdf_file_signature.cpp defines all six Remove*
+      functions with empty bodies under the comment 'Remove - v1 stubs'.
+    verified_on:
+      package: Aspose.PDF FOSS for C++
+      version: 4b83c9fec1e37fd205156770161f6843bac00ceb
+      date: '2026-11-27'
+  status: open
+- id: PDF-CPP-018
+  subject:
+    kind: method
+    refs:
+    - Aspose::Pdf::Forms::Form
+    - Aspose::Pdf::Document
+  applies_to:
+    indexed_commit: 4b83c9fec1e37fd205156770161f6843bac00ceb
+  summary: 'DATA LOSS: Form::Flatten() at 4b83c9f drops every field and /AcroForm without drawing the
+    values on the page, so filled-in values are lost on save (read in the code, not reproduced).'
+  user_action: Do not call Flatten() on a form whose values you need; keep the original file. Upstream
+    main at 3b9edb5 changes this (not built by this project).
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. form.cpp Form::Flatten clears fields_ and
+      sets flatten_requested_; its comment says a flattened field's value is removed rather than burned
+      in.
+    verified_on:
+      package: Aspose.PDF FOSS for C++
+      version: 4b83c9fec1e37fd205156770161f6843bac00ceb
+      date: '2026-11-27'
+  status: open
+- id: PDF-CPP-019
+  subject:
+    kind: method
+    refs:
+    - Aspose::Pdf::Annotations::AnnotationCollection
+    - Aspose::Pdf::Document
+  applies_to:
+    indexed_commit: 4b83c9fec1e37fd205156770161f6843bac00ceb
+  summary: 'DATA LOSS: when a page''s annotations are rewritten on save at 4b83c9f, only loaded annotations
+    the library models are kept and an indirect /Annots array is not read, so form widgets and others
+    can vanish (read in the code).'
+  user_action: After adding or removing an annotation, check that the page's other annotations and form
+    fields are still in the saved file, and keep the original. Not reproduced here.
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. document.cpp AppendAnnotationsUpdate rebuilds
+      /Annots from the loaded modelled annotations and reads the previous array only when it is stored
+      inline (get_if<Array>).
+    verified_on:
+      package: Aspose.PDF FOSS for C++
+      version: 4b83c9fec1e37fd205156770161f6843bac00ceb
+      date: '2026-11-27'
+  status: open

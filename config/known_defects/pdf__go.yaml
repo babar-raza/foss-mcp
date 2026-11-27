@@ -1,0 +1,139 @@
+schema_version: 1
+pilot: pdf_go
+defects:
+- id: PDF-GO-010
+  subject:
+    kind: package
+    refs:
+    - github.com/aspose-pdf-foss/aspose-pdf-foss-for-go
+    - RedactAnnotation
+    - Document
+  applies_to:
+    indexed_commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+  summary: 'SECURITY: ApplyRedactions() then Save() leaves the redacted content recoverable: the replaced
+    content stream is still written to the file (read in the code at cdf43df, not reproduced; upstream
+    says fixed in v0.11.0).'
+  user_action: Do not use this commit, or any release before v0.18.0, to remove sensitive content. Use
+    v0.18.0 or newer and check every object of the saved file, not only its extracted text, before you
+    share it.
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. redact_apply.go replacePageContents only
+      repoints the page's /Contents to a new stream, ApplyRedactions never calls RemoveUnusedObjects,
+      and linearize_assemble.go writes every object in the table (sortedObjectIDs(d.objects)). The upstream
+      CHANGELOG entry for v0.11.0 describes the same.
+    verified_on:
+      package: github.com/aspose-pdf-foss/aspose-pdf-foss-for-go
+      version: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+      date: '2026-11-27'
+  status: open
+- id: PDF-GO-011
+  subject:
+    kind: package
+    refs:
+    - github.com/aspose-pdf-foss/aspose-pdf-foss-for-go
+    - RedactAnnotation
+    - Document
+  applies_to:
+    indexed_commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+  summary: 'SECURITY: redaction at cdf43df can leave text in place: text matching ignores the page transform
+    (cm) and the text of Form XObjects is not rewritten (read in the code, not reproduced; upstream changed
+    this in v0.11.0 and v0.12.0).'
+  user_action: Do not rely on ApplyRedactions() of this commit for pages that move or scale text with
+    cm or draw it through forms. Use v0.18.0 or newer and verify the saved file.
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. redact_apply_text.go tracks Tf, Tc, Tw,
+      Tz, TL, Td, TD, T*, Tm, Tj and TJ but has no cm case, and its own comment says Form XObjects pass
+      through unchanged.
+    verified_on:
+      package: github.com/aspose-pdf-foss/aspose-pdf-foss-for-go
+      version: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+      date: '2026-11-27'
+  status: open
+- id: PDF-GO-012
+  subject:
+    kind: package
+    refs:
+    - github.com/aspose-pdf-foss/aspose-pdf-foss-for-go
+    - Document
+  applies_to:
+    indexed_commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+  summary: 'SECURITY: names are written to the PDF without escaping at cdf43df, so caller text used as
+    a name, such as a custom document-information key, can inject PDF syntax (read in the code, not reproduced;
+    upstream security fix in v0.12.0).'
+  user_action: Never pass untrusted text into names such as custom document-information keys or radio-button
+    export names with this commit; use v0.18.0 or newer.
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. writer.go writeValue writes a pdfName as
+      its raw bytes (buf.WriteString(string(val))); no escaping helper exists at cdf43df.
+    verified_on:
+      package: github.com/aspose-pdf-foss/aspose-pdf-foss-for-go
+      version: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+      date: '2026-11-27'
+  status: open
+- id: PDF-GO-013
+  subject:
+    kind: package
+    refs:
+    - github.com/aspose-pdf-foss/aspose-pdf-foss-for-go
+    - Document
+  applies_to:
+    indexed_commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+  summary: 'SECURITY: Extract() and Split() at cdf43df read digit runs inside stream data as object references,
+    so a split-off file can carry another page''s content (read in the code, not reproduced; upstream
+    says fixed in v0.13.0).'
+  user_action: Do not give a file made by Extract() or Split() to someone who must not see the other pages.
+    Append() uses the same pattern and can rewrite visible text. Use v0.18.0 or newer.
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. doc.go collectValueDepsDoc follows every
+      'N G R' match of the regular expression reRefDoc inside stream bytes, and rewriteRefs rewrites the
+      same matches; Split and Extract collect objects through it.
+    verified_on:
+      package: github.com/aspose-pdf-foss/aspose-pdf-foss-for-go
+      version: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+      date: '2026-11-27'
+  status: open
+- id: PDF-GO-014
+  subject:
+    kind: package
+    refs:
+    - github.com/aspose-pdf-foss/aspose-pdf-foss-for-go
+    - Open
+    - Document
+  applies_to:
+    indexed_commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+  summary: 'SECURITY: a crafted PDF can crash Open() at cdf43df (no nesting limit, stack overflow) or
+    exhaust memory (Flate streams inflated without a cap) (read in the code, not reproduced; upstream
+    advisory fixed in v0.18.0).'
+  user_action: Do not open untrusted PDFs with this commit or any release before v0.18.0. Long runs of
+    combining marks also make AddText slow here (upstream fixed that in v0.13.0).
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. parser.go parseArray and parseDictBody recurse
+      with no depth limit; flateDecode reads the zlib stream with io.ReadAll and no cap; combining.go
+      canonicalOrder is an insertion sort.
+    verified_on:
+      package: github.com/aspose-pdf-foss/aspose-pdf-foss-for-go
+      version: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+      date: '2026-11-27'
+  status: open
+- id: PDF-GO-015
+  subject:
+    kind: method
+    refs:
+    - Form
+    - Document
+  applies_to:
+    indexed_commit: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+  summary: 'DATA LOSS: Flatten() at cdf43df erases form values on a page whose /Annots is an indirect
+    reference: the fields are removed without being drawn (read in the code, not reproduced; upstream
+    says fixed in v0.15.1).'
+  user_action: Keep the original file, and after Flatten() check that every filled value is visible on
+    its page; use v0.18.0 or newer.
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. flatten.go reads pageDict["/Annots"].(pdfArray)
+      both to draw the widget appearances and to unlink them, so an indirect array draws nothing while
+      the fields and /AcroForm are still deleted.
+    verified_on:
+      package: github.com/aspose-pdf-foss/aspose-pdf-foss-for-go
+      version: cdf43df10c8c565ecaa978428b1fe66ad6685f8d
+      date: '2026-11-27'
+  status: open

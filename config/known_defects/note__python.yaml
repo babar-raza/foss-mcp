@@ -52,3 +52,28 @@ defects:
       version: 26.9.0
       date: '2026-10-29'
   status: open
+- id: NOTE-PY-011
+  subject:
+    kind: method
+    refs:
+    - aspose.note.RichText
+    - aspose.note.model.RichText
+    - aspose.note.Document
+    - aspose.note.model.Document
+  applies_to:
+    package_versions:
+    - 26.9.0
+  summary: 'DATA LOSS: aspose-note-foss 26.9.0 and the indexed commit drop umlauts, smart quotes, the
+    euro sign and other cp1252 bytes from some extracted text without an error (read in the code, not
+    reproduced).'
+  user_action: Compare extracted text with the source document wherever non-ASCII characters matter. Upstream
+    fixed this after the release (17b5d7f); it is not on PyPI.
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. _internal/ms_one/loader.py _decode_ascii_text
+      decodes with utf-8 and errors='ignore', which never raises, so the latin-1 fallback is never reached
+      (wheel 26.9.0 and commit 0014dbee).
+    verified_on:
+      package: aspose-note-foss
+      version: 26.9.0
+      date: '2026-11-27'
+  status: open

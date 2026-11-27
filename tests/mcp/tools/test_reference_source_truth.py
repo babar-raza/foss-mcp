@@ -42,6 +42,7 @@ from foss_mcp.mcp.tools.readme_sections import (
     read_readme_sections,
 )
 from tests.conformance.corpus import load_demo_manifests_corpus
+from tests.mcp.tools.format_warnings import without_format_warnings
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "infra"))
@@ -92,8 +93,11 @@ def pilots(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Pilot]:
         assert inputs is not None and isinstance(inputs.readme_document, DocumentPresent), key
         sections = read_readme_sections(corpus.store, scope)
         known = read_known_symbols(corpus.store, scope)
+        # G3/TC-906 (F03): what a formats answer claims is README text starts after its leading defect block.
         answers = {
-            section: get_product_reference(inputs, section, readme=sections, known_symbols=known)  # type: ignore[arg-type]
+            section: without_format_warnings(
+                get_product_reference(inputs, section, readme=sections, known_symbols=known)  # type: ignore[arg-type]
+            )
             for section in SECTIONS
         }
         name = f"{scope.family}/{scope.platform}"
@@ -107,6 +111,24 @@ def _squash(text: str) -> str:
 
 
 # --- 1. what is called README text is README text ---------------------------------------------------
+
+
+# G3/TC-906 (F19): the one kind of edit that turns a verbatim install section into an announced edit - the
+# server pins the README's own clone steps to a commit. Its other lines are still claimed as README text.
+_CHECKOUT_EDIT = "a checkout of commit "
+
+
+def _without_server_pins(text: str) -> str:
+    """*text* with the announced checkout pins undone: added checkout lines and ``rev`` values dropped, and
+    the removed "once the repository is live" condition put back."""
+    lines = [
+        re.sub(r', rev = "[0-9a-f]{40}"', "", line)
+        for line in text.split("\n")
+        if not re.fullmatch(r"\s*git (?:-C \S+ )?checkout [0-9a-f]{40}", line)
+    ]
+    return "\n".join(lines).replace(
+        "). Add it as", "). Once the repository is live at its real GitHub location, add it as"
+    )
 
 
 def _claimed_readme_statements(section: str, answer: ReferenceContent) -> list[str]:
@@ -123,11 +145,17 @@ def _claimed_readme_statements(section: str, answer: ReferenceContent) -> list[s
                 # a table-fallback row joins its cells with " - "
                 pieces += [part] if " - " not in part else part.split(" - ")
         return pieces
-    if "Verbatim README section" not in notice:
+    pinned = section == "install" and "Edited by this server: " in notice and _CHECKOUT_EDIT in notice
+    if "Verbatim README section" not in notice and not pinned:
         return []
     text = answer.text
     if section == "install" and README_INSTALL_LEAD in text:
         text = text.split(README_INSTALL_LEAD, 1)[1].split("\n", 1)[1]
+    elif pinned:
+        # the edited section follows the line that announces it
+        text = text.split("The repository README's installation section, edited", 1)[1].split("\n", 1)[1]
+    if pinned:
+        text = _without_server_pins(text)
     text = text.split(PAGE_LEAD)[0].split(HAZARD_LEAD)[0]
     return [
         line

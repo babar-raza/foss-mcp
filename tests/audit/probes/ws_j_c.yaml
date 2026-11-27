@@ -13,9 +13,12 @@
   expect:
     found: true
     result_contains:
-    - Known defect (c5e77bdc7b4a5c19190b6dfae5ae9d420b5886fa)
+    # G3/TC-906 (F09, F10): the entry is re-stated as a security entry that also names ImageProbe, and its
+    # advice no longer asks the caller to re-index.
+    - Known defect (c5e77bdc7b4a5c19190b6dfae5ae9d420b5886fa, Aspose.Imaging.Foss.ImageProbe)
     - 5131c44a
-    - Re-index past d947d11cc6b282443231c2025ee43bf974a335dd
+    - Do not probe untrusted files with this commit and do not build it
+    - TIFF (65535-entry IFD chain)
   evidence: Registry entry IMAGING-NET-004 (config/known_defects/imaging__net.yaml, subject.kind commit, verified on c5e77bdc
     2026-10-29) surfaces live as a Known hazard paragraph in get_product_reference(limitations) and in report_index_freshness
     known_defects; the served index is still pinned at c5e77bdc (indexed_source_commit c5e77bdc7b4a), so the disclosure is

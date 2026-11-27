@@ -36,10 +36,11 @@ def list_members(store: GenerationManifestStore, scope: Scope, fqn: str) -> tupl
     established precedent (TC-559's own type-level ``Limitation:`` line, below) is to PREPEND any
     type-level disclosure line directly into that same tuple, so it is chosen here too: a type-level
     known-defect disclosure line is prepended the same way, right after the limitation line and
-    before the member lists. A single resolved member's lines (``signature.member_lines``, just
-    below) already excludes the type-level limitation line for the identical reason - a member-only
-    query is not asking about the type as a whole - so the type-level known-defect line is withheld
-    there too, for the same reason, rather than inventing new, untested behaviour for that case.
+    before the member lists.
+
+    G3/TC-906 (F14): a ``<Type>.<member>`` answer carries the same warnings ``get_symbol`` gives for
+    that name - the type-level limitation line and the known-defect lines lead the member's own lines
+    (``save`` is exactly the member a data-loss entry is about).
     """
     signature = get_symbol(store, scope, fqn)
     if isinstance(signature, NotFound):
@@ -50,12 +51,17 @@ def list_members(store: GenerationManifestStore, scope: Scope, fqn: str) -> tupl
     # the member lines.
     tag_note = signature.notes if isinstance(signature, NotedSignature | NotedResolvedSignature) else ()
     if isinstance(signature, ResolvedSignature) and signature.member:
-        # TC-540: "<Type>.<member>" returns just that member's lines (all its overloads).
+        # TC-540: "<Type>.<member>" returns just that member's lines (all its overloads), led by the
+        # warnings that apply to the name (TC-906).
+        warnings = (
+            tuple(line for line in signature.limitations if line not in signature.member_lines)
+            + signature.known_defects
+        )
         if not tag_note:
-            return signature.member_lines
+            return warnings + signature.member_lines
         flagged = tuple(line for line in signature.member_lines if NOT_IMPLEMENTED_PHRASE in line.lower())
         rest = tuple(line for line in signature.member_lines if line not in flagged)
-        return flagged + tag_note + rest
+        return warnings + flagged + tag_note + rest
     # TC-559: a type that is not implemented says so first (``Limitation: not implemented in this build ...``);
     # a member that is not implemented carries the same phrase on its own line. A working type adds nothing.
     type_limitation = tuple(

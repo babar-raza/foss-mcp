@@ -37,6 +37,7 @@ import pytest
 import yaml
 
 from foss_mcp.indexing.generation_manifest import GenerationManifestStore
+from foss_mcp.indexing.known_defects import load_known_defects
 from foss_mcp.mcp.routing import Scope
 from foss_mcp.mcp.tools.get_product_reference import (
     NotAvailable,
@@ -234,7 +235,10 @@ def test_other_pilot_limitations_answer_is_unchanged_by_the_known_hazards_field(
     G3/TC-902: ``cells/java`` (CELLS-JAVA-005, load data loss) and ``email/net`` (EML-NET-008, MSG without
     named-property streams) now carry library-level ``known_defects`` entries, which "limitations" merges through the
     same paragraph mechanism, so they were replaced with ``pdf/typescript`` and ``slides/net``, independently
-    confirmed the same way to carry neither; ``test_serious_defect_disclosures.py`` pins what the two gained."""
+    confirmed the same way to carry neither; ``test_serious_defect_disclosures.py`` pins what the two gained.
+
+    G3/TC-906 (F02): "limitations" now lists every registry entry of a library, whatever its subject kind, so the
+    paragraphs of these pilots are exactly their registry entries - none comes from the absent manifest field."""
     inputs, readme = _load_baked(tmp_path, family, platform)
     manifest = _real_manifest(family, platform)
     hazards_from_manifest = known_hazards_from_manifest(manifest)
@@ -247,7 +251,7 @@ def test_other_pilot_limitations_answer_is_unchanged_by_the_known_hazards_field(
 
     assert after == before
     if isinstance(before, ReferenceContent):
-        assert KNOWN_HAZARD_LEAD not in before.text
+        assert before.text.count(KNOWN_HAZARD_LEAD) == len(load_known_defects(family, platform))
 
 
 def test_pdf_net_limitations_states_that_the_newer_package_adds_members(tmp_path: Path) -> None:
@@ -260,8 +264,9 @@ def test_pdf_net_limitations_states_that_the_newer_package_adds_members(tmp_path
     result = get_product_reference(inputs, "limitations", readme=readme)
 
     assert isinstance(result, ReferenceContent)
-    assert result.text.count(KNOWN_HAZARD_LEAD) == 1
-    paragraph = result.text[result.text.index(KNOWN_HAZARD_LEAD) :]
+    # G3/TC-906 (F02): one paragraph for each registry entry of pdf/net; PDF-NET-005's own is read here.
+    assert result.text.count(KNOWN_HAZARD_LEAD) == len(load_known_defects("pdf", "net"))
+    (paragraph,) = [part for part in result.text.split("\n\n") if "Registry entry PDF-NET-005." in part]
     assert paragraph.startswith(
         f"{KNOWN_HAZARD_LEAD}, 2026-11-26: Known defect (Aspose.PDF.FOSS, Aspose.Pdf.Page, "
     )

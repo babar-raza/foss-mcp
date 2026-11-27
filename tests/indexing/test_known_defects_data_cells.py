@@ -98,7 +98,8 @@ _ALL_PLATFORMS = ("go", "java", "net", "python", "rust", "typescript")
 # CELLS-PY-009); total 18 -> 23.
 # G3/TC-889: typescript 8 -> 13 (CELLS-TYPESCRIPT-015 to CELLS-TYPESCRIPT-019); total 23 -> 28.
 # G3/TC-902: java 1 -> 2 (CELLS-JAVA-005); total 28 -> 29.
-_EXPECTED_COUNTS = {"go": 5, "java": 2, "net": 2, "python": 5, "rust": 2, "typescript": 13}
+# G3/TC-906: go 5 -> 8 (CELLS-GO-015 to -017) and typescript 13 -> 14 (CELLS-TYPESCRIPT-020); total 29 -> 33.
+_EXPECTED_COUNTS = {"go": 8, "java": 2, "net": 2, "python": 5, "rust": 2, "typescript": 14}
 # G3/TC-796: two more written typescript entries (typescript 6 -> 8, total 14 -> 16) whose real
 # ledger category is not "upstream-library-bug", so they are not in the category-filtered union
 # below; see this module's docstring.
@@ -135,8 +136,16 @@ _PROJECT_MINTED_IDS = frozenset(
         "CELLS-TYPESCRIPT-017",
         "CELLS-TYPESCRIPT-018",
         "CELLS-TYPESCRIPT-019",
+        # G3/TC-906: read in the code at the indexed commits (upstream audit of 2026-11-27).
+        "CELLS-GO-015",
+        "CELLS-GO-016",
+        "CELLS-GO-017",
+        "CELLS-TYPESCRIPT-020",
     }
 )
+
+#: G3/TC-906: readings of the indexed commit, so scoped by it rather than by a package version.
+_COMMIT_SCOPED_IDS = frozenset({"CELLS-GO-015", "CELLS-GO-016", "CELLS-GO-017", "CELLS-TYPESCRIPT-020"})
 
 
 def _load_schema() -> dict:
@@ -236,7 +245,7 @@ def test_sixteen_entries_total_across_all_six_cells_pilots() -> None:
     ``_ROUND2_GAP_DISCLOSURE_IDS`` entries (TC-796, TC-858, TC-884) and the ``_PROJECT_MINTED_IDS`` (TC-884's two,
     TC-889's five, TC-902's one)."""
     total = sum(len(load_known_defects("cells", platform)) for platform in _ALL_PLATFORMS)
-    assert total == 29
+    assert total == 33
     assert total == len(_real_cells_upstream_library_bug_ids()) + len(_ROUND2_GAP_DISCLOSURE_IDS) + len(
         _PROJECT_MINTED_IDS
     )
@@ -365,6 +374,9 @@ def test_every_entry_is_status_open_and_scoped_by_package_versions_only() -> Non
     for platform in _ALL_PLATFORMS:
         for defect in load_known_defects("cells", platform):
             assert defect.status == "open", f"{defect.id}: expected status 'open', got {defect.status}"
+            if defect.id in _COMMIT_SCOPED_IDS:
+                assert defect.applies_to.indexed_commit and not defect.applies_to.package_versions, defect.id
+                continue
             assert defect.applies_to.package_versions, f"{defect.id}: expected package_versions to be set"
             assert defect.applies_to.indexed_commit is None, (
                 f"{defect.id}: expected no indexed_commit scope (version-scoped findings only)"
@@ -406,6 +418,7 @@ def test_exactly_one_package_scoped_entry_the_rust_capability_gap() -> None:
         "CELLS-TYPESCRIPT-017",
         "CELLS-TYPESCRIPT-018",
         "CELLS-TYPESCRIPT-019",
+        "CELLS-TYPESCRIPT-020",
     ]
 
 
@@ -475,11 +488,13 @@ def test_get_symbol_end_to_end_surfaces_the_real_written_java_workbook_save_defe
 
     assert isinstance(result, ResolvedSignature)
     assert result.fqn == "org.aspose.cells_foss.Workbook"
-    assert len(result.known_defects) == 1
+    # G3/TC-906 (F10): CELLS-JAVA-005, the load data loss, now names Workbook too.
+    assert len(result.known_defects) == 2
     assert (
         "Workbook.save(fileName) in org.aspose:aspose-cells-foss 26.7.0 ignores the file extension"
         in (result.known_defects[0])
     )
+    assert "DATA LOSS: loading an XLSX" in result.known_defects[1]
 
 
 def test_get_product_reference_end_to_end_surfaces_real_written_rust_package_defect() -> None:

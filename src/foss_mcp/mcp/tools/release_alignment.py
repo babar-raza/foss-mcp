@@ -227,6 +227,43 @@ def drift_from_record(
     )
 
 
+def registry_aware_drift(
+    verdict: dict,
+    registry_version: tuple[int, ...] | None,
+    *,
+    say_registry: bool = True,
+) -> dict:
+    """G3/TC-906 (F20): *verdict* (a ``drift_from_record`` result) with an older git tag no longer reported as
+    what the package registry publishes.
+
+    When the registry serves a version NEWER than the release tag the counts were measured against,
+    ``published_version`` is the registry's and the message words the comparison as one with that tag (and,
+    with *say_registry*, adds what the registry serves and that its commit was not compared). Unchanged when
+    nothing was measured, when the registry's version is unknown, and when it is the tag's or older than the
+    tag (the recorded registry check is then behind the tag)."""
+    tag = verdict.get("latest_release_tag")
+    if verdict.get("drift") == DRIFT_UNKNOWN or registry_version is None or not tag:
+        return verdict
+    tag_version = parse_release_version(str(tag))
+    if tag_version is None:
+        return verdict
+    width = max(len(tag_version), len(registry_version))
+    registry = registry_version + (0,) * (width - len(registry_version))
+    measured = tag_version + (0,) * (width - len(tag_version))
+    if registry <= measured:
+        return verdict
+    served = _version_text(registry_version)
+    message = str(verdict.get("message") or "")
+    message = re.sub(r"(?i)\bthe latest release (?!tag\b)", lambda m: m.group(0) + "tag ", message)
+    message = message.replace("the published package", f"the release tagged {tag}")
+    if say_registry:
+        message += (
+            f" The package registry serves version {served}, which is not that tag: the commit it was built "
+            "from was not compared with the index."
+        )
+    return {**verdict, "published_version": served, "message": message}
+
+
 def _commits_agree(first: str, second: str) -> bool:
     a, b = first.strip().lower(), second.strip().lower()
     shortest = min(len(a), len(b))

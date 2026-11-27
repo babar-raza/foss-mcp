@@ -283,7 +283,7 @@ def test_list_members_prepends_the_type_level_known_defect_line(
     assert members[1].startswith("Save(")
 
 
-def test_list_members_for_a_resolved_member_name_excludes_the_type_level_known_defect(
+def test_list_members_for_a_resolved_member_name_carries_the_known_defect(
     store: _InMemoryStore, registry_dir: Path
 ) -> None:
     _write_registry(registry_dir, [_defect("PDF-NET-007", DOCUMENT_FQN, package_versions=["26.7.0"])])
@@ -291,8 +291,10 @@ def test_list_members_for_a_resolved_member_name_excludes_the_type_level_known_d
     members = list_members(store, SCOPE, f"{DOCUMENT_FQN}.Save")  # type: ignore[arg-type]
 
     assert isinstance(members, tuple)
-    assert members == ("Save(path: string) -> void",)
-    assert all("Summary describing PDF-NET-007." not in line for line in members)
+    # G3/TC-906 (F14): the same warnings get_symbol shows for the name lead the member's own line.
+    answer = get_symbol(store, SCOPE, f"{DOCUMENT_FQN}.Save")  # type: ignore[arg-type]
+    assert members == (*answer.known_defects, "Save(path: string) -> void")
+    assert "Summary describing PDF-NET-007." in members[0]
 
 
 # --------------------------------------------------------------------------------------------
@@ -394,9 +396,12 @@ def test_get_symbol_end_to_end_surfaces_the_real_written_slides_java_010_defect_
 
     assert isinstance(result, SymbolSignature)
     assert result.found is True
-    assert len(result.known_defects) == 1
-    assert "SaveFormat" in result.known_defects[0]
-    assert "never throws" in result.known_defects[0]
+    # G3/TC-906 (F05, F10 and the upstream drift entries): the type that loads and saves also carries the
+    # slide-removal (010B, 014) and package-parsing (013) entries; SLIDES-JAVA-010 stays exactly one of them.
+    assert len(result.known_defects) == 4
+    matching = [line for line in result.known_defects if "SaveFormat" in line]
+    assert len(matching) == 1
+    assert "never throws" in matching[0]
 
 
 def test_get_symbol_end_to_end_surfaces_the_real_written_slides_java_010_defect_for_saveformat(
@@ -434,10 +439,12 @@ def test_get_symbol_end_to_end_surfaces_the_real_written_slides_java_010b_defect
 
     assert isinstance(result, SymbolSignature)
     assert result.found is True
-    assert len(result.known_defects) == 1
-    assert "addEmptySlide" in result.known_defects[0]
-    assert "sldIdLst" in result.known_defects[0]
-    assert "SaveFormat" not in result.known_defects[0]
+    # G3/TC-906 (upstream drift): SLIDES-JAVA-014 (a removed slide is still written) names this type too.
+    assert len(result.known_defects) == 2
+    matching = [line for line in result.known_defects if "addEmptySlide" in line]
+    assert len(matching) == 1
+    assert "sldIdLst" in matching[0]
+    assert all("SaveFormat" not in line for line in result.known_defects)
 
 
 def test_list_members_end_to_end_surfaces_the_real_written_slides_java_010_defect(

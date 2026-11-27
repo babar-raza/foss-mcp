@@ -565,8 +565,38 @@ def _real_round3_issues() -> list[dict[str, Any]]:
 #   compiles with ``-Werror`` and uses ``std::numeric_limits`` without ``<limits>``) and ``EMAIL-CPP-010``
 #   (``cfb_reader.hpp`` is rejected under ``-Wchanges-meaning``). Both were reproduced on 2026-11-26 by building the
 #   served install recipe verbatim with g++ 13.3 and 14.2 at the indexed commits.
+# - G3/TC-906 (REQ-G3-015), project-minted ids with no round-2/round-3 audit record: the security, privacy and
+#   data-loss defects an upstream audit of 2026-11-27 found at the indexed commits or in the published packages (each
+#   entry's ``evidence.repro`` says what was read; nothing was built or run). They include pdf/go and pdf/typescript,
+#   which had no registry file.
 _ADDITIONAL_DISCLOSABLE_IDS: frozenset[str] = frozenset(
     {
+        "PDF-GO-010",
+        "PDF-GO-011",
+        "PDF-GO-012",
+        "PDF-GO-013",
+        "PDF-GO-014",
+        "PDF-GO-015",
+        "PDF-CPP-016",
+        "PDF-CPP-017",
+        "PDF-CPP-018",
+        "PDF-CPP-019",
+        "PDF-TS-012",
+        "PDF-TS-013",
+        "PDF-TS-014",
+        "PDF-NET-011",
+        "PDF-NET-012",
+        "CELLS-GO-015",
+        "CELLS-GO-016",
+        "CELLS-GO-017",
+        "PDF-JAVA-010",
+        "SLIDES-JAVA-013",
+        "SLIDES-JAVA-014",
+        "SLIDES-NET-010",
+        "SLIDES-PY-011",
+        "NOTE-PY-011",
+        "CELLS-TYPESCRIPT-020",
+        "SLIDES-CPP-010",
         "CELLS-CPP-012",
         "EMAIL-CPP-010",
         "CELLS-JAVA-005",
@@ -778,7 +808,8 @@ def test_registry_entry_count_equals_upstream_library_bug_issue_count() -> None:
     # upstream-library-bug finding (and its matching entry) is expected to move both sides
     # together and may need to update this comment and number; the equality assertion above is
     # the one that must hold forever.
-    assert len(upstream_issue_ids) == 118
+    # re-pinned by TC-906: 118 -> 144 (the twenty-six ids of the upstream audit of 2026-11-27).
+    assert len(upstream_issue_ids) == 144
 
 
 # --------------------------------------------------------------------------------------------
@@ -798,7 +829,8 @@ def test_glob_finds_the_real_current_registry_file_count() -> None:
     # re-verified fixed at the new pin 07db3203, see ``_RETIRED_FIXED_UPSTREAM_IDS``).
     # re-pinned by TC-857: 26 -> 27 (config/known_defects/cells__cpp.yaml is new: CELLS-CPP-004, cells/cpp's first entry).
     # re-pinned by TC-884: 27 -> 28 (config/known_defects/pdf__python.yaml is new: PDF-PYTHON-001, pdf/python's first entry).
-    assert len(files) == 28, f"expected 28 real registry files today, found {len(files)}: {files}"
+    # re-pinned by TC-906: 28 -> 30 (config/known_defects/pdf__go.yaml and pdf__typescript.yaml are new).
+    assert len(files) == 30, f"expected 30 real registry files today, found {len(files)}: {files}"
 
 
 # --------------------------------------------------------------------------------------------

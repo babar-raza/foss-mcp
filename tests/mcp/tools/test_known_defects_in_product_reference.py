@@ -266,12 +266,14 @@ def test_known_hazards_only_mechanism_unaffected_when_family_is_none() -> None:
 
 
 # --------------------------------------------------------------------------------------------
-# a method/class-scoped defect does NOT appear here - that is KD2's get_symbol path
+# G3/TC-906 (F02): a method/class-scoped defect appears here too, as one line without its evidence
 # --------------------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("kind", ["method", "class"])
-def test_method_or_class_scoped_defect_does_not_surface_in_limitations(registry_dir: Path, kind: str) -> None:
+def test_method_or_class_scoped_defect_surfaces_in_limitations_as_one_line(
+    registry_dir: Path, kind: str
+) -> None:
     _write_registry(
         registry_dir,
         [
@@ -280,7 +282,7 @@ def test_method_or_class_scoped_defect_does_not_surface_in_limitations(registry_
                 kind=kind,
                 ref="Aspose.Pdf.Document.Save",
                 package_versions=["26.7.0"],
-                summary="A method/class-scoped defect that belongs to get_symbol, not here.",
+                summary="A method/class-scoped defect.",
             )
         ],
     )
@@ -288,12 +290,17 @@ def test_method_or_class_scoped_defect_does_not_surface_in_limitations(registry_
 
     result = get_product_reference(inputs, "limitations", readme=None)
 
-    # No registered defect at all applies here (it is library-scope-only), so the answer is the
-    # same explicit absence as when no registry data exists - no stray paragraph is invented.
-    assert result == NotAvailable("limitations", "limitations has no data source in this project yet")
+    # "limitations" lists every open registry entry of the library, whatever its subject kind.
+    assert isinstance(result, ReferenceContent)
+    lines = [line for line in result.text.splitlines() if "Registry entry PDF-CPP-004." in line]
+    assert len(lines) == 1
+    assert "(Aspose.Pdf.Document.Save): A method/class-scoped defect." in lines[0]
+    assert "Recommended action for PDF-CPP-004." in lines[0]
+    assert "Repro steps for PDF-CPP-004." not in result.text
+    assert result.untrusted_upstream_content is False
 
 
-def test_method_scoped_defect_alongside_a_package_scoped_one_only_the_package_one_shows(
+def test_method_scoped_defect_alongside_a_package_scoped_one_both_show(
     registry_dir: Path,
 ) -> None:
     _write_registry(
@@ -304,7 +311,7 @@ def test_method_scoped_defect_alongside_a_package_scoped_one_only_the_package_on
                 kind="method",
                 ref="Aspose.Pdf.Document.Save",
                 package_versions=["26.7.0"],
-                summary="Method-scoped defect; must not appear in limitations.",
+                summary="Method-scoped defect; one line in limitations.",
             ),
             _defect(
                 "PDF-CPP-006",
@@ -321,7 +328,10 @@ def test_method_scoped_defect_alongside_a_package_scoped_one_only_the_package_on
 
     assert isinstance(result, ReferenceContent)
     assert "Package-scoped defect; must appear in limitations." in result.text
-    assert "Method-scoped defect; must not appear in limitations." not in result.text
+    assert "Method-scoped defect; one line in limitations." in result.text
+    assert "Registry entry PDF-CPP-005." in result.text and "Registry entry PDF-CPP-006." in result.text
+    assert "Repro steps for PDF-CPP-006." in result.text
+    assert "Repro steps for PDF-CPP-005." not in result.text
 
 
 # --------------------------------------------------------------------------------------------

@@ -61,7 +61,14 @@ from foss_mcp.extraction.manifest_reader import (
     read_rust_manifest,
 )
 from foss_mcp.extraction.repo_native_reader import DocumentNotPresent, DocumentPresent, DocumentResult
-from foss_mcp.indexing.known_defects import KnownDefect, load_known_defects
+from foss_mcp.indexing.known_defects import (
+    SEVERITY_OTHER,
+    SEVERITY_SECURITY,
+    KnownDefect,
+    defect_severity,
+    load_known_defects,
+    public_text,
+)
 from foss_mcp.mcp.response_budget import fence_blocks
 from foss_mcp.mcp.sidecar_state import FETCH_FAILED_REASON, SIDECAR_FETCH_FAILED, SIDECAR_PRESENT
 from foss_mcp.mcp.tools.get_symbol import extract_fqn
@@ -395,18 +402,28 @@ def _unresolved_install_text(
     checked_at: str | None,
     source_repository: str,
     source_ref: str,
+    unsafe_commit: bool = False,
 ) -> str:
     """The "install" answer for a coordinate that ingestion-time verification found absent from its
     real registry: plain prose that says so, points at the repository and the exact commit, and says
     to build from source. It is deliberately command-free - the unresolved coordinate is named only
     to say it was not found, never offered as something to install, and nothing here is a code
-    fence."""
+    fence. *unsafe_commit* (G3/TC-906): the indexed commit has open security defects, so it is named
+    as what the index describes and never as what to build."""
     repository_url = (
         source_repository
         if source_repository.startswith(("http://", "https://"))
         else f"https://github.com/{source_repository}"
     )
     checked = f"{ecosystem} at {checked_at}" if checked_at else ecosystem
+    if unsafe_commit:
+        return (
+            f"The package {coordinate} was checked against {checked} and was not found there, "
+            f"so it should not be installed from that registry. "
+            f"The source repository is {repository_url}. This reference was taken from commit {source_ref}, "
+            f"which has the security defects listed above and must not be built. To use this library, build "
+            f"the newer code advised above and install the result, following the repository's README."
+        )
     return (
         f"The package {coordinate} was checked against {checked} and was not found there, "
         f"so it should not be installed from that registry. "
@@ -452,6 +469,82 @@ def _install_pin_notice(
             f"serves it before adding it to the coordinate."
         )
     return notice
+
+
+def _unsafe_pin_notice(source_repository: str, source_ref: str) -> str:
+    """G3/TC-906 (F01): the install notice where the indexed commit has open security defects."""
+    return (
+        f"The API this server describes was extracted from {_repository_url(source_repository)} at commit "
+        f"{source_ref}, which has the open security defects listed first in this answer: do not pin, fetch or "
+        f"build that commit. The command installs a release other than that commit, so a type or member shown "
+        f"here may be missing from, or different in, the installed package."
+    )
+
+
+def _checkout_steps(inputs: ProductReferenceInputs, commit: str) -> str:
+    """The commands that put the source at *commit* on disk, and the build step the README of a .NET or Rust
+    library may not give."""
+    url = _repository_url(inputs.source_repository or "").removesuffix("/").removesuffix(".git")
+    name = url.rsplit("/", 1)[-1]
+    lead = (
+        "To get exactly the indexed code:"
+        if commit == inputs.source_ref
+        else "To get the newer code advised above (not the indexed commit):"
+    )
+    text = f"{lead}\n```bash\ngit clone {url}.git\ncd {name}\ngit checkout {commit}\n```"
+    if inputs.platform in _DOTNET_PLATFORMS and inputs.manifest_path:
+        project = inputs.manifest_path
+        text += (
+            f"\nThen build it in that clone with dotnet build {project} -c Release, and reference the project "
+            f"from yours: dotnet add <your-project> reference <path-to-clone>/{project}"
+        )
+    elif inputs.platform == "rust" and inputs.manifest_text is not None:
+        crate = read_rust_manifest(inputs.manifest_text).name
+        if crate:
+            text += (
+                f"\nOr depend on it from Cargo.toml, pinned to that commit: {crate} = "
+                f'{{ git = "{url}", rev = "{commit}" }}'
+            )
+    return text
+
+
+_NOT_YET_LIVE_RE = re.compile(r"Once the repository is live at its real\s+GitHub location, add")
+
+
+def _pin_readme_checkout(text: str, repository: str, commit: str) -> tuple[str, list[str]]:
+    """The README steps *text* made to build *commit* (G3/TC-906, F19): a ``git checkout`` after each clone of
+    this repository that has none, ``rev`` on a Cargo Git dependency of it that has none, and the sentence
+    that calls the repository not yet live removed. Returns the text and what was changed."""
+    slug = _repository_slug(repository)
+    lines = text.split("\n")
+    result: list[str] = []
+    changes: list[str] = []
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        stripped = line.strip()
+        result.append(line)
+        index += 1
+        if stripped.startswith("git clone ") and slug in stripped.lower():
+            following = lines[index].strip() if index < len(lines) else ""
+            if following.startswith("cd "):
+                result.append(lines[index])
+                index += 1
+                following = lines[index].strip() if index < len(lines) else ""
+                step = f"git checkout {commit}"
+            else:
+                step = f"git -C {stripped.split()[-1].rstrip('/').rsplit('/', 1)[-1].removesuffix('.git')} checkout {commit}"
+            if not following.startswith("git checkout"):
+                result.append(step)
+                changes.append(f"a checkout of commit {commit[:12]} added to the clone commands")
+        elif re.search(r'\bgit\s*=\s*"', stripped) and slug in stripped.lower() and "rev" not in stripped:
+            result[-1] = re.sub(r'(\bgit\s*=\s*"[^"]*")', rf'\1, rev = "{commit}"', line)
+            changes.append(f"the Git dependency pinned to commit {commit[:12]}")
+    pinned = "\n".join(result)
+    pinned, removed = _NOT_YET_LIVE_RE.subn("Add", pinned)
+    if removed:
+        changes.append("the condition that the repository first be live removed (it is)")
+    return pinned, list(dict.fromkeys(changes))
 
 
 def _untagged_registry_version_notice(
@@ -551,15 +644,27 @@ def _ancestry_drift_notice(
         INDEX_AHEAD,
         PACKAGE_AHEAD,
         drift_from_record,
+        parse_release_version,
+        registry_aware_drift,
     )
 
     if not inputs.source_repository or not inputs.source_ref:
         return None
-    verdict = drift_from_record(inputs.drift, indexed_commit=inputs.source_ref)
+    # G3/TC-906 (F20): a release tag the registry does not serve is never worded as the published package.
+    served_raw = inputs.install_served_version or inputs.install_verified_served_version
+    verdict = registry_aware_drift(
+        drift_from_record(inputs.drift, indexed_commit=inputs.source_ref),
+        parse_release_version(served_raw) if served_raw else None,
+        say_registry=_registry_version_notice(inputs) is None,
+    )
     state = verdict["drift"]
     if state not in (INDEX_AHEAD, PACKAGE_AHEAD, DRIFT_DIVERGED):
         return None
     notice = str(verdict["message"])
+    # G3/TC-906 (F01): with an open SECURITY defect at the indexed commit, nothing says how to build it, and
+    # the release the comparison was made with is not called the latest one (a newer one may be advised).
+    if _security_upgrade(inputs) is not None:
+        return notice.replace("latest release ", "release recorded at indexing, ")
     if state == PACKAGE_AHEAD:
         return notice
     repository_url = (
@@ -833,14 +938,17 @@ def _page_only_statements(section: ReadmeSection, inputs: ProductReferenceInputs
 
 
 def _limitations_from_readme(
-    section: ReadmeSection, inputs: ProductReferenceInputs | None = None
+    section: ReadmeSection, inputs: ProductReferenceInputs | None = None, *, cap: int | None = None
 ) -> ReferenceContent:
-    text = _cap_at_line(section.text, _LIMITATIONS_CAP + section.restored)
+    """The README "limitations" section (plus the page's further statements). *cap*, when given, replaces
+    both caps - used only when the defect lines need the room (``_limitations_answer``)."""
+    text = _cap_at_line(section.text, _LIMITATIONS_CAP + section.restored if cap is None else cap)
     notice = _section_notice(section)
     page_only = [] if inputs is None else _page_only_statements(section, inputs)
     if page_only:
         block = "\n".join(f"- {statement}" for statement in page_only)
-        text = f"{text}\n\n{_PAGE_STATEMENTS_LEAD}\n{_cap_at_line(block, _LIMITATIONS_CAP)}"
+        page_cap = _LIMITATIONS_CAP if cap is None else cap
+        text = f"{text}\n\n{_PAGE_STATEMENTS_LEAD}\n{_cap_at_line(block, page_cap)}"
         notice = f"{notice} {_PAGE_STATEMENTS_NOTICE}"
     return ReferenceContent("limitations", text, untrusted_upstream_content=True, notice=notice)
 
@@ -920,59 +1028,313 @@ def _with_known_hazards(
 
 
 # G3/TC-641 (KD4, workstream J, REQ-G3-015): a LIBRARY-level TC-636 known-defect (``subject.kind``
-# "package" or "commit" - the round-2 audit's two headline examples, pdf/cpp's undecryptable
-# AES-256 output and imaging/net's 3 DoS bugs, are both library-level facts, not single-symbol
-# ones). A ``method``/``class``-scoped defect is KD2's ``get_symbol``/``list_members`` path
-# (G3/TC-639), already wired, and is deliberately excluded here.
+# "package" or "commit") is rendered in full, with every ref and its evidence. G3/TC-906 (F02): a
+# ``method``/``class``-scoped entry is listed here too - a caller who knows no symbol name must meet every
+# warning - as one compact line (its first refs, summary and action; ``get_symbol`` carries its evidence).
 _LIBRARY_DEFECT_SUBJECT_KINDS = frozenset({"package", "commit"})
+_COMPACT_REFS = 2
+
+
+def _one_line(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _short_refs(defect: KnownDefect) -> str:
+    refs = defect.subject.refs
+    shown = ", ".join(refs[:_COMPACT_REFS])
+    more = len(refs) - _COMPACT_REFS
+    return f"{shown} and {more} more" if more > 0 else shown
+
+
+def _compact_defect_text(defect: KnownDefect) -> str:
+    line = _one_line(f"Known defect ({_short_refs(defect)}): {defect.summary} {defect.user_action}")
+    return f"{public_text(line)} Registry entry {defect.id}."
 
 
 def _known_defect_as_hazard(defect: KnownDefect) -> KnownHazard:
     """*defect* rendered through the EXACT SAME ``KnownHazard`` paragraph/provenance-notice
     pattern ``_with_known_hazards`` already establishes for G3/TC-582's own hazards - never a
-    second presentation mechanism. The wording mirrors ``get_symbol._render_known_defect``'s own
-    ("Known defect: {summary} {user_action} (repro: {evidence.repro})") so the two disclosure
-    paths read consistently; the subject's own ``refs`` (the package(s)/commit(s) this defect
-    names - G3/TC-658: every name is rendered, joined with ", ", not only the first, so the
-    rendered text stays accurate once ``refs`` has more than one entry) is prefixed, since a
-    hazard's own wording alone carries no such reference. ``verified_at`` is the defect's own
-    ``evidence.verified_on.date``."""
-    joined_refs = ", ".join(defect.subject.refs)
-    return KnownHazard(
-        text=(
-            f"Known defect ({joined_refs}): {defect.summary} {defect.user_action} "
-            f"(repro: {defect.evidence.repro})"
-        ),
-        verified_at=defect.evidence.verified_on.date,
-    )
+    second presentation mechanism. One line, ending with the entry's registry id. A library-level entry
+    reads as ``get_symbol._render_known_defect`` does ("Known defect: {summary} {user_action} (repro: ...)")
+    with every ref it names (G3/TC-658); a symbol-level entry names its first refs and omits the evidence.
+    ``verified_at`` is the defect's own ``evidence.verified_on.date``."""
+    if defect.subject.kind in _LIBRARY_DEFECT_SUBJECT_KINDS:
+        joined_refs = ", ".join(defect.subject.refs)
+        line = public_text(
+            _one_line(
+                f"Known defect ({joined_refs}): {defect.summary} {defect.user_action} "
+                f"(repro: {defect.evidence.repro})"
+            )
+        )
+        text = f"{line} Registry entry {defect.id}."
+    else:
+        text = _compact_defect_text(defect)
+    return KnownHazard(text=text, verified_at=defect.evidence.verified_on.date)
+
+
+def _library_defects(inputs: ProductReferenceInputs) -> list[KnownDefect]:
+    """Every known-defect registry entry of this library, security first, then privacy, data loss and the
+    rest, registry file order within each. ``[]`` when ``inputs.family`` is ``None`` (not known: nothing is
+    looked up) or the library has no registry file, which is valid."""
+    if inputs.family is None:
+        return []
+    return sorted(load_known_defects(inputs.family, inputs.platform), key=defect_severity)
 
 
 def _known_defects_for_limitations(inputs: ProductReferenceInputs) -> tuple[KnownHazard, ...]:
-    """This pilot's own TC-636 library-level known-defect entries (``subject.kind`` "package" or
-    "commit"), rendered as ``KnownHazard`` entries ready to merge via ``_with_known_hazards`` - in
-    registry file order, method/class-scoped entries excluded.
-
-    ``()`` when ``inputs.family`` is ``None`` (every input built before this field existed, and
-    every pilot with no family recorded) - the "limitations" answer is then unaffected, exactly as
-    it was before this card. ``()`` also, gracefully, when the pilot's registry file does not
-    exist yet (``load_known_defects``'s own, already-established behaviour) - most pilots have no
-    registry file recorded yet, which is valid, not an error."""
-    if inputs.family is None:
-        return ()
-    defects = load_known_defects(inputs.family, inputs.platform)
-    return tuple(
-        _known_defect_as_hazard(defect)
-        for defect in defects
-        if defect.subject.kind in _LIBRARY_DEFECT_SUBJECT_KINDS
-    )
+    """Every entry of ``_library_defects`` as a ``KnownHazard``, in that order."""
+    return tuple(_known_defect_as_hazard(defect) for defect in _library_defects(inputs))
 
 
 def _hazards_for_limitations(inputs: ProductReferenceInputs) -> tuple[KnownHazard, ...]:
-    """The full set of disclosures ``_with_known_hazards`` should merge into the "limitations"
-    answer: the pre-existing, manifest-authored ``known_hazards`` (G3/TC-582) followed by this
-    pilot's own library-level ``known_defects`` registry entries (G3/TC-641) - both merged through
-    the identical, unmodified ``_with_known_hazards`` mechanism, neither overwriting the other."""
-    return inputs.known_hazards + _known_defects_for_limitations(inputs)
+    """The full set of disclosures ``_with_known_hazards`` merges into the "limitations" answer: the
+    security, privacy and data-loss registry entries first (G3/TC-906), then the manifest-authored
+    ``known_hazards`` (G3/TC-582), then every other registry entry - none overwriting another."""
+    severe: list[KnownHazard] = []
+    others: list[KnownHazard] = []
+    for defect in _library_defects(inputs):
+        target = severe if defect_severity(defect) < SEVERITY_OTHER else others
+        target.append(_known_defect_as_hazard(defect))
+    manifest = tuple(
+        dataclasses.replace(hazard, text=public_text(hazard.text)) for hazard in inputs.known_hazards
+    )
+    return (*severe, *manifest, *others)
+
+
+# G3/TC-906 (F02): the room the "limitations" text may take inside the 24 KB response cap. Defect lines are
+# never cut; only when they and the README together exceed it is the README text shortened, with the
+# ordinary truncation marker.
+_LIMITATIONS_TEXT_BYTES = 21000
+_LIMITATIONS_FLOOR = 800
+
+
+def _json_bytes(text: str) -> int:
+    return len(json.dumps(text).encode("utf-8"))
+
+
+def _limitations_answer(
+    inputs: ProductReferenceInputs, section: ReadmeSection
+) -> ReferenceContent | NotAvailable:
+    """The README limitations followed by every disclosure, the README shortened only as far as the
+    disclosures need."""
+    hazards = _hazards_for_limitations(inputs)
+    result = _with_known_hazards(_limitations_from_readme(section, inputs), hazards)
+    cap = min(len(section.text), _LIMITATIONS_CAP + section.restored)
+    while (
+        isinstance(result, ReferenceContent)
+        and cap > _LIMITATIONS_FLOOR
+        and _json_bytes(result.text) > _LIMITATIONS_TEXT_BYTES
+    ):
+        cap = max(_LIMITATIONS_FLOOR, cap - max(200, _json_bytes(result.text) - _LIMITATIONS_TEXT_BYTES))
+        result = _with_known_hazards(_limitations_from_readme(section, inputs, cap=cap), hazards)
+    return result
+
+
+# ---------------------------------------------------------------------
+# G3/TC-906 (F03): the "formats" answer leads with the defects that concern loading, saving, converting or a
+# named format, so that no README sentence saying a format works is read without the entry saying it does not.
+# ---------------------------------------------------------------------
+
+_FORMAT_CONCERN_RE = re.compile(
+    r"\b(?:load\w*|reload\w*|save\w*|saving|export\w*|import\w*|open\w*|reopen\w*|read(?:s|ing|er)?|"
+    r"writ(?:e|es|ing|ten|er)|wrote|convert\w*|conversion|render\w*|round[- ]?trip\w*|decrypt\w*|encrypt\w*|"
+    r"output|format\w*|serializ\w*|parse[sd]?|extract\w*)\b",
+    re.IGNORECASE,
+)
+_FORMAT_REF_RE = re.compile(r"Save|Load|Export|Import|Format|Reader|Writer|Exporter|Importer")
+_FORMAT_DEFECTS_HEADING = (
+    "WARNING - known defects of this library that concern loading, saving, converting or a file format. Read "
+    "them before relying on any statement below that a format or save path works:"
+)
+
+
+def _concerns_formats(defect: KnownDefect) -> bool:
+    # The parenthetical basis of a summary ("read in the code") says nothing about what the defect is about.
+    claim = re.sub(r"\((?:read|published|upstream)[^()]*\)", "", defect.summary)
+    return bool(
+        _FORMAT_CONCERN_RE.search(claim)
+        or _FORMAT_WORD_RE.search(claim)
+        or any(_FORMAT_REF_RE.search(ref) for ref in defect.subject.refs)
+        or defect_severity(defect) == SEVERITY_SECURITY
+    )
+
+
+def _with_format_defects(
+    result: ReferenceContent | NotAvailable, inputs: ProductReferenceInputs
+) -> ReferenceContent | NotAvailable:
+    """The "formats" answer led by one line for each known defect that concerns formats; *result*
+    unchanged when there is none. Nothing of the README text is removed."""
+    defects = [defect for defect in _library_defects(inputs) if _concerns_formats(defect)]
+    if not defects:
+        return result
+    lines = "\n".join(
+        f"- {_KNOWN_HAZARD_LEAD}, {defect.evidence.verified_on.date}: {_compact_defect_text(defect)}"
+        for defect in defects
+    )
+    block = f"{_FORMAT_DEFECTS_HEADING}\n{lines}"
+    scope = f"The lines under the leading WARNING are this project's own disclosures. {_KNOWN_HAZARD_PROVENANCE_NOTICE}"
+    if isinstance(result, NotAvailable):
+        return ReferenceContent(
+            "formats", f"{block}\n\n{result.reason}.", untrusted_upstream_content=False, notice=scope
+        )
+    return dataclasses.replace(
+        result, text=f"{block}\n\n{result.text}", notice=_join_notice(scope, result.notice)
+    )
+
+
+# ---------------------------------------------------------------------
+# G3/TC-906 (F01): a library with an open SECURITY defect says so first in the install answer, and where
+# such a defect applies to the indexed commit nothing advises pinning or building that commit.
+# ---------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class _SecurityUpgrade:
+    """What to use instead of an indexed commit that has open security defects."""
+
+    # Names the newest release (or, with no fixing release, the newer upstream code) and says that the
+    # index is older than it.
+    advice: str
+    # Replaces the registry command, when a newer release carries the fix.
+    command: str | None = None
+    # The commit a source build checks out instead of the indexed one.
+    build_ref: str | None = None
+
+
+# Keyed by (repository, indexed commit): a re-indexed library no longer matches and is served as usual.
+# Every statement is from the upstream audit of 2026-11-27, a static reading; nothing was built or run.
+_SECURITY_UPGRADES: Mapping[tuple[str, str], _SecurityUpgrade] = {
+    (
+        "aspose-pdf-foss/aspose-pdf-foss-for-go",
+        "cdf43df10c8c565ecaa978428b1fe66ad6685f8d",
+    ): _SecurityUpgrade(
+        advice=(
+            "Use v0.18.0, the newest release (2026-11-24): upstream's changelog says its security releases from "
+            "v0.11.0 to v0.18.0 fix these and further advisories (not reproduced by this project). The index "
+            "describes the older commit cdf43df10c8c, so types and members shown here can differ from that "
+            "release (since v0.17.0, for example, Document.Append returns an error)."
+        ),
+        command="go get github.com/aspose-pdf-foss/aspose-pdf-foss-for-go@v0.18.0",
+    ),
+    (
+        "aspose-pdf-foss/aspose.pdf-foss-for-.net",
+        "b7172877651413cff57a8bfe41fb8a8befb2406b",
+    ): _SecurityUpgrade(
+        advice=(
+            "Use Aspose.PDF.FOSS 26.11.0, the newest release on NuGet (2026-11-01): its release notes say "
+            "redaction now removes the content and saves the whole document (not reproduced by this project). The "
+            "index describes the older commit b71728776514 (26.9.0), so members can differ from that release."
+        ),
+        command="dotnet add package Aspose.PDF.FOSS --version 26.11.0",
+    ),
+    (
+        "aspose-cells-foss/aspose.cells-foss-for-go",
+        "fa4e890e46c509efd22d09b97411202c2b0b8a67",
+    ): _SecurityUpgrade(
+        advice=(
+            "Use v26.11.0, the newest release: its changelog says it writes standard Excel encryption with an "
+            "integrity check (not reproduced by this project). VerifyPassword() there still returns true when no "
+            "password is set: call CheckPassword(). The index describes the older commit fa4e890e46c5."
+        ),
+        command="go get github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26@v26.11.0",
+    ),
+    (
+        "aspose-pdf-foss/aspose.pdf-foss-for-cpp",
+        "4b83c9fec1e37fd205156770161f6843bac00ceb",
+    ): _SecurityUpgrade(
+        advice=(
+            "No release fixes these: the newest release, v1.0.1 (NuGet Aspose.PDF.Cpp.FOSS 1.0.1), is older than "
+            "the indexed commit and has the same signature defects. The newest upstream code read, commit "
+            "3b9edb5fccbc on main (2026-11-26), verifies and removes signatures (read in the code, not built by "
+            "this project) but still keeps redacted text and still signs with the bundled test key when you give "
+            "no certificate. The index describes the older commit 4b83c9fec1e3, so the API shown here can differ."
+        ),
+        build_ref="3b9edb5fccbcaf74c7b885f4084db875c414f2c3",
+    ),
+    (
+        "aspose-pdf-foss/aspose.pdf-foss-for-typescript",
+        "155bfc7a33f0ba23fb4252b6ba201828b02a5b9d",
+    ): _SecurityUpgrade(
+        advice=(
+            "There is no release and no npm package. The newest upstream code read, commit 2534581d6051 on main "
+            "(2026-11-27), includes the fixes for revocation checking and plaintext signing (read in its history, "
+            "not built by this project). The index describes the older commit 155bfc7a33f0, so the API shown here "
+            "can differ (upstream marks some later changes as breaking)."
+        ),
+        build_ref="2534581d6051d750a5ffba1232febab5c1dbd9b0",
+    ),
+    (
+        "aspose-imaging-foss/aspose.imaging-foss-for-.net",
+        "c5e77bdc7b4a5c19190b6dfae5ae9d420b5886fa",
+    ): _SecurityUpgrade(
+        advice=(
+            "There is no release and no NuGet package. The newest upstream code read, commit 0f8899ff8372 on main "
+            "(2026-11-20), includes the fix for the hang and memory defects (read in the code, not built by this "
+            "project). The index describes the older commit c5e77bdc7b4a, so members can differ."
+        ),
+        build_ref="0f8899ff8372f6fd5b0d374a1c6b532b7c4cf92f",
+    ),
+}
+
+_UNRECORDED_UPGRADE = _SecurityUpgrade(
+    advice=(
+        "Use the newest release of the package that is newer than the indexed commit and fixes these, if one "
+        "exists; this server records none. The index describes the older, affected commit."
+    )
+)
+
+_SECURITY_LEAD = (
+    "SECURITY WARNING - read this before installing. Open security defects of this library (full text: "
+    "get_product_reference with section='limitations'):"
+)
+
+
+def _security_defects(inputs: ProductReferenceInputs) -> list[KnownDefect]:
+    return [
+        defect
+        for defect in _library_defects(inputs)
+        if defect_severity(defect) == SEVERITY_SECURITY and defect.status == "open"
+    ]
+
+
+def _security_upgrade(inputs: ProductReferenceInputs) -> _SecurityUpgrade | None:
+    """The upgrade to advise when an open security defect applies to the INDEXED commit, else None (no such
+    defect, or only defects of a published package that the indexed commit does not have)."""
+    commit = inputs.source_ref
+    if not commit or not inputs.source_repository:
+        return None
+    applies = any(
+        defect.applies_to.indexed_commit == commit or commit in (defect.applies_to.package_versions or ())
+        for defect in _security_defects(inputs)
+    )
+    if not applies:
+        return None
+    key = (_repository_slug(inputs.source_repository), commit)
+    return _SECURITY_UPGRADES.get(key, _UNRECORDED_UPGRADE)
+
+
+def _with_security_warning(
+    result: ReferenceContent | NotAvailable, inputs: ProductReferenceInputs
+) -> ReferenceContent | NotAvailable:
+    """The install answer led by one line per open security defect, and by the advice where one applies to
+    the indexed commit; *result* unchanged when the library has no open security entry."""
+    defects = _security_defects(inputs)
+    if not defects:
+        return result
+    lines = [_SECURITY_LEAD, *(f"- {public_text(_one_line(defect.summary))}" for defect in defects)]
+    upgrade = _security_upgrade(inputs)
+    if upgrade is not None:
+        lines.append(
+            f"Do not pin, fetch or build the indexed commit {inputs.source_ref}: it has these defects. "
+            f"{upgrade.advice}"
+        )
+    block = "\n".join(lines)
+    if isinstance(result, NotAvailable):
+        return NotAvailable(result.section, f"{block}\n{result.reason}")
+    scope = "The leading SECURITY WARNING lines are this project's own disclosures, not upstream text."
+    return dataclasses.replace(
+        result, text=f"{block}\n\n{result.text}", notice=_join_notice(result.notice, scope)
+    )
 
 
 # G3/TC-798: README prose is hard-wrapped, so one bullet or sentence spans several physical lines. The
@@ -1794,9 +2156,33 @@ def _manifest_minimum(kind: str, value: str) -> str | None:
     return number
 
 
+def _is_runtime_floor(kind: str, text: str, match: re.Match[str]) -> bool:
+    """G3/TC-906 (F17): False for a number that matches a platform's expression and states no minimum
+    runtime - the version of a product named "... for Java 26.1.0", a build SDK ("the .NET 10.0 SDK"), or a
+    target framework moniker such as ``net462``."""
+    after = text[match.end() :]
+    if kind in ("java", "dotnet"):
+        before = text[: match.start()].rstrip().lower()
+        if before.endswith(" for") and re.match(r"\.\d+\.\d+", after):
+            return False
+    if kind == "dotnet":
+        if re.match(r"(?:\.\d+)*\s+SDK\b", after, re.IGNORECASE):
+            return False
+        if match.group(0).lower().startswith("net") and not re.match(r"\.\d", after):
+            return False
+    return True
+
+
 def _text_minimum(kind: str, text: str) -> str | None:
     """The first minimum a prose source states for *kind*, by that platform's own expression."""
-    match = _MIN_VERSION_PATTERNS[kind].search(text)
+    match = next(
+        (
+            found
+            for found in _MIN_VERSION_PATTERNS[kind].finditer(text)
+            if _is_runtime_floor(kind, text, found)
+        ),
+        None,
+    )
     if match is None:
         return None
     number = match.group(1)
@@ -2357,13 +2743,25 @@ def _cpp_build_guidance(
         return None
     url = _repository_url(inputs.source_repository).removesuffix(".git")
     clone_url = f"{url}.git"
-    commit = inputs.source_ref
+    # G3/TC-906 (F01): where the indexed commit has open security defects the recipe checks out the newer
+    # code advised instead (the caller gets no recipe when none is recorded).
+    upgrade = _security_upgrade(inputs)
+    if upgrade is not None and upgrade.build_ref is None:
+        return None
+    commit = inputs.source_ref if upgrade is None else str(upgrade.build_ref)
     install_text = install.text if install is not None else ""
     subdir = _cpp_source_subdir(inputs, install_text)
     target = facts.link_target
-    lines = [
-        f"Build from source with CMake. Repository: {url} (clone URL {clone_url}), indexed commit {commit}."
-    ]
+    if upgrade is None:
+        lines = [
+            f"Build from source with CMake. Repository: {url} (clone URL {clone_url}), indexed commit {commit}."
+        ]
+    else:
+        lines = [
+            f"Build from source with CMake. Repository: {url} (clone URL {clone_url}), newer upstream commit "
+            f"{commit} - not the indexed commit {inputs.source_ref}, which has the security defects above. The "
+            f"CMake facts below were read at the indexed commit and the newer commit was not built by this project."
+        ]
     if subdir:
         lines.append(
             f"The CMake project is in the subdirectory {subdir} of the repository; there is no "
@@ -2382,8 +2780,9 @@ def _cpp_build_guidance(
         package = found.group(1) if found is not None else facts.project
         version = (found.group(2) if found is not None else "") or ".".join(facts.version.split(".")[:2])
         clone_dir = url.rstrip("/").rsplit("/", 1)[-1]
+        at_commit = "this commit" if upgrade is None else "the indexed commit"
         lines += [
-            "add_subdirectory and FetchContent do not work at this commit: its CMakeLists.txt refers to "
+            f"add_subdirectory and FetchContent do not work at {at_commit}: its CMakeLists.txt refers to "
             "${CMAKE_SOURCE_DIR}, which is the consuming project and not the library. The working route is "
             "a standalone build, cmake --install, then find_package:",
             "```bash",
@@ -2435,7 +2834,12 @@ def _cpp_build_guidance(
         if text
     )
     nuget = _nuget_package(package_text)
-    if nuget is not None:
+    if nuget is not None and upgrade is not None:
+        lines.append(
+            f"The README also documents the NuGet package {nuget}: do not use it until a release fixes the "
+            "security defects above."
+        )
+    elif nuget is not None:
         lines.append(
             f"The README also documents the NuGet package {nuget} (prebuilt libraries, Windows with MSVC "
             f"only): nuget install {nuget}."
@@ -2480,6 +2884,11 @@ def _cpp_install(
         edits.append("CMake target names corrected against the CMakeLists.txt")
     if embedding_removed:
         edits.append("the add_subdirectory and FetchContent route that does not work replaced by a note")
+    upgrade = _security_upgrade(inputs)
+    checkout = inputs.source_ref if upgrade is None else upgrade.build_ref
+    if checkout and inputs.source_repository:
+        recipe, pinned_changes = _pin_readme_checkout(recipe, inputs.source_repository, checkout)
+        edits += pinned_changes
     how = f", with {' and '.join(edits)}" if edits else ", verbatim"
     notice = f"{_section_notice(install, ' and '.join(edits))} {_README_PART_SCOPE}"
     if corrections:
@@ -3022,7 +3431,7 @@ def get_product_reference(
     effective = _effective_readme(inputs, readme)
     result = _answer(inputs, section, effective, known_symbols)
     if section == "install":
-        result = _with_import_warning(result, effective)
+        result = _with_security_warning(_with_import_warning(result, effective), inputs)
     return result
 
 
@@ -3050,16 +3459,11 @@ def _answer(
     if section in ("formats", "limitations"):
         if readme is not None:
             if section == "limitations" and readme.limitations is not None:
-                return _with_registry_version_notice(
-                    _with_known_hazards(
-                        _limitations_from_readme(readme.limitations, inputs), _hazards_for_limitations(inputs)
-                    ),
-                    inputs,
-                )
+                return _with_registry_version_notice(_limitations_answer(inputs, readme.limitations), inputs)
             if section == "formats":
                 formats = _formats_from_readme(readme, inputs)
                 if formats is not None:
-                    return _with_registry_version_notice(formats, inputs)
+                    return _with_format_defects(_with_registry_version_notice(formats, inputs), inputs)
         if isinstance(inputs.readme_document, DocumentPresent):
             # G3/TC-561: the README was read and holds no such section; say so instead of "no data source".
             absent = NotAvailable(
@@ -3069,11 +3473,11 @@ def _answer(
             )
             if section == "limitations":
                 return _with_known_hazards(absent, _hazards_for_limitations(inputs))
-            return absent
+            return _with_format_defects(absent, inputs)
         no_source = NotAvailable(section, f"{section} has no data source in this project yet")
         if section == "limitations":
             return _with_known_hazards(no_source, _hazards_for_limitations(inputs))
-        return no_source
+        return _with_format_defects(no_source, inputs)
 
     if inputs.manifest_text is None:
         # G3/TC-427: with no manifest at all, the repository's own license file and its URL are still
@@ -3315,15 +3719,22 @@ def _answer(
             if current is not None and current[1] == inputs.install_verified_coordinate:
                 ecosystem, coordinate = current
                 if inputs.source_repository and inputs.source_ref:
+                    upgrade = _security_upgrade(inputs)
                     unresolved_text = _unresolved_install_text(
                         ecosystem=ecosystem,
                         coordinate=coordinate,
                         checked_at=inputs.install_verified_checked_at,
                         source_repository=inputs.source_repository,
                         source_ref=inputs.source_ref,
+                        unsafe_commit=upgrade is not None,
                     )
+                    # G3/TC-906 (F09/F19): the commands check out one commit - the indexed one, or the newer
+                    # code advised where the indexed commit has security defects (none when none is recorded).
+                    checkout = upgrade.build_ref if upgrade is not None else inputs.source_ref
+                    if checkout and _has_install_facts(inputs):
+                        unresolved_text = f"{unresolved_text}\n\n{_checkout_steps(inputs, checkout)}"
                     # G3/TC-561: for a package that is not on npm, the build steps from package.json.
-                    if platform in _JS_PLATFORMS:
+                    if platform in _JS_PLATFORMS and checkout:
                         # G3/TC-904: a build that was run at this commit wins over what package.json declares.
                         pinned_steps = _PINNED_JS_BUILDS.get(
                             (_repository_slug(inputs.source_repository), inputs.source_ref)
@@ -3343,15 +3754,20 @@ def _answer(
                         readme_text = readme.install.text
                         if README_INSTALL_GUARD:
                             readme_text = _guard_unresolved_install(readme_text, coordinate, ecosystem)
-                        removed = readme_text != readme.install.text
-                        edits = (
-                            "the lines installing the package the registry does not serve were removed"
-                            if removed
-                            else ""
+                        changes = (
+                            ["the lines installing the package the registry does not serve were removed"]
+                            if readme_text != readme.install.text
+                            else []
                         )
+                        if checkout and _has_install_facts(inputs):
+                            readme_text, pinned_changes = _pin_readme_checkout(
+                                readme_text, inputs.source_repository, checkout
+                            )
+                            changes += pinned_changes
+                        edits = " and ".join(changes)
                         lead = (
                             f"{_README_INSTALL_LEAD}, edited ({edits}):"
-                            if removed
+                            if changes
                             else _UNRESOLVED_README_LEAD
                         )
                         # G3/TC-887: a counterpart assembled from several README sections gets the longer cap,
@@ -3381,13 +3797,19 @@ def _answer(
                 declared_version = (
                     read_java_manifest(inputs.manifest_text).version if ecosystem == "maven" else ""
                 )
-                pin_notice = _install_pin_notice(
-                    ecosystem,
-                    coordinate,
-                    inputs.source_repository,
-                    inputs.source_ref,
-                    declared_version=declared_version,
-                )
+                upgrade = _security_upgrade(inputs)
+                if upgrade is not None:
+                    # G3/TC-906 (F01): never the "build the indexed commit" or "go get ...@commit" advice.
+                    content = dataclasses.replace(content, text=upgrade.command or content.text)
+                    pin_notice = _unsafe_pin_notice(inputs.source_repository, inputs.source_ref)
+                else:
+                    pin_notice = _install_pin_notice(
+                        ecosystem,
+                        coordinate,
+                        inputs.source_repository,
+                        inputs.source_ref,
+                        declared_version=declared_version,
+                    )
                 # G3/TC-560: index-versus-package drift from git ancestry, when it was recorded.
                 drift_text = _drift_notice(inputs, ecosystem)
                 if drift_text:

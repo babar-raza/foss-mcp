@@ -21,7 +21,13 @@ from dataclasses import dataclass, fields, replace
 from typing import Final
 
 from foss_mcp.indexing.generation_manifest import GenerationManifestStore
-from foss_mcp.indexing.known_defects import KnownDefect, load_known_defects
+from foss_mcp.indexing.known_defects import (
+    NO_MEMBER_BINDING,
+    KnownDefect,
+    example_refs,
+    load_known_defects,
+    public_text,
+)
 from foss_mcp.mcp.routing import Scope
 from foss_mcp.mcp.tools.coverage_note import coverage_note_from_text
 from foss_mcp.mcp.tools.search_symbols import (
@@ -203,11 +209,24 @@ def limitation_lines(text: str, member_lines: Sequence[str] | None = None) -> tu
 
 def _render_known_defect(defect: KnownDefect) -> str:
     """One factual disclosure line built from *defect*'s own recorded ``summary``/``user_action``/
-    ``evidence.repro`` - no editorializing, this is the defect's own recorded wording, assembled."""
-    return f"Known defect: {defect.summary} {defect.user_action} (repro: {defect.evidence.repro})"
+    ``evidence.repro`` - no editorializing, this is the defect's own recorded wording, assembled
+    (G3/TC-906: served through ``public_text``, which drops this project's own references)."""
+    return public_text(
+        f"Known defect: {defect.summary} {defect.user_action} (repro: {defect.evidence.repro})"
+    )
 
 
-def known_defect_lines(scope: Scope, fqn: str, text: str, aliases: Sequence[str] = ()) -> tuple[str, ...]:
+def _render_for_names(defect: KnownDefect, names: Sequence[str]) -> str:
+    """``_render_known_defect``, or - G3/TC-906, when *names* reach *defect* only through an entry-point ref
+    - the same line without the evidence, so that the type that loads or saves is not crowded out by it."""
+    if any(name in example_refs(defect) for name in names):
+        return _render_known_defect(defect)
+    return public_text(f"Known defect: {defect.summary} {defect.user_action}")
+
+
+def known_defect_lines(
+    scope: Scope, fqn: str, text: str, aliases: Sequence[str] = (), *, for_example: bool = False
+) -> tuple[str, ...]:
     """Every known-defect disclosure line that applies to *fqn*, in registry file order (KD2,
     G3/REQ-G3-015).
 
@@ -223,7 +242,8 @@ def known_defect_lines(scope: Scope, fqn: str, text: str, aliases: Sequence[str]
     pre-TC-795 matching. A package-version-scoped defect (no ``indexed_commit``) always applies here regardless
     of commit: this tool has no live registry check against a currently served package version -
     that staleness-aware check is KD5's job on ``report_index_freshness`` specifically, not this
-    one.
+    one. *for_example* (G3/TC-906) asks about a name a code example uses: an entry-point ref
+    (``known_defects.ENTRY_POINT_REFS``) does not attach an entry to an example.
     """
     defects = load_known_defects(scope.family, scope.platform)
     if not defects:
@@ -233,12 +253,13 @@ def known_defect_lines(scope: Scope, fqn: str, text: str, aliases: Sequence[str]
     names = (fqn, *aliases)
     lines: list[str] = []
     for defect in defects:
-        if not any(name in defect.subject.refs for name in names):
+        refs = example_refs(defect) if for_example else defect.subject.refs
+        if not any(name in refs for name in names):
             continue
         indexed_commit = defect.applies_to.indexed_commit
         if indexed_commit is not None and indexed_commit != chunk_commit:
             continue
-        lines.append(_render_known_defect(defect))
+        lines.append(_render_for_names(defect, names))
     return tuple(lines)
 
 
@@ -277,11 +298,13 @@ def called_member_defect_lines(
         indexed_commit = defect.applies_to.indexed_commit
         if indexed_commit is not None and indexed_commit != chunk_commit:
             continue
+        if defect.id in NO_MEMBER_BINDING:
+            continue
         line = _render_known_defect(defect)
         if line in lines:
             continue
         for owner_fqn, aliases, member in owners:
-            if not any(name in defect.subject.refs for name in (owner_fqn, *aliases)):
+            if not any(name in example_refs(defect) for name in (owner_fqn, *aliases)):
                 continue
             if _word_pattern(member).search(line) is not None:
                 lines.append(line)

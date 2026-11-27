@@ -43,7 +43,6 @@ from foss_mcp.mcp.routing import DeploymentConfig, Scope
 from foss_mcp.mcp.server import TOOL_DESCRIPTIONS
 from foss_mcp.mcp.tools.get_product_reference import ProductReferenceInputs
 from foss_mcp.mcp.tools.release_alignment import (
-    DRIFT_IN_SYNC,
     INDEX_AHEAD,
     PACKAGE_AHEAD,
     package_version,
@@ -96,13 +95,16 @@ def test_slides_java_004_confident_fresh_in_sync_verdict_populates_drift_evidenc
 
     report = _report(store, product_reference=_PYTHON_26_7, registry_served_version=(26, 7, 0))
 
-    assert report.freshness_state == "fresh"
+    # G3/TC-906 (F06): equal version strings are no longer reported as in sync; the evidence says what was
+    # (the strings) and was not (the commits) compared.
+    assert report.freshness_state == "unknown"
     assert report.freshness_basis == "registry_served_version"
-    assert report.drift == DRIFT_IN_SYNC
-    assert report.index_ahead_of_package is False
-    assert report.package_ahead_of_index is False
-    assert report.drift_commit_distance == 0
+    assert report.drift == "unknown"
+    assert report.index_ahead_of_package is None
+    assert report.package_ahead_of_index is None
+    assert report.drift_commit_distance is None
     assert report.published_version == "26.7.0"
+    assert report.drift_message is not None and "Only version strings were compared" in report.drift_message
 
 
 def test_slides_java_004_confident_fresh_index_ahead_verdict_populates_drift_evidence(
@@ -125,7 +127,7 @@ def test_slides_java_004_confident_fresh_index_ahead_verdict_populates_drift_evi
 
 def test_slides_java_004_mixed_precision_verdict_still_populates_drift_evidence(tmp_path: Path) -> None:
     """TC-629's own mixed-precision regression (indexed "26.7", registry (26, 7, 0) - the same
-    version at different precision) must also come out "fresh" AND carry drift evidence now."""
+    version at different precision) must also be read as equal (G3/TC-906: so unknown) AND carry evidence."""
     store = _single(tmp_path)
     short = ProductReferenceInputs(
         manifest_text='[project]\nname = "x"\nversion = "26.7"\n', platform="python"
@@ -133,10 +135,11 @@ def test_slides_java_004_mixed_precision_verdict_still_populates_drift_evidence(
 
     report = _report(store, product_reference=short, registry_served_version=(26, 7, 0))
 
-    assert report.freshness_state == "fresh"
-    assert report.drift == DRIFT_IN_SYNC
-    assert report.index_ahead_of_package is False
-    assert report.package_ahead_of_index is False
+    assert report.freshness_state == "unknown"
+    assert report.drift == "unknown"
+    assert report.index_ahead_of_package is None
+    assert report.package_ahead_of_index is None
+    assert report.drift_message is not None and "Only version strings were compared" in report.drift_message
 
 
 # --- (2) NOTE-PY-010: the tool's self-description no longer claims "never guesses" ----------------
@@ -300,7 +303,8 @@ def test_a_pilot_with_a_meaningful_matching_major_manifest_version_still_gets_a_
     store = _single(tmp_path)
 
     stale = _report(store, product_reference=_PYTHON_26_7, registry_served_version=(26, 9, 0))
-    fresh = _report(store, product_reference=_PYTHON_26_7, registry_served_version=(26, 7, 0))
+    # G3/TC-906 (F06): the confident "fresh" needs a registry version older than the manifest's.
+    fresh = _report(store, product_reference=_PYTHON_26_7, registry_served_version=(26, 6, 0))
 
     assert stale.freshness_state == "stale"
     assert stale.freshness_basis == "registry_served_version"

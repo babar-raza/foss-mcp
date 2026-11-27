@@ -43,6 +43,7 @@ from foss_mcp.mcp.tools.readme_sections import (
     read_readme_sections,
     sections_from_markdown,
 )
+from tests.mcp.tools.format_warnings import without_format_warnings
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "infra"))
@@ -109,7 +110,8 @@ class _Baked:
 
     def answer(self, pilot: str, section: str) -> ReferenceContent | NotAvailable:
         inputs, readme, _ = self.load(pilot)
-        return get_product_reference(inputs, section, readme=readme)  # type: ignore[arg-type]
+        # G3/TC-906 (F03): read a formats answer after its leading defect block.
+        return without_format_warnings(get_product_reference(inputs, section, readme=readme))  # type: ignore[arg-type]
 
 
 @pytest.fixture(scope="module")

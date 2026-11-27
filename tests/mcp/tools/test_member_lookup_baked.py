@@ -264,4 +264,8 @@ def test_the_first_declared_member_of_every_pilot_resolves_by_its_full_name(
     assert _is_resolved(answer), (pilot, answer)
     assert (answer["fqn"], answer["member"]) == (kind.fqn, member)
     assert answer["member_lines"] == kind.members[member]
-    assert baked.call(pilot, "list_members", f"{kind.fqn}{kind.sep}{member}") == kind.members[member]
+    # G3/TC-906 (F14): the member's lines, led by the same warnings get_symbol gives for the name.
+    warnings = [line for line in answer["limitations"] if line not in answer["member_lines"]]
+    warnings += answer["known_defects"]
+    listed = baked.call(pilot, "list_members", f"{kind.fqn}{kind.sep}{member}")
+    assert listed == warnings + kind.members[member]

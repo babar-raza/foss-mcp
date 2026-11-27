@@ -6,6 +6,7 @@ defects:
     kind: method
     refs:
     - Aspose::Slides::Foss::SlideCollection
+    - Aspose::Slides::Foss::Presentation
   applies_to:
     indexed_commit: 469ce77a07b988c49deb930632b8276c89ec6b66
   summary: SlideCollection::add_clone() turns a cloned PictureFrame into a blank untextured
@@ -47,4 +48,27 @@ defects:
       package: aspose-slides-foss/Aspose.Slides-FOSS-for-Cpp
       version: 469ce77a07b988c49deb930632b8276c89ec6b66
       date: '2026-11-23'
+  status: open
+- id: SLIDES-CPP-010
+  subject:
+    kind: method
+    refs:
+    - Aspose::Slides::Foss::AutoShape
+    - Aspose::Slides::Foss::IAutoShape
+    - Aspose::Slides::Foss::Presentation
+  applies_to:
+    package_versions:
+    - 26.9.0
+  summary: 'DATA LOSS: in the prebuilt NuGet Aspose.Slides.Cpp.FOSS 26.9.0, add_text_frame(text) on a
+    deck opened from a file builds a detached frame, so save() does not write the text (read at tag v26.9.0,
+    not reproduced).'
+  user_action: Build the indexed source (469ce77a), whose add_text_frame writes the text into the shape,
+    instead of using the 26.9.0 package; reopen a saved file and check its text.
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. At tag v26.9.0 (31fb2cf) AutoShape::add_text_frame
+      creates a TextFrame without touching the shape's XML; the indexed commit replaces the shape's p:txBody.
+    verified_on:
+      package: Aspose.Slides.Cpp.FOSS
+      version: 26.9.0
+      date: '2026-11-27'
   status: open

@@ -140,7 +140,7 @@ _EXPECTED_COUNTS: dict[tuple[str, str], int] = {
     ("email", "cpp"): 6,
     ("email", "python"): 1,
     ("imaging", "net"): 5,
-    ("note", "python"): 2,
+    ("note", "python"): 3,  # G3/TC-906: NOTE-PY-011
     ("page", "python"): 6,
     ("words", "python"): 4,
 }
@@ -205,6 +205,8 @@ _ADDITIONAL_DISCLOSABLE_IDS: frozenset[str] = frozenset(
         "EMAIL-CPP-010",
         "PAGE-PYTHON-012",
         "PAGE-PYTHON-013",
+        # G3/TC-906: single-byte text silently dropped (read in the code at 0014dbee and the 26.9.0 wheel).
+        "NOTE-PY-011",
     }
 )
 
@@ -298,7 +300,8 @@ def test_sixteen_entries_total_across_all_eight_pilots() -> None:
     # re-pinned by TC-853: 18 -> 17 (TEX-PYTHON-001 retired, see _PILOTS); by TC-856: 17 -> 18 (WORDS-PY-004);
     # by TC-858: 18 -> 19 (EMAIL-CPP-004); by TC-859: 19 -> 21 (PAGE-PYTHON-005, WORDS-PY-009);
     # by TC-902: 21 -> 24 (EMAIL-CPP-009, PAGE-PYTHON-012, PAGE-PYTHON-013); by TC-904: 24 -> 25 (EMAIL-CPP-010).
-    assert len(_all_written_defects()) == 25
+    # by TC-906: 25 -> 26 (NOTE-PY-011).
+    assert len(_all_written_defects()) == 26
 
 
 def test_tex_python_has_no_registry_file_any_more() -> None:
@@ -344,7 +347,8 @@ def test_every_real_upstream_library_bug_finding_has_a_written_entry() -> None:
     # re-pinned by TC-902: 21 -> 24 (``EMAIL-CPP-009``, ``PAGE-PYTHON-012``, ``PAGE-PYTHON-013``).
     # re-pinned by TC-904: 24 -> 25 (``EMAIL-CPP-010``).
     assert expected_ids == written_ids
-    assert len(expected_ids) == 25
+    # re-pinned by TC-906: 25 -> 26 (``NOTE-PY-011``).
+    assert len(expected_ids) == 26
 
 
 def test_every_written_defect_id_is_one_of_the_sixteen_named_ids() -> None:
@@ -376,6 +380,7 @@ def test_every_written_defect_id_is_one_of_the_sixteen_named_ids() -> None:
         "IMAGING-NET-008",
         "NOTE-PY-002",
         "NOTE-PY-008",
+        "NOTE-PY-011",
         "PAGE-PYTHON-005",
         "PAGE-PYTHON-006",
         "PAGE-PYTHON-010",
@@ -403,7 +408,8 @@ def test_imaging_net_004_is_indexed_commit_scoped_with_the_real_commit_sha() -> 
     assert defect.applies_to.indexed_commit == IMAGING_NET_COMMIT
     assert defect.applies_to.package_versions is None
     assert defect.subject.kind == "commit"
-    assert defect.subject.refs == (IMAGING_NET_COMMIT,)
+    # G3/TC-906 (F09/F10): the probe type, which hangs, carries the entry too.
+    assert defect.subject.refs == (IMAGING_NET_COMMIT, "Aspose.Imaging.Foss.ImageProbe")
     assert defect.status == "open"
 
 

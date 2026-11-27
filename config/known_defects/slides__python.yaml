@@ -118,3 +118,27 @@ defects:
       version: 26.8.0
       date: '2026-11-26'
   status: open
+- id: SLIDES-PY-011
+  subject:
+    kind: method
+    refs:
+    - aspose.slides_foss.Comment
+    - aspose.slides_foss.Comment.Comment
+    - aspose.slides_foss.IComment
+    - aspose.slides_foss.IComment.IComment
+  applies_to:
+    package_versions:
+    - 26.8.0
+  summary: 'DATA LOSS: in aspose-slides-foss 26.8.0, changing an existing comment (text or time) is not
+    saved: save() reloads the comment part from the package (read in the wheel and at 4e63447, not reproduced).'
+  user_action: 'Do not rely on editing a comment in place: reopen the saved file and verify every comment
+    you changed.'
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. Comment.text only sets the element of an
+      in-memory CommentsPart; Presentation.save builds a new CommentsPart from the package for every comment
+      part and saves that one. The indexed source has the same code.
+    verified_on:
+      package: aspose-slides-foss
+      version: 26.8.0
+      date: '2026-11-27'
+  status: open

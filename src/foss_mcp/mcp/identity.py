@@ -80,6 +80,16 @@ _CONTROL = re.compile(r"[\x00-\x1f\x7f]+")
 
 _LEXICAL_ONLY = "lexical-only"
 
+# The verbs a verified-example title starts with when it names a task.
+_TASK_VERBS = frozenset(
+    "add apply assign attach build calculate change check clone collect combine compare configure confirm "
+    "convert copy count create decrypt define delete detect draw embed enable encrypt enumerate export extract "
+    "fill filter find flatten format freeze generate get group import insert inspect iterate list load make "
+    "merge modify move open parse print protect read recognize recursively register remove rename render "
+    "reorder replace resize resolve retrieve rotate round-trip save search select serialize set sign sort "
+    "split style traverse update validate verify walk wrap write".split()
+)
+
 # The LEGACY pdf/net values, rendered when no facts are given.
 _LEGACY_FQN = "Aspose.Pdf.Document"
 _LEGACY_SHORT = "Document"
@@ -166,12 +176,20 @@ def _chunk_texts(payload: Any) -> Iterable[str]:
             yield text
 
 
+def _reads_as_a_task(title: str) -> bool:
+    """True when "how do I <title>" is a sentence: the title starts with an instruction verb and was
+    not cut. G3/TC-906 (F24): titles such as "Additional examples", "A quick example" or one cut at
+    ``_TITLE_MAX`` made garbled example queries."""
+    words = title.split()
+    return bool(words) and words[0].lower() in _TASK_VERBS and len(title) < _TITLE_MAX and "—" not in title
+
+
 def _facts_from_payload(payload: Any) -> DeploymentFacts:
     """The facts a generation *payload* states. Deterministic: the symbol with the most member lines
-    wins and ties go to the lexicographically smaller FQN; the example is the lexicographically
-    first verified-example title."""
+    wins and ties go to the lexicographically smaller FQN; the example is the lexicographically first
+    verified-example title that reads as a task (``_reads_as_a_task``), else the first title."""
     best: tuple[int, str] | None = None
-    first_title: str | None = None
+    titles: set[str] = set()
     # G3/TC-677 (REQ-G3-013, C3): threaded through this SAME loop (no second pass over the
     # manifest) rather than added as a separate one - ``chunk_kind`` already re-derives the FQN
     # internally (it is cheap and side-effect-free), and a chunk with NO FQN line at all is still
@@ -186,8 +204,8 @@ def _facts_from_payload(payload: Any) -> DeploymentFacts:
             continue
         if fqn.startswith(_EXAMPLE_PREFIX):
             title = _one_line(fqn[len(_EXAMPLE_PREFIX) :]).replace("'", "")[:_TITLE_MAX]
-            if title and (first_title is None or title < first_title):
-                first_title = title
+            if title:
+                titles.add(title)
             continue
         if fqn.startswith(_NON_SYMBOL_PREFIXES):
             continue
@@ -198,10 +216,11 @@ def _facts_from_payload(payload: Any) -> DeploymentFacts:
         if best is None or members > best[0] or (members == best[0] and fqn < best[1]):
             best = (members, fqn)
     mode, _reason = example_search_mode(payload)
+    chosen = min((title for title in titles if _reads_as_a_task(title)), default=min(titles, default=None))
     return DeploymentFacts(
         example_fqn=best[1] if best is not None else None,
         example_short=_last_segment(best[1]) if best is not None else None,
-        task_example=first_title.lower() if first_title is not None else None,
+        task_example=chosen.lower() if chosen is not None else None,
         example_search=mode,
         content_type_counts=content_type_counts,
     )

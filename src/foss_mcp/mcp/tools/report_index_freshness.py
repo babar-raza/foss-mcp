@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 
 from foss_mcp.extraction.github_release_reader import Release
 from foss_mcp.indexing.generation_manifest import GenerationManifestStore
-from foss_mcp.indexing.known_defects import KnownDefect, defect_is_stale, load_known_defects
+from foss_mcp.indexing.known_defects import KnownDefect, defect_is_stale, load_known_defects, public_text
 from foss_mcp.mcp.routing import Scope
 from foss_mcp.mcp.tools import search_docs
 from foss_mcp.mcp.tools.coverage_note import coverage_note_from_text, parse_api_coverage
@@ -41,6 +41,7 @@ from foss_mcp.mcp.tools.release_alignment import (
     generation_indexed_at,
     package_version,
     parse_release_version,
+    registry_aware_drift,
 )
 from foss_mcp.mcp.tools.search_docs import CONTENT_TYPES
 from foss_mcp.mcp.tools.search_symbols import scope_key
@@ -348,8 +349,10 @@ def _render_known_defect(defect: KnownDefect) -> str:
     ``evidence.repro`` - the exact wording ``get_symbol._render_known_defect`` and
     ``search_symbols._render_known_defect`` already use, reimplemented locally here per this
     disclosure program's established convention (KD2/KD3): each tool's rendering helper is its
-    own independent copy, not a shared import."""
-    return f"Known defect: {defect.summary} {defect.user_action} (repro: {defect.evidence.repro})"
+    own independent copy, not a shared import. G3/TC-906: served through ``public_text``."""
+    return public_text(
+        f"Known defect: {defect.summary} {defect.user_action} (repro: {defect.evidence.repro})"
+    )
 
 
 def _render_stale_known_defect(defect: KnownDefect, served_version: tuple[int, ...]) -> str:
@@ -358,7 +361,7 @@ def _render_stale_known_defect(defect: KnownDefect, served_version: tuple[int, .
     broken on, the disclosure downgrades from a flat assertion to "last verified broken on X; not
     re-verified on Y" rather than silently going stale."""
     served_text = ".".join(str(part) for part in served_version)
-    return (
+    return public_text(
         f"Known defect (last verified broken on {defect.evidence.verified_on.version}; "
         f"not re-verified on {served_text}): {defect.summary} {defect.user_action} "
         f"(repro: {defect.evidence.repro})"
@@ -404,7 +407,8 @@ def _registry_version_drift(
     indexed_text: str,
 ) -> dict:
     """The same evidence shape ``release_alignment.drift_from_record`` returns, built from a
-    version comparison instead of git ancestry (G3/TC-657, fixing SLIDES-JAVA-004): the
+    version comparison instead of git ancestry (G3/TC-657, fixing SLIDES-JAVA-004). G3/TC-906 (F06): equal
+    version strings say nothing about the commits, so that case is ``unknown`` with no distance: the
     ``registry_served_version`` branch has no commit-ancestry counts to decide
     ``index_ahead_of_package``/``package_ahead_of_index`` from, but the version comparison it
     already performs is itself a real, disclosed ancestry signal, and a confident ``"fresh"``/
@@ -430,12 +434,17 @@ def _registry_version_drift(
         }
     if padded_registry_version == padded_indexed_version:
         return {
-            "drift": DRIFT_IN_SYNC,
-            "index_ahead_of_package": False,
-            "package_ahead_of_index": False,
-            "commit_distance": 0,
+            "drift": DRIFT_UNKNOWN,
+            "index_ahead_of_package": None,
+            "package_ahead_of_index": None,
+            "commit_distance": None,
             "published_version": registry_text,
-            "message": f"The indexed package version is the version the registry serves ({registry_text}).",
+            "message": (
+                f"Only version strings were compared: the registry serves {registry_text} and the manifest at "
+                f"the indexed commit declares {indexed_text}. The commit that package was built from was not "
+                "compared with the indexed commit, so drift and the commit distance are unknown and the package "
+                "can differ from this index."
+            ),
         }
     return {
         "drift": INDEX_AHEAD,
@@ -630,6 +639,24 @@ def report_index_freshness(
         # branch above), so a confident verdict from the registry branch is never left with none
         # of the supporting fields the sibling git_ancestry branch already populates.
         evidence = version_drift if version_drift is not None else drift
+        # G3/TC-906 (F20): a release tag the registry does not serve is never the published version. The
+        # sentence naming the registry version is not added twice (``_registry_has_no_tag_notice``).
+        if version_drift is None:
+            measured = str(evidence.get("message") or "")
+            evidence = registry_aware_drift(
+                evidence,
+                registry_served_version,
+                say_registry="no release tag" not in measured,
+            )
+            if measured:
+                reason = reason.replace(measured, str(evidence["message"]))
+        warnings = drift_warnings
+        if warnings and evidence["message"] is not None:
+            warnings = (evidence["message"],)
+        # G3/TC-906 (F26): never "fresh" beside a published release that is ahead of the index.
+        if state == "fresh" and evidence["package_ahead_of_index"] is True:
+            state = "stale"
+            reason = f"{reason}; but the latest release is ahead of this index (see drift_message)"
         return FreshnessReport(
             scope,
             source_kind,
@@ -653,7 +680,7 @@ def report_index_freshness(
             source_repository=product_reference.source_repository if product_reference else None,
             latest_release_tag=latest.tag_name if latest is not None else None,
             latest_release_in_index=latest_in_index,
-            warnings=_abbreviation_warnings(current_source_commit) + drift_warnings,
+            warnings=_abbreviation_warnings(current_source_commit) + warnings,
             compared_against_commit=compared_against,
             drift=evidence["drift"],
             index_ahead_of_package=evidence["index_ahead_of_package"],
@@ -747,6 +774,16 @@ def report_index_freshness(
                 "stale",
                 f"the package registry serves version {registry_text}, newer than the indexed "
                 f"package version {indexed_text}",
+                "registry_served_version",
+                version_drift=version_drift,
+            )
+        if padded_registry_version == padded_indexed_version:
+            # G3/TC-906 (F06): equal strings do not show that the package holds the indexed code.
+            return build(
+                "unknown",
+                f"the package registry serves version {registry_text}, the version the manifest at the indexed "
+                "commit declares; only the version strings were compared, not the commits, so freshness is "
+                "unknown",
                 "registry_served_version",
                 version_drift=version_drift,
             )

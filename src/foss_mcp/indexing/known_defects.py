@@ -63,7 +63,13 @@ from typing import Any
 import yaml
 
 __all__ = [
+    "ENTRY_POINT_REFS",
+    "NO_MEMBER_BINDING",
     "REGISTRY_DIR",
+    "SEVERITY_DATA_LOSS",
+    "SEVERITY_OTHER",
+    "SEVERITY_PRIVACY",
+    "SEVERITY_SECURITY",
     "AppliesTo",
     "Evidence",
     "KnownDefect",
@@ -71,7 +77,10 @@ __all__ = [
     "Subject",
     "VerifiedOn",
     "defect_is_stale",
+    "defect_severity",
+    "example_refs",
     "load_known_defects",
+    "public_text",
     "registry_path_for",
     "validate_known_defects",
 ]
@@ -417,6 +426,143 @@ def load_known_defects(
     if problems:
         raise KnownDefectsError("; ".join(problems))
     return [_defect_from_mapping(defect) for defect in document["defects"]]
+
+
+# G3/TC-906 (REQ-G3-015): how bad an entry is, read from its own summary. This is the order the reference
+# answers list entries in: security first, then privacy, then data loss, then the rest. An entry whose summary
+# begins SECURITY / PRIVACY / DATA LOSS says so itself; an older entry that states a loss in its own words is
+# recognised by the phrases below. The result only orders warnings - no entry is ever dropped by it.
+SEVERITY_SECURITY = 0
+SEVERITY_PRIVACY = 1
+SEVERITY_DATA_LOSS = 2
+SEVERITY_OTHER = 3
+
+_PRIVACY_WORDS = re.compile(r"\bprivacy\b|\bBcc\b|\bunencrypted\b", re.IGNORECASE)
+_DATA_LOSS_WORDS = re.compile(
+    r"data loss|silently (?:loses?|drops?|dropped|discards?|omits?|removes?|merges?|flattens?)|"
+    r"\b(?:discards|loses) all\b|not saved|never (?:written|saved)|writes? empty|damages the file|"
+    r"\bdrops?\b[^.]*\b(?:every|custom|worksheet|sheet|content|recipient|reference|table)|"
+    r"overwrites?\b[^.]*\bloaded|\bloses\b|zero effect|empty (?:scene|mesh|field)|collapses|corrupt|"
+    r"writes? no file|no file (?:is written|and no error)|cannot be decrypted|never registered|"
+    r"wrong geometry|garbled|\b0 meshes\b|\bno cells\b|removes? the filter",
+    re.IGNORECASE,
+)
+
+
+def defect_severity(defect: KnownDefect) -> int:
+    """``SEVERITY_SECURITY`` / ``_PRIVACY`` / ``_DATA_LOSS`` / ``_OTHER`` for *defect*, from its summary."""
+    summary = " ".join(defect.summary.split())
+    if summary.startswith("SECURITY"):
+        return SEVERITY_SECURITY
+    if summary.startswith("PRIVACY") or _PRIVACY_WORDS.search(summary):
+        return SEVERITY_PRIVACY
+    if _DATA_LOSS_WORDS.search(summary):
+        return SEVERITY_DATA_LOSS
+    return SEVERITY_OTHER
+
+
+# G3/TC-906 (F10): refs added so that a caller who asks for the type that LOADS or SAVES meets the entry
+# (get_symbol, list_members, search_symbols). They are deliberately not used to attach the entry to code
+# examples: nearly every example of a library names its entry-point type, and the entry on all of them would
+# crowd out the answer. An example still carries the entry through the entry's other refs.
+ENTRY_POINT_REFS: Mapping[str, frozenset[str]] = {
+    defect_id: frozenset(refs)
+    for defect_id, refs in (
+        ("3D-JAVA-006", ("com.aspose.threed.Scene",)),
+        ("3D-JAVA-015", ("com.aspose.threed.Scene",)),
+        ("3D-NET-016", ("Aspose.ThreeD.Scene",)),
+        ("3D-NET-019", ("Aspose.ThreeD.Scene",)),
+        ("3D-TYPESCRIPT-011", ("aspose.threed.Scene.Scene",)),
+        ("3D-TYPESCRIPT-012", ("aspose.threed.Scene.Scene",)),
+        ("3D-TYPESCRIPT-013", ("aspose.threed.Scene.Scene",)),
+        ("3D-TYPESCRIPT-014", ("aspose.threed.Scene.Scene",)),
+        ("3D-TYPESCRIPT-015", ("aspose.threed.Scene.Scene",)),
+        ("CELLS-JAVA-005", ("org.aspose.cells_foss.Workbook",)),
+        ("CELLS-TYPESCRIPT-003", ("aspose_cells.workbook.Workbook",)),
+        ("CELLS-TYPESCRIPT-004", ("aspose_cells.workbook.Workbook",)),
+        ("CELLS-TYPESCRIPT-005", ("aspose_cells.workbook.Workbook",)),
+        ("CELLS-TYPESCRIPT-008", ("aspose_cells.workbook.Workbook",)),
+        ("CELLS-TYPESCRIPT-015", ("aspose_cells.workbook.Workbook",)),
+        ("CELLS-TYPESCRIPT-016", ("aspose_cells.workbook.Workbook",)),
+        ("CELLS-TYPESCRIPT-017", ("aspose_cells.workbook.Workbook",)),
+        ("CELLS-TYPESCRIPT-019", ("aspose_cells.workbook.Workbook",)),
+        ("CELLS-TYPESCRIPT-020", ("aspose_cells.workbook.Workbook",)),
+        ("IMAGING-NET-004", ("Aspose.Imaging.Foss.ImageProbe",)),
+        ("NOTE-PY-011", ("aspose.note.Document", "aspose.note.model.Document")),
+        ("PDF-CPP-016", ("Aspose::Pdf::Document",)),
+        ("PDF-CPP-018", ("Aspose::Pdf::Document",)),
+        ("PDF-CPP-019", ("Aspose::Pdf::Document",)),
+        ("PDF-GO-010", ("Document",)),
+        ("PDF-GO-011", ("Document",)),
+        ("PDF-GO-012", ("Document",)),
+        ("PDF-GO-013", ("Document",)),
+        ("PDF-GO-014", ("Open", "Document")),
+        ("PDF-GO-015", ("Document",)),
+        ("PDF-JAVA-002", ("org.aspose.pdf.Document",)),
+        ("PDF-JAVA-010", ("org.aspose.pdf.Document",)),
+        ("PDF-NET-011", ("Aspose.Pdf.Document",)),
+        ("PDF-NET-012", ("Aspose.Pdf.Document",)),
+        ("PDF-TS-012", ("document.Document",)),
+        ("PDF-TS-013", ("document.Document",)),
+        ("PDF-TS-014", ("document.Document",)),
+        ("SLIDES-CPP-002", ("Aspose::Slides::Foss::Presentation",)),
+        ("SLIDES-CPP-010", ("Aspose::Slides::Foss::Presentation",)),
+        ("SLIDES-JAVA-010B", ("org.aspose.slides.foss.Presentation",)),
+        ("SLIDES-JAVA-013", ("org.aspose.slides.foss.Presentation", "org.aspose.slides.foss.IPresentation")),
+        ("SLIDES-JAVA-014", ("org.aspose.slides.foss.Presentation", "org.aspose.slides.foss.IPresentation")),
+        ("SLIDES-NET-010", ("Aspose.Slides.Foss.Presentation",)),
+    )
+}
+
+
+#: G3/TC-906: entries whose text names a member so common (``add``, ``text``) that attaching them to every
+#: example calling it would be noise; an example carries them only by a type its code names.
+NO_MEMBER_BINDING: frozenset[str] = frozenset({"PDF-JAVA-010", "SLIDES-PY-011"})
+
+
+def example_refs(defect: KnownDefect) -> tuple[str, ...]:
+    """*defect*'s refs that attach it to a code example naming them: all but ``ENTRY_POINT_REFS``."""
+    entry_points = ENTRY_POINT_REFS.get(defect.id, frozenset())
+    return tuple(ref for ref in defect.subject.refs if ref not in entry_points)
+
+
+# G3/TC-906 (F23): this project's own references mean nothing to a caller and are never served: ledger and
+# card ids, audit round names, repository paths of this project and of its scratch folders. The registry and
+# the manifests keep them as evidence; every served rendering passes through ``public_text``.
+_INTERNAL_PARENTHESIS = re.compile(
+    r"\s*\([^()]*(?:\bRD\d-\d+|\bTC-\d+|\bREQ-[A-Z0-9]+-\d+|\bround-?[23]\b|\bdocs/|\bconfig/)[^()]*\)",
+    re.IGNORECASE,
+)
+_INTERNAL_REPLACEMENTS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\b(?:G\d+/)?TC-\d+\s+known_hazards\b"), "known hazards"),
+    (re.compile(r"\bknown_hazards\b"), "known hazards"),
+    (re.compile(r"\b(?:G\d+/)?TC-\d+\b|\bRD\d-\d+\b|\bREQ-[A-Z0-9]+-\d+\b"), "an earlier check"),
+    (re.compile(r"\bconfig/[\w./-]+"), "the product record"),
+    (re.compile(r"\bdocs/round\d/[\w./-]+"), "the audit record"),
+    (re.compile(r"(?<![\w/.-])(?:work|scratch|scratchpad)/(?:[\w.-]+/)*"), ""),
+)
+
+# "the round-2 audit's own run" -> "an earlier audit's run"; the capital of a sentence start is kept.
+_AUDIT_ROUND = re.compile(
+    r"(?:\bthe\s+)?(?<![\w/])round-?[23](?!\d)(?P<own>'s(?:\s+own)?)?"
+    r"(?:\s+(?:audit(?P<audit>'s(?:\s+own)?)?|ledger))?",
+    re.IGNORECASE,
+)
+
+
+def _earlier_audit(match: re.Match[str]) -> str:
+    article = "An" if match.group(0)[0].isupper() else "an"
+    possessive = "'s" if match.group("own") or match.group("audit") else ""
+    return f"{article} earlier audit{possessive}"
+
+
+def public_text(text: str) -> str:
+    """*text* as a caller may be served it: without this project's ledger ids, card ids and local paths.
+    A text that holds none of them is returned unchanged."""
+    text = _AUDIT_ROUND.sub(_earlier_audit, _INTERNAL_PARENTHESIS.sub("", text))
+    for pattern, replacement in _INTERNAL_REPLACEMENTS:
+        text = pattern.sub(replacement, text)
+    return text
 
 
 def _parse_defect_version(version: str) -> tuple[int, ...]:

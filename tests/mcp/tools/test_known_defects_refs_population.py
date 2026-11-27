@@ -256,7 +256,8 @@ def test_cells_java_workbook_surfaces_cells_java_001_via_get_symbol(corpus: Conf
     assert isinstance(result, SymbolSignature) and result.found
     assert result.fqn == "org.aspose.cells_foss.Workbook"
     defects = load_known_defects("cells", "java")
-    assert _defect_ids(result.known_defects, defects) == {"CELLS-JAVA-001"}
+    # G3/TC-906 (F10): the data-loss entry about loading a workbook now also names Workbook.
+    assert _defect_ids(result.known_defects, defects) == {"CELLS-JAVA-001", "CELLS-JAVA-005"}
 
 
 def test_cells_java_workbook_surfaces_cells_java_001_via_search_symbols(corpus: ConformanceCorpus) -> None:
@@ -266,7 +267,8 @@ def test_cells_java_workbook_surfaces_cells_java_001_via_search_symbols(corpus: 
     hit_ids: set[str] = set()
     for match in result:
         hit_ids |= _defect_ids(match.known_defects, defects)
-    assert hit_ids == {"CELLS-JAVA-001"}
+    # G3/TC-906 (F10): a search hit on Workbook carries the data-loss entry's compact line too.
+    assert hit_ids == {"CELLS-JAVA-001", "CELLS-JAVA-005"}
 
 
 def test_cells_python_workbook_surfaces_cells_py_005_via_get_symbol(corpus: ConformanceCorpus) -> None:

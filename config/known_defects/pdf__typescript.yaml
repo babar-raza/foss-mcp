@@ -1,0 +1,68 @@
+schema_version: 1
+pilot: pdf_typescript
+defects:
+- id: PDF-TS-012
+  subject:
+    kind: package
+    refs:
+    - '@asposefoss/pdf'
+    - revocation.OcspResponse
+    - revocation.RevocationResult
+    - document.Document
+  applies_to:
+    indexed_commit: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
+  summary: 'SECURITY: revocation checking at 155bfc7 accepts an OCSP answer signed by any certificate
+    embedded in that answer, so a forged ''good'' status is accepted (read in the code, not reproduced).'
+  user_action: Do not rely on this commit to decide whether a certificate is revoked. Upstream main at
+    2534581 authenticates the evidence first (read in its history, not tested).
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. src/revocation.ts verifyOcspSignature tries
+      every responder certificate carried in the response, with no check that the issuer authorised it.
+    verified_on:
+      package: '@asposefoss/pdf'
+      version: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
+      date: '2026-11-27'
+  status: open
+- id: PDF-TS-013
+  subject:
+    kind: method
+    refs:
+    - document.Document
+    - signature.SignOptions
+  applies_to:
+    indexed_commit: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
+  summary: 'SECURITY: at 155bfc7, Sign() on an edited password-protected PDF that was not yet signed rewrites
+    it without encryption, so anyone can read the signed file (read in the code, not reproduced).'
+  user_action: Do not call Sign() on an edited encrypted document with this commit; open the output and
+    check it is still encrypted. Upstream main at 2534581 refuses the plaintext fallback.
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. src/document.ts choosePath() takes the full
+      rewrite when the document was modified, and Sign then calls serializeSignedDocument with no encryptor;
+      only the incremental path passes preservedEncryptor.
+    verified_on:
+      package: '@asposefoss/pdf'
+      version: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
+      date: '2026-11-27'
+  status: open
+- id: PDF-TS-014
+  subject:
+    kind: package
+    refs:
+    - '@asposefoss/pdf'
+    - redact.RedactOptions
+    - redactapply.ApplyRedactionsOptions
+    - document.Document
+  applies_to:
+    indexed_commit: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
+  summary: 'DATA LOSS: redaction and image replace or remove at 155bfc7 edit a /Resources dictionary that
+    several pages can share, so other pages can change or go blank (read in the code, not reproduced).'
+  user_action: After redacting or editing images, check every page of the saved file, not only the edited
+    one, and keep the original. Upstream main at 2534581 unshares the resources first.
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. src/pagecontent.ts ensureOwnResources returns
+      the resolved indirect /Resources dictionary itself, which redact.ts and imageedit.ts then change.
+    verified_on:
+      package: '@asposefoss/pdf'
+      version: 155bfc7a33f0ba23fb4252b6ba201828b02a5b9d
+      date: '2026-11-27'
+  status: open

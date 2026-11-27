@@ -32,6 +32,7 @@ defects:
     refs:
     - org.aspose.pdf.Page
     - org.aspose.pdf.TextStamp
+    - org.aspose.pdf.Document
   applies_to:
     package_versions:
     - 26.9.0
@@ -62,8 +63,9 @@ defects:
     - 26.11.0
   summary: Maven Central lists org.aspose:aspose-pdf-foss 26.11.0, newer than this index (26.9.0); the
     install and freshness answers still say the registry serves 26.9.0, as last checked 2026-11-11.
-  user_action: Use org.aspose:aspose-pdf-foss:26.9.0 to get the indexed API. If you resolve the latest
-    version you get 26.11.0, whose types and members this index does not describe.
+  user_action: org.aspose:aspose-pdf-foss:26.9.0 matches the indexed API but silently replaces same-named
+    attachments (data loss, listed for this library). 26.11.0 fixes that; its types and members are not
+    all described by this index.
   evidence:
     repro: 'repo1.maven.org maven-metadata.xml read 2026-11-26: latest and release 26.11.0; versions 26.6.0,
       26.8.0, 26.9.0 and 26.11.0; lastUpdated 20261112125317. The package registry sidecar of this index
@@ -72,4 +74,27 @@ defects:
       package: org.aspose:aspose-pdf-foss
       version: 26.11.0
       date: '2026-11-26'
+  status: open
+- id: PDF-JAVA-010
+  subject:
+    kind: method
+    refs:
+    - org.aspose.pdf.EmbeddedFileCollection
+    - org.aspose.pdf.FileSpecification
+    - org.aspose.pdf.Document
+  applies_to:
+    indexed_commit: 736cedaa2922e4952f429364bdb9a4bbb1d97863
+  summary: 'DATA LOSS: at 736ceda (26.9.0), adding two attachments with the same file name keeps only
+    the last one: the name-tree entry is silently replaced (read in the code, not reproduced; 26.11.0
+    gives them distinct names).'
+  user_action: Give every attachment a unique file name before adding it, or use 26.11.0, and count the
+    attachments after reopening the saved file.
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. EmbeddedFileCollection.addToNameTree puts
+      the entry under fs.getName() with no collision check; the 26.11.0 sources add a suffix instead of
+      overwriting.
+    verified_on:
+      package: org.aspose:aspose-pdf-foss
+      version: 736cedaa2922e4952f429364bdb9a4bbb1d97863
+      date: '2026-11-27'
   status: open

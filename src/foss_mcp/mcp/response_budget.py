@@ -14,7 +14,8 @@ What is cut and what never is:
 - a type signature or a code example is never cut: ``get_symbol``'s ``bases``/``methods``/
   ``properties``/``members`` arrays, ``list_members``' names, a ``snippet`` and an example chunk are
   returned whole;
-- lower-ranked list items are dropped last, with an explicit count on the last item kept;
+- lower-ranked list items are dropped last, with an explicit count on the last item kept; when they are
+  matches of a paged answer, ``next_offset`` is moved back to the first one dropped (G3/TC-906);
 - identical items of one list are removed once.
 
 G3/TC-563 (RD3-110): the per-item cap of a DOCUMENTATION chunk is not fixed. ``ITEM_TEXT_CAP`` is its
@@ -538,6 +539,38 @@ def _budget_dict(
     return built, counters
 
 
+def _is_ranked(item: object) -> bool:
+    """Whether *item* is one match of a ranked, paged answer: it says how many matches there are and where
+    the next page starts (``search_symbols``' matches, on their own or inside ``lookup``)."""
+    if not isinstance(item, dict) or "next_offset" not in item:
+        return False
+    total = item.get("total_matches")
+    return isinstance(total, int) and total > 0
+
+
+def _repaged(original: list[Any], served: list[Any]) -> list[Any]:
+    """G3/TC-906: *served*, what is left of the ranked page *original*, with ``next_offset`` pointing just
+    after the last match the caller received, so that following it skips nothing the size cap left out.
+
+    The page ended at its ``next_offset`` (at ``total_matches`` on the last one) and so started that many
+    matches earlier. What was received is the leading run of the page whose text is in the answer - an
+    identical match removed as a repeat counts as received."""
+    page = [item for item in original if _is_ranked(item)]
+    kept = {item.get("doc_id") for item in served if _is_ranked(item)}
+    if not page or not kept:
+        return served
+    shown = {str(item.get("text", "")).strip() for item in page if item.get("doc_id") in kept}
+    received = next(
+        (index for index, item in enumerate(page) if str(item.get("text", "")).strip() not in shown),
+        len(page),
+    )
+    if received == len(page):
+        return served
+    end = page[0]["next_offset"] if page[0]["next_offset"] is not None else page[0]["total_matches"]
+    next_offset = max(end - len(page), 0) + received
+    return [{**item, "next_offset": next_offset} if _is_ranked(item) else item for item in served]
+
+
 def apply_budget(
     tool: str, payload: object, *, query: str | None, family: str
 ) -> tuple[object, dict[str, int]]:
@@ -550,9 +583,15 @@ def apply_budget(
     result: object = payload
     counters = _Counters()
     if isinstance(payload, list):
-        result, counters = _budget_list(payload, terms, family)
+        served, counters = _budget_list(payload, terms, family)
+        result = _repaged(payload, served) if counters.omitted_items else served
     elif isinstance(payload, dict):
-        result, counters = _budget_dict(payload, terms, family)
+        built, counters = _budget_dict(payload, terms, family)
+        if counters.omitted_items:
+            for key in _LIST_KEYS:
+                if isinstance(built.get(key), list):
+                    built = {**built, key: _repaged(payload[key], built[key])}
+        result = built
     untouched = not (counters.truncated_fields or counters.deduplicated_items or counters.omitted_items)
     if untouched:
         result = payload

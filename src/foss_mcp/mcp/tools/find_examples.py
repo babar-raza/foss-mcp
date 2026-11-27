@@ -1116,7 +1116,7 @@ def _example_known_defects(
     lines: list[str] = []
     seen_lines: set[str] = set()
     for candidate in candidates:
-        for line in known_defect_lines(scope, candidate, text):
+        for line in known_defect_lines(scope, candidate, text, for_example=True):
             if line not in seen_lines:
                 seen_lines.add(line)
                 lines.append(line)

@@ -81,12 +81,13 @@ _FILES_BY_PILOT = {
 # (slides/cpp 1 -> 2, slides/net 1 -> 2, slides/python 1 -> 2; total 6 -> 9), plus G3/TC-884's
 # ``PDF-JAVA-009`` (pdf/java 2 -> 3; total 9 -> 10), plus G3/TC-902's ``PDF-CPP-014``/``PDF-CPP-015`` (pdf/cpp 1 -> 3)
 # and ``SLIDES-PY-009``/``SLIDES-PY-010`` (slides/python 2 -> 4; total 10 -> 14).
+# G3/TC-906: pdf/cpp 3 -> 7, pdf/java 3 -> 4, slides/cpp 2 -> 3, slides/net 2 -> 3, slides/python 4 -> 5.
 _EXPECTED_COUNTS = {
-    ("pdf", "cpp"): 3,
-    ("pdf", "java"): 3,
-    ("slides", "cpp"): 2,
-    ("slides", "net"): 2,
-    ("slides", "python"): 4,
+    ("pdf", "cpp"): 7,
+    ("pdf", "java"): 4,
+    ("slides", "cpp"): 3,
+    ("slides", "net"): 3,
+    ("slides", "python"): 5,
 }
 # G3/TC-859: three further written entries whose real round-2 ledger category is not "upstream-library-bug"
 # (``SLIDES-CPP-003`` RD2-229 ``mcp-docs-quality``, ``SLIDES-NET-007`` RD2-250 ``coverage-gap``, ``SLIDES-PY-005``
@@ -100,6 +101,9 @@ _ROUND2_GAP_DISCLOSURE_IDS = frozenset({"SLIDES-CPP-003", "SLIDES-NET-007", "SLI
 # and table (-010) output.
 _PROJECT_MINTED_IDS = frozenset(
     {"PDF-JAVA-009", "PDF-CPP-014", "PDF-CPP-015", "SLIDES-PY-009", "SLIDES-PY-010"}
+    # G3/TC-906: read in the code or the published files (upstream audit of 2026-11-27).
+    | {"PDF-CPP-016", "PDF-CPP-017", "PDF-CPP-018", "PDF-CPP-019", "PDF-JAVA-010"}
+    | {"SLIDES-CPP-010", "SLIDES-NET-010", "SLIDES-PY-011"}
 )
 
 
@@ -166,7 +170,7 @@ def test_six_entries_total_across_all_five_pdf_slides_pilots() -> None:
     G3/TC-859's three ``_ROUND2_GAP_DISCLOSURE_IDS`` entries and the ``_PROJECT_MINTED_IDS`` (G3/TC-884's one,
     G3/TC-902's four)."""
     total = sum(len(load_known_defects(family, platform)) for family, platform in _PILOTS)
-    assert total == 14
+    assert total == 22
     assert total == len(_real_round2_pdf_slides_upstream_library_bug_ids()) + len(
         _ROUND2_GAP_DISCLOSURE_IDS
     ) + len(_PROJECT_MINTED_IDS)
@@ -346,7 +350,8 @@ def test_get_symbol_end_to_end_surfaces_the_real_written_pdf_cpp_aes256_defect()
 
     assert isinstance(result, ResolvedSignature)
     assert result.fqn == "Aspose::Pdf::Document"
-    assert len(result.known_defects) == 1
+    # G3/TC-906 (F10): the redaction, flatten and annotation entries name Document too.
+    assert len(result.known_defects) == 4
     assert "Document::Encrypt with CryptoAlgorithm::AESx256" in result.known_defects[0]
 
 

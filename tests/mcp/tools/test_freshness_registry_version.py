@@ -102,7 +102,7 @@ def test_registry_served_version_newer_than_indexed_is_stale(tmp_path: Path) -> 
     )
 
 
-# --- (c) registry equal to, or older than, the indexed version is fresh ---------------------
+# --- (c) registry older than the indexed version is fresh; equal strings are unknown (TC-906) -----
 
 
 def test_registry_served_version_equal_to_indexed_is_fresh(tmp_path: Path) -> None:
@@ -115,11 +115,14 @@ def test_registry_served_version_equal_to_indexed_is_fresh(tmp_path: Path) -> No
         registry_served_version=(26, 7, 0),
     )
 
-    assert report.freshness_state == "fresh"
+    # G3/TC-906 (F06): equal version strings do not show what was published, so the verdict is unknown.
+    assert report.freshness_state == "unknown"
     assert report.freshness_basis == "registry_served_version"
-    assert report.stale is False
+    assert report.stale is True
+    assert report.drift == "unknown" and report.drift_commit_distance is None
     assert report.reason == (
-        "the package registry serves version 26.7.0, no newer than the indexed package version 26.7.0"
+        "the package registry serves version 26.7.0, the version the manifest at the indexed commit declares; "
+        "only the version strings were compared, not the commits, so freshness is unknown"
     )
 
 
@@ -160,11 +163,14 @@ def test_registry_served_version_equal_at_higher_precision_than_indexed_is_fresh
         registry_served_version=(26, 7, 0),
     )
 
-    assert report.freshness_state == "fresh"
+    # G3/TC-906 (F06): equal version strings do not show what was published, so the verdict is unknown.
+    assert report.freshness_state == "unknown"
     assert report.freshness_basis == "registry_served_version"
-    assert report.stale is False
+    assert report.stale is True
+    assert report.drift == "unknown" and report.drift_commit_distance is None
     assert report.reason == (
-        "the package registry serves version 26.7.0, no newer than the indexed package version 26.7"
+        "the package registry serves version 26.7.0, the version the manifest at the indexed commit declares; "
+        "only the version strings were compared, not the commits, so freshness is unknown"
     )
 
 
@@ -183,11 +189,14 @@ def test_registry_served_version_equal_at_lower_precision_than_indexed_is_fresh_
         registry_served_version=(26, 7),
     )
 
-    assert report.freshness_state == "fresh"
+    # G3/TC-906 (F06): equal version strings do not show what was published, so the verdict is unknown.
+    assert report.freshness_state == "unknown"
     assert report.freshness_basis == "registry_served_version"
-    assert report.stale is False
+    assert report.stale is True
+    assert report.drift == "unknown" and report.drift_commit_distance is None
     assert report.reason == (
-        "the package registry serves version 26.7, no newer than the indexed package version 26.7.0"
+        "the package registry serves version 26.7, the version the manifest at the indexed commit declares; "
+        "only the version strings were compared, not the commits, so freshness is unknown"
     )
 
 

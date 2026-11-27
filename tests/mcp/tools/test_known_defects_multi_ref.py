@@ -241,9 +241,10 @@ def test_real_note_python_entries_still_surface_through_get_symbol_after_migrati
         scope, "aspose.note.RichText", _symbol_text("aspose.note.RichText")
     )
 
+    # G3/TC-906 (upstream drift): RichText also carries NOTE-PY-011 (text dropped for some encodings).
     assert len(visitor_lines) == 1
-    assert len(richtext_lines) == 1
-    assert visitor_lines != richtext_lines
+    assert len(richtext_lines) == 2
+    assert not set(visitor_lines) & set(richtext_lines)
 
 
 def test_real_pdf_java_pdf_java_002_does_not_cross_match_pdf_java_001s_symbol() -> None:

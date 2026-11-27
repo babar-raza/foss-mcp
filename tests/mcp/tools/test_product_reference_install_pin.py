@@ -334,11 +334,33 @@ def _is_command(result: ReferenceContent | NotAvailable) -> bool:
     return isinstance(result, ReferenceContent) and "was not found there" not in result.text
 
 
+# G3/TC-906 (F01): the pilots whose indexed commit has an open SECURITY registry entry. Their install answer
+# says so first and never offers a command that pins, fetches or builds that commit.
+SECURITY_PILOTS = frozenset({"cells-go", "imaging-net", "pdf-cpp", "pdf-go", "pdf-net", "pdf-typescript"})
+
+
+def _assert_the_indexed_commit_is_never_offered(result: ReferenceContent, commit: str) -> None:
+    assert result.text.startswith("SECURITY WARNING")
+    assert f"Do not pin, fetch or build the indexed commit {commit}" in result.text
+    served = result.text + (result.notice or "")
+    for pinned in (f"@{commit}", f"checkout {commit}", f'rev = "{commit}"'):
+        assert pinned not in served, pinned
+
+
 @pytest.mark.parametrize("pilot", PILOTS, ids=lambda p: f"{p['family']}-{p['platform']}")
 def test_a_real_command_answer_names_the_pilots_indexed_commit(pilot: dict) -> None:
     result = _pilot_install(pilot)
 
     commit = pilot["library"]["commit"]
+    if f"{pilot['family']}-{pilot['platform']}" in SECURITY_PILOTS:
+        assert isinstance(result, ReferenceContent)
+        _assert_the_indexed_commit_is_never_offered(result, commit)
+        if _is_command(result) and pilot["platform"] != "cpp":
+            assert result.notice is not None and commit in result.notice
+            assert "do not pin, fetch or build that commit" in result.notice
+        return
+    if isinstance(result, ReferenceContent):
+        assert "Do not pin, fetch or build the indexed commit" not in result.text
     if _is_command(result):
         assert isinstance(result, ReferenceContent)
         assert result.notice is not None
@@ -359,7 +381,13 @@ def test_a_real_command_answer_names_the_pilots_indexed_commit(pilot: dict) -> N
         # commit's short form) instead of no notice; a pilot with no README install section still has none.
         assert commit in result.text
         if result.notice is not None:
-            assert result.notice.startswith("Verbatim README section 'Installation'")
+            # G3/TC-906 (F19): a README section whose clone commands now check out the indexed commit is
+            # announced as edited by this server instead of as verbatim.
+            if result.notice.startswith("README section 'Installation'"):
+                assert "Edited by this server: " in result.notice
+                assert commit in result.text
+            else:
+                assert result.notice.startswith("Verbatim README section 'Installation'")
             assert commit[:12] in result.notice
     else:
         assert isinstance(result, NotAvailable)
@@ -384,19 +412,17 @@ def test_at_least_eighteen_pilots_serve_a_command_answer_with_the_pinned_commit(
     assert pinned >= 18
 
 
-def test_pdf_go_notice_carries_the_indexed_commit_and_the_exact_commit_command() -> None:
+def test_pdf_go_notice_carries_the_indexed_commit_and_never_the_command_that_pins_it() -> None:
     pilot = next(p for p in PILOTS if (p["family"], p["platform"]) == ("pdf", "go"))
     result = _pilot_install(pilot)
 
     assert isinstance(result, ReferenceContent)
-    assert result.text == "go get github.com/aspose-pdf-foss/aspose-pdf-foss-for-go"
+    # G3/TC-906 (F01): open security defects apply to the indexed commit, so the answer leads with them and
+    # offers the newest release; the command that pins the indexed commit is gone from the text and the notice.
+    _assert_the_indexed_commit_is_never_offered(result, "cdf43df10c8c565ecaa978428b1fe66ad6685f8d")
+    assert result.text.endswith("\n\ngo get github.com/aspose-pdf-foss/aspose-pdf-foss-for-go@v0.18.0")
     assert result.notice is not None
     assert "cdf43df10c8c565ecaa978428b1fe66ad6685f8d" in result.notice
-    assert "go get github.com/aspose-pdf-foss/aspose-pdf-foss-for-go@" in result.notice
-    assert (
-        "go get github.com/aspose-pdf-foss/aspose-pdf-foss-for-go@cdf43df10c8c565ecaa978428b1fe66ad6685f8d"
-        in result.notice
-    )
 
 
 # ---------------------------------------------------------------------
@@ -463,12 +489,13 @@ def test_the_served_get_product_reference_install_carries_the_notice(tmp_path: P
     assert body["result"]["isError"] is False
     structured = body["result"]["structuredContent"]["result"]
     assert structured["section"] == "install"
-    assert structured["text"] == "go get github.com/aspose-pdf-foss/aspose-pdf-foss-for-go"
+    # G3/TC-906 (F01): the security warning leads, the newest release is the command, the indexed commit is
+    # named only as the one not to pin.
+    assert structured["text"].startswith("SECURITY WARNING")
+    assert structured["text"].endswith("\n\ngo get github.com/aspose-pdf-foss/aspose-pdf-foss-for-go@v0.18.0")
     assert "cdf43df10c8c565ecaa978428b1fe66ad6685f8d" in structured["notice"]
-    assert "older or newer" in structured["notice"]
-    assert (
-        "go get github.com/aspose-pdf-foss/aspose-pdf-foss-for-go@cdf43df10c8c565ecaa978428b1fe66ad6685f8d"
-        in (structured["notice"])
-    )
+    assert "do not pin, fetch or build that commit" in structured["notice"]
+    served = structured["text"] + structured["notice"]
+    assert "@cdf43df10c8c565ecaa978428b1fe66ad6685f8d" not in served
     # the plain-text channel agrees with the structured one
     assert json.loads(body["result"]["content"][0]["text"]) == structured

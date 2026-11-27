@@ -239,8 +239,13 @@ def test_real_data_get_symbol_and_list_members_agree_on_3d_net_scene_render(
     assert isinstance(exact, SymbolSignature)
     assert sum(line.startswith("Render(") for line in exact.limitations) == 5
     lines = list_members(real_3d_net_store, SCOPE, "Aspose.ThreeD.Scene.Render")  # type: ignore[arg-type]
-    assert not isinstance(lines, NotFound) and len(lines) == 5
-    assert all(NOT_IMPLEMENTED_PHRASE in line for line in lines)
+    # G3/TC-906 (F14): the five Render lines, after the known-defect lines get_symbol gives for the name.
+    assert not isinstance(lines, NotFound) and len(lines) >= 5
+    assert all(line.startswith("Known defect: ") for line in lines[:-5])
+    assert all(NOT_IMPLEMENTED_PHRASE in line for line in lines[-5:])
+    named = get_symbol(real_3d_net_store, SCOPE, "Aspose.ThreeD.Scene.Render")  # type: ignore[arg-type]
+    assert isinstance(named, SymbolSignature)
+    assert lines[:-5] == named.known_defects
     working = list_members(real_3d_net_store, SCOPE, "Aspose.ThreeD.Scene.Save")  # type: ignore[arg-type]
     assert not isinstance(working, NotFound) and working
     assert not any(NOT_IMPLEMENTED_PHRASE in line for line in working)
@@ -280,9 +285,11 @@ def test_real_data_get_symbol_and_list_members_agree_on_3d_java_mesh_is_manifold
     assert NOT_IMPLEMENTED_PHRASE in is_manifold_lines[0]
 
     lines = list_members(real_3d_java_store, SCOPE_3D_JAVA, "com.aspose.threed.Mesh.isManifold")  # type: ignore[arg-type]
-    assert not isinstance(lines, NotFound) and len(lines) == 1
-    assert NOT_IMPLEMENTED_PHRASE in lines[0]
-    assert lines[0] == is_manifold_lines[0]
+    # G3/TC-906 (F14): the one member line, after the known-defect lines get_symbol gives for the name.
+    assert not isinstance(lines, NotFound)
+    assert lines[:-1] and all(line.startswith("Known defect: ") for line in lines[:-1])
+    assert NOT_IMPLEMENTED_PHRASE in lines[-1]
+    assert lines[-1] == is_manifold_lines[0]
 
     # Torus.toMesh is a real, pre-existing stub too (mechanism (1), throw-detection) - still
     # flagged, untouched by this card's fix.
@@ -303,7 +310,8 @@ def test_real_data_mesh_is_manifold_is_flagged_for_every_tool(real_3d_java_store
     assert resolved.limitations == resolved.member_lines
 
     members = list_members(real_3d_java_store, SCOPE_3D_JAVA, "com.aspose.threed.Mesh.isManifold")  # type: ignore[arg-type]
-    assert not isinstance(members, NotFound) and len(members) == 1
-    assert members[0] == resolved.member_lines[0]
-    assert "not implemented in this build" in members[0]
-    assert "the scope documentation lists it as not implemented" in members[0]
+    assert not isinstance(members, NotFound)
+    # G3/TC-906 (F14): get_symbol's known-defect lines for the name, then the one member line.
+    assert members == (*resolved.known_defects, resolved.member_lines[0])
+    assert "not implemented in this build" in members[-1]
+    assert "the scope documentation lists it as not implemented" in members[-1]

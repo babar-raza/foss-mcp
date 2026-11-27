@@ -73,18 +73,21 @@ defects:
     kind: commit
     refs:
     - c5e77bdc7b4a5c19190b6dfae5ae9d420b5886fa
+    - Aspose.Imaging.Foss.ImageProbe
   applies_to:
     indexed_commit: c5e77bdc7b4a5c19190b6dfae5ae9d420b5886fa
-  summary: Commit c5e77bdc - the commit install instructions tell users to build - has upstream-acknowledged
-    hang/CPU/memory-blowup bugs fixed 5 commits later in 5131c44a; the MCP surfaces none of this unless
-    the caller already knows HEAD.
-  user_action: Re-index past d947d11cc6b282443231c2025ee43bf974a335dd (which also fixes IMAGING-NET-002),
-    or until then treat an 11-byte malformed JPEG, a 65535-entry IFD chain, or a 161-byte DICOM file
-    as capable of hanging or exhausting memory when probed at this commit.
+  summary: 'SECURITY (denial of service): at c5e77bdc, crafted bytes hang ImageProbe (an 11-byte JPEG
+    loops forever, read in the code) or take about 2 GB (161-byte DICOM, upstream commit message); fixed
+    later in 5131c44a.'
+  user_action: 'Do not probe untrusted files with this commit and do not build it: a crafted JPEG, TIFF
+    (65535-entry IFD chain) or DICOM file can hang it or exhaust memory. Use the newer upstream code,
+    0f8899ff8372f6fd5b0d374a1c6b532b7c4cf92f, whose history includes the fix (read, not built by this
+    project).'
   evidence:
     repro: 'GitHub compare c5e77bdc...main showed ahead_by: 5, including commit 5131c44a705080bc45e688761827d0181bc99a85,
       whose message reads ''Fix hang, CPU and memory blowups on malformed input'' (a JPEG infinite seek
-      loop, a TIFF IFD chain ~45s on a 1.3MB file, a DICOM ~2GB allocation from a 161-byte file).'
+      loop, a TIFF IFD chain ~45s on a 1.3MB file, a DICOM ~2GB allocation from a 161-byte file). JpegFormatHandler.ReadInfo
+      at c5e77bdc seeks segmentLength - 2 with no check (read 2026-11-27).'
     verified_on:
       package: Aspose.Imaging.Foss
       version: c5e77bdc7b4a5c19190b6dfae5ae9d420b5886fa

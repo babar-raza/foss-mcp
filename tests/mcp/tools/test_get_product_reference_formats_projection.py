@@ -32,6 +32,7 @@ from foss_mcp.mcp.tools.get_product_reference import (
 )
 from foss_mcp.mcp.tools.readme_sections import ReadmeSection, ReadmeSections, sections_from_markdown
 from tests.conformance.corpus import DEMO_MANIFESTS, ConformanceCorpus, load_demo_manifests_corpus
+from tests.mcp.tools.format_warnings import without_format_warnings
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 HEADING = "File-format statements quoted from the README (selected by keyword, not an exhaustive list):"
@@ -397,7 +398,8 @@ def answers(corpus: ConformanceCorpus) -> dict[str, _Answer]:
         inputs = fetch_product_reference.load_manifest_sidecar(sidecar)
         assert inputs is not None, sidecar
         index = read_readme_sections(corpus.store, pilot.scope)
-        result = get_product_reference(inputs, "formats", readme=index)
+        # G3/TC-906 (F03): the statements are read after the leading defect block of the answer.
+        result = without_format_warnings(get_product_reference(inputs, "formats", readme=index))
         effective = gpr._effective_readme(inputs, index)
         assert effective is not None
         # G3/TC-887: the README introduction is a third source of statements.

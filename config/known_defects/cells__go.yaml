@@ -133,3 +133,69 @@ defects:
       version: v26.7.1
       date: '2026-11-26'
   status: open
+- id: CELLS-GO-015
+  subject:
+    kind: method
+    refs:
+    - Workbook
+  applies_to:
+    indexed_commit: fa4e890e46c509efd22d09b97411202c2b0b8a67
+  summary: 'SECURITY: SetPassword() at fa4e890 writes a private ''ECRX'' file, not Excel encryption, with
+    no integrity check, and VerifyPassword() returns true for any input when none is set (read in the
+    code, not reproduced).'
+  user_action: 'Do not use it to protect data or to check access. v26.11.0 writes standard encryption
+    (upstream changelog, not tested), but its VerifyPassword() still returns true with no password: use
+    CheckPassword().'
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. crypto.go writeEncryptedFile writes magic
+      ECRX, the password check is CBC decryption succeeding, and workbook.go VerifyPassword returns true
+      when wb.password is empty.
+    verified_on:
+      package: github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26
+      version: fa4e890e46c509efd22d09b97411202c2b0b8a67
+      date: '2026-11-27'
+  status: open
+- id: CELLS-GO-016
+  subject:
+    kind: method
+    refs:
+    - Workbook
+    - Cell
+  applies_to:
+    indexed_commit: fa4e890e46c509efd22d09b97411202c2b0b8a67
+  summary: 'DATA LOSS: saving a loaded workbook you did not modify reuses the first sheet''s XML but rebuilds
+    the shared strings, so its cells can show other cells'' text (read in the code at fa4e890, not reproduced).'
+  user_action: Do not save an unchanged loaded workbook over the original; compare the cell text after
+    saving. Upstream reports a fix in v26.11.0 (changelog, not tested).
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. xmlsaver.go builds a new shared-strings
+      table with buildSharedStrings and writes wb.SourceXML unchanged for sheet 1 while wb.Modified is
+      false.
+    verified_on:
+      package: github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26
+      version: fa4e890e46c509efd22d09b97411202c2b0b8a67
+      date: '2026-11-27'
+  status: open
+- id: CELLS-GO-017
+  subject:
+    kind: method
+    refs:
+    - Cell
+    - Style
+    - Workbook
+  applies_to:
+    indexed_commit: fa4e890e46c509efd22d09b97411202c2b0b8a67
+  summary: 'DATA LOSS: at fa4e890, SetStyle() with a style the loaded workbook already holds does not
+    mark it changed, so Save() can write the old first sheet and lose the change (read in the code, not
+    reproduced).'
+  user_action: After changing only styles, reopen the saved file and check them; setting a cell value
+    as well marks the workbook changed (read in the code).
+  evidence:
+    repro: Static read, 2026-11-27; nothing was built or run. cell.go SetStyle only assigns StyleID; registerStyle
+      sets Modified only when it appends a new style; xmlsaver.go reuses the old sheet 1 XML while Modified
+      is false.
+    verified_on:
+      package: github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26
+      version: fa4e890e46c509efd22d09b97411202c2b0b8a67
+      date: '2026-11-27'
+  status: open

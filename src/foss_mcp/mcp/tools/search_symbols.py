@@ -285,7 +285,7 @@ from difflib import SequenceMatcher, get_close_matches
 from typing import TYPE_CHECKING
 
 from foss_mcp.indexing.generation_manifest import GenerationManifestStore
-from foss_mcp.indexing.known_defects import KnownDefect, load_known_defects
+from foss_mcp.indexing.known_defects import KnownDefect, example_refs, load_known_defects, public_text
 from foss_mcp.indexing.lexical_index_writer import query_lexical_index_scored, tokenize
 from foss_mcp.mcp.routing import Scope
 
@@ -972,8 +972,10 @@ def _render_known_defect(defect: KnownDefect) -> str:
     """One factual disclosure line built from *defect*'s own recorded ``summary``/``user_action``/
     ``evidence.repro`` - the exact wording ``get_symbol._render_known_defect`` uses, reimplemented
     locally here (both private, and the same circular-import problem the module docstring explains)
-    so disclosure text reads consistently across both tools."""
-    return f"Known defect: {defect.summary} {defect.user_action} (repro: {defect.evidence.repro})"
+    so disclosure text reads consistently across both tools. G3/TC-906: served through ``public_text``."""
+    return public_text(
+        f"Known defect: {defect.summary} {defect.user_action} (repro: {defect.evidence.repro})"
+    )
 
 
 def known_defect_lines(scope: Scope, fqn: str, text: str, aliases: Sequence[str] = ()) -> tuple[str, ...]:
@@ -1007,7 +1009,12 @@ def known_defect_lines(scope: Scope, fqn: str, text: str, aliases: Sequence[str]
         indexed_commit = defect.applies_to.indexed_commit
         if indexed_commit is not None and indexed_commit != chunk_commit:
             continue
-        lines.append(_render_known_defect(defect))
+        # G3/TC-906: reached only through an entry-point ref, the entry is served without its evidence, so
+        # that the longer warning list of a type that loads or saves does not push results off the page.
+        if any(name in example_refs(defect) for name in names):
+            lines.append(_render_known_defect(defect))
+        else:
+            lines.append(public_text(f"Known defect: {defect.summary} {defect.user_action}"))
     return tuple(lines)
 
 

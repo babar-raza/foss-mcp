@@ -27,6 +27,7 @@ from foss_mcp.mcp.tools.get_symbol import (
     NotedResolvedSignature,
     NotedSignature,
     NotFound,
+    ResolvedSignature,
     SymbolSignature,
     get_symbol,
 )
@@ -154,11 +155,18 @@ def test_a_tagged_member_that_is_not_implemented_keeps_its_own_line_ahead_of_the
     assert tagged.member_lines == (_FLAGGED_EVENT,)
     assert list_members(store, NET, "FlaggedEvent.OnStub") == (_FLAGGED_EVENT, tagged.notes[0])  # type: ignore[arg-type]
     # an untagged member of a type that also has tagged ones carries no note at all
-    assert list_members(store, NET, "Flagged.Run") == (_FLAGGED_MEMBER,)  # type: ignore[arg-type]
-    # a plain tagged member: the note leads its single line (TC-822's position, no limitation to precede it)
+    # G3/TC-906 (F14): the type's own "not implemented" line leads, as it does in get_symbol's answer.
+    run = get_symbol(store, NET, "Flagged.Run")  # type: ignore[arg-type]
+    assert isinstance(run, ResolvedSignature)
+    assert run.limitations[0].startswith("Limitation: " + NOT_IMPLEMENTED_PHRASE)
+    assert list_members(store, NET, "Flagged.Run") == (run.limitations[0], _FLAGGED_MEMBER)  # type: ignore[arg-type]
+    # a plain tagged member: the note leads its single line (TC-822's position). G3/TC-906 (F14): the type's
+    # own limitation line, which get_symbol gives for this name too, precedes the note.
     plain = get_symbol(store, NET, "Flagged.OnChanged")  # type: ignore[arg-type]
     assert isinstance(plain, NotedResolvedSignature)
-    assert list_members(store, NET, "Flagged.OnChanged") == (plain.notes[0], _EVENT_LINE)  # type: ignore[arg-type]
+    assert plain.limitations[0].startswith("Limitation: " + NOT_IMPLEMENTED_PHRASE)
+    listed = list_members(store, NET, "Flagged.OnChanged")  # type: ignore[arg-type]
+    assert listed == (plain.limitations[0], plain.notes[0], _EVENT_LINE)
 
 
 def test_a_type_with_only_the_note_keeps_it_first_among_the_member_lines(store: _Store) -> None:
