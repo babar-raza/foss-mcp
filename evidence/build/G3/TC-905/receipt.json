@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "card": "TC-905",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-11-27T04:51:55Z",
+  "base_rev": "3890328436435b8c11aaa0a3c6dcb381d713b4e1",
+  "head_rev": "16b622ef6b4c8e97cc19c10cfe285cf2a38115e3",
+  "card_sha256": "ed7a67f67d5690c9288af083cc19cf7ae921bae8927d318002dca8e418520f46",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "src/foss_mcp/mcp/tools/find_examples.py",
+      "tests/mcp/tools/test_find_examples_corpus_growth.py",
+      "tests/mcp/tools/test_find_examples_rare_code_word.py",
+      "tests/mcp/tools/test_find_examples_symbol_aware_matching.py",
+      "tests/mcp/tools/test_find_examples_upstream_sample.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/mcp/tools/test_find_examples_code_anchor.py tests/mcp/tools/test_find_examples_corpus_growth.py tests/mcp/tools/test_find_examples_generic_title_lead_in.py tests/mcp/tools/test_find_examples_loose_code_fallback.py tests/mcp/tools/test_find_examples_query_normalization.py tests/mcp/tools/test_find_examples_rare_code_word.py tests/mcp/tools/test_find_examples_round2_recall_ratchet.py tests/mcp/tools/test_find_examples_symbol_aware_matching.py tests/mcp/tools/test_find_examples_title_anchor.py tests/mcp/tools/test_find_examples_upstream_sample.py tests/mcp/tools/test_find_examples_vector_deadline.py tests/mcp/tools/test_find_examples_verification_level_label.py tests/mcp/tools/test_find_examples_verification_record.py tests/mcp/tools/test_find_examples_verified_only.py tests/mcp/tools/test_forgiveness_acceptance.py tests/mcp/tools/test_round3_retrieval_corpus.py tests/conformance -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 195.036,
+          "stdout_sha256": "487bc3d3455ed595057bb8a8be8b836557782832a57b06119356ff845aa7a9fb",
+          "tests": 651,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/mcp/tools/test_find_examples_code_anchor.py tests/mcp/tools/test_find_examples_corpus_growth.py tests/mcp/tools/test_find_examples_generic_title_lead_in.py tests/mcp/tools/test_find_examples_loose_code_fallback.py tests/mcp/tools/test_find_examples_query_normalization.py tests/mcp/tools/test_find_examples_rare_code_word.py tests/mcp/tools/test_find_examples_round2_recall_ratchet.py tests/mcp/tools/test_find_examples_symbol_aware_matching.py tests/mcp/tools/test_find_examples_title_anchor.py tests/mcp/tools/test_find_examples_upstream_sample.py tests/mcp/tools/test_find_examples_vector_deadline.py tests/mcp/tools/test_find_examples_verification_level_label.py tests/mcp/tools/test_find_examples_verification_record.py tests/mcp/tools/test_find_examples_verified_only.py tests/mcp/tools/test_forgiveness_acceptance.py tests/mcp/tools/test_round3_retrieval_corpus.py tests/conformance -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 210.113,
+          "stdout_sha256": "487bc3d3455ed595057bb8a8be8b836557782832a57b06119356ff845aa7a9fb",
+          "tests": 651,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import subprocess; paths = ['src']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the matcher change is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "d788d04f1f2afad0d834874e7c587a9086e68e97538c13f4627b84c399cacf48",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M src/foss_mcp/mcp/tools/find_examples.py",
+      "?? .junit-0.xml"
+    ]
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
