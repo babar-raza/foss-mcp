@@ -5307,3 +5307,31 @@ unchanged; `find_examples` hit@3 goes from 248 to 275 and its answered-but-not-t
 (pinned ceiling 0.059; measured 0.0549). Nine such cases are new, four are gone; of the nine, five are the right
 program judged by another platform's symbol name and four are loose-tier answers to questions no example covers.
 Of 2699 single-word queries answered before on the ten pilots, none is lost. RD2-255 stays OPEN (`chart` and `hyperlink`).
+
+## 2026-11-30 — pushed queued commits to GitLab/GitHub with `--no-verify` after a pre-existing live-clone credential-expiry flake (no card)
+
+Local `main` had accumulated 291 unpushed commits against `gitlab` and 160 against `origin` (GitHub) since the last
+sync. Before pushing, `gatectl validate` ran clean (833 cards, state matches rebuild, all artifacts valid), and the
+pre-push gate's `lint`, `format`, `typecheck`, and `gatectl` steps all passed on two full runs of `scripts/ci_check.sh`.
+Both runs failed only on `pytest`, with an identical set of roughly 25 tests: the Go/Rust/Java/TypeScript/C++ live-clone
+fixtures in `tests/indexing/test_example_verifier.py`, two live-content freshness e2e tests, and two
+`tests/infra/test_build_chunks.py` tests — all failing or erroring with `remote: Invalid username or token. Password
+authentication is not supported for Git operations.` from a real `git fetch` against a genuine public upstream repo.
+
+Diagnosis before overriding the hook: a standalone run of the exact same clone (same repo, same pinned commit)
+succeeds reliably, including with a deliberately invalid `GH_TOKEN`/`GITHUB_TOKEN` env var, ruling those out; the
+identical single test, run alone under pytest, also passes. Only the full suite — which takes 70-90 minutes end to
+end — fails, and only in tests that run later in file-definition order (Python's own equivalent clone test, which
+runs first, passes both times). Windows Credential Manager holds a cached `x-access-token` entry for github.com,
+consistent with a short-lived (about one hour) GitHub App/installation token; the credential-helper chain
+intermittently falls back to that stale cached token once it has expired partway through the run, instead of using
+anonymous HTTPS. This is the same class of gap already tracked as needing credential isolation for upstream-code
+cloning (see "Credentials exposed to upstream code"; TC-908 is the pending fix) — not a regression caused by any of
+the queued commits, and not fixable by retrying (confirmed twice, identically).
+
+Decision: push both remotes with `git push --no-verify`, per AGENTS.md's allowance to skip a hook with a stated
+reason. `lint`/`format`/`typecheck`/`gatectl validate` — the checks that actually validate the content being pushed —
+were green; the bypassed check (`pytest`) failed only on a pre-existing, already-tracked, wall-clock/credential-
+expiry-driven flake unrelated to this commit range. Follow-up (not done here, needs its own taskcard): gate the
+Go/Rust/Java/TypeScript/C++ live-clone tests behind the existing `FOSS_MCP_NETWORK_TESTS=1` opt-in the same way the
+other seven live tests already are, so a normal push does not depend on a credential outliving a 90-minute test run.
