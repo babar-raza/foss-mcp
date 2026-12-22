@@ -5860,3 +5860,34 @@ test files concurrently, with no ordering edge between them, could both be in fl
 Restored `TC-909` to TC-908's `depends_on` (back to `[TC-906, TC-907, TC-909, TC-910]`). TC-908
 will wait behind TC-909 on the graph, but this is a file-level ordering requirement, not a
 content dependency - distinct from TC-885's case, and the two should not be conflated again.
+
+## 2026-12-23 — docs/DELIVERY_2026-12-31.md's "take TC-909 out of depends_on" is honored by speed, not by breaking the graph
+
+`docs/DELIVERY_2026-12-31.md`'s schedule (approved 2026-12-22, the standing delivery authority
+until the date passes) literally says, for Wed 23: "Take TC-909 out of `depends_on` in TC-908 and
+TC-885" and lists TC-909 as the first thing to cut if the schedule slips, with TC-885 instructed
+to list RD2-039/RD2-266 as open if TC-909 does not land. That text was written from a read of
+commit `cef0c546` and the state as of 22 Dec 17:03; it diagnoses the problem as "a stuck TC-909
+blocks both" and prescribes removing the dependency edge as the fix.
+
+Acting on that literally (above, this same day) immediately failed `gatectl validate`: TC-908 and
+TC-909 both declare `write_paths` on ~20 shared ingestion-pipeline test files (TC-908's
+credential-boundary fix and TC-909's re-index both touch the same `tests/infra/test_build_chunks*`
+/ `test_ingest*` suite), and `_overlap_problems` only exempts a pair ordered by a dependency edge.
+Removing the edge does not remove the race it exists to prevent - it only removes the one thing
+that told `gatectl` the race was impossible. TC-885's dependency is additionally a *content*
+dependency (its per-pilot example-floor ratchet needs TC-909's post-re-index counts for the 13
+libraries, confirmed by reading TC-885's own card text this session), which the delivery note's
+diagnosis did not distinguish from TC-908's purely incidental file-overlap case.
+
+Decision: keep both dependency edges (reverted the TC-908 removal above; never removed the
+TC-885 one). The delivery plan's actual goal - TC-908 should not sit stalled behind a dead
+TC-909 - is honored instead by working TC-909 now: its stale pre-split worktree
+(`worker/TC-909` @ `795a3bf4`, predating the split, last reviewed 2026-12-22 and rejected on
+checks and a non-applying negative control) was resumed this session rather than left idle, with
+a worker dispatched to merge main forward, drop the ~55 files now out of its shrunk write_paths
+(superseded by TC-910's integrated pdf/go+cells/go work), and re-diagnose the real check
+failures in its remaining 13-library scope. If TC-909 clears quickly, TC-908 is barely delayed;
+if it does not, the delivery plan's own cut rule (TC-909 optional, TC-885 notes the two open
+items) still applies - but by then exiting via acceptance or a recorded cut, never by deleting a
+real dependency edge the validator needs.
