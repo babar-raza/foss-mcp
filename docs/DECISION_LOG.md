@@ -5540,3 +5540,42 @@ one test file alone against the same mutated tree: it fails correctly (`pdf_go.j
 `d423f941` by adding `tests/infra` to the checks command; re-pinned via a rework-3 instruction that asks for no
 new worker action, since the worker's commit was already correct - only the card's own check coverage was
 missing. Re-review pending.
+
+## 2026-12-22 — adding the whole `tests/infra` directory was too blunt; narrowed, and a real in-scope
+## regression found underneath it
+
+Running the full `tests/infra` directory (the `d423f941` fix above) against the unmutated worker tree
+surfaced 5 failures, not 1. Investigated each individually rather than assuming either "all real" or "all
+noise":
+
+- `test_round3_serving_robustness.py::test_a_sidecar_added_later_is_served_on_the_next_request_and_the_warning_clears`
+  (`assert 20 == 18`, pdf/go's release list), `test_serve_sidecar_tolerance.py::test_build_app_starts_for_
+  every_doctored_combination[corrupt_releases]` (expected a `SECURITY WARNING` prefix, got a plain `go get`
+  line - a previously-disclosed security defect that is now genuinely fixed upstream), and
+  `test_serve_http.py::test_serving_product_reference_inputs_discloses_known_hazard_with_no_sidecar_at_all`
+  (`'2026-12-22' == '2026-11-14'`, a freshness date) are each a real, correct consequence of re-indexing to a
+  newer upstream release, pinned to the OLD release's facts by tests this card does not own and whose data
+  lives outside its `write_paths`. Not defects in the fix; not touched. Carried into the findings-card
+  workstream already planned in `docs/DELIVERY_2026-12-31.md`.
+- `test_fetch_product_reference.py::test_tc_787_completed_pilots_also_carry_their_restored_install_served_
+  version` and `::test_tc_788_completed_pilot_also_carries_its_restored_install_served_version` are
+  different: confirmed by direct inspection that `infra/demo-manifests/product_reference_{cells,pdf}_go.json`
+  lost their `install_served_version` key entirely (previously `v26.7.1` / `v0.16.0`) and
+  `package_registry_{cells,pdf}_go.json`'s `served_version` is now `null` where main's own copy of the same
+  files still carries the old, real values - confirmed these are genuinely different files in the worker's
+  tree, not a stale read. Root cause: `infra/verify_product_reference_install.py` (the pipeline step that
+  queries the real Go module registry via `infra/verify_package_registry.py`'s `served_version_or_none` and
+  writes both fields back) was never re-run after the re-index regenerated these sidecars. Both files are
+  inside TC-910's own `write_paths` - this is a real, in-scope regression, not an out-of-scope test-staleness
+  artifact, and not something a supervisor may fix directly (would mean generating new, unreviewed worker
+  content). Dispatched as a numbered rework-4 defect: re-run
+  `python infra/verify_product_reference_install.py --family <pdf|cells> --platform go --manifests-dir infra/demo-manifests`
+  for both coordinates and confirm both fields come back non-null, or report exactly why the registry lookup
+  genuinely cannot resolve if it does not.
+
+Separately, the `tests/infra` check-command fix itself (`d423f941`) was narrowed to the one file that actually
+exercises the byte-budget falsifier - `tests/infra/test_verification_cache_committed.py` - instead of the
+whole directory, precisely so this card's own checks never again absorb unrelated pilots' test drift as a
+side effect of closing one coverage gap. Reproduced both ways before changing it: the narrower command still
+passes cleanly unmutated (105/105) and still fails correctly (`pdf_go.json is 161723 bytes, not under 100000`)
+with the card's own falsifier applied.
