@@ -5740,3 +5740,68 @@ every time main gains an unrelated commit and will eventually equal the card's t
 point by coincidence, silently reintroducing this exact bug). Track and reuse the real starting
 point explicitly each time, and always hand-verify the falsifier's failure message names the
 expected bug before trusting a re-squash.
+
+## 2026-12-23 — TC-910's offline related-tests sweep reached completion a second time: all 15 remaining failures are stale test literals, not product defects; the one apparent new security regression was a false alarm from reading the wrong checkout
+
+With the correct re-squash (commit `cba92664`) in place and real falsifier teeth confirmed, `gatectl
+review TC-910` reached the offline related-tests sweep cleanly and found 15 failures across 9 files -
+down from the earlier 16 (CELLS-GO-016/017's fix removed the one real bug from that list, as intended).
+
+First checked each of the three previously-labelled "already-known/deferred" failures
+(test_round3_serving_robustness.py, test_serve_http.py, test_serve_sidecar_tolerance.py) directly
+against current main WITHOUT any TC-910 changes, by hand, rather than trust the earlier session's
+characterization: all three PASS cleanly on main. They are not pre-existing breakage; TC-910's own
+re-index causes them, and `_review_related_tests` (which checks only HEAD, no base/head diff) is
+correctly catching that. The earlier "3 unrelated, legitimately-stale" label was wrong and is retracted.
+
+One of those three (`test_serve_sidecar_tolerance.py`'s SECURITY WARNING precedence check) at first
+looked like a second real stale-indexed_commit bug, this time in `config/known_defects/pdf__go.yaml`
+(6 entries, all `status: open`, all still pinned to the pre-re-index commit `cdf43df...`) - the same
+defect class as CELLS-GO-016/017. That alarm was a false one, caused by reading the MAIN checkout's
+copy of the file instead of the TC-910 worktree's: the worktree's actual file already has all six
+entries correctly re-verified against the new commit `91dec40a.../v0.20.3`, each with real evidence
+(specific `go test` names, CHANGELOG cross-references, dates), and correctly marked `fixed_upstream`.
+The original worker already did this work properly; nothing there needs touching. Lesson restated for
+this session specifically: when a worktree and the main checkout both exist, an absolute path that
+starts `e:\...` or `E:\...` reads the main checkout, never the worktree, regardless of which one was
+intended - verify the path prefix before trusting a "stale data" finding, especially a security one.
+
+Because pdf/go's security defects are now genuinely fixed upstream, four tests built entirely around
+the old "pdf/go always leads with SECURITY WARNING" premise (`test_product_reference_install_pin.py`
+x3, folded into `test_serve_sidecar_tolerance.py`'s corrupt_releases case) need real redesign, not a
+literal swap: `SECURITY_PILOTS` drops `"pdf-go"`, and the two pdf/go-specific tests
+(`test_pdf_go_notice_carries_the_indexed_commit_and_never_the_command_that_pins_it`,
+`test_the_served_get_product_reference_install_carries_the_notice`) must assert the new, normal,
+no-security-defect install answer instead (confirmed by hand: `result.text` is the bare
+`go get .../aspose-pdf-foss-for-go`, `result.notice` names the new commit `91dec40a...` and the
+"older or newer" caveat, matching the established non-security-pilot pattern exactly).
+
+Similarly, `config/known_defects/cells__go.yaml`'s CELLS-GO-002 (the "AGENTS.md lists nonexistent
+files" defect) was ALSO already correctly re-verified and marked `fixed_upstream` by the original
+worker - the whole "sparkline.go / ws.DataValidations.Add(" correction story in
+`test_content_limit_disclosures.py` is now obsolete for the same reason, and needs a test redesign
+reflecting that the guidance text is served as-is with no correction needed, rather than a literal
+swap.
+
+The remaining 9 of the 15 are ordinary stale pins against already-correct, already-verified committed
+evidence (a corpus-size constant, a release count, verified_at dates, hazard-text trace fragments, a
+known-absent-fact list, a PAGE_LEAD pilot set) - each confirmed by hand against the real value before
+being handed to a worker. Dispatching one comprehensive rework covering all 9 files; TC-910's
+write_paths widened accordingly (fixing stale test pins a re-index invalidates is this card's own
+closeout responsibility, the same principle TC-910's card text already states for
+REAL_SOURCE_COMMIT-style constants).
+
+## 2026-12-23 — TC-909 ordered after TC-910 too, for the same reason as TC-911
+
+Widening TC-910's write_paths to cover the 9 stale-test-literal fixes (previous entry) made
+`gatectl validate` flag a second overlap: TC-909 (the sibling card left with the other 13
+libraries after the TC-909/TC-910 split) independently lists several of the same fleet-wide test
+files (test_fleet_live_smoke.py, test_product_reference_install_pin.py, and others that exercise
+every pilot, not just one). TC-909 has an old, pre-split worker branch/worktree
+(`worker/TC-909`, last touched 2026-11-29, now `prunable`) that predates the split and is not
+being actively worked; the delivery schedule in docs/DELIVERY_2026-12-31.md already deprioritizes
+TC-909 behind TC-910 (ship without it if not accepted by EOD Thu 24 Dec). Added `TC-910` to
+TC-909's own `depends_on`, the same resolution already used for TC-911 and for the same reason:
+two cards that could race on the same write_path must be ordered, not left to collide, and
+TC-910 is the nearer-term card. The stale worker/TC-909 branch itself is untouched by this
+change and remains a separate question for whenever TC-909 is actually picked up.
