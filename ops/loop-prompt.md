@@ -18,6 +18,9 @@ A separate supervisor session verifies your work. You never verify it yourself.
 - `AGENTS.md` — conduct rules.
 - `docs/REPOSITORY_LAYOUT.md` — where a file lives.
 - `ops/instructions.jsonl` — the supervisor's channel to you. Read-only.
+- `docs/DELIVERY_2026-12-31.md` — the delivery schedule (dates, order, the
+  `TC-909` cutoff), while today is on or before 2026-12-31. It is schedule
+  only, never a second contract: your card stays your complete contract.
 
 **Never read the mission plan** at `C:\Users\prora\.claude\plans\`. If a card
 seems to need something not in it, that is a defect in the card — report it,

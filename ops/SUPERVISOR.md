@@ -6,6 +6,10 @@ session's context.
 
 Repository: `D:\Users\prora\OneDrive\Documents\GitHub\foss-mcp`
 
+While today is on or before 2026-12-31, also read
+`docs/DELIVERY_2026-12-31.md` — it holds the agreed delivery schedule (dates,
+order, the `TC-909` cutoff) that governs what gets dispatched next.
+
 ## Roles
 
 | | Supervisor (this session, Opus) | Worker loop (separate window, Sonnet) |
@@ -145,6 +149,9 @@ Two rules that follow from the same experience:
 ```
 python ops/gatectl.py resume-brief
 ```
+
+While today is on or before 2026-12-31, also read `docs/DELIVERY_2026-12-31.md`
+before picking what to dispatch next.
 
 Then resume ticking. If the worker window also died, restart it (below); its
 next `worker-tick` picks up from the files.

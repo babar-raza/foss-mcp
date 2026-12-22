@@ -5406,3 +5406,19 @@ wall clock alone; (2) the last real gate-exit trial, `evidence/build/G3/exit_rep
 covered 188 cards, and was `NOT_MET` on the repo-wide `pytest` step alone, against 834 cards in G3 now. Of the "6
 findings without a card" the other session named, `RD4-007/008/011/012` genuinely have none; `RD2-203` and `RD2-255`
 have had several cards (`TC-797`, `TC-881`, `TC-890`, `TC-891`) make partial progress without closing either.
+
+## 2026-12-22 — wired the delivery plan into the governing documents, per the operator's own instruction
+
+Babar's own words, relayed verbatim via another session: "push to github but before that wire the new plan into
+the documents so the agents are aware of the new plan." Added: a pointer near the top of `ops/SUPERVISOR.md` and
+another in its "Cold restart" section (the existing end-of-file "Delivery deadline" section, added earlier today,
+was not enough on its own — a cold restart reads the top of the file and then runs `resume-brief`, and the Tick
+section says to read nothing else); `docs/DELIVERY_2026-12-31.md` added to `ops/loop-prompt.md` section 0
+Authority, explicitly scoped as "schedule only, never a second contract."
+
+Checked whether the worker loop actually sees the `channel_init` broadcast already sent to `target: ALL` in
+`ops/instructions.jsonl` — it does not. `cmd_worker_tick` in `ops/gatecli.py` only surfaces a post-dispatch
+instruction whose `kind` is `root_cause` or `stop`; `channel_init` is never printed. Recorded as a known gap in
+`docs/DELIVERY_2026-12-31.md`'s "Verified risks" rather than patched here: fixing `cmd_worker_tick` is a code
+change to governance tooling, out of scope for a docs/instructions commit, and the worker loop is not currently
+running (this session dispatches via `dispatch-next`, which the worker does read).
