@@ -144,13 +144,14 @@ def test_the_pdf_go_index_still_holds_no_example_that_uses_the_ai_package() -> N
 # --------------------------------------------------------------------------- RD2-062, the CSV and .NET behaviours
 
 
-def test_cells_go_agent_guidance_is_served_as_written_and_the_correction_is_one_call_away() -> None:
-    guidance, limitations = _ask(
-        "cells/go", [("get_product_reference", {"section": "agent_guidance"}), LIMITATIONS]
-    )
-    # L-154: the guidance answer itself carries no correction.
-    assert "sparkline.go" in guidance["text"] and "ws.DataValidations.Add(" in guidance["text"]
-    assert "sparkline.go" in limitations["text"] and "ws.AddDataValidation(ref, dv)" in limitations["text"]
+def test_cells_go_agent_guidance_is_served_as_written() -> None:
+    """G3/TC-910: cells/go's known-defects registry now has CELLS-GO-002 ("AGENTS.md lists
+    nonexistent files") correctly marked fixed_upstream - the re-indexed AGENTS.md names real
+    source files, so the old "guidance carries a bug the limitations answer corrects" scenario is
+    obsolete. This instead confirms the guidance answer is served exactly as written, using
+    markers genuinely present in the new, accurate AGENTS.md content."""
+    (guidance,) = _ask("cells/go", [("get_product_reference", {"section": "agent_guidance"})])
+    assert "xml_feature_loader.go" in guidance["text"] and "xml_feature_saver.go" in guidance["text"]
 
 
 def test_the_csv_entry_follows_the_csv_export_example_and_not_a_styling_one() -> None:

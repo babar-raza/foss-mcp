@@ -401,15 +401,15 @@ def test_every_answer_stays_a_well_formed_answer_for_its_section(baked: _Baked, 
 # --- expectations on the baked data -----------------------------------------------------------------
 
 
-def test_cells_go_compatibility_shows_both_go_versions(baked: _Baked) -> None:
+def test_cells_go_compatibility_resolves_the_go_version_disagreement(baked: _Baked) -> None:
+    """G3/TC-910: the re-index fixed the real upstream disagreement this test used to check for -
+    cells/go's AGENTS.md now states the same Go version as go.mod, so there is no conflict and no
+    notice."""
     result = baked.answer("cells_go", "compatibility")
 
     assert isinstance(result, ReferenceContent)
     assert result.text == "1.24.5"
-    assert result.notice is not None
-    assert "1.24.5" in result.notice
-    assert "1.18" in result.notice
-    assert "AGENTS.md (untrusted)" in result.notice
+    assert result.notice is None
 
 
 @pytest.mark.parametrize("pilot", ["3d_java", "cells_java", "pdf_java", "slides_java"])

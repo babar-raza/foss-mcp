@@ -516,8 +516,8 @@ def test_serving_product_reference_inputs_discloses_known_hazard_with_no_sidecar
     assert "goroutine" in hazard.text.lower()
     assert "workbook" in hazard.text.lower()
     assert hazard.verified_at == "2026-10-24"
-    assert result.known_hazards[1].verified_at == "2026-11-14"
-    assert result.known_hazards[2].verified_at == "2026-11-14"
+    assert result.known_hazards[1].verified_at == "2026-12-22"
+    assert result.known_hazards[2].verified_at == "2026-12-22"
     assert "leading" in result.known_hazards[2].text and "CalculateFormula" in result.known_hazards[2].text
 
 

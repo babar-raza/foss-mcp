@@ -572,9 +572,12 @@ def test_build_app_starts_for_every_doctored_combination(
         assert "is not present in this repository" not in json.dumps(guidance["structuredContent"])
         assert "could not be fetched" in guidance["structuredContent"]["result"]["reason"]
     else:
-        # G3/TC-906 (F01): this library's open security defects lead the answer; the registry command follows.
-        assert install_answer["text"].startswith("SECURITY WARNING")
-        assert install_answer["text"].rsplit("\n\n", 1)[1].startswith("go get ")
+        # G3/TC-910: pdf/go's known-defects registry was re-verified as entirely fixed_upstream at the
+        # newly indexed commit, so it no longer has an open security defect and the answer is the
+        # ordinary registry command, with no SECURITY WARNING lead (confirmed live via this test's own
+        # build_app/TestClient path, not copied from another file).
+        assert "SECURITY WARNING" not in install_answer["text"]
+        assert install_answer["text"].startswith("go get ")
     if releases is not None:
         assert changes["isError"] is True
         assert changes["structuredContent"]["code"] == "unavailable"

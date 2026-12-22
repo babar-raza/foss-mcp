@@ -298,7 +298,9 @@ def _committed_plan(key: str) -> Any:
 # means a pilot gained or lost an applicable fact: read the fixture before editing it.
 _PROVEN_ABSENT = {
     "pdf_go": ["F2", "F4"],
-    "cells_go": ["F2", "F3", "F4"],
+    # G3/TC-910: the re-index found a real enum member in the fixture, so F3 ("search_symbols
+    # finds a real enum member") is covered as an applicable fact now, not proven absent.
+    "cells_go": ["F2", "F4"],
     "barcode_python": ["F4"],
     "tex_python": ["F4"],
 }

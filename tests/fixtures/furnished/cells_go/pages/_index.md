@@ -11,7 +11,7 @@ submenu:
   enable: true
 github_url: https://github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go
 doc_source: github_readme
-doc_source_commit: fa4e890e46c509efd22d09b97411202c2b0b8a67
+doc_source_commit: d4e55cab7700ad129fb9f5fb930a01a2a9550914
 overview:
   enable: true
   title: Aspose.Cells FOSS for Go

@@ -55,8 +55,11 @@ PAGE_LEAD = "Not README text - further statements from this server's documentati
 HAZARD_LEAD = "Known hazard (verified by this project)"
 README_INSTALL_LEAD = "The repository README's installation section"
 NEGATION = re.compile(r"\b(?:not|no|cannot|never|unsupported)\b|n't|out of scope", re.IGNORECASE)
-# The pilots whose index page holds text their README does not (measured 2026-11-25).
-PAGE_TEXT_PILOTS = frozenset({"3d/java", "cells/rust", "pdf/go", "pdf/java", "pdf/net", "slides/python"})
+# The pilots whose index page holds text their README does not (measured 2026-11-25; G3/TC-910
+# added cells/go, whose furnished page now carries page-only description text beyond its README).
+PAGE_TEXT_PILOTS = frozenset(
+    {"3d/java", "cells/go", "cells/rust", "pdf/go", "pdf/java", "pdf/net", "slides/python"}
+)
 
 
 @pytest.fixture(autouse=True)

@@ -336,7 +336,9 @@ def _is_command(result: ReferenceContent | NotAvailable) -> bool:
 
 # G3/TC-906 (F01): the pilots whose indexed commit has an open SECURITY registry entry. Their install answer
 # says so first and never offers a command that pins, fetches or builds that commit.
-SECURITY_PILOTS = frozenset({"cells-go", "imaging-net", "pdf-cpp", "pdf-go", "pdf-net", "pdf-typescript"})
+# G3/TC-910: pdf/go's known-defects registry was re-verified as entirely fixed_upstream at the
+# newly indexed commit, so pdf/go no longer has an open security defect - removed from this set.
+SECURITY_PILOTS = frozenset({"cells-go", "imaging-net", "pdf-cpp", "pdf-net", "pdf-typescript"})
 
 
 def _assert_the_indexed_commit_is_never_offered(result: ReferenceContent, commit: str) -> None:
@@ -412,17 +414,23 @@ def test_at_least_eighteen_pilots_serve_a_command_answer_with_the_pinned_commit(
     assert pinned >= 18
 
 
-def test_pdf_go_notice_carries_the_indexed_commit_and_never_the_command_that_pins_it() -> None:
+def test_pdf_go_notice_carries_the_indexed_commit_and_never_a_pin_to_it_in_the_text() -> None:
+    """G3/TC-910: the re-index re-verified every pdf/go known-defect entry as fixed_upstream at the
+    new indexed commit, so pdf/go no longer has an open security defect and is no longer a member
+    of SECURITY_PILOTS - its install answer now follows the ordinary, non-security, non-cpp pattern
+    used by every other such pilot in this file: a bare registry command in ``text``, with the
+    indexed commit and the "older or newer" caveat only in ``notice``, never in ``text``."""
     pilot = next(p for p in PILOTS if (p["family"], p["platform"]) == ("pdf", "go"))
     result = _pilot_install(pilot)
+    commit = pilot["library"]["commit"]
 
     assert isinstance(result, ReferenceContent)
-    # G3/TC-906 (F01): open security defects apply to the indexed commit, so the answer leads with them and
-    # offers the newest release; the command that pins the indexed commit is gone from the text and the notice.
-    _assert_the_indexed_commit_is_never_offered(result, "cdf43df10c8c565ecaa978428b1fe66ad6685f8d")
-    assert result.text.endswith("\n\ngo get github.com/aspose-pdf-foss/aspose-pdf-foss-for-go@v0.18.0")
+    assert "SECURITY WARNING" not in result.text
+    assert result.text == "go get github.com/aspose-pdf-foss/aspose-pdf-foss-for-go"
+    assert commit not in result.text
     assert result.notice is not None
-    assert "cdf43df10c8c565ecaa978428b1fe66ad6685f8d" in result.notice
+    assert commit in result.notice
+    assert "older or newer" in result.notice
 
 
 # ---------------------------------------------------------------------
@@ -484,18 +492,18 @@ def _call_install_over_transport(tmp_path: Path) -> dict:
 
 
 def test_the_served_get_product_reference_install_carries_the_notice(tmp_path: Path) -> None:
+    """G3/TC-910: pdf/go's known defects are now all fixed_upstream, so the served install answer
+    is the ordinary non-security command - no SECURITY WARNING, no commit pinned in the text, the
+    indexed commit named only in the notice alongside the "older or newer" caveat."""
     body = _call_install_over_transport(tmp_path)
 
     assert body["result"]["isError"] is False
     structured = body["result"]["structuredContent"]["result"]
     assert structured["section"] == "install"
-    # G3/TC-906 (F01): the security warning leads, the newest release is the command, the indexed commit is
-    # named only as the one not to pin.
-    assert structured["text"].startswith("SECURITY WARNING")
-    assert structured["text"].endswith("\n\ngo get github.com/aspose-pdf-foss/aspose-pdf-foss-for-go@v0.18.0")
-    assert "cdf43df10c8c565ecaa978428b1fe66ad6685f8d" in structured["notice"]
-    assert "do not pin, fetch or build that commit" in structured["notice"]
-    served = structured["text"] + structured["notice"]
-    assert "@cdf43df10c8c565ecaa978428b1fe66ad6685f8d" not in served
+    assert structured["text"] == "go get github.com/aspose-pdf-foss/aspose-pdf-foss-for-go"
+    assert "SECURITY WARNING" not in structured["text"]
+    assert "91dec40a431f7b87d7edc13113618c810c692d88" not in structured["text"]
+    assert "91dec40a431f7b87d7edc13113618c810c692d88" in structured["notice"]
+    assert "older or newer" in structured["notice"]
     # the plain-text channel agrees with the structured one
     assert json.loads(body["result"]["content"][0]["text"]) == structured

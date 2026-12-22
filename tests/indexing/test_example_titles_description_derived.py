@@ -47,9 +47,9 @@ from tests.mcp.tools import test_round3_retrieval_corpus as round3
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEMO_MANIFESTS = REPO_ROOT / "infra" / "demo-manifests"
 
-# The find_examples wrong-confident ceiling of the retrieval corpus, as a count of its 729 cases.
+# The find_examples wrong-confident ceiling of the retrieval corpus, as a count of its 736 cases.
 WRONG_CONFIDENT_CASES_MAX = 43
-CORPUS_CASES = 729
+CORPUS_CASES = 736
 
 
 def _candidate(title: str, description: str, code: str = "x = 1") -> CandidateExample:

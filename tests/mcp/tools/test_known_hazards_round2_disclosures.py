@@ -503,18 +503,26 @@ def test_round2_issues_json_actually_contains_the_claimed_ids() -> None:
 # G3/TC-796: CELLS-GO-009 (cells/go), the 5th TC-796 disclosure, plus "nothing else changed"
 # ---------------------------------------------------------------------------------------------
 
-TC796_VERIFIED_AT = "2026-11-14"
+TC796_VERIFIED_AT = "2026-12-22"
 # The TC-582 concurrency hazard stays first and unchanged; CELLS-GO-009 is appended second.
 GO_TC582_VERIFIED_AT = "2026-10-24"
 # Each token appears in BOTH the real docs/round2/issues.json CELLS-GO-009 record and the cells/go
-# manifest's hazard text.
-GO_009_TRACE_TOKENS = ("importfromcsv", "addworksheet", "numfmtid")
+# manifest's hazard text. G3/TC-910's re-index added real AddWorksheet and NumberFormat APIs, so
+# "importfromcsv" and "numfmtid" (both naming gaps that are now fixed) no longer appear in the
+# manifest text; "addworksheet" and "numberformat" are confirmed present in both as the identifier
+# names of the newly-added APIs, and "pdf export" as the still-live gap both sources name.
+GO_009_TRACE_TOKENS = ("addworksheet", "numberformat", "pdf export")
 # A distinctive fragment of each TC-796 hazard, used to prove each text appears only on its own
 # pilot's manifest and nowhere else.
 TC796_HAZARD_FRAGMENTS: dict[tuple[str, str], tuple[str, ...]] = {
     ("cells", "cpp"): ("has no formula-calculation engine",),
     ("cells", "typescript"): ("Formulas are write-only in excel-cells", "has no defined-name or"),
-    ("cells", "go"): ("has no API for several commonly expected spreadsheet",),
+    # G3/TC-910: the re-index added real merge/defined-name/number-format/chart/AddWorksheet APIs,
+    # so the old "has no API for several commonly expected spreadsheet" gap-naming sentence is gone;
+    # this is the new hazard text's own opening sentence instead.
+    ("cells", "go"): (
+        "added real APIs for several features this disclosure previously said were entirely missing",
+    ),
     ("cells", "rust"): ("the last two are COUNTS of rows and columns",),
 }
 
@@ -533,12 +541,17 @@ def test_cells_go_carries_the_original_hazard_first_and_the_new_cells_go_009_haz
     assert "goroutine" in hazards[0].text.lower()
     assert hazards[1].verified_at == TC796_VERIFIED_AT
     text = hazards[1].text
-    # Only gaps confirmed in the pinned source are stated: merge, defined names, number format,
-    # PDF, chart, and the lack of an AddWorksheet.
-    for fragment in ("merged-cells", "defined-name", "number-format", "PDF export", "chart", "ImportFromCSV"):
+    # G3/TC-910: the re-index found real APIs for merge, defined names, number format, chart and a
+    # direct AddWorksheet - those are no longer disclosed as gaps (only described, now fixed), so
+    # their old hyphenated gap-naming fragments are gone from the text. PDF export and the nil
+    # Cells() panic remain the only still-live gaps.
+    for fragment in ("merged cells", "defined names", "number-format", "PDF export", "chart"):
         assert fragment in text, fragment
-    assert "numFmtId 0" in text
-    assert "fa4e890e" in text  # scoped to the pinned commit, never presented as current upstream
+    assert "CSV-import workaround" in text
+    assert "ImportFromCSV" not in text
+    assert "numFmtId 0" not in text
+    # scoped to the new pinned commit, never presented as current upstream
+    assert "d4e55cab7700ad129fb9f5fb930a01a2a9550914" in text
 
 
 def test_cells_go_009_text_is_traceable_to_the_real_round2_record() -> None:
@@ -567,12 +580,16 @@ def test_get_product_reference_limitations_for_cells_go_surfaces_both_hazards(tm
     # hazard-only answer (one that starts with the project's own hazard paragraph).
     assert result.untrusted_upstream_content is (not result.text.startswith(KNOWN_HAZARD_LEAD))
     assert result.text.count(KNOWN_HAZARD_LEAD) == 3 + _library_level_defect_count("cells", "go")
-    assert "ImportFromCSV" in result.text
-    assert "numFmtId 0" in result.text
+    # G3/TC-910: the re-index fixed the ImportFromCSV-workaround and numFmtId==0 gaps this hazard
+    # used to name; the still-live gap is "no PDF export" instead.
+    assert "CSV-import workaround" in result.text
+    assert "still no PDF export" in result.text
     for hazard in hazards:
         assert hazard.verified_at in result.text
     # The original concurrency hazard is still there, and still comes before the new one.
-    assert result.text.index("goroutine") < result.text.index("no API for several commonly expected")
+    assert result.text.index("goroutine") < result.text.index(
+        "added real APIs for several features this disclosure previously said were entirely missing"
+    )
 
 
 def test_every_tc796_hazard_text_appears_only_on_its_own_pilots_manifest() -> None:
