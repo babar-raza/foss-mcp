@@ -83,12 +83,16 @@ requires:
 - python
 network: true
 negative_control:
-  mutate: 'python -X utf8 -c "import subprocess; paths = [''tests/e2e/test_cells_rust_live_content.py'', ''tests/e2e/test_pdf_go_live_content.py'', ''tests/e2e/test_pdf_java_live_content.py'', ''tests/e2e/test_pdf_net_live_content.py'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the four test files - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+  mutate: 'python -X utf8 -c "import pathlib; q = chr(34); old = ''assert result['' + q + ''stale'' + q + ''] is expected_stale''; new = ''assert result['' + q + ''stale'' + q + ''] is not expected_stale''; files = [''tests/e2e/test_cells_rust_live_content.py'', ''tests/e2e/test_pdf_go_live_content.py'', ''tests/e2e/test_pdf_java_live_content.py'', ''tests/e2e/test_pdf_net_live_content.py'']; texts = {f: pathlib.Path(f).read_text(encoding=''utf-8'') for f in files}; assert all(old in t for t in texts.values()), ''expected line missing in one of the four files - the fix is missing or reworded''; [pathlib.Path(f).write_text(t.replace(old, new, 1), encoding=''utf-8'') for f, t in texts.items()]"
 
     '
-  rationale: Reverses the worker's own fix back to the hardcoded assertion; at least one of the
-    four tests must then fail, since real upstream drift already makes the hardcoded "stale is
-    False" wrong for several of these pilots today.
+  rationale: Inverts the one comparison the fix added (stale IS expected_stale -> IS NOT), in all
+    four files - a mutation chosen to fail deterministically regardless of what GitHub's live,
+    occasionally rate-limited API happens to report at verification time (reversing the whole
+    diff, tried first, was found vacuous for exactly that reason - see docs/DECISION_LOG.md).
+    Whatever expected_stale and result["stale"] independently compute to within one container's
+    run, asserting they differ when they do not is never satisfiable, so every one of the four
+    tests must fail.
 evidence:
 - evidence/build/G3/TC-911/receipt.json
 closeout:

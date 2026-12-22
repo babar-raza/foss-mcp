@@ -5615,3 +5615,67 @@ mutate script that reads literal `HEAD` implicitly assumes the card's entire fix
 `inputs` guidance every card already carries. When a rework adds a second commit, squash before the next
 review rather than widening the mutate script's own diff range - widening it risks reversing past the bug's
 origin entirely, as it did here.
+
+## 2026-12-23 — TC-910's falsifier finally has teeth; the offline related-tests sweep reached
+## completion for the first time and found one real, in-scope bug among fifteen stale pins
+
+With the squash fix landed, `gatectl review TC-910` cleared scope and the falsifier for the first
+time (`made_checks_fail=True`) - every prior attempt this card went through had been rejected
+earlier, at scope or at the vacuous falsifier, before `_review_related_tests` (the offline sweep of
+every file this card's write_paths touch) ever ran to completion against this content. It now ran,
+and found 16 failures. Triaged each individually against the real evidence rather than assuming a
+pattern, per AGENTS.md's instruction never to wave a cross-pilot or disclosure-completeness finding
+through:
+
+- 3 were the already-known, already-deferred findings from the first review round
+  (`test_round3_serving_robustness.py`, `test_serve_http.py`, `test_serve_sidecar_tolerance.py`) -
+  real, correct consequences of the re-index, in test files outside this card's `write_paths`,
+  unchanged by anything since.
+- 12 more are the SAME pattern, newly confirmed one at a time: `test_product_reference_install_pin.py`
+  (3, hardcode pdf/go's OLD commit `cdf43df1`/version `v0.18.0` as served text), the cells_go
+  `verified_at` date pin and `_PROVEN_ABSENT`/`CORPUS_CASES` count pins (`test_known_hazards_round2_
+  disclosures.py`, `test_fleet_live_smoke.py`, `test_example_titles_description_derived.py`:
+  729->736 cases, a real gain from richer re-indexed content, not a defect), two hazard-text
+  "traceability" token checks (`CELLS-GO-009`'s old "ImportFromCSV"/"numFmtId 0" wording - read the
+  worker's rewritten hazard text directly: it correctly re-verified at the new commit, by reading
+  source and running a real Go program, and removed exactly the two symptoms that are now fixed
+  upstream while keeping the two still-live gaps - AGENTS.md's "re-verify before downgrading" bar,
+  met), a stale "AGENTS.md says Go 1.18" compatibility-disagreement pin (read the real new AGENTS.md
+  directly: it now says "Go 1.24.5 (see go.mod)", matching go.mod exactly - the disagreement upstream
+  itself fixed, so `notice is None` is the CORRECT new answer), a furnished-page-set pin
+  (`test_reference_source_truth.py`, cells/go gaining a `PAGE_LEAD` block - the page itself
+  predates this card by months, cause not fully pinned down, tentatively the same bucket), and a
+  "sparkline.go"/old-method-name token check (`test_content_limit_disclosures.py` - the string is
+  absent from the new AGENTS.md too, consistent with upstream's own rewrite, not a fetch
+  truncation: the new file is 19,299 bytes against the old 6,127).
+- 1 is real and in this card's own `write_paths`: `test_known_defects_alias_aware.py` found
+  CELLS-GO-016 and CELLS-GO-017 (both inside `config/known_defects/cells__go.yaml`) unreachable via
+  `get_symbol`/`list_members`/`search_symbols` for Workbook/Cell/Style. Root-caused by reading
+  `get_symbol.py`'s `known_defect_lines` directly: `indexed_commit is not None and indexed_commit !=
+  chunk_commit` skips the entry outright on any mismatch. Both entries still carry
+  `applies_to.indexed_commit: fa4e890e...` (the OLD cells/go commit) instead of the new
+  `d4e55cab7700ad129fb9f5fb930a01a2a9550914` - confirmed by grep that a THIRD entry in the same
+  file, CELLS-GO-015, was correctly re-pinned to the new commit, so this is an authoring
+  inconsistency within the same commit, not a structural gap. Dispatched as a fix; the card will be
+  re-squashed and re-reviewed once it lands.
+
+## 2026-12-23 — TC-911's own falsifier was vacuous for a different, non-deterministic reason; fixed
+## by inverting the comparison instead of reversing the diff
+
+`gatectl review TC-911` cleared scope and both clean runs (4/4 twice) but reported `mutate
+applied=True made_checks_fail=False` - reversing the worker's whole diff (back to the hardcoded
+`stale is False`) left all four tests passing anyway. Read `evidence/build/G3/TC-911/stdout.log`
+directly rather than guessing: at the exact moment this falsifier ran, all four pilots' real, live
+container ingests happened to report no drift, so the hardcoded-False literal and the real answer
+agreed by coincidence - the SAME live-GitHub-rate-limit non-determinism the TC-911 worker itself
+already flagged in its own report (it saw pdf/java give `stale=True` once and `stale=False` minutes
+later against the unmodified test, from real rate-limiting). A falsifier built by reversing a diff
+can only prove anything at a moment the live evidence happens to disagree with the old literal; it
+is not reliably reproducible here. Fixed by changing WHAT the mutation targets, not by retrying:
+`plans/TC-911.yaml`'s `negative_control.mutate` now flips the one line the fix added (`result
+["stale"] is expected_stale` -> `is not expected_stale`) in all four files via a literal-string
+replace (no diff, no live network dependency) - whatever the two independently-computed values
+agree to within one container's run, asserting they differ is never satisfiable, so this fails
+every time regardless of what GitHub reports. Verified by hand: applied the mutation, ran
+`tests/e2e/test_pdf_net_live_content.py`'s freshness test alone, it failed with `assert False is
+not False` as expected; reverted cleanly. Re-dispatch pending.
