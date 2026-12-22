@@ -145,7 +145,25 @@ _PROJECT_MINTED_IDS = frozenset(
 )
 
 #: G3/TC-906: readings of the indexed commit, so scoped by it rather than by a package version.
-_COMMIT_SCOPED_IDS = frozenset({"CELLS-GO-015", "CELLS-GO-016", "CELLS-GO-017", "CELLS-TYPESCRIPT-020"})
+#: G3/TC-910 re-indexed cells/go and found CELLS-GO-015 still live at the new commit, so it keeps
+#: this commit-only scope (now pointed at the new commit, so it keeps surfacing for it); CELLS-GO-016
+#: and CELLS-GO-017 were personally reproduced as fixed and moved to ``_FIXED_UPSTREAM_DUAL_SCOPED_IDS``
+#: below instead, since ``status: fixed_upstream`` requires ``applies_to.package_versions`` to be
+#: present (``known_defects.py``'s own non-contradiction rule), in addition to the old commit they
+#: keep for the historical record.
+_COMMIT_SCOPED_IDS = frozenset({"CELLS-GO-015", "CELLS-TYPESCRIPT-020"})
+
+#: G3/TC-910: cells/go findings personally reproduced as fixed upstream, scoped by BOTH the
+#: original indexed_commit (kept as a historical record) and the package_versions the fix was
+#: confirmed under (required by the fixed_upstream/applies_to non-contradiction rule).
+_FIXED_UPSTREAM_DUAL_SCOPED_IDS = frozenset({"CELLS-GO-016", "CELLS-GO-017"})
+
+#: G3/TC-910: cells/go findings personally reproduced as fixed upstream, scoped only by the
+#: package_versions they were originally found and re-verified under (no indexed_commit, same
+#: scoping shape every other still-open version-scoped entry uses).
+_FIXED_UPSTREAM_VERSION_SCOPED_IDS = frozenset(
+    {"CELLS-GO-001", "CELLS-GO-002", "CELLS-GO-011", "CELLS-GO-012"}
+)
 
 
 def _load_schema() -> dict:
@@ -369,14 +387,34 @@ def test_cells_cpp_001_never_appears_among_any_written_entry_id() -> None:
 
 
 def test_every_entry_is_status_open_and_scoped_by_package_versions_only() -> None:
-    """None of these 12 findings has a confirmed upstream fix, and every one is confirmed against
-    a specific published package version (never an ``indexed_commit``-only scope)."""
+    """Every cells finding stays an open, version-scoped claim (never an ``indexed_commit``-only
+    scope), EXCEPT the cells/go entries G3/TC-910 personally re-verified against the newly indexed
+    commit: those it reproduced as fixed are ``status: fixed_upstream`` (which itself requires
+    ``applies_to.package_versions`` to be present, per ``known_defects.py``'s own non-contradiction
+    rule), and the one it reproduced as still partially live stays open, commit-scoped, but pointed
+    at the new commit so it keeps surfacing for it."""
     for platform in _ALL_PLATFORMS:
         for defect in load_known_defects("cells", platform):
-            assert defect.status == "open", f"{defect.id}: expected status 'open', got {defect.status}"
             if defect.id in _COMMIT_SCOPED_IDS:
+                assert defect.status == "open", f"{defect.id}: expected status 'open', got {defect.status}"
                 assert defect.applies_to.indexed_commit and not defect.applies_to.package_versions, defect.id
                 continue
+            if defect.id in _FIXED_UPSTREAM_DUAL_SCOPED_IDS:
+                assert defect.status == "fixed_upstream", (
+                    f"{defect.id}: expected status 'fixed_upstream', got {defect.status}"
+                )
+                assert defect.applies_to.indexed_commit and defect.applies_to.package_versions, defect.id
+                continue
+            if defect.id in _FIXED_UPSTREAM_VERSION_SCOPED_IDS:
+                assert defect.status == "fixed_upstream", (
+                    f"{defect.id}: expected status 'fixed_upstream', got {defect.status}"
+                )
+                assert defect.applies_to.package_versions, f"{defect.id}: expected package_versions to be set"
+                assert defect.applies_to.indexed_commit is None, (
+                    f"{defect.id}: expected no indexed_commit scope (version-scoped findings only)"
+                )
+                continue
+            assert defect.status == "open", f"{defect.id}: expected status 'open', got {defect.status}"
             assert defect.applies_to.package_versions, f"{defect.id}: expected package_versions to be set"
             assert defect.applies_to.indexed_commit is None, (
                 f"{defect.id}: expected no indexed_commit scope (version-scoped findings only)"

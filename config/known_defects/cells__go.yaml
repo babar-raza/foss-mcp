@@ -11,24 +11,22 @@ defects:
   applies_to:
     package_versions:
     - v26.7.1
-  summary: A numeric cell value (float64) saved via Cells().Set() and reloaded via Load() in
-    aspose-cells-foss for Go v26.7.1 comes back as a Go string, not float64, because xmlloader.go's
-    resolveCellValue returns untyped/numeric <v> cells as strings.
-  user_action: Do not assume cell.Value is float64 after Load() in aspose-cells-foss for Go
-    v26.7.1; every reloaded numeric cell is typed as a Go string and must be parsed (e.g. via
-    strconv) by the caller.
+  summary: 'FIXED UPSTREAM: at v26.7.1, Cell.Value came back as a Go string
+    after Load(), not float64, for a numeric cell. Re-verified at v26.12.0: FIXED (cell.Value is
+    float64 again, reproduced).'
+  user_action: Cell.Value is float64 again after Load() as of v26.12.0; no parsing workaround is
+    needed any more.
   evidence:
-    repro: 'Set B2 to float64(1200.0) via Cells().Set(), called wb.Save("out.xlsx"); reloaded
-      via Load() and read cell.Value, which came back as the Go string "1200" (type string),
-      not float64(1200). Confirmed via xmlloader.go''s resolveCellValue comment: ''Numeric or
-      untyped -> return as string; callers may parse with strconv.'' The saved OOXML XML itself
-      (<c r="B2"><v>1200</v></c>, no t="s") is correct; the defect is in the loader, not the
-      saver.'
+    repro: 'Re-run 2026-12-22 against the new indexed commit d4e55cab7700ad129fb9f5fb930a01a2a9550914
+      (tag v26.12.0): a black-box Go program (Worksheets[0].Cells().Set/wb.Save/cells_foss.LoadFrom)
+      set B2 to float64(1200), saved, reloaded, and read cell.Value: it is float64(1200)
+      (AsFloat64() returns (1200, true)), no longer the Go string "1200". No credential in the
+      process environment.'
     verified_on:
       package: github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26
-      version: v26.7.1
-      date: '2026-10-29'
-  status: open
+      version: v26.12.0
+      date: '2026-12-22'
+  status: fixed_upstream
 - id: CELLS-GO-011
   subject:
     kind: method
@@ -37,23 +35,22 @@ defects:
   applies_to:
     package_versions:
     - v26.7.1
-  summary: CalculateFormula() in aspose-cells-foss for Go v26.7.1 reports a misleading 'not
-    numeric' error for an unsupported function (e.g. VLOOKUP) instead of 'unsupported function',
-    since it resolves arguments to float64 before checking funcName.
-  user_action: Do not trust a 'not numeric' error from CalculateFormula() in aspose-cells-foss
-    for Go v26.7.1 as a data problem; it can mean the formula's function name itself is unsupported
-    (e.g. VLOOKUP) and failed before the unsupported-function check ran.
+  summary: 'FIXED UPSTREAM: at v26.7.1, CalculateFormula() gave a misleading
+    ''not numeric'' error for an unsupported function (e.g. VLOOKUP) instead of ''unsupported
+    function''. Re-verified at v26.12.0: FIXED.'
+  user_action: 'A ''not numeric'' error from CalculateFormula() (indexed: v26.12.0) now reliably
+    means a numeric-argument problem, not an unsupported function name; VLOOKUP itself is a
+    supported function since v26.11.0.'
   evidence:
-    repro: 'Called cells_foss.CalculateFormula("VLOOKUP(A1,A1:B4,2,FALSE)", ws) where A1 held
-      the string "Month"; got ''formula: not numeric: "Month"'' instead of ''formula: unsupported
-      function "VLOOKUP"''. formula_engine.go resolves every argument/range reference to float64
-      before checking whether funcName is one of SUM/AVERAGE/MAX/MIN, even though a default
-      case already returns ''unsupported function %q''.'
+    repro: 'Re-run 2026-12-22 against the new indexed commit: CalculateFormula("ZZZNOTAFUNCTION(A1)",
+      ws) now returns the error unsupported function "ZZZNOTAFUNCTION"; CalculateFormula("VLOOKUP(A1,A1:B4,2,FALSE)",
+      ws) no longer errors at all, since VLOOKUP became a supported function in v26.11.0. No
+      credential in the process environment.'
     verified_on:
       package: github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26
-      version: v26.7.1
-      date: '2026-10-29'
-  status: open
+      version: v26.12.0
+      date: '2026-12-22'
+  status: fixed_upstream
 - id: CELLS-GO-012
   subject:
     kind: method
@@ -62,25 +59,21 @@ defects:
   applies_to:
     package_versions:
     - v26.7.1
-  summary: Worksheet.AddPicture in aspose-cells-foss for Go v26.7.1 embeds a real image into
-    xl/media/ and xl/drawings/, but sheet1.xml never references the drawing, orphaning the
-    picture from both this library's own loader and real Excel.
-  user_action: Do not rely on Worksheet.AddPicture in aspose-cells-foss for Go v26.7.1 to produce
-    a visible picture in the saved .xlsx; the image bytes and drawing XML parts are written, but
-    the worksheet's own XML never references them, so no real OOXML reader shows the picture.
-    DataValidation and Table do not have this problem on the same API surface.
+  summary: 'FIXED UPSTREAM: at v26.7.1, Worksheet.AddPicture embedded the
+    image but sheet1.xml never referenced the <drawing>, orphaning the picture. Re-verified at
+    v26.12.0: FIXED (sheet1.xml now contains a <drawing> element).'
+  user_action: 'Worksheet.AddPicture (indexed: v26.12.0) now produces a visible picture in the
+    saved .xlsx; no extra step is needed.'
   evidence:
-    repro: Called ws.AddPicture() with a real, valid PNG image and saved via wb.Save(); the saved
-      zip contained xl/media/image1.png and xl/drawings/drawing1.xml, and
-      xl/drawings/_rels/drawing1.xml.rels correctly linked to the image, but xl/worksheets/sheet1.xml
-      had no <drawing> element anywhere referencing drawing1.xml - confirming the asymmetry is in
-      the worksheet writer, not the drawing/media writers, the same silent-data-loss shape as
-      CELLS-GO-001's loader-side defect.
+    repro: 'Re-run 2026-12-22 against the new indexed commit: called ws.AddPicture() with a real
+      PNG and wb.Save(); inspected the saved zip directly and confirmed xl/worksheets/sheet1.xml
+      now contains a <drawing element referencing drawing1.xml, which it did not at fa4e890e. No
+      credential in the process environment.'
     verified_on:
       package: github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26
-      version: v26.7.1
-      date: '2026-11-02'
-  status: open
+      version: v26.12.0
+      date: '2026-12-22'
+  status: fixed_upstream
 - id: CELLS-GO-002
   subject:
     kind: package
@@ -89,24 +82,22 @@ defects:
   applies_to:
     package_versions:
     - v26.7.1
-  summary: 'agent_guidance serves the upstream AGENTS.md, wrong at commit fa4e890e: 9 files it lists are
-    absent (e.g. sparkline.go, chart.go), and there is no SaveFormat, no ws.DataValidations.Add and no
-    ws.Cells[...] map.'
-  user_action: Do not write code from agent_guidance. Use ws.Cells().Set(ref, value) and Get(ref), ws.AddDataValidation(ref,
-    dv) and wb.Save(path) (which writes .xlsx), and check any file or symbol name with get_symbol or search_symbols.
+  summary: 'FIXED UPSTREAM: at fa4e890e, agent_guidance''s AGENTS.md listed
+    9 nonexistent files and wrong API shapes. Re-verified at v26.12.0: the file list and the API
+    shapes it documents are both correct now.'
+  user_action: 'Check get_symbol or search_symbols for any file or symbol name before writing code
+    (indexed: v26.12.0); the shipped AGENTS.md itself is accurate again as of this re-index.'
   evidence:
-    repro: 'Static read 2026-11-26 of the repository at the indexed commit fa4e890e, whose AGENTS.md and
-      Go sources are the same as at tag v26.7.1 (only README.md differs): AGENTS.md lists under aspose/cells_foss
-      the files chart.go, shape.go, sparkline.go, autofilter.go, documentproperties.go, workbookproperties.go,
-      csvhandler.go (the tracked file is csv_handler.go), markdownhandler.go and jsonhandler.go, none
-      of which is tracked; no .go file declares SaveFormat; Worksheet.DataValidations is a []*DataValidation
-      field with no Add method (AddDataValidation exists); Cells is a method, func (ws *Worksheet) Cells()
-      *Cells, so ws.Cells["A1"] does not compile.'
+    repro: 'Re-run 2026-12-22 against the new indexed commit d4e55cab7700ad129fb9f5fb930a01a2a9550914:
+      cross-checked every file AGENTS.md lists under aspose/cells_foss against the real tree -
+      zero listed-but-missing files remain; AGENTS.md now documents ws.Cells().Set(ref, value) and
+      Get(ref), ws.AddDataValidation(ref, dv), and explicitly warns against ws.Cells[...] map-style
+      access.'
     verified_on:
       package: github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26
-      version: v26.7.1
-      date: '2026-11-26'
-  status: open
+      version: v26.12.0
+      date: '2026-12-22'
+  status: fixed_upstream
 - id: CELLS-GO-014
   subject:
     kind: method
@@ -116,22 +107,24 @@ defects:
   applies_to:
     package_versions:
     - v26.7.1
-  summary: 'CSV export (ExportToCSV and ToCSV) writes only what a cell stores and never evaluates a formula:
-    a cell holding only a formula is exported as an empty field, also after the workbook is written to
-    a file and loaded again.'
-  user_action: Before a CSV export, compute each formula cell and store the result in it, for example
-    c.Value, err = cells_foss.CalculateFormula(c.GetFormula(), ws) (SUM, AVERAGE, MAX and MIN only, written
-    without a leading '='), or compute it in your own code.
+    - v26.12.0
+  summary: 'ExportToCSV and ToCSV at v26.7.1, and still at v26.12.0, never evaluate a formula cell
+    on their own; a new CalculateAll() API (v26.12.0) lets a caller evaluate every formula first.'
+  user_action: 'Before calling ExportToCSV or ToCSV, call wb.CalculateAll() (new in v26.12.0) or
+    compute each formula cell yourself, e.g. c.Value, err = cells_foss.CalculateFormula(c.GetFormula(),
+    ws); ExportToCSV and ToCSV themselves still do not evaluate formulas on their own.'
   evidence:
-    repro: 'Go program (go1.26.4), run 2026-11-26 against the repository at fa4e890e (twice) and the published
-      module v26.7.1: with A1=2, B1=3 and C1.SetFormula("SUM(A1:B1)"), ExportToCSV wrote "2,3,\r\n" and
-      ToCSV returned ["2" "3" ""]; a file written from that workbook and read back with LoadWorkbook held
-      a nil C1.Value and exported the same; after storing the CalculateFormula result in C1 the export
-      was "2,3,5\r\n". csv_handler.go writes CellToString(cell.Value).'
+    repro: 'Re-run 2026-12-22 against the new indexed commit d4e55cab7700ad129fb9f5fb930a01a2a9550914
+      (tag v26.12.0): with A1=2, B1=3, C1.SetFormula("SUM(A1:B1)"), ToCSV() before calling the new
+      wb.CalculateAll() returned ["2" "3" "0"] (a behavior change from the "" the original report
+      described, but still not the evaluated "5"); calling wb.CalculateAll() first then ToCSV()
+      returned ["2" "3" "5"]. The core defect - CSV export does not evaluate formulas by itself -
+      is unchanged; v26.12.0 only adds a bulk-evaluate convenience API alongside the pre-existing
+      per-cell CalculateFormula workaround. No credential in the process environment.'
     verified_on:
       package: github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26
-      version: v26.7.1
-      date: '2026-11-26'
+      version: v26.12.0
+      date: '2026-12-22'
   status: open
 - id: CELLS-GO-015
   subject:
@@ -139,21 +132,29 @@ defects:
     refs:
     - Workbook
   applies_to:
-    indexed_commit: fa4e890e46c509efd22d09b97411202c2b0b8a67
-  summary: 'SECURITY: SetPassword() at fa4e890 writes a private ''ECRX'' file, not Excel encryption, with
-    no integrity check, and VerifyPassword() returns true for any input when none is set (read in the
-    code, not reproduced).'
-  user_action: 'Do not use it to protect data or to check access. v26.11.0 writes standard encryption
-    (upstream changelog, not tested), but its VerifyPassword() still returns true with no password: use
-    CheckPassword().'
+    indexed_commit: d4e55cab7700ad129fb9f5fb930a01a2a9550914
+  summary: 'SECURITY: SetPassword() wrote a private ''ECRX'' format at v26.7.1; at v26.12.0 it
+    writes real OLE/CFB encryption (FIXED), but VerifyPassword() is unfixed: still true for any
+    input when unset. Use CheckPassword().'
+  user_action: 'Do not use VerifyPassword() to check access; it is documented upstream as deprecated
+    and still returns true for any input when no password is set. Use CheckPassword() instead
+    (indexed: v26.12.0). SetPassword() itself now writes real encryption and no longer needs this
+    warning.'
   evidence:
-    repro: Static read, 2026-11-27; nothing was built or run. crypto.go writeEncryptedFile writes magic
-      ECRX, the password check is CBC decryption succeeding, and workbook.go VerifyPassword returns true
-      when wb.password is empty.
+    repro: 'Re-run 2026-12-22 against the new indexed commit d4e55cab7700ad129fb9f5fb930a01a2a9550914
+      (tag v26.12.0): an unencrypted saved file starts with the zip magic bytes "PK\x03\x04"; after
+      SetPassword() the saved file starts with the OLE/CFB magic 0xD0 0xCF 0x11 0xE0 (the legacy
+      "ECRX" magic is gone) - this half is FIXED. On a workbook with no password set,
+      VerifyPassword("anything-at-all") still returns true, matching VerifyPassword''s own upstream
+      godoc comment, read directly from the library source
+      ("Deprecated: returns true for any input when no password is set... use CheckPassword
+      instead"); the new CheckPassword(...) correctly returns false for the same workbook - this
+      half remains broken, by the library''s own documented design, so the entry stays open. No
+      credential in the process environment.'
     verified_on:
       package: github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26
-      version: fa4e890e46c509efd22d09b97411202c2b0b8a67
-      date: '2026-11-27'
+      version: v26.12.0
+      date: '2026-12-22'
   status: open
 - id: CELLS-GO-016
   subject:
@@ -163,19 +164,24 @@ defects:
     - Cell
   applies_to:
     indexed_commit: fa4e890e46c509efd22d09b97411202c2b0b8a67
-  summary: 'DATA LOSS: saving a loaded workbook you did not modify reuses the first sheet''s XML but rebuilds
-    the shared strings, so its cells can show other cells'' text (read in the code at fa4e890, not reproduced).'
-  user_action: Do not save an unchanged loaded workbook over the original; compare the cell text after
-    saving. Upstream reports a fix in v26.11.0 (changelog, not tested).
+    package_versions:
+    - v26.12.0
+  summary: 'FIXED UPSTREAM: saving an unmodified loaded workbook at fa4e890e
+    reused sheet 1''s XML but rebuilt shared strings, risking cross-cell corruption. v26.12.0:
+    FIXED, round-trip text is correct.'
+  user_action: 'Saving an unmodified loaded workbook (indexed: v26.12.0) now round-trips cell text
+    correctly; no extra verification step is needed.'
   evidence:
-    repro: Static read, 2026-11-27; nothing was built or run. xmlsaver.go builds a new shared-strings
-      table with buildSharedStrings and writes wb.SourceXML unchanged for sheet 1 while wb.Modified is
-      false.
+    repro: 'Re-run 2026-12-22 against the new indexed commit: created a 2-sheet workbook
+      (sheet1=[alpha,beta], sheet2=[gamma,delta]), saved, loaded, re-saved WITHOUT modification,
+      reloaded; both sheets'' text came back exactly as written. The upstream CHANGELOG''s entry on
+      keeping shared strings in step with an unmodified sheet''s own XML for v26.11.0 describes the
+      same fix. No credential in the process environment.'
     verified_on:
       package: github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26
-      version: fa4e890e46c509efd22d09b97411202c2b0b8a67
-      date: '2026-11-27'
-  status: open
+      version: v26.12.0
+      date: '2026-12-22'
+  status: fixed_upstream
 - id: CELLS-GO-017
   subject:
     kind: method
@@ -185,17 +191,20 @@ defects:
     - Workbook
   applies_to:
     indexed_commit: fa4e890e46c509efd22d09b97411202c2b0b8a67
-  summary: 'DATA LOSS: at fa4e890, SetStyle() with a style the loaded workbook already holds does not
-    mark it changed, so Save() can write the old first sheet and lose the change (read in the code, not
-    reproduced).'
-  user_action: After changing only styles, reopen the saved file and check them; setting a cell value
-    as well marks the workbook changed (read in the code).
+    package_versions:
+    - v26.12.0
+  summary: 'FIXED UPSTREAM: at fa4e890e, SetStyle() with an already-registered
+    style did not mark the workbook modified, so Save() could skip it. v26.12.0: FIXED, SetStyle
+    now always marks it modified.'
+  user_action: 'A style change made with SetStyle() (indexed: v26.12.0) now always persists after
+    Save(); no extra verification step is needed.'
   evidence:
-    repro: Static read, 2026-11-27; nothing was built or run. cell.go SetStyle only assigns StyleID; registerStyle
-      sets Modified only when it appends a new style; xmlsaver.go reuses the old sheet 1 XML while Modified
-      is false.
+    repro: 'Re-run 2026-12-22 against the new indexed commit: cell.go''s SetStyle now calls
+      markModified() unconditionally (confirmed by reading the source); dynamically, set a style,
+      save, load, set the SAME style again, save, reload - the style change persisted correctly,
+      which it would not have at fa4e890e. No credential in the process environment.'
     verified_on:
       package: github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26
-      version: fa4e890e46c509efd22d09b97411202c2b0b8a67
-      date: '2026-11-27'
-  status: open
+      version: v26.12.0
+      date: '2026-12-22'
+  status: fixed_upstream

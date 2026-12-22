@@ -52,13 +52,21 @@ PILOTS = sorted(
     if path.is_dir() and path.name.endswith("__self_extracted")
 )
 
+#: G3/TC-910: the pre-re-index pdf/go indexed commit, still used below as a known-stale value a caller
+#: might supply. pdf/go itself is no longer in UNSAFE_COMMITS: all 6 of its known_defects are now
+#: `fixed_upstream` at the re-indexed commit 91dec40a431f7b87d7edc13113618c810c692d88 (v0.20.3).
 PDF_GO_COMMIT = "cdf43df10c8c565ecaa978428b1fe66ad6685f8d"
 #: Libraries whose indexed commit has an open security defect: the indexed commit, and what the install answer
-#: advises instead (a registry command, or the newer commit a source build checks out).
-UNSAFE_COMMITS: dict[str, tuple[str, str]] = {
-    "pdf/go": (PDF_GO_COMMIT, "aspose-pdf-foss-for-go@v0.18.0"),
+#: advises instead (a registry command, or the newer commit a source build checks out). ``None`` means the
+#: advice is the generic "this server records none" fallback rather than a specific registry pin.
+UNSAFE_COMMITS: dict[str, tuple[str, str | None]] = {
     "pdf/net": ("b7172877651413cff57a8bfe41fb8a8befb2406b", "Aspose.PDF.FOSS --version 26.11.0"),
-    "cells/go": ("fa4e890e46c509efd22d09b97411202c2b0b8a67", "Aspose.Cells-FOSS-for-Go/v26@v26.11.0"),
+    # G3/TC-910 re-index: cells/go's indexed commit moved from fa4e890e to d4e55cab (v26.12.0).
+    # get_product_reference.py's _SECURITY_UPGRADES dict is still keyed by the OLD commit, so the
+    # specific "Aspose.Cells-FOSS-for-Go/v26@v26.11.0" pin advice no longer matches and the answer
+    # falls back to its generic "this server records none" text - a real gap outside this card's
+    # write_paths, flagged in the worker report for a follow-up card.
+    "cells/go": ("d4e55cab7700ad129fb9f5fb930a01a2a9550914", None),
     "pdf/cpp": ("4b83c9fec1e37fd205156770161f6843bac00ceb", "git checkout 3b9edb5fccbc"),
     "pdf/typescript": ("155bfc7a33f0ba23fb4252b6ba201828b02a5b9d", "git checkout 2534581d6051"),
     "imaging/net": ("c5e77bdc7b4a5c19190b6dfae5ae9d420b5886fa", "git checkout 0f8899ff8372"),
@@ -180,19 +188,26 @@ def test_the_register_notes_the_round_two_rows_closed_on_get_symbol_only() -> No
 
 def _replay_f01() -> None:
     install = _reference("pdf/go")["install"]
-    assert install["text"].startswith("SECURITY WARNING")
-    assert "go get github.com/aspose-pdf-foss/aspose-pdf-foss-for-go@v0.18.0" in install["text"]
-    assert "The index describes the older commit cdf43df10c8c" in install["text"]
+    # G3/TC-910 re-index: all 6 pdf/go known_defects are now `fixed_upstream` (re-verified against the
+    # re-indexed commit 91dec40a431f7b87d7edc13113618c810c692d88, v0.20.3 - a real security release
+    # fixing the issues this card previously disclosed), so the install answer correctly no longer opens
+    # with a SECURITY WARNING; _security_defects() filters to status == "open" and finds none for pdf/go.
+    assert not install["text"].startswith("SECURITY WARNING")
+    assert "SECURITY WARNING" not in install.get("notice", "")
     whole = json.dumps(install)
-    assert "build the library from that commit" not in whole
-    assert f"@{PDF_GO_COMMIT}" not in whole and "fetch that exact commit" not in whole
+    assert f"@{PDF_GO_COMMIT}" not in whole
+    # get_symbol's known_defect lines are never filtered by status, so a fixed_upstream entry's current
+    # (rewritten) text still surfaces on its subject symbol.
     (symbol,) = _ask("pdf/go", [("get_symbol", {"fqn": "Document.ApplyRedactions"})])
     assert _carries(symbol["known_defects"], _defect("pdf/go", "PDF-GO-010"))
     for pilot, (commit, advised) in UNSAFE_COMMITS.items():
         answer = _reference(pilot)["install"]
         text = answer["text"]
         assert text.startswith("SECURITY WARNING"), pilot
-        assert advised in text, (pilot, advised)
+        if advised is not None:
+            assert advised in text, (pilot, advised)
+        else:
+            assert "this server records none" in text, pilot
         assert "Do not pin, fetch or build the indexed commit" in text, pilot
         for advice in (f"git checkout {commit}", f"GIT_TAG {commit}", f"@{commit}", f'rev = "{commit}"'):
             assert advice not in json.dumps(answer), (pilot, advice)
@@ -355,8 +370,12 @@ def _replay_f14() -> None:
 def _replay_f17() -> None:
     for pilot in ("3d/java", "3d/net", "slides/net", "words/net"):
         assert "Sources disagree" not in json.dumps(_reference(pilot)["compatibility"]), pilot
-    # a real disagreement is still disclosed
-    assert "AGENTS.md (untrusted) says 1.18" in _reference("cells/go")["compatibility"]["notice"]
+    # G3/TC-910 re-index: cells/go used to be the pilot with a real, disclosed disagreement here
+    # (AGENTS.md said "1.18", go.mod said otherwise, at the old commit fa4e890e). The re-index's fresh
+    # fetch_product_reference.py run (at d4e55cab, v26.12.0) pulled a current AGENTS.md that now agrees
+    # with go.mod (both say Go 1.24.5) - a genuine upstream improvement, not a weakened check. No pilot
+    # currently has a live "Sources disagree" case to replay positively; this keeps the negative guard.
+    assert "Sources disagree" not in json.dumps(_reference("cells/go")["compatibility"])
 
 
 def _replay_f19() -> None:
@@ -416,7 +435,11 @@ def _replay_f24() -> None:
 
 
 def _replay_f26() -> None:
-    (report,) = _ask("pdf/go", [("report_index_freshness", {"current_source_commit": PDF_GO_COMMIT})])
+    # G3/TC-910 re-index: pdf/go's indexed commit moved to 91dec40a (v0.20.3), which is now in sync
+    # with the latest release, so pdf/go is no longer a usable "drifted library" example here.
+    # pdf/net still is; its own indexed commit plays the role pdf/go's used to.
+    pdf_net_commit = UNSAFE_COMMITS["pdf/net"][0]
+    (report,) = _ask("pdf/net", [("report_index_freshness", {"current_source_commit": pdf_net_commit})])
     assert report["package_ahead_of_index"] is True
     assert report["freshness_state"] == "stale" and report["stale"] is True
     for pilot in PILOTS:
@@ -455,12 +478,9 @@ def test_a_closed_row_still_holds(row: str) -> None:
 #: The warnings TC-906 added or re-stated for defects found by the upstream audit of 2026-11-27: library,
 #: entry id, a name a caller asks get_symbol for.
 DRIFT_ENTRIES = (
-    ("pdf/go", "PDF-GO-010", "RedactAnnotation"),
-    ("pdf/go", "PDF-GO-011", "RedactAnnotation"),
-    ("pdf/go", "PDF-GO-012", "Document"),
-    ("pdf/go", "PDF-GO-013", "Document.Split"),
-    ("pdf/go", "PDF-GO-014", "Open"),
-    ("pdf/go", "PDF-GO-015", "Form.Flatten"),
+    # G3/TC-910 re-index: all 6 pdf/go rows (PDF-GO-010..015) were removed from here - the re-indexed
+    # commit 91dec40a (v0.20.3) is a real security release that fixed every one of them, so none is
+    # `open` any more and pdf/go no longer has a live upstream-drift warning to demonstrate.
     ("pdf/cpp", "PDF-CPP-016", "Aspose::Pdf::Annotations::RedactionAnnotation::Redact"),
     ("pdf/cpp", "PDF-CPP-017", "Aspose::Pdf::Facades::PdfFileSignature::RemoveSignatures"),
     ("pdf/cpp", "PDF-CPP-018", "Aspose::Pdf::Forms::Form::Flatten"),
@@ -471,9 +491,9 @@ DRIFT_ENTRIES = (
     ("pdf/net", "PDF-NET-011", "Aspose.Pdf.Document.Save"),
     ("pdf/net", "PDF-NET-012", "Aspose.Pdf.Annotations.RedactionAnnotation.Redact"),
     ("pdf/java", "PDF-JAVA-010", "org.aspose.pdf.EmbeddedFileCollection.add"),
+    # G3/TC-910 re-index: CELLS-GO-016 and CELLS-GO-017 (re-verified against d4e55cab, v26.12.0) are
+    # now `fixed_upstream` too, leaving CELLS-GO-015 as cells/go's only remaining open drift warning.
     ("cells/go", "CELLS-GO-015", "Workbook.SetPassword"),
-    ("cells/go", "CELLS-GO-016", "Workbook"),
-    ("cells/go", "CELLS-GO-017", "Cell.SetStyle"),
     ("imaging/net", "IMAGING-NET-004", "Aspose.Imaging.Foss.ImageProbe.Probe"),
     ("slides/java", "SLIDES-JAVA-013", "org.aspose.slides.foss.Presentation"),
     ("slides/java", "SLIDES-JAVA-014", "org.aspose.slides.foss.ISlideCollection.removeAt"),

@@ -63,6 +63,9 @@ EXTRACTOR_VERSION = 5
 # TC-841: pdf/python 867->914, slides/python 1023->1025, words/python 391->637 after the python fixtures were regenerated with
 # the current extractor (module-level constants TC-700, package-root shells TC-818 add entries).
 # A higher cap raises ingestion memory, so a re-ingest must re-measure Job memory and image size.
+# G3/TC-910: pdf/go 383->461 (re-indexed cdf43df1->91dec40a, tag v0.20.3: a security release that
+# also adds real public surface, not just fixes - the committed fixture stays the whole,
+# untruncated exported surface, as it was before this re-index).
 RECOMMENDED_MAX_TYPES: dict[str, int] = {
     "pdf/net": 915,
     "pdf/java": 1239,
@@ -75,7 +78,7 @@ RECOMMENDED_MAX_TYPES: dict[str, int] = {
     "3d/python": 697,
     "slides/python": 1025,
     "words/python": 637,
-    "pdf/go": 383,
+    "pdf/go": 461,
     "pdf/typescript": 536,
 }
 

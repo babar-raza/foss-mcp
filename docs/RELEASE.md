@@ -507,11 +507,14 @@ the oracle covers, and the real result of covering it, is now stated here rather
   searches (28845 to 27405 of 30417 bare member-name queries) and out of the top 10 entirely in 179 queries on 24
   pilots, so no ranking change was made. Search the qualified name, or read past the first hits. (Round-2 finding
   RD2-222; measured in G3/TC-879, recorded in G3/TC-884.)
-- **L-154** cells/go `get_product_reference(agent_guidance)` serves the upstream AGENTS.md as written and that answer
-  carries no correction, although it names nine files, a `SaveFormat`, `ws.DataValidations.Add` and a `ws.Cells[...]`
-  map that do not exist at the indexed commit fa4e890e. The correction is registry entry CELLS-GO-002, served by
-  `get_product_reference(limitations)` and `report_index_freshness`; ask one of them before writing code from the
-  guidance. (Round-2 finding RD2-062; G3/TC-884.)
+- **L-154** cells/go `get_product_reference(agent_guidance)` served the upstream AGENTS.md as written with no
+  correction, although at the indexed commit fa4e890e it named nine files, a `SaveFormat`, `ws.DataValidations.Add`
+  and a `ws.Cells[...]` map that did not exist. The correction was registry entry CELLS-GO-002, served by
+  `get_product_reference(limitations)` and `report_index_freshness`. **Re-verified after the G3/TC-910 re-index**
+  (commit d4e55cab7700ad129fb9f5fb930a01a2a9550914, v26.12.0, 2026-12-22): the re-fetched upstream AGENTS.md's file
+  list and the API shapes it documents are both correct now, so CELLS-GO-002 is `status: fixed_upstream` and no
+  longer carries a live correction notice; this is disclosure, not silent removal - the entry stays in the registry
+  with its text rewritten to say so. (Round-2 finding RD2-062; G3/TC-884, G3/TC-910.)
 - **L-155** 3d/net `get_product_reference(agent_guidance)` serves the upstream AGENTS.md as written at the indexed
   commit 52b0f00e, uncorrected: the section 'ArrayList<T> Interface Fix (Added 2026-06-12)' appears twice word for
   word, one table row joins two rows with `||`, FbxWriter is called both complete and a stub that throws, and 3MF

@@ -493,7 +493,8 @@ def test_after_a_rollback_the_install_notice_names_the_active_generations_commit
     tmp_path: Path,
 ) -> None:
     root, scope_dir = baked_copy(tmp_path)
-    generation_commit = "cdf43df10c8c565ecaa978428b1fe66ad6685f8d"
+    # G3/TC-910 re-index (commit 91dec40a431f7b87d7edc13113618c810c692d88, v0.20.3).
+    generation_commit = "91dec40a431f7b87d7edc13113618c810c692d88"
     assert generation_commit in generation_path(scope_dir).read_text(encoding="utf-8")  # the oracle: the file
     newer = "f" * 40
     inputs = dataclasses.replace(

@@ -270,10 +270,14 @@
   expect:
     found: true
     result_contains:
-    - comes back as a Go string, not float64
+    - Cell.Value is float64 again after Load()
   evidence: 'Registry entry CELLS-GO-001 (config/known_defects/cells__go.yaml, verified on github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26
     v26.7.1 2026-10-29) surfaces live in get_symbol''s known_defects for cells/go: A numeric cell value (float64)
-    saved via Cells().Set() and reloaded via Load() in aspose-cells-foss for Go v26...'
+    saved via Cells().Set() and reloaded via Load() in aspose-cells-foss for Go v26... Re-verified after the
+    G3/TC-910 re-index (commit d4e55cab7700ad129fb9f5fb930a01a2a9550914, v26.12.0, 2026-12-22): a black-box Go
+    program confirms Cell.Value is float64 again after Load(); the registry entry is now status: fixed_upstream and
+    its live summary/user_action text changed to say so (still surfaced, since get_symbol''s known_defects never
+    filters by status - KD5''s report_index_freshness is the only staleness-aware check).'
 - id: CELLS-GO-011
   row: RD2-071
   pilot: cells/go
@@ -285,10 +289,14 @@
   expect:
     found: true
     result_contains:
-    - reports a misleading 'not numeric' error for an unsupported function
+    - VLOOKUP itself is a supported function since v26.11.0
   evidence: 'Registry entry CELLS-GO-011 (config/known_defects/cells__go.yaml, verified on github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26
     v26.7.1 2026-10-29) surfaces live in get_symbol''s known_defects for cells/go: CalculateFormula() in aspose-cells-foss
-    for Go v26.7.1 reports a misleading ''not numeric'' error for an unsuppo...'
+    for Go v26.7.1 reports a misleading ''not numeric'' error for an unsuppo... Re-verified after the G3/TC-910
+    re-index (commit d4e55cab7700ad129fb9f5fb930a01a2a9550914, v26.12.0, 2026-12-22): CalculateFormula("VLOOKUP(...)")
+    no longer errors at all, since VLOOKUP became a supported function in v26.11.0; the registry entry is now
+    status: fixed_upstream and its live summary/user_action text changed to say so (still surfaced, since
+    get_symbol''s known_defects never filters by status).'
 - id: CELLS-JAVA-001
   row: RD2-072
   pilot: cells/java

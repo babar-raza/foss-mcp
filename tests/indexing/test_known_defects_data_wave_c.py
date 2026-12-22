@@ -71,10 +71,15 @@ _WHITESPACE_RE = re.compile(r"\s+")
 # pilot -> (hazard entries the manifest carries today, pin the hazard text must be scoped to)
 PILOTS: dict[tuple[str, str], tuple[int, str]] = {
     ("3d", "python"): (1, "65b1f577c0f16d0d9112bb6c1153d3024543ac02"),
-    ("cells", "go"): (3, "fa4e890e46c509efd22d09b97411202c2b0b8a67"),
+    # G3/TC-910 re-index: fa4e890e46c509efd22d09b97411202c2b0b8a67 -> d4e55cab7700ad129fb9f5fb930a01a2a9550914
+    # (v26.12.0); the CalculateFormula hazard was re-verified at the new commit, still live.
+    ("cells", "go"): (3, "d4e55cab7700ad129fb9f5fb930a01a2a9550914"),
     ("pdf", "python"): (1, "c391ee72ca153070e5ba0c62d42484861070debc"),
 }
 PILOT_IDS = [f"{family}/{platform}" for family, platform in PILOTS]
+# G3/TC-910: cells/go's hazards 2 and 3 were rewritten and re-verified 2026-12-22 (the re-index);
+# every other wave-C pilot's hazard is untouched by this card and keeps its original VERIFIED_DATE.
+_VERIFIED_DATE_OVERRIDE: dict[tuple[str, str], str] = {("cells", "go"): "2026-12-22"}
 
 # A distinctive fragment of each wave-C hazard, used to prove it appears on its own pilot's manifest and
 # on no other config/products manifest.
@@ -155,15 +160,18 @@ def test_manifest_validates_against_the_real_schema_with_the_expected_hazard_cou
     hazards = known_hazards_from_manifest(manifest)
     assert len(hazards) == PILOTS[(family, platform)][0], hazards
     assert list(manifest)[-1] == "known_hazards", "known_hazards must stay the LAST top-level key"
-    assert hazards[-1].verified_at == VERIFIED_DATE
-    assert date.fromisoformat(hazards[-1].verified_at).isoformat() == VERIFIED_DATE
+    expected_date = _VERIFIED_DATE_OVERRIDE.get((family, platform), VERIFIED_DATE)
+    assert hazards[-1].verified_at == expected_date
+    assert date.fromisoformat(hazards[-1].verified_at).isoformat() == expected_date
 
 
 def test_cells_go_keeps_its_two_earlier_hazards_first_and_unchanged() -> None:
+    # G3/TC-910 re-index: hazard 1 (goroutine/concurrency) is untouched by this card and keeps its
+    # original date; hazards 2 and 3 were re-verified and rewritten against v26.12.0, 2026-12-22.
     hazards = _hazards("cells", "go")
-    assert [hazard.verified_at for hazard in hazards] == ["2026-10-24", "2026-11-14", "2026-11-14"]
+    assert [hazard.verified_at for hazard in hazards] == ["2026-10-24", "2026-12-22", "2026-12-22"]
     assert "goroutine" in hazards[0].text.lower() and "workbook" in hazards[0].text.lower()
-    assert "has no API for several commonly expected spreadsheet" in _flat(hazards[1].text)
+    assert "AddMergedCells" in _flat(hazards[1].text) or "still no PDF export" in _flat(hazards[1].text)
     assert "CalculateFormula" not in hazards[0].text and "CalculateFormula" not in hazards[1].text
 
 
@@ -241,7 +249,7 @@ def test_the_served_3d_python_corpus_really_lists_the_factories_the_hazard_names
 def test_cells_go_hazard_states_the_leading_equals_failure_and_the_working_spelling() -> None:
     text = _new_hazard_text("cells", "go")
     assert "takes the formula text WITHOUT a leading" in text
-    assert "fa4e890e" in text
+    assert "d4e55cab" in text  # G3/TC-910 re-index: re-verified at this commit, v26.12.0
     for function in ("SUM", "AVERAGE", "MAX", "MIN"):
         assert f'"={function}' in text, function
     assert 'unsupported function "=SUM"' in text
@@ -253,19 +261,30 @@ def test_cells_go_hazard_states_the_leading_equals_failure_and_the_working_spell
     assert "SetFormula" in text and "GetFormula" in text
 
 
-def test_cells_go_hazard_states_the_if_error_and_does_not_blame_the_equals_for_it() -> None:
+def test_cells_go_hazard_states_the_if_error_is_now_fixed() -> None:
+    # G3/TC-910 re-index: IF became a supported function in v26.11.0, retiring the second,
+    # previously-disclosed misleading error (a "cell not found" message instead of "unsupported
+    # function"). Only the leading-"=" limitation above is still live.
     text = _new_hazard_text("cells", "go")
-    assert 'CalculateFormula("IF(A1>0,1,2)", ws) (with or without the "=")' in text
-    assert 'cell "A1>0" not found' in text
+    assert "IF is now a supported function" in text
+    assert 'CalculateFormula("IF(A1>0,1,2)", ws) evaluates correctly to 1 with no error' in text
 
 
 def test_the_cells_go_readme_never_mentions_a_leading_equals_for_calculateformula(tmp_path: Path) -> None:
-    """The hazard's premise: the README's CalculateFormula limitation says only which functions are
-    supported, never that the formula text must omit the leading '='."""
+    """The hazard's premise: the README's CalculateFormula limitation says only which functions and
+    features are supported, never that the formula text must omit the leading '='.
+
+    G3/TC-910 re-index: v26.12.0's README describes a much larger formula engine (53 functions, not
+    just SUM/AVERAGE/MAX/MIN), but still never mentions the leading-"=" restriction.
+    """
     inputs, _readme = _load_baked(tmp_path, "cells", "go")
     document = inputs.readme_document
     content = getattr(document, "content", "")
-    assert "`CalculateFormula` supports only `SUM`, `AVERAGE`, `MAX`, and `MIN`" in _flat(content)
+    assert (
+        "evaluated by the built-in `CalculateFormula` engine: 53 functions (aggregation, criteria"
+        " ranges like `SUMIFS`/`COUNTIFS`, lookup, logic incl. `IFERROR`, math, text incl. `TEXT`,"
+        " and date/time)" in _flat(content)
+    )
     assert "leading" not in content.lower()
 
 
@@ -351,7 +370,8 @@ def test_the_real_limitations_answer_carries_the_new_hazard_distinctly_framed(
     # G3/TC-906 (F23): the manifest text is served without this project's own card ids.
     expected = _flat(public_text(_new_hazard_text(family, platform)))
     assert expected in text, (family, platform)
-    assert VERIFIED_DATE in text
+    expected_date = _VERIFIED_DATE_OVERRIDE.get((family, platform), VERIFIED_DATE)
+    assert expected_date in text
     assert text.count(KNOWN_HAZARD_LEAD) >= PILOTS[(family, platform)][0]
     assert result.notice is not None and "Disclosed by this project itself" in result.notice
     # G3/TC-824: untrusted only while upstream README text heads the answer
@@ -365,11 +385,12 @@ def test_cells_go_limitations_answer_lists_the_three_hazards_in_order(tmp_path: 
     result = _limitations(tmp_path, "cells", "go")
     text = _flat(result.text)
     first = text.index("goroutine")
-    second = text.index("no API for several commonly expected")
+    # G3/TC-910 re-index: hazard 2's text was rewritten (the previously-missing APIs now exist).
+    second = text.index("added real APIs for")
     third = text.index("takes the formula text WITHOUT a leading")
     assert first < second < third
     # README-sourced CalculateFormula limitation still precedes the project's own paragraph on it
-    assert text.index("CalculateFormula` supports only") < third
+    assert text.index("CalculateFormula` covers 53 functions") < third
 
 
 def test_3d_python_limitations_answer_still_carries_the_filefmt_text_and_the_new_sentences(

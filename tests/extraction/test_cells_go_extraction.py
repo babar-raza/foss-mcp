@@ -51,7 +51,9 @@ def test_the_fixture_records_the_exact_source_commit_and_repository() -> None:
     # Recorded from the real live clone that produced this fixture - re-verify by hand with
     # `git ls-remote https://github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go` if this
     # ever needs re-pinning; do not change it to make a test pass.
-    assert data["source_commit"] == "fa4e890e46c509efd22d09b97411202c2b0b8a67"
+    # G3/TC-910: re-indexed from fa4e890e (v26.7.1) to d4e55cab (tag v26.12.0), re-checked live
+    # against the real repository's tags at dispatch time, 2026-12-22.
+    assert data["source_commit"] == "d4e55cab7700ad129fb9f5fb930a01a2a9550914"
     manifest = yaml.safe_load(MANIFEST.read_text(encoding="utf-8"))
     assert data["source_repository"] == manifest["repository"]
 
@@ -60,13 +62,14 @@ def test_the_fixture_is_non_empty_and_records_real_truncation() -> None:
     data = _load_fixture()
     assert len(data["types"]) > 0
     assert data["reduced_type_count"] == len(data["types"])
-    # The real repository has only 31 public types - far under the CLI's default
-    # --max-types 300 cap - so this fixture is the full, untruncated surface, unlike
-    # pdf/go's genuinely reduced one.
-    # TC-535: 31 -> 49. The re-extraction drops the 2 phantom functions of unexported types the old fixture held
-    # (31 -> 29) and serves the 20 untyped package constants (RD3-026), kinds "constant".
-    assert data["type_count"] == 49
-    assert data["reduced_type_count"] == 49
+    # The real repository has only 146 public types at the G3/TC-910 re-index (d4e55cab, tag
+    # v26.12.0) - far under the CLI's default --max-types 300 cap - so this fixture is the full,
+    # untruncated surface, unlike pdf/go's genuinely reduced one.
+    # TC-535: 31 -> 49. G3/TC-910: 49 -> 146 (v26.11.0/v26.12.0 added merged cells, defined names,
+    # number formats, charts, pivot tables, AddWorksheet, CalculateAll/CalculateSheet, real
+    # encryption/CheckPassword, VBA project access and more real public API surface).
+    assert data["type_count"] == 146
+    assert data["reduced_type_count"] == 146
     assert data["truncated"] is False
 
 

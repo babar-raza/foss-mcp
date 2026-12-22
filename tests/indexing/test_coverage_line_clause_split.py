@@ -280,7 +280,10 @@ def test_exactly_the_pilots_with_constants_or_variables_changed_their_wording() 
 
 
 def test_cells_go_states_14_types_20_constants_and_15_functions() -> None:
-    assert _served_line("cells_go") == "14 of 14 types; 20 of 20 constants/variables; 15 of 15 functions"
+    # G3/TC-910 re-index (commit d4e55cab7700ad129fb9f5fb930a01a2a9550914, v26.12.0): 14/20/15 ->
+    # 46/77/23 - v26.12.0 adds many new exported types, constants (conditional formatting, data
+    # validation, icon sets, number formats, pivot aggregation) and functions.
+    assert _served_line("cells_go") == "46 of 46 types; 77 of 77 constants/variables; 23 of 23 functions"
 
 
 # ------------------------------------------------------------ pdf/cpp: the count definition (RD2-178)

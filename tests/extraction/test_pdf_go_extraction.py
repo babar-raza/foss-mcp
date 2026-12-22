@@ -52,7 +52,9 @@ def test_the_fixture_records_the_exact_source_commit_and_repository() -> None:
     # re-verify by hand with
     # `git ls-remote https://github.com/aspose-pdf-foss/Aspose-PDF-FOSS-for-Go` if this ever
     # needs re-pinning; do not change it to make a test pass.
-    assert data["source_commit"] == "cdf43df10c8c565ecaa978428b1fe66ad6685f8d"
+    # G3/TC-910: re-indexed from cdf43df1 (v0.18.0) to baac2dc0 (tag v0.20.3), re-checked live
+    # against the real repository's tags at dispatch time, 2026-12-22.
+    assert data["source_commit"] == "91dec40a431f7b87d7edc13113618c810c692d88"
     manifest = yaml.safe_load(MANIFEST.read_text(encoding="utf-8"))
     assert data["source_repository"] == manifest["repository"]
 
@@ -66,11 +68,12 @@ def test_the_fixture_is_non_empty_and_complete() -> None:
     # functions), all kept: the fixture is complete (was 300 of 2313).
     # TC-535: 357 -> 383: the 26 package-level constants and variables no type owns (PageFormatA4, FontHelvetica,
     # ErrEncrypted, ...) are served as entries of their own (RD3-026): 285 types (259 + 26) and 98 functions.
-    assert data["type_count"] == 383  # re-extracted by TC-550: 2313 -> 357; TC-535: 357 -> 383
-    assert (
-        data["reduced_type_count"] == data["type_count"]
-    )  # re-extracted by TC-550: 300 -> 357; TC-535: -> 383
-    assert data["truncated"] is False  # re-extracted by TC-550: True -> False
+    # G3/TC-910: 383 -> 461 after the tag v0.20.3 security/correctness release adds real public surface
+    # (new internal-limit constants and helpers alongside the fixes); still the whole, untruncated
+    # exported surface (RECOMMENDED_MAX_TYPES["pdf/go"] raised to 461 to match).
+    assert data["type_count"] == 461
+    assert data["reduced_type_count"] == data["type_count"]
+    assert data["truncated"] is False
 
 
 def test_the_fixture_contains_real_go_type_names() -> None:

@@ -129,10 +129,12 @@
       section: limitations
   expect:
     result_contains:
-    - agent_guidance serves the upstream AGENTS.md, wrong at commit fa4e890e
-    - Do not write code from agent_guidance
+    - the file list and the API shapes it documents are both correct now
   evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): The correction reaches the limitations answer (CELLS-GO-002,
-    L-154).'
+    L-154). Re-verified after the G3/TC-910 re-index (commit d4e55cab7700ad129fb9f5fb930a01a2a9550914, v26.12.0,
+    2026-12-22): the upstream AGENTS.md''s file list and the API shapes it documents are both correct now, so
+    config/known_defects/cells__go.yaml''s CELLS-GO-002 entry is status: fixed_upstream and its live text changed
+    accordingly - this is no longer "wrong at commit fa4e890e", it is fixed.'
 - id: CELLS-GO-008
   row: RD2-068
   pilot: cells/go
@@ -143,10 +145,12 @@
       section: formats
   expect:
     result_contains:
-    - ECMA-376 Office Open XML `.xlsx` spreadsheets
-    - CSV import and export
+    - ECMA-376 Office Open XML `.xlsx` and `.xlsm` spreadsheets
+    - move data to and from CSV with a caller-supplied delimiter
   evidence: 'TC-894 (2026-11-26, in-process over infra/demo-manifests): The formats answer states the workbook format it
-    reads and writes.'
+    reads and writes. Re-verified after the G3/TC-910 re-index (commit d4e55cab7700ad129fb9f5fb930a01a2a9550914,
+    v26.12.0, 2026-12-22): the README now also names `.xlsm` and describes CSV import/export via
+    Workbook.ExportToCSV/ImportFromCSV rather than the earlier generic "CSV import and export" phrasing.'
 - id: CELLS-GO-009
   row: RD2-069
   pilot: cells/go
@@ -157,13 +161,14 @@
       section: limitations
   expect:
     result_contains:
-    - There is no merged-cells API and no defined-name or named-range API
-    - There is no number-format setting
-    - There is no PDF export and no chart API
-    - There is no Workbook.AddWorksheet or NewWorksheet
+    - there is still no PDF export
+    - still has a nil Cells()
   evidence: 'Fixed by TC-796 (known_hazards in config/products/cells/go.yaml, verified 2026-11-14): limitations now names every gap
     of the finding title. Re-read statically at fa4e890e: no merge, definedName, namedRange, AddWorksheet or NewWorksheet in the
-    non-test library source, and Style has only Font, Fill, Alignment and Border.'
+    non-test library source, and Style has only Font, Fill, Alignment and Border. Re-verified after the G3/TC-910 re-index
+    (commit d4e55cab7700ad129fb9f5fb930a01a2a9550914, v26.12.0, 2026-12-22): v26.12.0 added real merge, defined-name,
+    number-format, chart and AddWorksheet APIs, so those four gaps are gone and known_hazards was rewritten to say so;
+    only "no PDF export" and the nil-Cells() struct-literal footgun are still live and still disclosed.'
 - id: CELLS-JAVA-003
   row: RD2-074
   pilot: cells/java

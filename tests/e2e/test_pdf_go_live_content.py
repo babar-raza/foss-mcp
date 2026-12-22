@@ -15,20 +15,24 @@ Every value below is this pilot's OWN real, distinctive data - never copied from
 pdf/typescript's, or pdf/java's:
 
 - ``REAL_SYMBOL``/``REAL_SOURCE_COMMIT`` come from the real, committed
-  ``tests/fixtures/pdf_go/api_surface.json`` fixture. Its real ``source_commit`` is
-  ``286484d235196d65c9a458c5eff3d3d6539216dc``, and its 17th type entry (index 16, well within
-  ``build_chunks_from_api_surface``'s default ``max_types=20``) is the real ``BarcodeField``
-  type_spec (``bases: ["TextBoxField"]``, 12 real methods including ``SetSymbology``) - a real,
-  distinctive, well within-reach entry.
-- No enum-shaped entry exists anywhere within this fixture's own ``max_types=20`` slice
-  (confirmed by inspecting every one of the first 20 entries' own ``kind`` - only ``type_spec``
-  and ``function`` appear; several ``type_spec`` entries carry ``bases: ["int"]``, Go's idiom
-  for an enum-like type, but the raw extraction fixture never emits a separate ``enum_members``
-  list for them the way pdf/java's fixture does for ``ArtifactSubtype`` - confirmed by reading
-  every one of the first 20 raw entries directly). This file therefore keeps pdf/typescript's own
-  adaptation rather than pdf/net's/pdf/java's enum-``get_symbol`` shape: there is no
-  ``REAL_ENUM_FQN``/``REAL_ENUM_MEMBER`` pair for this pilot; the ``get_symbol`` test below
-  instead asserts the real ``BarcodeField`` type_spec's own ``Bases:``/``Methods:`` lines.
+  ``tests/fixtures/pdf_go/api_surface.json`` fixture. Its real ``source_commit`` is, as of the
+  G3/TC-910 re-index, ``91dec40a431f7b87d7edc13113618c810c692d88`` (v0.20.3; previously
+  ``286484d235196d65c9a458c5eff3d3d6539216dc``, then ``cdf43df10c8c565ecaa978428b1fe66ad6685f8d``),
+  and its ``BarcodeField`` type_spec entry (``bases: ["TextBoxField"]``, including the real
+  ``SetSymbology`` method) is real and distinctive. It moved from index 16 to index 89 when
+  v0.20.3's larger surface was extracted, so it is no longer within a conservative
+  ``build_chunks_from_api_surface`` default ``max_types=20`` slice - but ``docker-compose.yml``'s
+  real ``ingest-pdf-go`` service passes the committed, full ``--max-types 461``, so this symbol is
+  still genuinely reachable through the real, full containerized path this file exercises.
+- Several ``type_spec`` entries within this fixture's first 20 now DO carry a separate
+  ``enum_members`` list (``AnnotationType``, ``BorderStyle``, ``DestinationType``, ``HAlign``,
+  ``VAlign``, ``ActionType`` - re-confirmed at the G3/TC-910 re-index), unlike when this file was
+  first written; ``BarcodeField`` itself is still a plain struct (``bases: ["TextBoxField"]``,
+  no ``enum_members``), so this is still irrelevant to the assertions below. This file therefore
+  keeps pdf/typescript's own adaptation rather than pdf/net's/pdf/java's enum-``get_symbol``
+  shape: there is no ``REAL_ENUM_FQN``/``REAL_ENUM_MEMBER`` pair for this pilot; the
+  ``get_symbol`` test below instead asserts the real ``BarcodeField`` type_spec's own
+  ``Bases:``/``Methods:`` lines.
 - ``REAL_EXAMPLE_SYMBOL``/``REAL_TASK_QUERY``: TC-100's own worker found a REAL, REPRODUCIBLE GAP
   here - at the time, a real, hands-on run of the full ``infra/build_chunks.py`` CLI against this
   pilot's own real, committed furnished page (``tests/fixtures/furnished/pdf_go/pages/_index.md``)
@@ -118,17 +122,16 @@ POLL_INTERVAL_SECONDS = 2
 PROTOCOL_VERSION = "2025-06-18"
 
 # TC-100's own real, committed pdf/go fixture (tests/fixtures/pdf_go/api_surface.json): its real
-# ``source_commit`` is "286484d235196d65c9a458c5eff3d3d6539216dc", and its 17th type entry (index
-# 16, well within build_chunks_from_api_surface's default max_types=20) is the real type_spec
-# BarcodeField (bases: ["TextBoxField"]). A real query response containing this exact string is
-# genuine, falsifiable proof of real content, never a guess.
+# ``source_commit`` is, as of the G3/TC-910 re-index, "91dec40a431f7b87d7edc13113618c810c692d88"
+# (v0.20.3), and it holds the real type_spec BarcodeField (bases: ["TextBoxField"]) - now at index
+# 89, outside a conservative max_types=20 slice, but still reachable through the real, full
+# --max-types 461 docker-compose.yml's ingest-pdf-go service actually uses. A real query response
+# containing this exact string is genuine, falsifiable proof of real content, never a guess.
 REAL_SYMBOL = "BarcodeField"
-REAL_SOURCE_COMMIT = "cdf43df10c8c565ecaa978428b1fe66ad6685f8d"
+REAL_SOURCE_COMMIT = "91dec40a431f7b87d7edc13113618c810c692d88"
 
-# No enum-shaped entry exists anywhere within this fixture's own max_types=20 slice (confirmed by
-# inspecting every entry's own "kind" - only "type_spec" and "function" appear, and no "type_spec"
-# entry carries a separate "enum_members" list even when its "bases" is ["int"]); BarcodeField's
-# own real Bases:/Methods: lines are asserted directly in get_symbol's test below instead.
+# BarcodeField's own real Bases:/Methods: lines are asserted directly in get_symbol's test below -
+# it is a plain struct (bases: ["TextBoxField"]), never an enum-shaped entry.
 REAL_BASE_FRAGMENT = "Bases:\n  - TextBoxField"
 REAL_METHOD_FRAGMENT = "SetSymbology(s: BarcodeSymbology) -> error"
 
@@ -423,11 +426,10 @@ def test_lookup_composes_the_real_task_answer_for_the_split_and_merge_question(
 
 def test_get_symbol_returns_the_real_type_spec_for_barcode_field(session: _McpSession) -> None:
     """This pilot's own equivalent of pdf/net's/pdf/java's enum-``get_symbol`` proof, adapted to
-    the real entry shape this fixture actually has: no enum-shaped entry exists anywhere within
-    ``max_types=20`` of this real fixture (confirmed by inspecting every entry's own ``kind`` -
-    see module docstring), so this asserts the real running pdf/go container's ``get_symbol`` for
-    the real ``BarcodeField`` type_spec returns its real, distinctive ``Bases:``/``Methods:``
-    lines - not a stub, not an empty index.
+    the real entry shape this fixture actually has: ``BarcodeField`` is a plain struct, never an
+    enum-shaped entry (see module docstring), so this asserts the real running pdf/go container's
+    ``get_symbol`` for the real ``BarcodeField`` type_spec returns its real, distinctive
+    ``Bases:``/``Methods:`` lines - not a stub, not an empty index.
     """
     # TC-688: raw_text is opt-in now (default omitted) - this test checks its content, so opt in.
     body = session.call_tool("get_symbol", {"fqn": REAL_SYMBOL, "include_raw_text": True})

@@ -49,13 +49,17 @@
   expect:
     min_results: 1
     result_contains:
-    - 'API-Coverage: 14 of 14 types; 20 of 20 constants/variables; 15 of 15 functions'
+    - 'API-Coverage: 46 of 46 types; 77 of 77 constants/variables; 23 of 23 functions'
     result_not_contains:
     - 34 of 34 types
   evidence: 'Fixed by TC-820 (the coverage line names constants and variables apart from types) and the cells/go regeneration
     that carries it. Re-measured in-process 2026-11-24: the line served with AlignLeft is 14 of 14 types; 20 of 20
     constants/variables; 15 of 15 functions, so the 20 named constants are no longer counted as types (the audit''s go doc
-    count is 14 types and 20 constants).'
+    count is 14 types and 20 constants). Re-measured again after the G3/TC-910 re-index (commit
+    d4e55cab7700ad129fb9f5fb930a01a2a9550914, v26.12.0, 2026-12-22): 46 of 46 types; 77 of 77 constants/variables;
+    23 of 23 functions - v26.12.0 adds many new named constants (conditional formatting, data validation, icon sets,
+    number formats, pivot aggregation) and exported types; the coverage line still separates constants/variables from
+    types exactly as TC-820 fixed.'
 - id: CELLS-GO-010
   row: RD2-070
   pilot: cells/go
@@ -138,13 +142,16 @@
   expect:
     min_results: 1
     result_contains:
-    - 'API-Coverage: 259 of 259 types; 26 of 26 constants/variables; 98 of 98 functions'
+    - 'API-Coverage: 306 of 306 types; 29 of 29 constants/variables; 126 of 126 functions'
     result_not_contains:
     - 285 of 285
   evidence: 'Fixed by TC-820 (constants and variables are no longer counted as types: the 285 was 259 types plus 26 constants and
     variables) over the TC-535 extraction and the TC-852 regeneration. Ground truth at the pinned commit cdf43df1: go doc -all
     and go/ast give 234 exported types and 92 functions in the root package plus 25 types and 6 functions in the ai subpackage the
-    audit did not walk, i.e. 259 types and 98 functions, exactly the served line.'
+    audit did not walk, i.e. 259 types and 98 functions, exactly the served line. Re-measured after the G3/TC-910 re-index
+    (commit 91dec40a431f7b87d7edc13113618c810c692d88, v0.20.3, 2026-12-22), independently cross-checked against go/types
+    (not this project''s own extractor): 306 types, 29 constants/variables (7 constants + 22 variables) and 126 functions
+    (120 root + 6 ai) - a real, larger surface in this release, the coverage line still exactly matches the served index.'
 - id: SLIDES-PY-003
   row: RD2-254
   pilot: slides/python

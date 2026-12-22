@@ -4,8 +4,10 @@ Offline and deterministic. Nothing here asks the extractor: every expectation co
 the chart pins when this card was written, and each is a fact about the UPSTREAM source:
 
 * ``go doc`` / ``go/doc`` and ``go/types`` (a Go program run over the clones, not part of this suite) for the exported
-  names of every package, the 26 + 20 package-level constants and variables that no type owns, and the full method set
-  of each exported type, promoted methods included: pdf/go 1,202 exported methods, cells/go 23;
+  names of every package, the package-level constants and variables that no type owns, and the full method set
+  of each exported type, promoted methods included: pdf/go 1,359 exported methods (re-verified G3/TC-910,
+  commit 91dec40a431f7b87d7edc13113618c810c692d88, v0.20.3, up from 1,202), cells/go 80 (re-verified G3/TC-910,
+  commit d4e55cab7700ad129fb9f5fb930a01a2a9550914, v26.12.0, up from 23);
 * the sources read directly: the five tagged fields of ``Cell`` (``cell.go:14-18``), ``type RowCallback func(...)``
   (``streaming_reader.go:16``), ``type SVGFontResolver func(...)`` (``svg.go:95``), the ``pub use`` statements of the
   crate root (``lib.rs``, reproduced below) and the variants of ``CellValue``, ``CellsError`` and ``CellObjectValue``
@@ -128,8 +130,11 @@ PDF_GO_UNOWNED_CONSTANTS = {
     "RoleAssistant",
     "RoleSystem",
     "RoleUser",
+    "TransitionNoDirection",  # G3/TC-910 re-index: new in v0.20.3
 }
 PDF_GO_UNOWNED_VARIABLES = {
+    "ErrAlreadyTagged",  # G3/TC-910 re-index: new in v0.20.3
+    "ErrDeprecatedFeature",  # G3/TC-910 re-index: new in v0.20.3
     "ErrEncrypted",
     "ErrInvalidPassword",
     "FontCourier",
@@ -228,9 +233,9 @@ def test_the_package_constants_and_variables_no_type_owns_are_indexed() -> None:
     entries = _entries("pdf_go")
     constants = {e["name"] for e in entries if e["kind"] == "constant"}
     variables = {e["name"] for e in entries if e["kind"] == "variable"}
-    assert constants == PDF_GO_UNOWNED_CONSTANTS  # RD3-026: 26 in all
+    assert constants == PDF_GO_UNOWNED_CONSTANTS  # RD3-026: 26 in all, 29 after G3/TC-910 re-index
     assert variables == PDF_GO_UNOWNED_VARIABLES
-    assert len(constants) + len(variables) == 26
+    assert len(constants) + len(variables) == 29
     by_name = _by_name("pdf_go")
     assert by_name["PageFormatA4"]["value"] == "PageFormat{Width: 595, Height: 842}"
     assert by_name["FontHelvetica"]["type"] == "Font"
@@ -241,9 +246,9 @@ def test_the_package_constants_and_variables_no_type_owns_are_indexed() -> None:
 
 def test_pdf_go_has_every_exported_method_go_types_reports_and_no_other() -> None:
     entries = _entries("pdf_go")
-    assert (
-        sum(len(e["methods"]) for e in entries) == 1202
-    )  # go/types: the method sets of the 259 exported types
+    # G3/TC-910 re-index: 1202 -> 1359, re-verified against go/types (promoted methods included) at
+    # 91dec40a431f7b87d7edc13113618c810c692d88, v0.20.3.
+    assert sum(len(e["methods"]) for e in entries) == 1359  # go/types: the method sets of the exported types
     assert {m["name"] for m in _by_name("pdf_go")["BarcodeField"]["methods"]} == BARCODE_FIELD_METHODS
 
 
@@ -261,9 +266,11 @@ def test_promoted_methods_name_the_type_that_declares_them() -> None:
 
 def test_pdf_go_has_no_phantom_function_of_an_unexported_type() -> None:
     functions = [e for e in _entries("pdf_go") if e["kind"] == "function"]
+    # G3/TC-910 re-index: 98 -> 126 (120 root + 6 ai), re-verified against go/types at
+    # 91dec40a431f7b87d7edc13113618c810c692d88, v0.20.3.
     assert (
-        len(functions) == 98
-    )  # go/doc: 7 functions of the root package, the constructors of its types and of ai
+        len(functions) == 126
+    )  # go/doc: the functions of the root package, the constructors of its types and of ai
     assert not [e for e in functions if e["name"] in ("Close", "ReadAt")]
     assert not [e for e in functions if e.get("receiver_type")]
 
@@ -283,6 +290,35 @@ CELLS_GO_CONSTANTS = {
     "AlignMiddle",
     "AlignRight",
     "AlignTop",
+    "CondOpBetween",
+    "CondOpEqual",
+    "CondOpGreaterThan",
+    "CondOpGreaterThanOrEqual",
+    "CondOpLessThan",
+    "CondOpLessThanOrEqual",
+    "CondOpNotEqual",
+    "CondTypeBeginsWith",
+    "CondTypeCellIs",
+    "CondTypeColorScale",
+    "CondTypeContainsText",
+    "CondTypeDataBar",
+    "CondTypeEndsWith",
+    "CondTypeExpression",
+    "CondTypeIconSet",
+    "CondTypeTop10",
+    "CondValueFormula",
+    "CondValueMax",
+    "CondValueMin",
+    "CondValueNum",
+    "CondValuePercent",
+    "DataValidationOpBetween",
+    "DataValidationOpEqual",
+    "DataValidationOpGreaterThan",
+    "DataValidationOpGreaterThanOrEqual",
+    "DataValidationOpLessThan",
+    "DataValidationOpLessThanOrEqual",
+    "DataValidationOpNotBetween",
+    "DataValidationOpNotEqual",
     "DataValidationTypeCustom",
     "DataValidationTypeDate",
     "DataValidationTypeDecimal",
@@ -297,28 +333,70 @@ CELLS_GO_CONSTANTS = {
     "FillTypeGray125",
     "FillTypeNone",
     "FillTypeSolid",
+    "IconSet3Arrows",
+    "IconSet3ArrowsGray",
+    "IconSet3Flags",
+    "IconSet3Signs",
+    "IconSet3Symbols",
+    "IconSet3TrafficLights",
+    "IconSet4Arrows",
+    "IconSet4Rating",
+    "IconSet4TrafficLights",
+    "IconSet5Arrows",
+    "IconSet5Quarters",
+    "IconSet5Rating",
+    "NumFmtDate",
+    "NumFmtDateTime",
+    "NumFmtFloat2",
+    "NumFmtGeneral",
+    "NumFmtInt",
+    "NumFmtMoney",
+    "NumFmtPercent",
+    "NumFmtPercent2",
+    "NumFmtText",
+    "NumFmtThousand",
+    "NumFmtTime",
+    "PivotAggregationAverage",
+    "PivotAggregationCount",
+    "PivotAggregationMax",
+    "PivotAggregationMin",
+    "PivotAggregationSum",
 }
-# go/doc: the 6 package functions and the 9 constructors of the 14 exported types of aspose/cells_foss (`package cells_foss`)
+# go/doc (G3/TC-910 re-index, commit d4e55cab7700ad129fb9f5fb930a01a2a9550914, v26.12.0): the package
+# functions and constructors of aspose/cells_foss (`package cells_foss`) - v26.12.0 added merged cells,
+# defined names, number formats, conditional formatting, data validation, pivot tables, charts,
+# AddWorksheet, CalculateAll/CalculateSheet, real OLE/CFB encryption with CheckPassword, and
+# password-protected/streaming loaders (LoadFromWithPassword, NewSheetProtection, ColToNum/NumToCol).
 CELLS_GO_FUNCTIONS = {
     "CalculateFormula",
     "CellToString",
+    "ColToNum",
     "DefaultStyle",
+    "IsErrorValue",
     "Load",
+    "LoadFrom",
+    "LoadFromWithPassword",
     "LoadWithPassword",
     "LoadWorkbook",
     "MinimalPNG",
     "NewPicture",
+    "NewSheetProtection",
     "NewStreamingReader",
     "NewStyle",
     "NewTable",
     "NewWorkbook",
+    "NumToCol",
     "ReadTestZipEntry",
     "SaveWorkbook",
+    "SerialToTime",
+    "TimeToSerial",
     "WriteTestXLSX",
 }
 
 
 def test_cells_go_serves_the_twenty_untyped_constants() -> None:
+    # G3/TC-910 re-index: v26.12.0 grew this from 20 to 77 constants (conditional formatting, data
+    # validation, icon sets, number formats and pivot aggregation are new in this release).
     constants = {e["name"]: e for e in _entries("cells_go") if e["kind"] == "constant"}
     assert set(constants) == CELLS_GO_CONSTANTS  # RD3-026
     assert constants["AlignCenter"]["value"] == '"center"'
@@ -355,8 +433,11 @@ def test_row_callback_has_a_signature() -> None:
 
 def test_cells_go_functions_are_exactly_the_exported_functions_and_constructors() -> None:
     functions = {e["name"] for e in _entries("cells_go") if e["kind"] == "function"}
-    assert functions == CELLS_GO_FUNCTIONS  # the old fixture held 2 more: methods of unexported types
-    assert sum(len(e["methods"]) for e in _entries("cells_go")) == 23  # go/types
+    assert functions == CELLS_GO_FUNCTIONS
+    # G3/TC-910 re-index: 23 -> 80, re-verified against go/types (promoted methods included) at
+    # d4e55cab7700ad129fb9f5fb930a01a2a9550914 - v26.12.0 adds many new exported types and methods
+    # (merge, defined names, charts, data validation, conditional formatting, pivot tables, encryption).
+    assert sum(len(e["methods"]) for e in _entries("cells_go")) == 80  # go/types
 
 
 # -- cells/rust -------------------------------------------------------------------------------------------------------
