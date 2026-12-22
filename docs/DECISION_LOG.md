@@ -5422,3 +5422,43 @@ instruction whose `kind` is `root_cause` or `stop`; `channel_init` is never prin
 `docs/DELIVERY_2026-12-31.md`'s "Verified risks" rather than patched here: fixing `cmd_worker_tick` is a code
 change to governance tooling, out of scope for a docs/instructions commit, and the worker loop is not currently
 running (this session dispatches via `dispatch-next`, which the worker does read).
+
+## 2026-12-22 — TC-910 review: REWORK REQUIRED, and a committed false-ACCEPTED state fixed
+
+`gatectl review TC-910 --base 080fb9536f43d538b54945402ea0a265d33c31cf --head
+6ed3f93b65087dc7ee029b8c623b3a364d506eaf` (two clean runs, 6,102 tests each,
+0 failures; falsifier applied and made checks fail correctly) nonetheless
+returned **REWORK REQUIRED** on its separate "offline tests of files this
+card touches" sweep. 22+ named failures, all tracing to one pattern: the
+demo-manifest "self_extracted" content actually baked into the commit for
+both pilots falls well short of the extraction fixtures committed in the
+same commit. Served vs. fixture: pdf_go 285 types/98 functions served vs.
+335/126 in `tests/fixtures/pdf_go/api_surface.json`; cells_go 34/15 served
+vs. 123/23. Several outputs also still carry the pre-re-index commit hashes
+in served text (`tests/deploy/test_review4_ledger.py`'s RD4-001 row,
+`test_adopted_samples_875.py`'s Source-Commit lines for both pilots, two
+of whose named examples are missing entirely from what's served).
+`test_served_provenance.py` additionally found cells_go: 19 of 30 sampled
+signatures differ from the committed fixture. Full detail:
+`evidence/build/G3/TC-910/stdout.log`. Authored a specific numbered defect
+list (not "try again") and dispatched rework attempt 2, after merging
+current `main` into the `worker/TC-910` worktree first (merge commit
+`09f8babc`, no conflicts - main's new commits since dispatch were
+docs/ops/project only, disjoint from TC-910's `write_paths`).
+
+Separately: `project/state.yaml` committed at `79b66f75` had falsely
+recorded TC-910 as `ACCEPTED` with a commit+receipt reference. Root cause:
+`gatectl review TC-910` was still running in the background when
+`gatectl state --write` ran for that commit, and read `receipt.json`
+mid-write - after the clean-run+falsifier stage set `accepted: true`, but
+before the offline-tests sweep ran and overwrote it to `accepted: false`.
+No `gatectl accept` call for TC-910 was ever made; the card was never
+actually accepted. Fixed in `e2b3c273` by re-running `state --write` only
+after the review's background task fully completed (confirmed via its
+task-notification, not by eye). **New standing rule, added to
+`ops/SUPERVISOR.md`'s Tick section: never run `gatectl state --write` (or
+rely on `validate` passing) while a `review`/`verify` for the same card is
+still running in the background - wait for its completion notification
+first.** This is the same class of risk as the existing "never hand-write
+`project/state.yaml`" rule: the tool is the sole writer, but reading its
+output mid-write is just as unsafe as writing by hand.

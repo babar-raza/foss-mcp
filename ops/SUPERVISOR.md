@@ -51,6 +51,14 @@ be replaced without loss.
    `--base` and `--issue-rev` come from the dispatch log automatically. Do not
    pass a base by hand; getting it wrong produced two spurious verdicts.
 
+   **Never run `gatectl state --write` (or trust `validate`) while this
+   `review` is still running in the background.** It writes `receipt.json`
+   in stages; reading it mid-write can catch an intermediate `accepted: true`
+   from the clean-run+falsifier stage before the offline-tests sweep
+   overwrites it to `accepted: false`. This happened for real on TC-910
+   (2026-12-22) and committed a false ACCEPTED status to `project/state.yaml`
+   - wait for the review's own completion signal first, every time.
+
 4. On `ACCEPTED` → commit the evidence, then dispatch the next card:
 
    ```
