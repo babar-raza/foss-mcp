@@ -5348,3 +5348,45 @@ dispatched under the new governance model) — running the same model that autho
 undercut the independence the review exists to provide. The `Worker` role (Sonnet, one fresh subagent per card) is
 unchanged. This is a cost/throughput decision, not a correctness one: nothing about `gatectl`'s own verdicts,
 evidence requirements, or acceptance criteria changes, and this entry does not authorize skipping any check.
+
+## 2026-12-22 — TC-909 split: Part A (pdf/go, cells/go re-index) carved into its own card
+
+Operator decision, recorded on resume after a 22-day gap (session last touched TC-909 on 2026-11-30 at cef0c546;
+`worker/TC-909`'s own commit 795a3bf4 is dated 2026-11-29 and already includes both parts). TC-909 keeps PART B —
+the thirteen libraries with new examples (cells/java, slides/java, 3d/java, 3d/net, cells/net, email/net, slides/net,
+words/net, 3d/typescript, cells/typescript, cells/rust, slides/cpp, email/cpp) — and all of rework 1 (the CELLS-
+JAVA-005 disclosure deletion, the corrected example-search expected-symbol table, and the words/net append-documents
+investigation). A new, not-yet-authored card takes PART A — re-indexing pdf/go and cells/go — and must target
+whatever is the *newest* upstream release on the day that new card is actually dispatched, not the v0.18.0 /
+v26.11.0 pins TC-909's draft used, re-checking every known-defect entry at that newer version from scratch. TC-908
+and TC-885 both wait for the new Part-A card to land. The finished worker code for both parts stays on
+`worker/TC-909` (795a3bf4, bundled to `D:\foss-mcp-backup-2026-12-22\foss-mcp-all-branches.bundle` before any of this
+review ran) — nothing is discarded; the new card re-derives Part A independently rather than reusing this draft,
+precisely because the draft's upstream pins are now stale.
+
+## 2026-12-22 — TC-909 review: REWORK REQUIRED, three new cross-pilot ratchet regressions
+
+`gatectl review TC-909 --head 795a3bf4 --base ac87018a` (run twice, reproducibly) found `tests/mcp/tools/
+test_post_regen_retrieval_ratchets.py` failing on exactly three cases, none of them a tooling artifact: an initial
+run via the Bash tool showed 129 additional errors and a 4th failure, all traced to `helm` missing from PATH because
+the Bash tool does not inherit `scripts/toolchain/activate.ps1` (a known gotcha); re-running the identical review via
+PowerShell with the toolchain activated eliminated those 129 errors and the 4th failure, leaving exactly these three,
+in both of two clean runs:
+- `pdf/python | 'Render a Page to an Image' | 'convert the first page of a PDF into a PNG with a given DPI' -> wrong`
+- `pdf/typescript | 'Create a New PDF' | 'generate a brand new PDF document with text in typescript' -> wrong`
+- `words/net | 'Merge Two Documents' | 'append one docx to another in C#' -> wrong`
+The wrong-confident rate is 0.0642, over the 0.059 ceiling; the verbose-table wrong count is 3, over
+`MAX_VERBOSE_WRONG`'s 2. To tell a regression from a pre-existing miss, the same test file was run unmodified
+against the base commit (`ac87018a`, in a throwaway `git worktree` at `C:\Users\babar\tc909-base-check`, since
+discarded) via the same toolchain-activated path: all 56 cases passed cleanly there. So all three are regressions
+introduced by this commit, not baseline noise. Two of the three — pdf/python and pdf/typescript — are pilots this
+card's write_paths never touch (not Part A, not Part B), so the fault is most likely cross-pilot contamination from
+regenerating many pilots' embeddings/retrieval index together rather than anything specific to the content of those
+two pilots. The third, words/net's "append one docx to another" query, is the exact item rework 1 instructed the
+worker to either fix with a verified example or report as unsupported (item c) — it is still wrong, meaning that
+item was not resolved either way. Per this session's standing instruction ("never weaken a check, ceiling, or
+query... if the wrong-answer count is still over the ceiling, report it and stop"), TC-909 is left un-accepted and
+un-integrated at `IN_PROGRESS attempt=1`; no rework 2 was authored or dispatched in this session. Next step for
+whoever resumes: author a rework-2 instruction that (1) asks the worker to isolate why regenerating embeddings for
+the thirteen Part-B libraries (plus Part A) moved top-1 retrieval for pdf/python and pdf/typescript, which it should
+never touch, and (2) closes the words/net item for real — fix or an honest "unsupported" report, not silence.
