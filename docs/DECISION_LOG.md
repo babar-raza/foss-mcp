@@ -5390,3 +5390,19 @@ un-integrated at `IN_PROGRESS attempt=1`; no rework 2 was authored or dispatched
 whoever resumes: author a rework-2 instruction that (1) asks the worker to isolate why regenerating embeddings for
 the thirteen Part-B libraries (plus Part A) moved top-1 retrieval for pdf/python and pdf/typescript, which it should
 never touch, and (2) closes the words/net item for real — fix or an honest "unsupported" report, not silence.
+
+## 2026-12-22 — delivery date agreed: 2026-12-31, schedule recorded in docs/DELIVERY_2026-12-31.md
+
+The operator agreed a delivery schedule with another session in this project and asked that it be committed to the
+repo so every agent working on it can see the order and the deadline. Full schedule, the TC-909 cutoff rule, and the
+owner's own two action items (rotate the embedding key and GitHub token; log in to the internal registry by the
+30th) live in `docs/DELIVERY_2026-12-31.md`, pointed to from `AGENTS.md`'s "Authority by subject" and
+`ops/SUPERVISOR.md`. That file is explicitly not a status or planning authority — `project/state.yaml` and
+`plans/TC-*.yaml` remain the only ones, per `AGENTS.md`'s standing rule against competing authorities. Two claims
+from the other session were verified against this repo before being written into that file, both confirmed: (1)
+`ops/gatecli.py`'s `cmd_gate_exit` runs `scripts/ci_check.sh` with a 3600-second timeout, while this same log's
+2026-11-30 entry measured the real suite at 70-90 minutes end to end — `gate-exit` run today would likely fail on
+wall clock alone; (2) the last real gate-exit trial, `evidence/build/G3/exit_report.json`, is dated 2026-10-29,
+covered 188 cards, and was `NOT_MET` on the repo-wide `pytest` step alone, against 834 cards in G3 now. Of the "6
+findings without a card" the other session named, `RD4-007/008/011/012` genuinely have none; `RD2-203` and `RD2-255`
+have had several cards (`TC-797`, `TC-881`, `TC-890`, `TC-891`) make partial progress without closing either.

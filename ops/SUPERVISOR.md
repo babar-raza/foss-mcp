@@ -174,3 +174,9 @@ the task ends — that cost the reference project a nine-hour outage.
   in `ops/open_questions.jsonl`, and **work continues**. Gate exit fails while
   any open question is unresolved, so the debt is collected at a boundary in
   daylight rather than by stalling at 3am.
+
+## Delivery deadline
+
+`docs/DELIVERY_2026-12-31.md` holds the agreed schedule for the 2026-12-31
+image delivery — dates, order, and the `TC-909` cutoff. Read it before
+picking what to dispatch next while that date is still ahead.

@@ -14,6 +14,8 @@ everything else. Budget: 200 lines, enforced unconditionally by `gatectl validat
 - `ops/gatectl.py` owns every verdict.
 - `docs/DECISION_LOG.md` owns decisions made during execution.
 - `docs/REPOSITORY_LAYOUT.md` owns where a file lives.
+- `docs/DELIVERY_2026-12-31.md` owns the delivery schedule (dates, order, the
+  TC-909 cutoff) until that date passes. It is not a status authority either.
 
 Never create a competing plan, roadmap, task graph, or status authority.
 
