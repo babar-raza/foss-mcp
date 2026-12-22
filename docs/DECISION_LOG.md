@@ -5805,3 +5805,36 @@ TC-909's own `depends_on`, the same resolution already used for TC-911 and for t
 two cards that could race on the same write_path must be ordered, not left to collide, and
 TC-910 is the nearer-term card. The stale worker/TC-909 branch itself is untouched by this
 change and remains a separate question for whenever TC-909 is actually picked up.
+
+## 2026-12-23 — a tree-identical squash still refused to integrate: `gatectl integrate` needs a linear history, not just a correct tree
+
+TC-910 passed `gatectl review` cleanly against commit `a98387e0` (scope ok, falsifier real,
+coverage ok, format ok, ACCEPTED). `gatectl integrate TC-910` then refused:
+"cherry-pick of 3cb9f98adcc8 conflicted ... commit 3cb9f98adcc8 is a merge but no -m option was
+given." Read `ops/integrate.py::_replay_commits`: it replays `git rev-list --reverse head
+^main` - every commit reachable from head that main does not have, via ANY parent path, not
+just the first-parent chain `git log` shows by default. Every earlier squash this session built
+a tree-identical final commit by branching from an old pre-fix point (`3cb9f98a`, a merge
+commit) and applying patches on top - correct for the negative-control falsifier (which only
+diffs HEAD against its immediate parent) but WRONG for integrate, because `3cb9f98a` and every
+merge commit between it and HEAD stayed in the graph as non-main-reachable ancestors via their
+non-main parent, and `rev-list` surfaces all of them, merges included, which cherry-pick cannot
+replay without an explicit `-m`.
+
+Rebuilt the branch as two plain, single-parent commits directly off current main: `786820606`
+("chore(data): re-index pdf/go...", reusing the ORIGINAL worker commit's own message verbatim -
+found by searching the full history, not just first-parent, for the real pre-rework commit
+`6ed3f93b`, since the squash chain's first-parent log had buried it under supervisor merges) then
+`c0fdaf3b` (the combined rework fix, same three patches as before, applied fresh on top).
+Verified `git diff a98387e0 c0fdaf3b --stat` empty (same tree as the just-accepted squash) and
+`git rev-list --reverse c0fdaf3b ^main` returns exactly those two commits, both non-merge.
+Re-verified the falsifier by hand against the new head before re-submitting to `gatectl review`
+(same real failure, `pdf_go.json is 161723 bytes, not under 100000`).
+
+Standing lesson: a receipt's `head_rev` is checked by `integrate` for ancestry on the worker
+branch, not tree equality - a differently-structured commit with an identical tree is NOT
+interchangeable with the reviewed one, so changing the commit graph after acceptance always
+means a fresh review, not just a hand-check. And the real test for "is this branch safe to
+integrate" is `git rev-list --reverse head ^main` itself (or `integrate --dry-run`), not just
+`git diff` tree-identity - run it before trusting any squash that touches history older than the
+immediately-preceding commit.
