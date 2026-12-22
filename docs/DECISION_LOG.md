@@ -5701,3 +5701,42 @@ second would have to rebase on the other's change to this file regardless, so or
 explicitly costs nothing. Consequence accepted deliberately: TC-911 cannot be `accept`ed until
 TC-910 is, per `cmd_accept`'s "card was the deterministic next card" condition - acceptable since
 TC-910 is already the nearer-term card.
+
+## 2026-12-23 — a third small rework commit again broke the single-commit squash; re-squashed correctly after one wrong attempt caught by hand
+
+Dispatched and received a one-file, two-line fix for CELLS-GO-016/017's stale `indexed_commit`
+(commit 9dad980e, on top of the prior squashed commit 23d03750). Independently verified the
+worker's diff by hand first: exactly the two lines, exactly the two values described, nothing
+else touched - correct.
+
+Stacking this on top of 23d03750 reproduced the same structural problem already recorded above
+(2026-12-22): the negative-control falsifier reverses only HEAD's own single-commit diff, so a
+second commit on top makes it vacuous again for the falsifier's target paths. Tried the "squash
+everything from current main tip to HEAD" approach first - this is the EXACT rejected-and-
+recorded "merge-base with main" mistake from the same earlier entry, just reached by a different
+route, because by now current main's tip (`f0118563`) coincides with TC-910's own merge-base, so
+diffing the full branch against it pulled in the card's entire original re-index (47 files, both
+embeddings, every fixture) as if it were new. Verified wrong BY HAND before trusting it: applied
+the resulting commit, reversed the falsifier's target paths, ran
+`tests/infra/test_verification_cache_committed.py` alone - every test passed, meaning the
+reversal restored content from before the card's original fix even started, not from after it.
+Vacuous for the same reason as before: reversing too far.
+
+Fixed by narrowing the squash to exactly the delta that needs to stay together: computed
+`git diff 2647bef6 23d03750` (the already-combined content+sidecar fix, relative to the merge
+commit immediately before it - NOT relative to current main) and `git diff 990e3da1 9dad980e`
+(the new two-line fix alone) as two separate patches, rebuilt a fresh branch at the ORIGINAL
+pre-content-fix point (`3cb9f98a`), merged current main in first (`a9354685`), then applied both
+patches together as one new commit (`cba92664`). Verified `git diff 9dad980e cba92664 --stat`
+empty (tree-identical to the pre-squash HEAD) before moving the branch ref. Verified by hand
+again, the same way as before: reversed the falsifier's three target paths, ran the check alone,
+got the same real failure (`pdf_go.json is 161723 bytes, not under 100000`) as the last
+successful review - confirmed real teeth before re-running `gatectl review`.
+
+Standing lesson, sharpened: a multi-commit card's squash target is never "current main to HEAD" -
+it is specifically the commits that are the card's OWN fix, relative to the commit immediately
+before those fix commits started (not the literal merge-base with main, which drifts forward
+every time main gains an unrelated commit and will eventually equal the card's true starting
+point by coincidence, silently reintroducing this exact bug). Track and reuse the real starting
+point explicitly each time, and always hand-verify the falsifier's failure message names the
+expected bug before trusting a re-squash.
