@@ -5499,3 +5499,44 @@ session's supervisor role writes directly, and it affects `scripts/ci_check.sh` 
 tomorrow's (Wed 23) "repair the final check" work in `docs/DELIVERY_2026-12-31.md`, alongside the falsifier rule
 and the timeout fix, not folded into tonight's docs-only push. Main was not pushed; it still carries only the
 already-committed local commits, unchanged by this attempt.
+
+## 2026-12-22 — TC-910 rework 2: a self-inflicted scope bug, a confirmed measurement artifact, and a vacuous falsifier fixed
+
+Three findings from independently reviewing the TC-910 rework-2 worker's commit (6ed3f93b's successor), each
+chased to ground rather than guessed at:
+
+**1. The first review of attempt 1 (6ed3f93b) had a real scope bug, not a real defect.** Its "offline tests of
+files this card touches" sweep reported pdf_go/cells_go served counts far short of the fixtures (285/98 vs
+335/126, 34/15 vs 123/23) and stale commit hashes in several outputs. The rework-2 worker independently verified
+three ways (manual parse, pytest in its own worktree, pytest in a fresh throwaway checkout of 6ed3f93b itself)
+that none of this reproduces against the actual committed content - the cited wrong numbers match the *parent*
+commit's now-removed generation files. This session's own second review (after fixing finding 2 below) confirms
+it: the offline-tests sweep passed cleanly with no mention of these items. No card defect; items 1-4 of the
+original rework instruction needed no fix. Root cause of the bad first measurement not chased further (the
+review ran cleanly as a single `gatectl review` invocation, so it isn't the same mid-write race as the
+`project/state.yaml` finding earlier today) - flagged here in case it recurs.
+
+**2. Three merge commits lacked attribution, a mistake I already had a memory lesson for.** `gatectl review`
+correctly flagged `09f8babcd02a`, `7ba0033cdc26`, `235d8139fe0a` (two mine, one the worker's own `git merge main`)
+as "claims neither this card nor the supervisor" - none had a `Co-Authored-By` trailer or the card tag, so
+`changed_paths`'s scope check couldn't attribute them and (less visibly) excluded the worker's real fix commit
+from the "mine" bucket used to verify write_paths, since it followed an unattributed ancestor chain. Fixed by
+rebuilding `worker/TC-910` from `6ed3f93b`: one clean `git merge main` with a proper trailer, then the worker's
+own fix re-applied via its saved patch and original commit message (unchanged content, verified via `git diff`
+against the old tip - empty). New tip `acb15b912e` -> after the checks fix below, unchanged. Re-review: `scope: ok
+(42 paths)`.
+
+**3. The negative-control falsifier was vacuous for attempt 2's real fix - a genuine authoring gap in TC-910
+itself, confirmed by direct reproduction.** `gatectl review` reported `mutate applied=True made_checks_fail=False`.
+Reproduced by hand: created a throwaway worktree, applied the exact same `git apply -R` mutation the card's
+`negative_control` script runs (reversing `tests/fixtures/verified_examples/*.json` and
+`infra/demo-inputs/embeddings/*.json`), then ran the card's declared `checks` command against the mutated tree -
+it passed, 6102/6102, confirming the vacuity. Found why: the one test that actually enforces the size budget
+the fix protects, `tests/infra/test_verification_cache_committed.py::test_the_committed_cache_is_small_and_
+credential_free[pdf_go]`, was never in TC-910's own declared checks command (only `tests/deploy tests/poc
+tests/furnished_content tests/conformance tests/extraction` plus two narrow files) - confirmed by running that
+one test file alone against the same mutated tree: it fails correctly (`pdf_go.json is 161723 bytes, not under
+100000`). This is the exact "Review misses infra pins" lesson recurring in a card I authored myself. Fixed in
+`d423f941` by adding `tests/infra` to the checks command; re-pinned via a rework-3 instruction that asks for no
+new worker action, since the worker's commit was already correct - only the card's own check coverage was
+missing. Re-review pending.
