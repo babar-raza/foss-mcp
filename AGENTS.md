@@ -19,9 +19,11 @@ Never create a competing plan, roadmap, task graph, or status authority.
 
 ## The two roles
 
-**Supervisor** (Opus). Authors taskcards and their negative-control patches,
-dispatches workers, invokes `gatectl`, reviews at gate boundaries. Never writes
-product code.
+**Supervisor** (Sonnet by default; Opus reserved for the independent
+certification review alone — never the routine dispatch/accept/integrate loop,
+per the operator's 2026-12-03 low-token-budget decision). Authors taskcards
+and their negative-control patches, dispatches workers, invokes `gatectl`,
+reviews at gate boundaries. Never writes product code.
 
 **Worker** (Sonnet, one fresh subagent per card). Reads exactly one taskcard,
 writes only the paths that card declares, commits, reports, exits.

@@ -5335,3 +5335,16 @@ were green; the bypassed check (`pytest`) failed only on a pre-existing, already
 expiry-driven flake unrelated to this commit range. Follow-up (not done here, needs its own taskcard): gate the
 Go/Rust/Java/TypeScript/C++ live-clone tests behind the existing `FOSS_MCP_NETWORK_TESTS=1` opt-in the same way the
 other seven live tests already are, so a normal push does not depend on a credential outliving a 90-minute test run.
+
+## 2026-12-03 — supervisor model changed from Opus to Sonnet by default (low operator token budget; no card)
+
+The operator's available token budget cannot sustain an Opus-run supervisor loop across the many dispatch/accept/
+integrate cycles the current mission plan's 34-card work index implies (`C:\Users\babar\.claude\plans\mission-
+independent-productio-calm-kite-of-68020958-0ad3-4743-bf1b-16e83a29ce8f.md`, read-only reference, not edited by this
+entry). `AGENTS.md`'s "The two roles" section is amended: the supervisor now runs on Sonnet by default for the
+routine dispatch/accept/integrate loop; Opus is reserved specifically for the independent certification review the
+mission plan's own admission checklist requires (three fresh, independent reviewer passes before any card is
+dispatched under the new governance model) — running the same model that authored the plan for that review would
+undercut the independence the review exists to provide. The `Worker` role (Sonnet, one fresh subagent per card) is
+unchanged. This is a cost/throughput decision, not a correctness one: nothing about `gatectl`'s own verdicts,
+evidence requirements, or acceptance criteria changes, and this entry does not authorize skipping any check.
