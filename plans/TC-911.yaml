@@ -1,0 +1,98 @@
+id: TC-911
+gate: G3
+lane: verification
+purpose: 'Four e2e tests, one per pilot (cells/rust, pdf/go, pdf/java, pdf/net), hardcode
+  `assert result["stale"] is False` for report_index_freshness and have started failing - not
+  because the tool is wrong, but because real upstream releases have landed since each test was
+  written that the committed index does not include yet (see docs/DECISION_LOG.md, "push blocked:
+  4 live-content tests are stale"). src/foss_mcp/mcp/tools/report_index_freshness.py''s own `build()`
+  (G3/TC-906 finding F26) deliberately reports `stale=True` whenever the real evidence shows
+  `package_ahead_of_index is True` - a published release ahead of what is indexed - even when the
+  caller''s own source commit exactly matches what is indexed. That rule is correct and is NOT the
+  bug here: each test''s own hardcoded `is False` is the bug, because it asserts a fixed answer
+  instead of working out what the evidence actually implies. Fix each test to derive its own
+  expected verdict from the SAME committed evidence the tool itself is built on
+  (infra/demo-manifests/recent_releases_<family>_<platform>.json, the real indexed commit(s) each
+  pilot''s own fixture already pins elsewhere in the same file) using
+  src/foss_mcp/mcp/tools/release_alignment.py''s own pure functions (`release_in_index` /
+  `align_releases` / `parse_release_version` - the exact primitives report_index_freshness.build()
+  itself calls, so the test checks the tool against independently-applied real logic, not against
+  itself) - never a hardcoded `True` or `False`. Where the derivation says a committed release is
+  ahead of the index, require `stale is True` and a non-empty `drift_message`/`reason` naming it.
+  Where none is, require `stale is False`. This must stay correct no matter which way future
+  releases move, including after G3/TC-910 changes pdf/go''s own indexed commit - the derivation
+  reads the evidence fresh each run; it does not need its own update when that happens, but
+  REAL_SOURCE_COMMIT and the other fixture-matching constants in test_pdf_go_live_content.py do,
+  and TC-910 (not this card) owns that file''s own closeout for its own content.'
+depends_on:
+- TC-906
+write_paths:
+- tests/e2e/test_cells_rust_live_content.py
+- tests/e2e/test_pdf_go_live_content.py
+- tests/e2e/test_pdf_java_live_content.py
+- tests/e2e/test_pdf_net_live_content.py
+satisfies:
+- REQ-G3-015
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-12-22 — push blocked: 4 live-content tests are stale, not the push''s commits, not the known credential flake'
+  sha256: 8d8d97bd16f96e4db05d054ce2e27d16c0baa3a601b8207653660d1a4703a7d7
+inputs:
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any
+  test or docker-dependent run (the Bash tool does not inherit it). These 4 e2e files each build
+  and run a real container (the `_McpSession` fixture) - this is the one legitimate use of
+  tests/e2e in this whole repo; every other card in this project is told never to run it, because
+  it is exactly what this card exists to fix. Run one file at a time, not all 4 in parallel: each
+  spins up its own container and the host has run multiple containers before under load (see
+  AGENTS.md''s Toolchain section). Stop every container you start, even on failure.'
+- 'WHAT NOT TO CHANGE: do not touch report_index_freshness.py, release_alignment.py, or any
+  production code - the tool''s own TC-906/F26 rule (never "fresh" beside a release ahead of the
+  index) is correct and is not this card''s problem. Do not touch REAL_SOURCE_COMMIT, REAL_SYMBOL,
+  or any other fixture-matching constant already in these 4 files - they serve the OTHER tests in
+  the same files (search_symbols, lookup, find_examples) and are each pilot''s own card''s
+  responsibility to keep current. Change only the one failing stale/fresh assertion (and whatever
+  small helper you add in the same file to compute it) per file.'
+- 'DERIVATION METHOD: for each pilot, read infra/demo-manifests/recent_releases_<family>_<platform>.json
+  (a list of GitHub release objects, each with at least tag_name and, when GitHub''s API supplied
+  one, target_commit) and the real indexed commit(s) the same test file already asserts elsewhere
+  (e.g. REAL_SOURCE_COMMIT, or the generation''s own Source-Commit if that is clearer) together with
+  the indexed package version where the pilot''s manifest has one. Call
+  release_alignment.release_in_index (or align_releases) for each committed release the same way
+  report_index_freshness.build() does, and derive `expected_stale = any(in_index is False for
+  release in the committed list)`. If this comes out `None`/unknown for every release, decide from
+  the tool''s own documented default for that case rather than skipping the assertion - never
+  silently pass by asserting nothing.'
+actions:
+- 'Replace the hardcoded `assert result["stale"] is False` in each of the 4 named e2e test files
+  with an assertion derived from the same committed release evidence the tool itself reads,
+  correct whichever way that evidence points, and prove it: show that the fixed test fails (not
+  errors, not skips) when report_index_freshness is forced to the wrong answer.'
+checks:
+- command: '{python} -m pytest tests/e2e/test_cells_rust_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation
+    tests/e2e/test_pdf_go_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation
+    tests/e2e/test_pdf_java_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation
+    tests/e2e/test_pdf_net_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation
+    -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 1800
+  junitxml: true
+  proves:
+  - REQ-G3-015
+min_tests: 4
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''tests/e2e/test_cells_rust_live_content.py'', ''tests/e2e/test_pdf_go_live_content.py'', ''tests/e2e/test_pdf_java_live_content.py'', ''tests/e2e/test_pdf_net_live_content.py'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the four test files - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverses the worker's own fix back to the hardcoded assertion; at least one of the
+    four tests must then fail, since real upstream drift already makes the hardcoded "stale is
+    False" wrong for several of these pilots today.
+evidence:
+- evidence/build/G3/TC-911/receipt.json
+closeout:
+- All four `test_report_index_freshness_reports_the_real_fresh_generation` tests derive their
+  expected stale/fresh verdict from committed release evidence instead of a hardcoded literal, and
+  all four pass against the real running containers.
+recovery: Re-run from a clean tree.
