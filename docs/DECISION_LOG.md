@@ -5838,3 +5838,25 @@ means a fresh review, not just a hand-check. And the real test for "is this bran
 integrate" is `git rev-list --reverse head ^main` itself (or `integrate --dry-run`), not just
 `git diff` tree-identity - run it before trusting any squash that touches history older than the
 immediately-preceding commit.
+
+## 2026-12-23 — TC-908 keeps TC-909 in `depends_on`; a real write_paths overlap, not an incidental one
+
+Removed `TC-909` from TC-908's `depends_on` on the reasoning that TC-908 (the credential-
+structure fix separating the credentialed step from the step that runs upstream code, in
+`scripts/release/regenerate_local.py`, `infra/build_chunks.py`, `infra/ingest.py`, and the Helm
+ingestion Job template) has no substantive *content* dependency on TC-909's 13-library re-index -
+unlike TC-885, which genuinely needs TC-909's post-re-index example counts for its per-pilot
+floor ratchet and correctly keeps the dependency.
+
+`gatectl validate` immediately failed with 20 `write_paths` overlaps between TC-908 and TC-909:
+`docs/DECISION_LOG.md` plus 19 `tests/infra/test_build_chunks*.py` / `test_ingest*.py` files.
+Both cards legitimately declare these same ingestion-pipeline test files in their own
+`write_paths` - TC-908 because its credential-boundary fix changes how `build_chunks.py` and
+`ingest.py` are invoked and tested, TC-909 because re-indexing 13 libraries through the same
+ingestion pipeline touches the identical test suite. This is exactly the race `_overlap_problems`
+exists to catch regardless of whether a *content* dependency exists: two cards touching the same
+test files concurrently, with no ordering edge between them, could both be in flight and collide.
+
+Restored `TC-909` to TC-908's `depends_on` (back to `[TC-906, TC-907, TC-909, TC-910]`). TC-908
+will wait behind TC-909 on the graph, but this is a file-level ordering requirement, not a
+content dependency - distinct from TC-885's case, and the two should not be conflated again.
