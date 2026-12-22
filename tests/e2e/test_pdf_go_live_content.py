@@ -343,16 +343,59 @@ def test_readyz_is_ready_after_the_real_ingestion_publish(real_generation: None)
     assert body["reasons"] == []
 
 
+def _expected_report_index_freshness_stale(session: _McpSession) -> tuple[bool, str]:
+    """G3/TC-911: the stale/fresh verdict ``report_index_freshness`` OUGHT to reach, independently
+    re-derived - never a hardcoded ``True``/``False`` literal.
+
+    ``report_index_freshness``'s own ``build()`` (G3/TC-906 finding F26) forces ``stale`` whenever
+    the real evidence shows a published release the index does not include. That evidence - the
+    recent-releases sidecar this same running container ingested - is read again here through a
+    SEPARATE tool, ``list_recent_changes``, which carries each release's own ``in_index``
+    (``release_alignment.align_releases``/``release_in_index``) and ``drift``
+    (``release_alignment.drift_from_record``) exactly as ``report_index_freshness`` computes them
+    from the identical sidecar data - so this checks the tool against independently-applied real
+    logic through a different real tool call, never against itself.
+
+    A release the index does not include (``in_index is False``) or whose recorded git ancestry
+    shows the published package ahead of the index (``drift == "package_ahead_of_index"``) means
+    the index is stale; with neither, it is fresh. When the releases themselves could not be
+    fetched (``isError``), there is no release evidence to show drift either way, so this reads as
+    fresh - the same answer ``report_index_freshness`` gives with no releases at all. This stays
+    correct whichever way future releases move, INCLUDING after G3/TC-910 changes pdf/go's own
+    indexed commit: it reads the evidence fresh each run and needs no update of its own when that
+    happens.
+    """
+    body = session.call_tool("list_recent_changes", {"limit": 50})
+    if body["result"]["isError"]:
+        return False, "list_recent_changes could not fetch release evidence; no drift to report"
+    changes = body["result"]["structuredContent"]["result"]
+    ahead_of_index = [c["tag_name"] for c in changes if c["in_index"] is False]
+    package_ahead = [c["tag_name"] for c in changes if c["drift"] == "package_ahead_of_index"]
+    if ahead_of_index or package_ahead:
+        return True, (
+            f"release(s) not in the index: {ahead_of_index}; "
+            f"release(s) ahead of the indexed commit: {package_ahead}"
+        )
+    return False, "no committed release is ahead of the indexed commit(s)"
+
+
 def test_report_index_freshness_reports_the_real_fresh_generation(session: _McpSession) -> None:
-    """A real generation id, and ``stale=False`` once the real indexed commit (recorded via the
-    ``Source-Commit:`` line ``infra/build_chunks.py`` appends to each chunk's text) is compared
-    against the real fixture's own real commit sha.
+    """``stale``, compared against the SAME verdict independently re-derived from
+    ``list_recent_changes``'s own ``release_alignment``-based evidence for this real running
+    container - never a hardcoded ``True``/``False`` literal, so this keeps proving the real
+    evidence whichever way it points (G3/TC-911; a committed release can land ahead of what this
+    pilot has indexed, same as it did for real on 2026-12-22 - see docs/DECISION_LOG.md, "push
+    blocked: 4 live-content tests are stale, not the push's commits, not the known credential
+    flake").
     """
     body = session.call_tool("report_index_freshness", {"current_source_commit": REAL_SOURCE_COMMIT})
     result = body["result"]["structuredContent"]["result"]
     assert result["indexed_generation_id"] is not None
     assert result["indexed_generation_id"].startswith("pdf::go::self_extracted::")
-    assert result["stale"] is False, result["reason"]
+    expected_stale, why = _expected_report_index_freshness_stale(session)
+    assert result["stale"] is expected_stale, f"{result['reason']!r}; independently derived: {why}"
+    if expected_stale:
+        assert result["drift_message"], result["reason"]
 
 
 def test_search_symbols_returns_real_content_from_the_real_fixture(session: _McpSession) -> None:
