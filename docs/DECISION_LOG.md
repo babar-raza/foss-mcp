@@ -5579,3 +5579,39 @@ whole directory, precisely so this card's own checks never again absorb unrelate
 side effect of closing one coverage gap. Reproduced both ways before changing it: the narrower command still
 passes cleanly unmutated (105/105) and still fails correctly (`pdf_go.json is 161723 bytes, not under 100000`)
 with the card's own falsifier applied.
+
+## 2026-12-22 — a second rework commit made the falsifier vacuous again, for a different, structural reason;
+## fixed by squashing, not by editing the mutate script
+
+The rework-3 worker (commit 65494221, fixing the `install_served_version` regression above) reported its
+own fix correct, and independently it was: both named regression tests passed, the full checks command
+exited 0 twice. Re-running `gatectl review` anyway (never trusting a worker's own claim) found `scope: ok`
+but `verdict: VACUOUS CHECKS` again - a different cause than the first time. `negative_control.mutate` runs
+`git show --format= HEAD -- <paths>`: HEAD's OWN single-commit diff, reversed. That assumption - "HEAD alone
+is the card's whole fix" - holds for a card reviewed after exactly one worker commit, which is what every
+card's `inputs` field already asks for ("One commit... report once"). It breaks the moment a SECOND rework
+commit lands on top, because `65494221` on its own only touches the two sidecar files added this round, not
+the embeddings/verified_examples files the byte-budget falsifier depends on - reversing it trivially changes
+nothing byte-budget-relevant.
+
+Checked the wrong generalization first, by hand, before touching anything: redefining the mutate script to
+diff from `git merge-base main HEAD` (the whole branch's cumulative, not just HEAD) reverses too far - all the
+way past the point this card's own re-index ever introduced the oversized cache, back to the ORIGINAL
+pre-TC-910 content, which was never oversized (53,897 bytes, confirmed by direct measurement) and so passes
+the byte-budget assertion vacuously for the opposite reason. Did not make this change.
+
+Fixed the right way instead: squashed the two worker commits (the content fix and the sidecar fix) into one,
+on a fresh branch from the same pre-content-fix base, re-merging current main and applying both saved diffs
+together under `FOSS_MCP_WORKER=TC-910` (so commit-guard still checked write_paths). Confirmed `git diff`
+between the old two-commit tip and the new single-commit tip is empty (byte-identical tree - no content
+changed, only history). Reproduced by hand again: the new HEAD's own diff now covers
+`infra/demo-manifests`, `tests/fixtures/verified_examples` and `infra/demo-inputs`; reversing it and running
+`tests/infra/test_verification_cache_committed.py` alone fails exactly as before
+(`pdf_go.json is 161723 bytes, not under 100000`). `worker/TC-910` now points at this squashed commit.
+Re-review pending.
+
+Standing lesson for every future card with more than one worker-visible rework commit: a `negative_control`
+mutate script that reads literal `HEAD` implicitly assumes the card's entire fix is one commit, matching the
+`inputs` guidance every card already carries. When a rework adds a second commit, squash before the next
+review rather than widening the mutate script's own diff range - widening it risks reversing past the bug's
+origin entirely, as it did here.
