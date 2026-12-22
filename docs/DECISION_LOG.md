@@ -5679,3 +5679,25 @@ agree to within one container's run, asserting they differ is never satisfiable,
 every time regardless of what GitHub reports. Verified by hand: applied the mutation, ran
 `tests/e2e/test_pdf_net_live_content.py`'s freshness test alone, it failed with `assert False is
 not False` as expected; reverted cleanly. Re-dispatch pending.
+
+## 2026-12-23 — TC-910 and TC-911 both legitimately own test_pdf_go_live_content.py; ordered by a dependency edge instead of splitting the file
+
+`gatectl validate` failed: "TC-910 and TC-911 both claim overlapping write_paths
+(tests/e2e/test_pdf_go_live_content.py / tests/e2e/test_pdf_go_live_content.py)".
+Read `ops/gatecli.py::_overlap_problems` directly: it flags any shared write_path between two
+cards unless they are dependency-ordered (`b in ancestors(a)` or vice versa) or one is
+superseded - by design, two cards that could be in flight at the same time must never claim the
+same path, because nothing stops them racing.
+
+Both cards declaring this file is correct, not an authoring mistake: TC-910 already owns the
+file's fixture-matching constants (REAL_SOURCE_COMMIT etc., its own re-index closeout); TC-911's
+card text explicitly says so and limits itself to the one stale `stale is False` assertion. Since
+TC-910's own worker commits already touch other content in this same file's sibling fixtures and
+TC-910 is closer to landing (falsifier now has real teeth, one small dispatched fix away from a
+clean review), the correct resolution is to order them rather than carve the file in two: added
+`TC-910` to TC-911's `depends_on`. This matches `_overlap_problems`'s own documented escape hatch
+("Two cards ordered by a dependency edge can never race") and reflects reality - whichever lands
+second would have to rebase on the other's change to this file regardless, so ordering it
+explicitly costs nothing. Consequence accepted deliberately: TC-911 cannot be `accept`ed until
+TC-910 is, per `cmd_accept`'s "card was the deterministic next card" condition - acceptable since
+TC-910 is already the nearer-term card.
