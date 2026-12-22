@@ -5462,3 +5462,40 @@ still running in the background - wait for its completion notification
 first.** This is the same class of risk as the existing "never hand-write
 `project/state.yaml`" rule: the tool is the sole writer, but reading its
 output mid-write is just as unsafe as writing by hand.
+
+## 2026-12-22 — push blocked: 4 live-content tests are stale, not the push's commits, not the known credential flake
+
+`git push origin main` (9 commits, the delivery-plan wiring and the TC-910 rework-2 dispatch) ran the full
+pre-push `scripts/ci_check.sh`. `lint`/`format`/`typecheck`/`gatectl` all passed; `pytest` failed on exactly 4
+tests, all the same function: `test_report_index_freshness_reports_the_real_fresh_generation` in
+`tests/e2e/test_cells_rust_live_content.py`, `test_pdf_go_live_content.py`, `test_pdf_java_live_content.py`,
+`test_pdf_net_live_content.py`. Each asserts `stale is False` and got `stale is True`, reason "index matches the
+current source commit; but the latest release is ahead of this index (see drift_message)".
+
+Not pushed with `--no-verify` - stopped per standing instruction. Diagnosed before reporting, not assumed:
+
+- **Not caused by this push.** None of the 9 commits touch any of these 4 pilots, their config, or their
+  `infra/demo-manifests/recent_releases_*.json` sidecars. Those sidecars were last committed `6053716b`
+  (2026-11-09, TC-727's doc-suffix re-ingest) - over six weeks before today.
+- **Not the 2026-11-30 credential-expiry flake.** That one was a `git fetch` failure
+  (`remote: Invalid username or token...`) on ~25 different Go/Rust/Java/TypeScript/C++ live-clone fixtures. This
+  is a plain `AssertionError` on 4 specific `report_index_freshness` calls, no network error, no git fetch
+  involved.
+- **The tool is behaving exactly as designed.** `src/foss_mcp/mcp/tools/report_index_freshness.py`'s `build()`
+  helper has a deliberate rule from `G3/TC-906` (finding F26): "never 'fresh' beside a published release that is
+  ahead of the index" - if the evidence says `package_ahead_of_index is True`, the state is forced to `stale`
+  regardless of commit match, with exactly the reason text these 4 tests are failing on. So `report_index_freshness`
+  is correctly disclosing that these 4 pilots' already-committed `recent_releases_*` data records a newer upstream
+  release than what each pilot has indexed - consistent with the project's own 2026-11-26 policy ("lagging indexes
+  are disclosed, not re-pinned", TC-884).
+- **The tests are what's stale, not the product.** All 4 were written assuming no drift existed for their pilot at
+  the time; TC-906 (landed since) correctly changed the tool's behavior for any pilot that has drifted since, and
+  these 4 have. The fix is a small test/fixture update (exempt or rewrite the 4 assertions for pilots TC-906 applies
+  to), not a product change and not a re-index - cells/rust, pdf/java, pdf/net are out of scope for the 2026-12-31
+  delivery entirely, and pdf/go's own re-index is already running as TC-910's rework 2.
+
+Reported to the operator rather than fixed here: editing test assertions is product code, outside what this
+session's supervisor role writes directly, and it affects `scripts/ci_check.sh` generally - it belongs in
+tomorrow's (Wed 23) "repair the final check" work in `docs/DELIVERY_2026-12-31.md`, alongside the falsifier rule
+and the timeout fix, not folded into tonight's docs-only push. Main was not pushed; it still carries only the
+already-committed local commits, unchanged by this attempt.
