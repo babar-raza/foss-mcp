@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "card": "TC-911",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-12-22T23:03:56Z",
+  "base_rev": "a18f53cc5e613804d495345f00c28bf184ca4ec4",
+  "head_rev": "7def3e2de0255fe05f6877ded611f440d47afe07",
+  "card_sha256": "61c51e0607a022f199b9e1654e71689c7f95767dfe2622a9fa280be51a189335",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "tests/e2e/test_cells_rust_live_content.py",
+      "tests/e2e/test_pdf_go_live_content.py",
+      "tests/e2e/test_pdf_java_live_content.py",
+      "tests/e2e/test_pdf_net_live_content.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/e2e/test_cells_rust_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation tests/e2e/test_pdf_go_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation tests/e2e/test_pdf_java_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation tests/e2e/test_pdf_net_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 192.648,
+          "stdout_sha256": "c4b808d34f4db00b333696dec1f3a43a2887d8bfe0cb7af07a3cb98ff43a7830",
+          "tests": 4,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/e2e/test_cells_rust_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation tests/e2e/test_pdf_go_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation tests/e2e/test_pdf_java_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation tests/e2e/test_pdf_net_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 191.851,
+          "stdout_sha256": "c4b808d34f4db00b333696dec1f3a43a2887d8bfe0cb7af07a3cb98ff43a7830",
+          "tests": 4,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import pathlib; q = chr(34); old = 'assert result[' + q + 'stale' + q + '] is expected_stale'; new = 'assert result[' + q + 'stale' + q + '] is not expected_stale'; files = ['tests/e2e/test_cells_rust_live_content.py', 'tests/e2e/test_pdf_go_live_content.py', 'tests/e2e/test_pdf_java_live_content.py', 'tests/e2e/test_pdf_net_live_content.py']; texts = {f: pathlib.Path(f).read_text(encoding='utf-8') for f in files}; assert all(old in t for t in texts.values()), 'expected line missing in one of the four files - the fix is missing or reworded'; [pathlib.Path(f).write_text(t.replace(old, new, 1), encoding='utf-8') for f, t in texts.items()]\"\n",
+    "patch_sha256": "aa5d02b27d045ca1620b9c1f2c79bdcc017034ccf03de1a09b198d0f1e5b4e44",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M tests/e2e/test_cells_rust_live_content.py",
+      "M tests/e2e/test_pdf_go_live_content.py",
+      "M tests/e2e/test_pdf_java_live_content.py",
+      "M tests/e2e/test_pdf_net_live_content.py",
+      "?? .junit-0.xml"
+    ]
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}

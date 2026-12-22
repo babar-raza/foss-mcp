@@ -1,0 +1,124 @@
+
+===== CLEAN RUN 1 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/e2e/test_cells_rust_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation tests/e2e/test_pdf_go_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation tests/e2e/test_pdf_java_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation tests/e2e/test_pdf_net_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-7geexnqc\.junit-0.xml"
+--- stdout ---
+....                                                                     [100%]
+
+--- stderr ---
+
+
+===== CLEAN RUN 2 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/e2e/test_cells_rust_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation tests/e2e/test_pdf_go_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation tests/e2e/test_pdf_java_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation tests/e2e/test_pdf_net_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-7geexnqc\.junit-0.xml"
+--- stdout ---
+....                                                                     [100%]
+
+--- stderr ---
+
+
+===== NEGATIVE CONTROL (checks MUST now fail) =====
+mutated: M tests/e2e/test_cells_rust_live_content.py, M tests/e2e/test_pdf_go_live_content.py, M tests/e2e/test_pdf_java_live_content.py, M tests/e2e/test_pdf_net_live_content.py, ?? .junit-0.xml
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/e2e/test_cells_rust_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation tests/e2e/test_pdf_go_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation tests/e2e/test_pdf_java_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation tests/e2e/test_pdf_net_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-7geexnqc\.junit-0.xml"
+--- stdout ---
+FFFF                                                                     [100%]
+================================== FAILURES ===================================
+________ test_report_index_freshness_reports_the_real_fresh_generation ________
+
+session = <tests.e2e.test_cells_rust_live_content._McpSession object at 0x00000209F2FAB770>
+
+    def test_report_index_freshness_reports_the_real_fresh_generation(session: _McpSession) -> None:
+        """``stale``, compared against the SAME verdict independently re-derived from
+        ``list_recent_changes``'s own ``release_alignment``-based evidence for this real running
+        container - never a hardcoded ``True``/``False`` literal, so this keeps proving the real
+        evidence whichever way it points (G3/TC-911; a committed release can land ahead of what this
+        pilot has indexed, same as it did for real on 2026-12-22 - see docs/DECISION_LOG.md, "push
+        blocked: 4 live-content tests are stale, not the push's commits, not the known credential
+        flake").
+        """
+        body = session.call_tool("report_index_freshness", {"current_source_commit": REAL_SOURCE_COMMIT})
+        result = body["result"]["structuredContent"]["result"]
+        assert result["indexed_generation_id"] is not None
+        assert result["indexed_generation_id"].startswith("cells::rust::self_extracted::")
+        expected_stale, why = _expected_report_index_freshness_stale(session)
+>       assert result["stale"] is not expected_stale, f"{result['reason']!r}; independently derived: {why}"
+E       AssertionError: 'index matches the current source commit'; independently derived: list_recent_changes could not fetch release evidence; no drift to report
+E       assert False is not False
+
+tests\e2e\test_cells_rust_live_content.py:443: AssertionError
+________ test_report_index_freshness_reports_the_real_fresh_generation ________
+
+session = <tests.e2e.test_pdf_go_live_content._McpSession object at 0x00000209F2B6E900>
+
+    def test_report_index_freshness_reports_the_real_fresh_generation(session: _McpSession) -> None:
+        """``stale``, compared against the SAME verdict independently re-derived from
+        ``list_recent_changes``'s own ``release_alignment``-based evidence for this real running
+        container - never a hardcoded ``True``/``False`` literal, so this keeps proving the real
+        evidence whichever way it points (G3/TC-911; a committed release can land ahead of what this
+        pilot has indexed, same as it did for real on 2026-12-22 - see docs/DECISION_LOG.md, "push
+        blocked: 4 live-content tests are stale, not the push's commits, not the known credential
+        flake").
+        """
+        body = session.call_tool("report_index_freshness", {"current_source_commit": REAL_SOURCE_COMMIT})
+        result = body["result"]["structuredContent"]["result"]
+        assert result["indexed_generation_id"] is not None
+        assert result["indexed_generation_id"].startswith("pdf::go::self_extracted::")
+        expected_stale, why = _expected_report_index_freshness_stale(session)
+>       assert result["stale"] is not expected_stale, f"{result['reason']!r}; independently derived: {why}"
+E       AssertionError: 'index matches the current source commit'; independently derived: list_recent_changes could not fetch release evidence; no drift to report
+E       assert False is not False
+
+tests\e2e\test_pdf_go_live_content.py:396: AssertionError
+________ test_report_index_freshness_reports_the_real_fresh_generation ________
+
+session = <tests.e2e.test_pdf_java_live_content._McpSession object at 0x00000209F2B6EBA0>
+
+    def test_report_index_freshness_reports_the_real_fresh_generation(session: _McpSession) -> None:
+        """``stale``, compared against the SAME verdict independently re-derived from
+        ``list_recent_changes``'s own ``release_alignment``-based evidence for this real running
+        container - never a hardcoded ``True``/``False`` literal, so this keeps proving the real
+        evidence whichever way it points (G3/TC-911; a committed release can land ahead of what this
+        pilot has indexed, same as it did for real on 2026-12-22 - see docs/DECISION_LOG.md, "push
+        blocked: 4 live-content tests are stale, not the push's commits, not the known credential
+        flake").
+        """
+        body = session.call_tool("report_index_freshness", {"current_source_commit": REAL_SOURCE_COMMIT})
+        result = body["result"]["structuredContent"]["result"]
+        assert result["indexed_generation_id"] is not None
+        assert result["indexed_generation_id"].startswith("pdf::java::self_extracted::")
+        expected_stale, why = _expected_report_index_freshness_stale(session)
+>       assert result["stale"] is not expected_stale, f"{result['reason']!r}; independently derived: {why}"
+E       AssertionError: 'index matches the current source commit'; independently derived: list_recent_changes could not fetch release evidence; no drift to report
+E       assert False is not False
+
+tests\e2e\test_pdf_java_live_content.py:372: AssertionError
+________ test_report_index_freshness_reports_the_real_fresh_generation ________
+
+session = <tests.e2e.test_pdf_net_live_content._McpSession object at 0x00000209F2FABE00>
+
+    def test_report_index_freshness_reports_the_real_fresh_generation(session: _McpSession) -> None:
+        """``stale``, compared against the SAME verdict independently re-derived from
+        ``list_recent_changes``'s own ``release_alignment``-based evidence for this real running
+        container - never a hardcoded ``True``/``False`` literal, so this keeps proving the real
+        evidence whichever way it points (G3/TC-911; a committed release can land ahead of what this
+        pilot has indexed, same as it did for real on 2026-12-22 - see docs/DECISION_LOG.md, "push
+        blocked: 4 live-content tests are stale, not the push's commits, not the known credential
+        flake"), never the pre-ingestion answer ("never published"/``stale=True``) every prior
+        audit-era container gave.
+        """
+        body = session.call_tool("report_index_freshness", {"current_source_commit": REAL_SOURCE_COMMIT})
+        result = body["result"]["structuredContent"]["result"]
+        assert result["indexed_generation_id"] is not None
+        assert result["indexed_generation_id"].startswith("pdf::net::self_extracted::")
+        expected_stale, why = _expected_report_index_freshness_stale(session)
+>       assert result["stale"] is not expected_stale, f"{result['reason']!r}; independently derived: {why}"
+E       AssertionError: 'index matches the current source commit'; independently derived: list_recent_changes could not fetch release evidence; no drift to report
+E       assert False is not False
+
+tests\e2e\test_pdf_net_live_content.py:349: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/e2e/test_cells_rust_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation
+FAILED tests/e2e/test_pdf_go_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation
+FAILED tests/e2e/test_pdf_java_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation
+FAILED tests/e2e/test_pdf_net_live_content.py::test_report_index_freshness_reports_the_real_fresh_generation
+
+--- stderr ---
+
