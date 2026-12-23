@@ -6010,3 +6010,32 @@ immediately without waiting on a parked card, and is the SAFER order regardless:
 GitHub token into the container that runs upstream code until TC-908 lands, so any further
 TC-909 regeneration work is safer done after TC-908's fix, not before it. TC-885's dependency on
 TC-909 is left exactly as it is (still a real content dependency, unaffected by this reversal).
+
+## 2026-12-23 — TC-908 dispatched; the findings card is authored as TC-913, scoped to RD4-007/008/011/012 only
+
+With TC-909 parked and the dependency reversed, `gatectl next` names TC-908; it is dispatched
+(attempt 1, worktree `C:/Users/babar/foss-mcp-worktrees/TC-908`, branch `worker/TC-908`) per the
+delivery plan's Wed-23 row.
+
+In parallel, per the same row ("Write and start the findings card, beside TC-908 | It is
+dispatched, with no shared write_paths"), the findings card is authored as **TC-913** (not
+TC-912: that id was used, then fully retired with zero commits, earlier today - see the "TC-912
+retired before any commit" entry above; reusing a just-retired id for unrelated work would make
+this log confusing to grep later). It covers RD4-007 (pdf/java Maven freshness drift), RD4-008
+(cells/net, cells/python, pdf/net compatibility-metadata mismatch), RD4-011 (pdf/typescript,
+tex/python missing AGPL notice) and RD4-012 (cells/net, cells/java, cells/cpp, cells/rust
+"encrypt workbook" mislabelled exact), plus a verify-only check of TC-910's report that
+get_product_reference's cells/go upgrade advice is stale against the new v26.12.0 index.
+
+The delivery plan's own findings-card description also names RD2-203 and RD2-255. Deliberately
+left OUT of TC-913's scope: both are find_examples coverage/matching gaps that TC-885's round-2
+ledger-closure sweep already owns by its own existing instructions ("re-verify every row still
+OPEN... dispositioning it if the evidence now supports it"), and TC-885's write_paths already
+claim `docs/ROUND2_REVIEW.md`, `tests/fixtures/round2_recorded_batch.json` and
+`tests/audit/probes/*` wholesale. Giving TC-913 those same paths for RD2-203/255 would race two
+cards over the same ledger files for no benefit - TC-885 already has the mandate and the write
+access. TC-913's write_paths therefore hold no ledger/probe files at all, only
+`docs/ROUND4_REVIEW.md` (RD4-only) plus the production tool files each finding actually lives in
+(`get_product_reference.py`, `report_index_freshness.py`, `lookup.py`,
+`infra/fetch_product_reference.py`) - none of which TC-908 or TC-885 claim, so no overlap edge
+against either was needed; `gatectl validate` confirms this before the card is dispatched.
