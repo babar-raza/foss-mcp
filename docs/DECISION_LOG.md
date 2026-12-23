@@ -6557,3 +6557,34 @@ Neither failure is the 30 November credential flake, neither touches TC-914's or
 write_paths, and both pre-date this session's work (confirmed: neither file was touched by
 TC-908, TC-913, TC-914, or TC-915). Logged here, with `docs/DELIVERY_2026-12-31.md`'s schedule,
 so the second sweep (on the final image's commit) has a baseline to compare against.
+
+## 2026-12-23 — push attempt 4 blocked by a real ledger-completeness gap; nothing was pushed; TC-917 authored
+
+Push attempt 4 (`git push origin HEAD:main`, 5h10m ceiling, full hook, no `--no-verify`, no force)
+ran the whole pre-push hook on `push-main` worktree's tip (resynced to `4a15de08`, `gatectl validate`
+clean beforehand). lint/format/typecheck/gatectl all passed; pytest reached 100% collection and
+failed exactly one test:
+`tests/deploy/test_review4_ledger.py::test_every_closed_row_has_a_replay_and_no_open_row_has_one`
+- `assert set(CLOSED) == set(REPLAYS)`, extra items in the left (CLOSED) set: `RD4-011`, `RD4-012`,
+`RD4-007`, `RD4-008`. `scripts/ci_check.sh` correctly reported `pytest: failure` and the hook refused
+the push (`pre-push: scripts/ci_check.sh failed - push blocked`); git itself then reported
+`error: failed to push some refs` - confirmed nothing landed on `origin/main`.
+
+**Diagnosed, not assumed**: `CLOSED` is every `docs/ROUND4_REVIEW.md` row whose `Status` is not
+`OPEN`; `REPLAYS` is the hand-written dict of `_replay_fNN` functions this test file keeps, one per
+closed row, each asking the real in-process server to confirm the row's fix still holds. TC-913
+(accepted and integrated earlier today) correctly marked rows RD4-007, RD4-008, RD4-011 and RD4-012
+`FIXED` in `docs/ROUND4_REVIEW.md` - its own write_paths included that file but never
+`tests/deploy/test_review4_ledger.py`, so TC-913's own check (and the related-tests sweep run at its
+review) never executed this file, and the gap between "row marked closed" and "row has a replay"
+was never caught until the full suite ran for the first time tonight. This is a real, confirmed
+completeness gap from TC-913's integration - not a flake, not an environment issue, and not
+anything TC-914/915/916 touched.
+
+**Action**: authored TC-917 (depends_on TC-913) to write the four missing `_replay_fNN` functions -
+one per row, each exercising the real fix TC-913 made (pdf/java registry-freshness recheck;
+cells/net|cells/python|pdf/net compatibility recheck; pdf/typescript|tex/python third-party-notices
+licence text; the four cells pilots' "encrypt workbook" match-degradation in `lookup.py`) - and add
+them to `REPLAYS`. TC-909 was ordered after TC-917 (same convention as TC-915/TC-916: TC-909 stays
+parked and depends on every active card that shares its write_paths). The push will be retried once
+TC-917 is accepted and integrated.
