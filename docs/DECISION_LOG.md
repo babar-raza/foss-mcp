@@ -6340,3 +6340,20 @@ files - `test_freshness_registry_recheck_rd4_007.py`, `test_get_product_referenc
 `test_get_product_reference_license_notice_completeness_rd4_011.py`,
 `test_exact_label_related_word_only_rd4_012.py` - run together: 139 tests, 0 failures. `ruff check`
 and `ruff format --check` clean on every touched file.
+
+## 2026-12-23 — TC-914's own second check had a wrong literal substring, found on its first real review run
+
+After fixing the first vacuous-check bug (recorded above, "TC-914 authored"), this card was never
+actually re-reviewed before today - `gatectl review TC-914` had not been run since that fix. The
+first real run found a second, separate authoring bug in the same check: it searched collection
+output for the literal substring `' 56 deselected'` (the standard pytest short-summary phrasing,
+e.g. `21 passed, 56 deselected in 1.23s`), but this project's own conftest replaces that summary
+with a custom line, `'56 live test(s) deselected; set FOSS_MCP_NETWORK_TESTS=1 to run them'` -
+which never contains `' 56 deselected'` as a substring (the words `live test(s)` sit between `56`
+and `deselected`). The check therefore failed deterministically regardless of whether the real
+gating was present or correct, on every run, including the worker's own.
+
+Fixed by matching the real observed string, `'56 live test(s) deselected'`, confirmed directly
+(not assumed) by running the collection command by hand first and reading its actual stdout.
+Re-running `gatectl review TC-914` after this fix is how the gating itself gets its first genuine
+pass/fail verdict.
