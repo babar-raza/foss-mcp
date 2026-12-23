@@ -108,10 +108,15 @@ requires:
 - python
 network: true
 negative_control:
-  mutate: 'python -X utf8 -c "import subprocess; paths = [''scripts/refresh/refreshlib/prepare.py'']; patch = subprocess.run([''git'', ''diff'', ''670304c5'', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''scripts/refresh/refreshlib/prepare.py'', ''infra/demo-manifests/product_reference_pdf_java.json'', ''infra/demo-manifests/product_reference_cells_net.json'', ''infra/demo-manifests/product_reference_cells_python.json'', ''infra/demo-manifests/product_reference_pdf_net.json'', ''infra/demo-manifests/product_reference_pdf_typescript.json'', ''infra/demo-manifests/product_reference_tex_python.json'']; patch = subprocess.run([''git'', ''diff'', ''670304c5'', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
 
     '
-  rationale: Reverses the flag wiring in prepare.py; a fresh regeneration through this path would stop passing the registry-recheck flags, which the promoted rows' replays depend on.
+  rationale: Reverses the flag wiring in prepare.py AND the six regenerated sidecars. The replay
+    tests read the sidecars'' own already-committed JSON content directly, not a live re-run of the
+    registry fetch, so reverting prepare.py alone leaves the served data (and the replays) untouched
+    - this card's first review found that gap vacuous for exactly this reason. Reverting the sidecars
+    too makes the real registry_recheck_served_version/published_compatibility/font-notice data
+    disappear, which the promoted rows' replays correctly then fail to find.
 evidence:
 - evidence/build/G3/TC-918/receipt.json
 closeout:
