@@ -72,7 +72,7 @@ requires:
 - python
 network: true
 negative_control:
-  mutate: 'python -X utf8 -c "import subprocess; paths = [''scripts/release/regenerate_local.py'', ''infra'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''scripts/release/regenerate_local.py'', ''infra'']; patch = subprocess.run([''git'', ''diff'', ''d9a8b141d6033644a89d7514bb2df9f122a9377e'', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''no change in the production paths since before this card started - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
 
     '
   rationale: Restores the single credentialed container; the credential probe test must fail.

@@ -6126,3 +6126,31 @@ rework attempt 2 dispatched with a numbered defect list naming each file, its fa
 the exact repointing already done for `test_helm_verifier_fields.py`'s `_build_chunks_tokens`
 (`initContainers[0]`) as the precedent to follow - a worker's characterization of blast radius is
 not evidence either, same as its claim that checks passed.
+
+## 2026-12-23 — TC-908's negative control went inert at rework attempt 2: a `git show HEAD` reversal only ever works on the commit it was written against
+
+Rework attempt 2 (worker commit `0565bc74`, on top of attempt 1's `07d64f18`) passed both clean
+runs at `855` tests, zero failures, exactly matching `min_tests` - but `gatectl review` returned
+`verdict: negative-control patch did not apply`. Root cause was in the card, not the worker's
+fix: TC-908's `negative_control.mutate` reconstructed "the fix" via
+`git show --format= HEAD -- scripts/release/regenerate_local.py infra`, which is the diff
+introduced by the SINGLE commit named `HEAD` - correct when the whole fix is one commit (true at
+attempt 1), but empty once a second commit lands on top that does not itself touch those paths
+(true at attempt 2, which touched only test files). The assertion inside the mutate script
+(`patch.strip()` must be non-empty) then correctly refused to pretend a fix was present, and
+exited non-zero - `gateverify.py`'s own `do_verify` docstring already names this exact failure
+mode ("many falsifiers were written as `git show HEAD` reversals, which only ever worked on the
+day the card was reviewed - a later commit on top makes them inert forever"), written for
+`cmd_gate_exit`'s `falsifier_fallback` rule (2026-12-23, above) - but that fallback is deliberately
+scoped to gate-exit only, for a card already accepted once before; TC-908 was never accepted, so
+invoking it here would have been exactly the misuse that rule's own docstring warns against, not
+a legitimate use.
+
+The real fix is in the card: `mutate` now does `git diff d9a8b141d6033644a89d7514bb2df9f122a9377e
+HEAD -- scripts/release/regenerate_local.py infra` - `d9a8b141` is TC-908's true pre-work base (the
+commit main was at when TC-908 was first dispatched, confirmed a real ancestor of both `07d64f18`
+and `0565bc74` via `merge-base --is-ancestor`), so the diff always covers the full accumulated fix
+regardless of how many commits span it, and stays correct through any future rework on this card
+without needing another edit. Verified directly before re-running review: the new command
+produces a non-empty 51841-byte patch and reverse-applies cleanly against the current worktree,
+restoring the pre-TC-908 single-container state the probe test must then fail against.
