@@ -442,7 +442,7 @@ requires:
 - python
 network: true
 negative_control:
-  mutate: 'python -X utf8 -c "import subprocess; paths = [''infra/demo-manifests'', ''tests/fixtures/verified_examples'', ''infra/demo-inputs'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''infra/demo-manifests'', ''tests/fixtures/verified_examples'', ''infra/demo-inputs'']; patch = subprocess.run([''git'', ''diff'', ''31cdced2'', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
 
     '
   rationale: Reverse-applies the worker's own data changes; the new query tests and the per-pilot count tests must then fail.
