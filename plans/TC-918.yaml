@@ -1,0 +1,113 @@
+id: TC-918
+gate: G3
+lane: storage-retrieval
+purpose: 'MAKE RD4-007/RD4-008/RD4-011 ACTUALLY FIXED IN WHAT IS SERVED, not just in code. TC-917
+  found and the operator-reviewed diagnosis confirmed (docs/DECISION_LOG.md, "push attempt 4..."
+  and the follow-up entry correcting RD4-007/008/011 to OPEN) that TC-913''s registry-recheck
+  (`infra/fetch_product_reference.py`''s `recheck_registry`, line ~521) is wired ONLY behind CLI
+  flags (`--registry-ecosystem`/`--registry-coordinate`) that no real caller ever passes, and that
+  the third-party-notices fetch (already wired into real callers) was never re-run for the two
+  sidecars RD4-011 names. This card does the real, minimum-blast-radius fix:
+  1. Wire `--registry-ecosystem`/`--registry-coordinate` into `scripts/refresh/refreshlib/prepare.py`''s
+     `repin` command construction (around line 754-764, the `fetch_product_reference.py` step) -
+     NOT `scripts/refresh/refreshlib/onboard.py`''s Helm-ingestion-job command (that one renders into
+     the production Helm chart for every pilot on every real cluster ingest, has a much larger test
+     footprint - test_helm_chart.py, test_helm_manifest_step.py, test_helm_pilots_match_compose.py,
+     test_helm_sidecar_gate.py - and generalizing it is explicitly OUT OF SCOPE for this card; see
+     ops/open_questions.jsonl OQ-030, already recorded and resolved as a deliberately deferred
+     follow-up, not a blocker). Read each pilot''s own `infra/demo-manifests/package_registry_<key>.json`
+     sidecar (28 pilots have one; cpp pilots do not) for its real `ecosystem`/`coordinate` fields -
+     confirmed already correct and verified, e.g. `package_registry_pdf_java.json` has
+     `{"ecosystem": "maven", "coordinate": "org.aspose:aspose-pdf-foss", ...}` - and pass them
+     through when that sidecar exists for the pilot being repinned; when it does not (cpp), pass
+     neither flag (recheck_registry already no-ops without both).
+  2. Using this now-wired `prepare.py` repin path (read `scripts/release/regenerate_local.py` or
+     whatever script already drives `prepare.py` for a one-off regeneration - do not invent a new
+     entrypoint), regenerate exactly these six sidecars for real, with real network reads to the
+     real registries and the real repositories (Maven Central for pdf/java, NuGet for cells/net
+     and pdf/net, PyPI for cells/python, GitHub for pdf/typescript and tex/python''s own
+     THIRD-PARTY-NOTICES/NOTICE/LICENSE-FONTS file): `infra/demo-manifests/product_reference_pdf_java.json`,
+     `product_reference_cells_net.json`, `product_reference_cells_python.json`,
+     `product_reference_pdf_net.json`, `product_reference_pdf_typescript.json`,
+     `product_reference_tex_python.json`. TC-908''s credential-isolation rule still applies: the
+     step that reads these registries/repositories uses credentials but runs no upstream code (no
+     README/sample execution, no compiler) - confirm this stays true for whatever path you drive,
+     and if it does not, stop and report rather than loosening TC-908''s isolation.
+  3. Verify, live, in-process (same style as test_review4_ledger.py''s `_ask`/`_reference`/`_text`
+     helpers), that `report_index_freshness`/`get_product_reference` for the four RD4-007/008
+     pilots now carry real `registry_recheck_served_version`/`published_compatibility` data (not
+     `None`), and that `get_product_reference(section=...)` for pdf/typescript and tex/python now
+     includes the real AGPL font-notice text RD4-011 describes. If any of the six sidecars still
+     does not carry what the row claims after a real regeneration attempt, STOP and report exactly
+     which one and why, rather than promoting its row anyway.
+  4. Only for whichever rows you confirmed genuinely hold: promote their Status back to FIXED in
+     docs/ROUND4_REVIEW.md with an honest Evidence column (the real regenerated sidecar''s
+     `fetched_at`/`checked_at`, not TC-913''s original claim), write a real `_replay_fNN` for each in
+     tests/deploy/test_review4_ledger.py (same pattern as TC-917''s RD4-012 replay) and add it to
+     REPLAYS. A row you cannot confirm live stays OPEN - do not promote on a partial result.
+  Do not touch src/foss_mcp/mcp/tools/lookup.py, RD4-012''s row, or RD4-012''s replay - TC-917
+  already closed that one correctly.'
+depends_on:
+- TC-917
+write_paths:
+- scripts/refresh/refreshlib/prepare.py
+- infra/demo-manifests/product_reference_pdf_java.json
+- infra/demo-manifests/product_reference_cells_net.json
+- infra/demo-manifests/product_reference_cells_python.json
+- infra/demo-manifests/product_reference_pdf_net.json
+- infra/demo-manifests/product_reference_pdf_typescript.json
+- infra/demo-manifests/product_reference_tex_python.json
+- docs/ROUND4_REVIEW.md
+- tests/deploy/test_review4_ledger.py
+- docs/DECISION_LOG.md
+satisfies:
+- REQ-G3-013
+- REQ-G3-015
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-12-23 — TC-913 worker execution: RD4-007/008/011/012 fixed; cells/go verified already correct'
+  sha256: 78adef5c100ca3a56a4ca8760f1600068febf0d09ac31239e0c17af9000904ee
+inputs:
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any
+  test/build run. No venv in the worktree: use
+  E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH =
+  worktree root, src and infra. This card needs real network access to real registries and GitHub
+  (read-only: nothing is published, nothing upstream is EXECUTED, only fetched/read). Other agents
+  and the operator''s jobs are running: at most -n 2 for this card''s own check. One commit with
+  FOSS_MCP_WORKER=TC-918; report once. Never print a credential value; if regenerating these
+  sidecars needs a credential (e.g. a GitHub token for rate limits), confirm it is supplied the
+  same isolated way TC-908 already established, never inline.'
+- 'READ FIRST: docs/ROUND4_REVIEW.md rows RD4-007/008/011 (and RD4-012 as the pattern TC-917 already
+  used, do not touch it); infra/fetch_product_reference.py''s `recheck_registry` and `build_sidecar`
+  in full; scripts/refresh/refreshlib/prepare.py''s repin path in full, and whatever script actually
+  drives it for a one-off regeneration (read scripts/release/regenerate_local.py first); all six
+  `package_registry_<key>.json` sidecars this card lists to confirm their real ecosystem/coordinate
+  before wiring anything.'
+actions:
+- Wire the registry-recheck flags into prepare.py's repin path, regenerate the six affected
+  sidecars for real, verify live, and promote only the rows that genuinely hold.
+checks:
+- command: '{python} -m pytest tests/deploy/test_review4_ledger.py tests/mcp/tools/test_freshness_registry_recheck_rd4_007.py
+    tests/mcp/tools/test_get_product_reference_compatibility_metadata_rd4_008.py tests/deploy/test_product_reference_sidecars_are_current.py
+    tests/infra/test_fetch_product_reference.py -v -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 1800
+  junitxml: true
+  proves:
+  - REQ-G3-013
+  - REQ-G3-015
+min_tests: 31
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''scripts/refresh/refreshlib/prepare.py'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverses the flag wiring in prepare.py; a fresh regeneration through this path would stop passing the registry-recheck flags, which the promoted rows' replays depend on.
+evidence:
+- evidence/build/G3/TC-918/receipt.json
+closeout:
+- Every row this card confirms live is promoted to FIXED with a real replay; any row it cannot
+  confirm stays honestly OPEN.
+recovery: Re-run from a clean tree.

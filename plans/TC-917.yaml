@@ -1,63 +1,51 @@
 id: TC-917
 gate: G3
 lane: storage-retrieval
-purpose: 'CLOSE A REAL LEDGER-COMPLETENESS GAP FROM TC-913''S INTEGRATION, found by the full
-  pre-push hook (push attempt 4, 2026-12-23), not by any card''s own check. tests/deploy/test_review4_ledger.py::test_every_closed_row_has_a_replay_and_no_open_row_has_one
-  asserts `set(CLOSED) == set(REPLAYS)`, where CLOSED is every docs/ROUND4_REVIEW.md row whose
-  Status is not OPEN and REPLAYS is the dict of `_replay_fNN` functions this test file hand-writes,
-  one per closed row, each asking the real in-process server (via `_ask`/`serve_stdio.build_stdio_server`
-  over the committed infra/demo-manifests, exactly like scripts/audit/replay.py) to confirm the row''s
-  fix still holds. It now fails: `Extra items in the left set: ''RD4-011'', ''RD4-012'', ''RD4-007'',
-  ''RD4-008''`. TC-913 (G3, accepted and integrated earlier today) correctly marked these four rows
-  FIXED in docs/ROUND4_REVIEW.md and its own write_paths did not include tests/deploy/test_review4_ledger.py
-  (only docs/ROUND4_REVIEW.md itself), so TC-913''s own check never ran this file and the gap was
-  never caught until the full suite did. This is a real completeness gap, not a false alarm: write
-  one `_replay_fNN` function per row, in the same style as the existing ones (`_replay_f06`
-  through `_replay_f26`, see the file for the exact helper signatures: `_ask`, `_reference`, `_text`,
-  `_defect`, `_carries`), each one actually exercising the real fix docs/ROUND4_REVIEW.md describes
-  for that row, then add all four to the `REPLAYS` dict so `test_a_closed_row_still_holds` covers
-  them and the completeness assertion passes again. The four rows and what each fix actually is
-  (read docs/ROUND4_REVIEW.md''s own rows RD4-007/RD4-008/RD4-011/RD4-012 in full before writing
-  anything - they carry their own evidence-file lists):
-  - RD4-007 (pdf/java install/freshness): `infra/fetch_product_reference.py`''s `recheck_registry`
-    (around line 521) now re-fetches the registry live rather than trusting a stale 24h-cached
-    sidecar, and `get_product_reference`/`report_index_freshness` prefer that live value. Replay:
-    call `report_index_freshness` for pdf/java and confirm the freshness report reflects a live
-    registry check, not a stale cached claim (model this on `_replay_f06`''s use of `_reference(pilot)["freshness"]`).
-  - RD4-008 (cells/net, cells/python, pdf/net compatibility): the same recheck also re-fetches the
-    published package''s own compatibility metadata (NuGet `.nuspec` target frameworks, or PyPI
-    `info.requires_python`) and `compatibility` serves that instead of the packaging manifest''s
-    claim. Replay: call `get_product_reference` with `section="compatibility"` for each of the three
-    pilots and confirm the served text is labelled with the published version and indexed commit,
-    not the raw packaging-manifest claim.
-  - RD4-011 (pdf/typescript, tex/python licence): `infra/fetch_product_reference.py` now fetches
-    the repository''s own THIRD-PARTY-NOTICES/NOTICE/LICENSE-FONTS file as `third_party_notices_document`
-    (line ~316/390/415) and `get_product_reference`''s `license` section appends that file''s
-    verbatim text via `_with_third_party_notice`. Replay: call `get_product_reference` with
-    `section="license"` (or the section the real tool actually exposes - check the tool''s section
-    names first, do not guess) for both pilots and confirm the AGPL font notice text is present in
-    the answer.
-  - RD4-012 (cells/net, cells/java, cells/cpp, cells/rust "encrypt workbook"): `src/foss_mcp/mcp/tools/lookup.py`''s
-    `_unsupported_words` (line ~254) now runs `_encryption_claim_unsupported` (line ~305), which
-    degrades a loose-tier `exact` match to `partial` with `unmatched_terms=("encrypt",)` when the
-    query names encryption but the candidate text does not. Replay: for each of the four pilots, ask
-    `lookup` (not `find_examples` - read lookup.py''s actual tool entry point first) a query naming
-    "encrypt workbook" (or whatever the real degraded case is - confirm from the fix description,
-    do not invent a query the fix does not actually cover) and confirm the match is `partial` with
-    `unmatched_terms` containing "encrypt", with the "No file-encryption API" limitation sentence
-    attached - AND confirm a candidate whose own text really does say "encrypt" is NOT degraded
-    (the row''s own evidence says this was verified; your replay should check the same thing, not
-    just the one degraded case).
-  Do not touch infra/fetch_product_reference.py, src/foss_mcp/mcp/tools/lookup.py, or
-  docs/ROUND4_REVIEW.md - TC-913''s fixes are correct and already accepted; this card only adds the
-  missing structural replay coverage. If, while writing a replay, you find the underlying fix does
-  NOT actually hold (the row was marked FIXED prematurely), stop and report rather than writing a
-  replay that passes by accident or by weakening what it checks.'
+purpose: 'CORRECT A FALSE "FIXED" CLAIM IN THE LEDGER, found while trying to close the ledger-completeness
+  gap push attempt 4 surfaced (2026-12-23). TC-917''s first dispatch (attempt 1, made no commit)
+  tried to write real replays for RD4-007/RD4-008/RD4-011/RD4-012 and found, by reading the real
+  current code and the real committed data rather than trusting docs/ROUND4_REVIEW.md''s prose,
+  that THREE of the four rows TC-913 marked FIXED are not actually fixed in what is served today:
+  - RD4-007/RD4-008 (pdf/java install/freshness; cells/net, cells/python, pdf/net compatibility):
+    `infra/fetch_product_reference.py`''s `recheck_registry` (line ~521) is only ever called from
+    `main()` (line ~660), gated behind `--registry-ecosystem`/`--registry-coordinate`. Grepping
+    every real caller in committed source (`scripts/refresh/refreshlib/onboard.py`,
+    `scripts/refresh/refreshlib/prepare.py`, `scripts/release/regenerate_local.py`, `ops/release.py`,
+    every `.sh`/`.ps1`/`.yaml`) - none passes those flags. It is only ever exercised by its own unit
+    tests (`tests/mcp/tools/test_freshness_registry_recheck_rd4_007.py`, which call
+    `fpr.recheck_registry(...)` directly). Confirmed: every `infra/demo-manifests/product_reference_*.json`
+    has `registry_recheck_served_version`, `registry_recheck_checked_at`, `published_compatibility`,
+    `published_compatibility_version` all `None`. `report_index_freshness`/`get_product_reference`
+    for pdf/java, cells/net, cells/python, pdf/net behave identically to before TC-913.
+  - RD4-011 (pdf/typescript, tex/python licence): `build_sidecar()`''s fetch of
+    `third_party_notices_document` (line ~386-394) IS wired into the real refresh callers, but the
+    two affected sidecars predate the fix and were never re-fetched:
+    `infra/demo-manifests/product_reference_pdf_typescript.json` (`fetched_at` 2026-11-13) and
+    `product_reference_tex_python.json` (`fetched_at` 2026-11-20) both lack the
+    `third_party_notices_document` key entirely. `get_product_reference(section="license")` for
+    both pilots today still ends in plain "MIT", no AGPL/font notice.
+  - RD4-012 (cells/net, cells/java, cells/cpp, cells/rust "encrypt workbook") IS confirmed real and
+    live: `lookup(query="encrypt workbook")` for all four pilots returns the real `WorkbookProtection`
+    symbol with `match_quality="partial"`, `unmatched_terms=["encrypt"]`, and the "No file-encryption
+    API" limitation, exactly matching `_encryption_claim_unsupported` (lookup.py line ~305); a real
+    non-degraded negative control (cells/python''s `xlsx_encryptor.encrypt_xlsx`, whose own text says
+    "encrypt") stays `exact`.
+  This card does the honest thing tonight, not the fast thing: write ONE real replay, for RD4-012
+  only (the row that genuinely holds), and correct docs/ROUND4_REVIEW.md''s Status for RD4-007,
+  RD4-008 and RD4-011 from FIXED back to OPEN - the original wrong-answer defects these rows
+  describe are still what pdf/java, cells/net, cells/python, pdf/net, pdf/typescript and tex/python
+  actually serve today. Rewrite each row''s "Evidence or next action" column to say plainly that the
+  code fix exists but is not yet wired into any real caller (RD4-007/008) or not yet applied to the
+  served sidecars (RD4-011), and point to TC-918, which does the real wiring/regeneration and will
+  re-promote these rows once the fix is genuinely live. Do not touch infra/fetch_product_reference.py
+  or src/foss_mcp/mcp/tools/lookup.py - those are correct as written; the gap is that nothing real
+  calls/applies them yet, which is TC-918''s job, not this card''s.'
 depends_on:
 - TC-913
 - TC-916
 write_paths:
 - tests/deploy/test_review4_ledger.py
+- docs/ROUND4_REVIEW.md
 - docs/DECISION_LOG.md
 satisfies:
 - REQ-G3-013
@@ -70,25 +58,24 @@ inputs:
 - 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any
   test run. No venv in the worktree: use
   E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH =
-  worktree root, src and infra. Offline, read-only: nothing is published, nothing upstream is read
-  (same as every other replay in this file). Other agents and the operator''s jobs are running: at
-  most -n 2 for this card''s own check. One commit with FOSS_MCP_WORKER=TC-917; report once. Never
-  print a credential value.'
-- 'min_tests is 31 (this file''s current collected count, before your fix) because cardlint''s
-  preflight cannot pre-count parametrized cases a not-yet-written REPLAYS entry would add; your
-  real target is 35 (31 existing + 4 new `test_a_closed_row_still_holds[RD4-0NN]` cases, one per
-  row you add to REPLAYS). Confirm you reach exactly 35 collected tests before committing - report
-  the exact number.'
-- 'READ FIRST: docs/ROUND4_REVIEW.md rows RD4-007/008/011/012 in full (each lists its own evidence
-  files); tests/deploy/test_review4_ledger.py in full, especially `_ask`/`_reference`/`_text`/`_defect`/`_carries`
-  and at least three existing `_replay_fNN` functions (pick ones touching similar tools -
-  `_replay_f06` for freshness, any one calling `get_product_reference` with a named section, and
-  TC-823''s lookup-degradation pattern this card''s RD4-012 note references) before writing the new
-  four. Confirm the real tool names and section names by reading infra/fetch_product_reference.py
-  and src/foss_mcp/mcp/tools/lookup.py directly rather than guessing from the ledger''s prose.'
+  worktree root, src and infra. Offline, read-only: nothing is published, nothing upstream is read.
+  Other agents and the operator''s jobs are running: at most -n 2 for this card''s own check. One
+  commit with FOSS_MCP_WORKER=TC-917; report once. Never print a credential value.'
+- 'min_tests is 31 (this file''s current collected count) because cardlint''s preflight cannot
+  pre-count a not-yet-written REPLAYS entry''s parametrized case. Your real target is exactly 32
+  (31 existing + one new `test_a_closed_row_still_holds[RD4-012]` case). Confirm you reach exactly
+  32 collected tests before committing and report the number. Do NOT add replay entries for
+  RD4-007/008/011 - they must stay out of REPLAYS until TC-918 makes them genuinely live.'
+- 'READ FIRST: docs/ROUND4_REVIEW.md''s STATUSES tuple (only FIXED, DISCLOSED, OPEN are valid);
+  rows RD4-007/008/011/012 in the table (each carries its own evidence-file list - replace only the
+  Status and Evidence columns for RD4-007/008/011, do not touch RD4-012''s row); at least one
+  existing `_replay_fNN` using `lookup`/`_ask` for style (any TC-823-era one) before writing
+  RD4-012''s. Re-confirm the RD4-012 behaviour yourself (do not just trust this card''s prose) by
+  calling the real `lookup` tool in-process before writing the assertion.'
 actions:
-- Write one real replay function per RD4-007/008/011/012 and add them to REPLAYS so the ledger's
-  completeness check passes again.
+- Write one real replay for RD4-012 and add it to REPLAYS.
+- Correct RD4-007/008/011's Status to OPEN in docs/ROUND4_REVIEW.md with an honest Evidence note
+  pointing to TC-918.
 checks:
 - command: '{python} -m pytest tests/deploy/test_review4_ledger.py -v -rfE -p no:cacheprovider'
   expect: exit 0
@@ -102,13 +89,13 @@ requires:
 - python
 network: true
 negative_control:
-  mutate: 'python -X utf8 -c "import subprocess; paths = [''tests/deploy/test_review4_ledger.py'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''tests/deploy/test_review4_ledger.py'', ''docs/ROUND4_REVIEW.md'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
 
     '
-  rationale: Reverses the four new replay functions and their REPLAYS entries; test_every_closed_row_has_a_replay_and_no_open_row_has_one must fail again exactly as the push found it.
+  rationale: Reverses both the RD4-012 replay and the Status correction; the four-row mismatch the push found must reappear exactly as it was.
 evidence:
 - evidence/build/G3/TC-917/receipt.json
 closeout:
-- tests/deploy/test_review4_ledger.py's completeness check passes; RD4-007/008/011/012 each have a
-  real replay proving the fix still holds.
+- tests/deploy/test_review4_ledger.py's completeness check passes honestly - RD4-012 has a real
+  replay, RD4-007/008/011 are correctly OPEN until TC-918 lands.
 recovery: Re-run from a clean tree.
