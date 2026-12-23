@@ -1,0 +1,81 @@
+id: TC-916
+gate: G3
+lane: extraction
+purpose: 'FIX A STALE EXPECTATION IN A LIVE REGRESSION TEST, found by the 2026-12-23 full
+  56-test live sweep (not an extractor defect - verified directly). test_api_surface_java_live.py::test_java_record_live_regression
+  clones a FIXED upstream commit (LIVE_COMMIT = 620a2614418854b4a18966a361e6907ddc88c7cb) of
+  org.aspose.slides.foss.FontData, so that source cannot drift; the DECISION_LOG entry recorded
+  for the sweep result wrongly called this "upstream drift" and must be corrected. The real
+  cause: this test was written 2026-10-03 (TC-168), before TC-557 (7f5da701, 2026-10-20) taught
+  api_surface.py to extract a Java record''s canonical/compact constructor and its one
+  synthesized component accessor per component (JLS 8.10.3/8.10.4) as members, alongside any
+  explicitly-declared methods - confirmed already covered and asserted for the offline synthetic
+  case in test_api_surface_java.py::test_a_record_method_is_scoped_to_the_record_not_a_stray_function
+  (the comment there cites TC-557 by name). Running the real extractor directly against the
+  pinned FontData.java (one record component `fontName`, a compact canonical constructor `public
+  FontData { ... }`, and two explicitly-declared overloads both named `getFontName`) produces
+  methods == ["FontData", "getFontName", "getFontName", "fontName"]: the canonical constructor
+  (named after the record, is_constructor=true), then the two explicit getFontName overloads in
+  source order, then the synthesized `fontName` component accessor (modifiers=["implicit"]). The
+  live test''s assertion still expects the pre-TC-557 two-item list `["getFontName",
+  "getFontName"]`, which only ever covered the explicitly-declared methods. Update the assertion
+  to the exact, full, real list - do not loosen it (no wildcard, no subset check, no sorting, no
+  filtering out the constructor or implicit accessor) - and replace the sweep''s DECISION_LOG
+  entry''s "upstream drift" explanation with this one, evidenced. Do not touch api_surface.py,
+  lang/java.py, or chunk_builder.py: TC-557''s behavior is correct and already covered elsewhere;
+  this card fixes the test''s stale expectation and the log, nothing in the extractor.'
+depends_on:
+- TC-914
+write_paths:
+- tests/extraction/tree_sitter_engine/test_api_surface_java_live.py
+- docs/DECISION_LOG.md
+satisfies:
+- REQ-G3-002
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-10-03 - TC-168 card corrected; re-dispatched as attempt 2 (supervisor, G2)'
+  sha256: 833369deedd78ce57adf653e72ec3b6060efaacc627fbdc2cabaf52326f6746c
+inputs:
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any
+  test run. No venv in the worktree: use
+  E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH =
+  worktree root, src and infra. This test needs network access and FOSS_MCP_NETWORK_TESTS=1 (it
+  is marked `live` and deselected otherwise); it clones a small public GitHub repo once, which is
+  light - do not add any other heavy test run alongside it. Other agents and the operator''s jobs
+  are running: at most -n 2 for this card''s own check. One commit with FOSS_MCP_WORKER=TC-916;
+  report once. Never print a credential value.'
+- 'READ: tests/extraction/tree_sitter_engine/test_api_surface_java_live.py in full (module
+  docstring, LIVE_REPO/LIVE_COMMIT, the single test); tests/extraction/tree_sitter_engine/test_api_surface_java.py''s
+  test_a_record_method_is_scoped_to_the_record_not_a_stray_function and its TC-557 comment; the
+  2026-12-23 "full 56-test live sweep" DECISION_LOG entry this card corrects. Reproduce first:
+  clone https://github.com/aspose-slides-foss/Aspose.Slides-FOSS-for-Java.git at
+  620a2614418854b4a18966a361e6907ddc88c7cb, run api_surface.extract_api_surface the same way the
+  test does, and print FontData''s methods list before changing the assertion, to confirm the
+  exact real list independently.'
+actions:
+- Update the live test's assertion to the exact real methods list for FontData, and correct the
+  DECISION_LOG sweep entry to name the real cause (a pre-TC-557 stale expectation, not upstream
+  drift).
+checks:
+- command: '{python} -m pytest tests/extraction/tree_sitter_engine/test_api_surface_java_live.py
+    tests/extraction/tree_sitter_engine/test_api_surface_java.py -v -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 600
+  junitxml: true
+  proves:
+  - REQ-G3-002
+min_tests: 4
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''tests/extraction/tree_sitter_engine/test_api_surface_java_live.py'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverses the assertion fix; the live test must fail again against the real, unpatched FontData record shape.
+evidence:
+- evidence/build/G3/TC-916/receipt.json
+closeout:
+- test_api_surface_java_live.py's assertion matches the real FontData methods list TC-557 produces;
+  the sweep's DECISION_LOG entry names the real cause, not upstream drift.
+recovery: Re-run from a clean tree.
