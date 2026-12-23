@@ -55,6 +55,7 @@ purpose: 'CLOSE A REAL LEDGER-COMPLETENESS GAP FROM TC-913''S INTEGRATION, found
   replay that passes by accident or by weakening what it checks.'
 depends_on:
 - TC-913
+- TC-916
 write_paths:
 - tests/deploy/test_review4_ledger.py
 - docs/DECISION_LOG.md
@@ -94,7 +95,7 @@ checks:
 min_tests: 35
 requires:
 - python
-network: false
+network: true
 negative_control:
   mutate: 'python -X utf8 -c "import subprocess; paths = [''tests/deploy/test_review4_ledger.py'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
 
