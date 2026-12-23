@@ -331,6 +331,23 @@ def test_default_values_render_exactly_one_ingestion_job_for_the_deployment_iden
     assert "foss-mcp-pdf-net-ingest-pdf-net" in names
 
 
+def _split_on_double_ampersand(tokens: list[str]) -> list[list[str]]:
+    """Split a shell token stream on bare `&&` into the chain's separate steps - the identical
+    algorithm scripts/release/regenerate_local.py's _split_chain uses to pull the same two-step
+    chain apart for the local script (G3/TC-908). docker-compose.yml's ingest-<pilot> service
+    still runs build_chunks.py && ingest.py && <sidecar steps> as one combined chain in a single
+    container; the Helm Job splits only the first two steps into their own initContainers, never
+    sharing a container or an environment (see infra/helm/foss-mcp/templates/ingestion-job.yaml).
+    """
+    segments: list[list[str]] = [[]]
+    for token in tokens:
+        if token == "&&":
+            segments.append([])
+        else:
+            segments[-1].append(token)
+    return segments
+
+
 def test_each_ingestion_job_runs_the_same_two_step_chain_as_docker_compose(tmp_path: Path) -> None:
     compose = yaml.safe_load(COMPOSE.read_text(encoding="utf-8"))["services"]
     jobs = {
@@ -339,9 +356,17 @@ def test_each_ingestion_job_runs_the_same_two_step_chain_as_docker_compose(tmp_p
     for pilot in PILOTS:
         service = compose[f"ingest-{pilot['family']}-{pilot['platform']}"]
         job = jobs[_job_name(pilot)]
-        container = job["spec"]["template"]["spec"]["containers"][0]
-        assert container["command"] == service["entrypoint"], pilot
-        assert shlex.split(container["args"][0]) == shlex.split(service["command"][0]), pilot
+        init_containers = job["spec"]["template"]["spec"]["initContainers"]
+        assert len(init_containers) == 2, pilot
+        build_container, ingest_container = init_containers
+        assert build_container["name"] == "build-chunks", pilot
+        assert ingest_container["name"] == "ingest", pilot
+        segments = _split_on_double_ampersand(shlex.split(service["command"][0]))
+        build_segment, ingest_segment = segments[0], segments[1]
+        assert build_container["command"] == service["entrypoint"], pilot
+        assert ingest_container["command"] == service["entrypoint"], pilot
+        assert shlex.split(build_container["args"][0]) == build_segment, pilot
+        assert shlex.split(ingest_container["args"][0]) == ingest_segment, pilot
 
 
 def test_every_container_declares_resource_requests_and_limits() -> None:
