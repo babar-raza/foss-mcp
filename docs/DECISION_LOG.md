@@ -5891,3 +5891,29 @@ failures in its remaining 13-library scope. If TC-909 clears quickly, TC-908 is 
 if it does not, the delivery plan's own cut rule (TC-909 optional, TC-885 notes the two open
 items) still applies - but by then exiting via acceptance or a recorded cut, never by deleting a
 real dependency edge the validator needs.
+
+## 2026-12-23 — TC-910 left one probe's disposition field stale; a tiny dedicated card (TC-912) fixes it
+
+TC-909's resumed review found `tests/deploy/test_round2_recorded_batch.py::test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-062]`
+failing against its own merged-forward tree. Root cause is on `main` already, not in TC-909's own
+content: `tests/audit/probes/ws_g_a.yaml`'s `CELLS-GO-002` entry still reads `disposition: DISCLOSED`,
+even though the very same entry's own `evidence` text (updated by TC-910) says "Re-verified after
+the G3/TC-910 re-index (commit `d4e55cab7700ad129fb9f5fb930a01a2a9550914`, v26.12.0, 2026-12-22):
+... this is no longer 'wrong at commit fa4e890e', it is fixed" - i.e. TC-910 correctly rewrote the
+evidence prose but missed updating the adjacent `disposition` field to `FIXED` (the sibling entry
+`CELLS-GO-008` two rows below shows the correct pattern: `disposition: FIXED` paired with "Re-verified
+after the G3/TC-910 re-index ..."). `tests/fixtures/round2_recorded_batch.json` and
+`docs/ROUND2_REVIEW.md` both already correctly say `FIXED` for RD2-062 (TC-909 updated the former,
+matching the latter), so the only thing out of step is this one YAML field.
+
+`ws_g_a.yaml` is not in TC-909's `write_paths` (it is TC-910's, and also TC-863's and TC-887's, from
+their own earlier rounds) - widening TC-909 to touch it would require ordering it against all three,
+for no real benefit since the fix is one line and unrelated to TC-909's own 13-library content.
+Authored a dedicated card instead, `TC-912`, scoped to exactly this file, depending on all three
+cards that already declare it (`TC-863`, `TC-887`, `TC-910`, all `ACCEPTED`, so the dependency is
+free) so `gatectl validate`'s write_paths overlap check stays satisfied without entangling TC-909's
+graph. Per AGENTS.md's "No pilot ever gets worse" section, this is exactly a known-defect registry
+entry whose fix landed upstream (in the evidence text) without the disclosure itself being
+downgraded to match - leaving `disposition: DISCLOSED` would NOT be the conservative choice; it
+would leave the registry inconsistent with its own stated evidence, which is its own kind of
+staleness bug, not an acceptable "leave it disclosed to be safe."
