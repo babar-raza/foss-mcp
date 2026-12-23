@@ -6470,3 +6470,40 @@ read (not edited, not in write_paths): its pytest step is plain `pytest -q`, no
 clock - no docker invocation, no Go/Rust/Java/TypeScript/C++/dotnet clone attempted; the only
 network touch left in that run is `python_venv`'s pip install, which is the deliberately-ungated
 Python path above and completed cleanly.
+
+## 2026-12-23 — the two pdf/java push failures were the loaded PC, not a missing example
+
+Before TC-914 integrated, a `git push origin main` ran the full pre-push suite under a heavily
+loaded machine (this session's own TC-908 rework reviews, TC-913's rebase, and a concurrently
+dispatched TC-915 worker were all running, alongside unrelated processes from this machine's
+`aspose.org` repo). It failed on exactly two tests in `tests/e2e/test_pdf_java_live_content.py`:
+`test_find_examples_returns_the_real_compile_verified_example` and
+`test_lookup_composes_the_real_task_answer`, both asserting that a "page dimensions" query
+returns a real, compile-verified example through the real `ingest-pdf-java`/`serving-pdf-java`
+containers; both got `None`/no match instead.
+
+Diagnosed before assuming either "the known 30 November login flake" or "a real missing example",
+per the operator's instruction, not assumed:
+
+- **Not the 30 November credential-expiry flake.** That one is a `git fetch` auth failure on
+  Go/Rust/Java/TypeScript/C++ clone fixtures (see that date's entry). These two failures are plain
+  `AssertionError`s with no network/auth error anywhere in the captured output.
+- **Reproduced in isolation, cleanly, at the exact same main tip.** Ran
+  `pytest tests/e2e/test_pdf_java_live_content.py -v -s -p no:cacheprovider` alone, with
+  `FOSS_MCP_NETWORK_TESTS=1`, with no other test run and no other heavy work dispatched
+  concurrently, at commit `a9207229` (main's tip right after TC-914 integrated): all 9 tests in
+  the file passed, including both tests that failed under the push, in 116.99s wall clock.
+- **Conclusion:** the failure correlates with the machine being under heavy concurrent CPU/IO
+  contention at push time, not a defect in the pdf/java container, its real `mvn package`/`javac`
+  build, or the example-verification/indexing path. The exact failure mechanism under load was
+  not pinned further (no timeout or exception was visible in the push's own log beyond the two
+  assertions - consistent with the real container build or its readiness wait being slow enough,
+  under contention, to publish a different or incomplete generation in time, rather than a hard
+  failure) - this entry records that it does not reproduce on an unloaded machine, not a full
+  mechanism-level proof.
+- **Not folded into TC-908's container-index findings.** TC-908's own open follow-up (this
+  session, see its "coverage gap... deliberately NOT fixed" entry above) is about `_pod_specs()`
+  only walking `containers`, not `initContainers`, in a chart-manifest test - unrelated to this
+  live e2e failure, which never touches a Kubernetes manifest. No connection found on inspection.
+- **Action:** none beyond this record. The push was retried once TC-914 was accepted and
+  integrated, from a clean, otherwise-idle machine.
