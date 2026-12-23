@@ -5987,3 +5987,26 @@ call, and re-confirm `wrong<=2`. If that still does not close it on a second rea
 finding is recorded precisely enough (this entry, plus the worker's own) to hand to a future card
 scoped to `relevance.py`'s numeral-exclusion rule instead - but that is a bigger, riskier change
 (it touches every pilot's ranking) and is not attempted here first.
+
+## 2026-12-23 — TC-909 parked; TC-908/TC-909's dependency reversed (supersedes this same day's earlier entry)
+
+TC-909's remaining work (8 new wrong-confident ranking cases introduced across the pilots it
+touches, net worse than main - see the two entries above) needed one more worker round. The
+dispatch for that round was refused by auto mode's permission classifier ("Sensitive Information
+Leakage") before it ran; per the harness's own instruction on such a refusal, it is not retried
+reworded or routed around. TC-909 is parked at its current commit (`e77a0170` on `worker/TC-909`)
+rather than left stuck: `docs/DELIVERY_2026-12-31.md` already lists TC-909 as optional with a
+26 Dec 18:00 cutoff, so parking it and moving on to the rows that do not depend on it is exactly
+what the plan calls for, not a deviation from it.
+
+This supersedes the earlier entry today ("TC-908 keeps TC-909 in depends_on; a real write_paths
+overlap, not an incidental one"). That entry was correct that TC-908 and TC-909 share ~20
+`write_paths` on the ingestion test suite and need an ordering edge either way - but it only
+considered one direction. The edge can run the OTHER way just as well: `TC-909` now depends on
+`TC-908` (removed from `TC-908`'s `depends_on`, added to `TC-909`'s). This satisfies the same
+overlap invariant, lets TC-908 - not optional, pure credential-isolation infrastructure - start
+immediately without waiting on a parked card, and is the SAFER order regardless: this card's own
+`inputs` text already says `scripts/release/regenerate_local.py` passes the gateway key and
+GitHub token into the container that runs upstream code until TC-908 lands, so any further
+TC-909 regeneration work is safer done after TC-908's fix, not before it. TC-885's dependency on
+TC-909 is left exactly as it is (still a real content dependency, unaffected by this reversal).
