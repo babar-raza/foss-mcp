@@ -5952,3 +5952,38 @@ must all agree), do not assume a one-line value in isolation is safe just becaus
 around it looks already-fixed elsewhere - read the exact file set that test cross-checks, in the
 exact tree the change will land on (main for an independent card; the real combined tree for one
 bundled with another), before concluding a fix is safe to split into its own card.
+
+## 2026-12-23 — TC-909's words/net ranking regression: root cause found, a second file added to scope
+
+TC-909's own report (this round): `tests/audit/probes/ws_g_a.yaml`'s `CELLS-GO-002` disposition is
+fixed (DISCLOSED -> FIXED, verified against `ROUND2_REVIEW.md` and `round2_recorded_batch.json`,
+both already FIXED on this branch). The verbose-table ratchet regression (`wrong=3` vs ceiling 2,
+the new case being `words/net | 'Merge Two Documents'` for query `'append one docx to another in
+C#'`) was investigated for real rather than guessed at: calling `distinctive_terms` and
+`title_anchored` directly (`src/foss_mcp/mcp/tools/relevance.py`, read-only - not edited, not in
+write_paths) shows the query's distinctive terms are `{'append', 'docx', 'one'}`, and the WRONG
+example's title ("Split a Word document into one file per section") title-anchors only because
+the bare numeral "one" is not excluded as generic and happens to also appear in that unrelated
+title's "...into one file per section" - a title-anchor false-positive on a numeral, not a real
+topical match. The CORRECT example's title ("Merge Two Documents") shares no word with the query
+at all, so it never even becomes a ranking candidate. This is the exact tradeoff `relevance.py`'s
+own `TITLE_ANCHOR_GRADUATED_MAX_TERMS` comment (TC-586) documents as a deliberate, measured
+sacrifice - not a bug introduced this session, but one this session's new words/net content
+happens to collide with.
+
+The worker traced the one safe, data-only fix (reword the README heading that derives this
+example's title, so it contains "append") to `tests/fixtures/furnished/words_net/pages/_index.md`
+- correctly stopped before editing it, because that file was not yet in TC-909's `write_paths`
+(only the sibling `authored_examples.yaml` was), caught its own scope violation mid-edit, and
+reverted everything from that attempt cleanly before committing. Verified ownership: only `TC-366`
+and `TC-370` (both long `ACCEPTED`) declare `tests/fixtures/furnished/words_net/**` in their own
+`write_paths` (three other files that mention the path in prose or a check command, `TC-371`,
+`TC-394`, `TC-395`, do NOT declare it in `write_paths` and need no ordering edge). Added the exact
+file (not the wildcard, matching this card's existing pattern of single-file entries) to TC-909's
+`write_paths` and `TC-366`/`TC-370` to its `depends_on`. Next round: reword the heading honestly
+(something like "Append or Merge Two Documents", not keyword-stuffed) and regenerate every derived
+file for words/net, verify the query now returns the correct example via a real `find_examples`
+call, and re-confirm `wrong<=2`. If that still does not close it on a second real attempt, the
+finding is recorded precisely enough (this entry, plus the worker's own) to hand to a future card
+scoped to `relevance.py`'s numeral-exclusion rule instead - but that is a bigger, riskier change
+(it touches every pilot's ranking) and is not attempted here first.
