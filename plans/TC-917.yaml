@@ -89,7 +89,7 @@ requires:
 - python
 network: true
 negative_control:
-  mutate: 'python -X utf8 -c "import subprocess; paths = [''tests/deploy/test_review4_ledger.py'', ''docs/ROUND4_REVIEW.md'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''tests/deploy/test_review4_ledger.py'', ''docs/ROUND4_REVIEW.md'']; patch = subprocess.run([''git'', ''diff'', ''68fd6a07a021'', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''no change in the production paths since before this card started - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
 
     '
   rationale: Reverses both the RD4-012 replay and the Status correction; the four-row mismatch the push found must reappear exactly as it was.
