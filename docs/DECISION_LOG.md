@@ -5917,3 +5917,38 @@ entry whose fix landed upstream (in the evidence text) without the disclosure it
 downgraded to match - leaving `disposition: DISCLOSED` would NOT be the conservative choice; it
 would leave the registry inconsistent with its own stated evidence, which is its own kind of
 staleness bug, not an acceptable "leave it disclosed to be safe."
+
+## 2026-12-23 — TC-912 retired before any commit: the dependency ran the other way
+
+Dispatched `TC-912` (above) to flip `tests/audit/probes/ws_g_a.yaml`'s `CELLS-GO-002` disposition
+from `DISCLOSED` to `FIXED` in isolation, against plain `main`. The worker verified all four of
+the card's named sources before editing anything, per its own instruction, and correctly refused:
+on `main` as it stands, `docs/ROUND2_REVIEW.md`'s RD2-062 row and
+`tests/fixtures/round2_recorded_batch.json`'s RD2-062 entry BOTH still say `DISCLOSED` too (neither
+has been touched since `G3/TC-891`/`TC-894`, well before TC-910) - so all three sources agree
+today, and `test_listed_row_agrees_with_the_ledger_and_its_probe[RD2-062]` currently passes. The
+"`FIXED`" text this session had read in `docs/ROUND2_REVIEW.md` earlier came from the TC-909
+*worktree*, not `main`: it is part of `worker/TC-909`'s own original 2026-11-27 commit (predating
+even the TC-909/TC-910 split), which already updated both `ROUND2_REVIEW.md` and
+`round2_recorded_batch.json` for RD2-062 to `FIXED` and carried that through this session's
+merge-forward (both files are in TC-909's own `write_paths`). Flipping `ws_g_a.yaml` alone against
+`main`, as TC-912 was asked to, would have made a test that currently passes on `main` fail -
+exactly backwards from the intent.
+
+The real dependency is the other way: `ws_g_a.yaml`'s probe disposition must change in the SAME
+change that lands `ROUND2_REVIEW.md`'s and `round2_recorded_batch.json`'s already-correct `FIXED`
+values, i.e. alongside TC-909, not before it and not as an independent card ordered by `depends_on`
+edges alone (an edge only proves two cards do not race each other; it does not make an
+intermediate state - main with the probe flipped but the ledger not - consistent). Retired TC-912
+without ever running a commit on its branch (confirmed `worker/TC-912` was still bit-identical to
+`main`, `git rev-parse` matched); removed `plans/TC-912.yaml`, removed `TC-912` from TC-885's
+`depends_on` (it never needed ordering against a card that no longer exists), deleted the branch
+and worktree. Folded the fix into TC-909 itself instead: added `tests/audit/probes/ws_g_a.yaml` to
+TC-909's own `write_paths` and added `TC-863`/`TC-887` (the other two cards that already declare
+that file, both long `ACCEPTED`) to its `depends_on`, satisfying the same overlap invariant TC-912
+existed to satisfy, without the two-card sequencing problem. Standing lesson: when a file a card
+needs to touch is also read by a cross-file CONSISTENCY test (here, three independent sources that
+must all agree), do not assume a one-line value in isolation is safe just because the source text
+around it looks already-fixed elsewhere - read the exact file set that test cross-checks, in the
+exact tree the change will land on (main for an independent card; the real combined tree for one
+bundled with another), before concluding a fix is safe to split into its own card.

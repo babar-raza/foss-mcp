@@ -8,10 +8,13 @@ purpose: 'DATA CARD FOR EVERY READY DRAFT: fifteen libraries, one regeneration e
   REWORK 1 (2026-11-29, supervisor). (a) CELLS-JAVA-005: the operator was asked interactively and answered ''All 21'' on 2026-11-29: delete the CELLS-JAVA-005 entry from ENTRY_POINT_REFS in src/foss_mcp/indexing/known_defects.py, so every cells/java example that names Workbook carries the data-loss warning, and list those examples in the disclosure test (14 that load a file, the others as carriers). If the permission check refuses the edit again, do not work around it: stop on this item and report. (b) Example-search wrong-answer limit: the corpus counts an answer wrong when the returned example performs the asked task through a symbol the case does not list. Correct the expected symbols ONLY where the top returned example demonstrably performs the query''s task, judged from its code; check every currently counted case on your tree this way, not only the new ones; never change a query, a ceiling or the measuring logic, never remove a case; an example that does something adjacent, partial
   or incidental stays counted as wrong. Record in docs/DECISION_LOG.md a table of every changed case: pilot, query, example, symbol added, the code line that proves it. If the count is still above the ceiling, report it and stop. (c) The words/net query ''append one docx to another in C#'' is truly answered wrongly: if the library supports appending one document to another, add a verified authored words/net example that does it; if it does not, report it.'
 depends_on:
+- TC-863
+- TC-887
 - TC-891
 - TC-906
 - TC-910
 write_paths:
+- tests/audit/probes/ws_g_a.yaml
 - tests/poc/*
 - tests/furnished_content/*
 - tests/conformance/*
