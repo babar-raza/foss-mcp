@@ -6694,3 +6694,64 @@ passes exactly 32 tests (the file's prior 31 plus `test_a_closed_row_still_holds
 The negative control (reverting this commit's diff to both test and doc files) reproduces the
 original `test_every_closed_row_has_a_replay_and_no_open_row_has_one` mismatch; reapplying restores
 all 32 passing with zero residual diff.
+
+## 2026-12-24 — TC-917 accepted after a scope/falsifier rework; push 5 and 6; origin/main now at 22164e66
+
+TC-917's second `gatectl review` (after its ruff-format rework commit) found two real defects, both
+supervisor-side, neither in the worker's own code:
+
+- Scope violation: a supervisor `git merge --no-ff main` commit made to resync the worker's
+  worktree before resuming the rework satisfied neither the worker-tag nor the `(supervisor)`
+  commit pattern, so it read as unattributed. Fixed by a plain, non-interactive
+  `git rebase <main-tip>` on `worker/TC-917`, which drops merge commits by default and replays only
+  the branch's two real commits linearly - no interactive rebase, no history rewritten beyond
+  dropping the one commit that should never have existed.
+- Vacuous negative control: `negative_control.mutate` used `git show --format= HEAD -- <paths>`
+  (diffs only the tip commit), so once the rework's ruff-format-only commit became the tip,
+  reverting it left the real fix (written in the first commit) fully intact and the checks kept
+  passing with the "falsifier" applied - the exact bug already fixed once in this card's own
+  dispatch base. Fixed to `git diff <fixed-base> HEAD -- <paths>` (committed `be79cf7b`), the same
+  full-range pattern TC-908's own negative control already used.
+
+A fresh `gatectl review TC-917 --head <rebased-tip>` came back clean: scope ok (3 paths), both
+clean runs 32/32, falsifier `applied=True made_checks_fail=True`, `ACCEPTED TC-917`. Integrated
+(evidence commit `670304c5`); `gatectl validate` clean at 841 cards.
+
+While TC-917 was going through this, push attempt 5 (from the `push-main` worktree, resynced to
+`670304c5`) failed differently from attempt 4: not pytest this time, but
+`gatectl: FAIL project/state.yaml does not match a fresh rebuild`. Diagnosed rather than retried
+blind, per standing instruction:
+
+- `ops/gateverify.py`'s `rebuild_state` resolves a card's receipt via `load_receipt`, which reads
+  `evidence/build/<gate>/<card>/receipt.json` from the **local filesystem**, not from a committed
+  git blob. TC-909's attempt-3 `FAILED_INTERNAL` receipt (`evidence/build/G3/TC-909/receipt.json`,
+  recorded 2026-12-23T03:13:32Z) is genuinely untracked - `git ls-files` confirms it was never
+  committed, because only `integrate` commits evidence, and TC-909 was never accepted. The real
+  main checkout has this file on disk (from when the attempt-3 review ran there), so its own
+  `project/state.yaml` correctly bakes in TC-909's `FAILED_INTERNAL` status and blocker text. The
+  `push-main` worktree, checked out fresh from git, never had this untracked file at all, so its
+  own rebuild correctly (for what it could see) computed TC-909 as `IN_PROGRESS`/`blocker: null`
+  instead - a true mismatch, not a flake, caused by a worktree missing a local-only evidence file
+  that the committed state.yaml depends on.
+- Separately confirmed (and worth flagging, not a blocker): two commits were made directly on the
+  real `main` checkout (`0a2bb3d3`, `22164e66`, the TC-918 `min_tests`/negative-control fixes)
+  *while* push attempt 5 was still in flight against the older `670304c5`. `gateverify.py` resolves
+  some lookups via `git log main` (the branch, read from the shared `.git` all worktrees point at),
+  not `HEAD`, so a worktree's own rebuild can shift under it if `main` advances mid-push. No commits
+  were made on `main` for the remainder of this push cycle once this was noticed.
+- Fix: copied the untracked `evidence/build/G3/TC-909/{receipt.json,stdout.log}` from the real
+  checkout into `push-main` at the same path (still untracked, nothing committed, no check
+  weakened - this restores the real local input the rebuild already expects). `gatectl validate` in
+  `push-main` then passed cleanly at `22164e66`. Push attempt 6 (full hook, no `--no-verify`, no
+  force) succeeded: `lint/format/typecheck/pytest/gatectl` all `success`,
+  `cef0c546..22164e66  HEAD -> main`. `git ls-remote origin main` confirms `origin/main` is at
+  `22164e66`, matching local `main` exactly.
+
+This is a real, standing gap worth a future card: `project/state.yaml`'s committed content on
+`main` is not currently reproducible from a *fresh clone* of `main` alone, because a
+`FAILED_INTERNAL` card's receipt is never committed. Not fixed here (out of scope, and not
+blocking - the committed state.yaml is accurate for the checkout it was generated from); noted so
+it isn't silently relied on by a future worktree-based push or a fresh clone.
+
+TC-909's heavy test runs and independent review resume now that the push has landed, per the
+standing instruction to start them only once the push completed.
