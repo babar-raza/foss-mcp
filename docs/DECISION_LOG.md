@@ -6357,3 +6357,33 @@ Fixed by matching the real observed string, `'56 live test(s) deselected'`, conf
 (not assumed) by running the collection command by hand first and reading its actual stdout.
 Re-running `gatectl review TC-914` after this fix is how the gating itself gets its first genuine
 pass/fail verdict.
+
+## 2026-12-23 — TC-915 authored: a real regression from TC-913's integration, found by TC-914's offline related-tests sweep
+
+The re-run above (after fixing the substring bug) did NOT return a clean verdict: it returned
+`all gates passed` for TC-914's own checks and falsifier, but `REWORK REQUIRED - offline tests of
+files this card touches fail at the head`, naming `tests/deploy/test_compact_demo_manifests.py::
+test_real_tree_is_within_the_lean_budget` with `ModuleNotFoundError: No module named
+'verify_package_registry'` inside `infra/fetch_product_reference.py:79`. Reproduced directly
+(not inferred) by running that single test alone with a full traceback: `pilot_pins.
+byte_budget_problems` -> `pilot_files` -> `sidecar_names` -> `_infra_function` (in
+`scripts/release/snapshot_demo_from_cluster.py`) -> `spec.loader.exec_module` -> the module-level
+import at `fetch_product_reference.py:79`.
+
+Root cause, not TC-914's fault: `_infra_function` loads an `infra/*.py` file via
+`importlib.util.spec_from_file_location` + `exec_module` without ever adding `infra/` to
+`sys.path` - before TC-913, `fetch_product_reference.py` imported no sibling infra module, so this
+always worked; TC-913's RD4-007/RD4-008 fix added `from verify_package_registry import
+served_version_or_none` at module level (the same bare-import convention
+`infra/verify_product_reference_install.py` already uses successfully, because it is always run as
+a real script with its own directory auto-added to `sys.path[0]`, not loaded this way). TC-913's
+own review never caught this because its own related-tests sweep is scoped to its own write_paths'
+overlap, which does not include `scripts/release/snapshot_demo_from_cluster.py` or
+`tests/deploy/test_compact_demo_manifests.py`.
+
+Authored as its own small card, TC-915 (depends_on TC-913, already accepted and integrated) rather
+than reopening TC-913 (closed) or folding it into TC-914 (unrelated in subject - gating live tests
+has nothing to do with a dynamic-import sys.path gap). Fix: add `infra/` to the same sys.path setup
+loop `snapshot_demo_from_cluster.py` already uses for `scripts/release`/`scripts/deploy`, so any
+module `_infra_function` loads can resolve its own siblings - no change to
+`fetch_product_reference.py` or `verify_package_registry.py` needed or wanted.

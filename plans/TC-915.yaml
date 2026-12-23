@@ -1,0 +1,76 @@
+id: TC-915
+gate: G3
+lane: transport-deployment
+purpose: 'FIX A REAL REGRESSION FROM TC-913''S INTEGRATION, found by TC-914''s own offline
+  related-tests sweep (not a TC-914 defect). scripts/release/snapshot_demo_from_cluster.py''s
+  `_infra_function` loads an infra/*.py file via importlib.util.spec_from_file_location +
+  exec_module, WITHOUT ever adding infra/ to sys.path. Before TC-913, infra/fetch_product_reference.py
+  (one of the modules it loads, for sidecar_names) imported no sibling infra module, so this always
+  worked. TC-913''s RD4-007/RD4-008 fix added `from verify_package_registry import
+  served_version_or_none` at the top of fetch_product_reference.py (infra/fetch_product_reference.py:79)
+  - a sibling-module import that only resolves when infra/ is on sys.path, which it is for a normal
+  `python infra/fetch_product_reference.py` invocation (Python auto-adds a script''s own directory)
+  but not for this dynamic exec_module path. Reproduced directly: `pytest
+  tests/deploy/test_compact_demo_manifests.py::test_real_tree_is_within_the_lean_budget` fails with
+  `ModuleNotFoundError: No module named ''verify_package_registry''`, traced through
+  pilot_pins.byte_budget_problems -> pilot_files -> sidecar_names -> _infra_function ->
+  spec.loader.exec_module -> fetch_product_reference.py:79. Fix structurally: make
+  scripts/release/snapshot_demo_from_cluster.py add infra/ to sys.path the same way it already does
+  for scripts/release and scripts/deploy (REPO_ROOT/"infra", same for-loop near the top of the file,
+  right after _RELEASE_DIR/_DEPLOY_DIR), so any infra/*.py module _infra_function loads can resolve
+  its own siblings exactly as it would running standalone. Do not touch infra/fetch_product_reference.py
+  or infra/verify_package_registry.py - the import TC-913 added is correct and used elsewhere
+  (infra/verify_product_reference_install.py already does the identical bare import successfully);
+  only this one dynamic-loading call site is missing the sys.path entry its own sibling helpers
+  already have. Add a regression test proving an infra module that imports a sibling module loads
+  cleanly through _infra_function/sidecar_names.'
+depends_on:
+- TC-913
+- TC-914
+write_paths:
+- scripts/release/snapshot_demo_from_cluster.py
+- tests/deploy/test_snapshot_demo_from_cluster.py
+- docs/DECISION_LOG.md
+satisfies:
+- REQ-G3-002
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-12-23 — TC-914''s own second check had a wrong literal substring, found on its first real review run'
+  sha256: f45f8027624b395fc53ebdc4ea104797fdac9a7a4bdc4d446397de36dd56bae2
+inputs:
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any
+  test run. No venv in the worktree: use
+  E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH =
+  worktree root, src and infra. Other agents and the operator''s jobs are running: at most -n 6,
+  never tests/e2e. One commit with FOSS_MCP_WORKER=TC-915; report once. Never print a credential
+  value.'
+- 'READ: scripts/release/snapshot_demo_from_cluster.py''s REPO_ROOT/_RELEASE_DIR/_DEPLOY_DIR
+  sys.path setup (near the top, before the `import compact_demo_manifests` line) and
+  `_infra_function`. Reproduce the failure first with
+  `pytest tests/deploy/test_compact_demo_manifests.py::test_real_tree_is_within_the_lean_budget -q`
+  before changing anything, to confirm the exact traceback this card describes.'
+actions:
+- Add infra/ to the same sys.path setup loop that already covers scripts/release and scripts/deploy,
+  so _infra_function's dynamically-loaded modules can resolve sibling infra imports.
+checks:
+- command: '{python} -m pytest tests/deploy/test_snapshot_demo_from_cluster.py tests/deploy/test_compact_demo_manifests.py -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 600
+  junitxml: true
+  proves:
+  - REQ-G3-002
+min_tests: 104
+requires:
+- python
+network: false
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''scripts/release/snapshot_demo_from_cluster.py'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverses the sys.path fix; fetch_product_reference.py's sibling import must fail again through _infra_function, breaking test_real_tree_is_within_the_lean_budget.
+evidence:
+- evidence/build/G3/TC-915/receipt.json
+closeout:
+- test_compact_demo_manifests.py's real-tree budget test passes again; any infra module an
+  _infra_function caller loads can resolve its own sibling infra imports.
+recovery: Re-run from a clean tree.
