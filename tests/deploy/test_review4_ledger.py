@@ -302,6 +302,39 @@ def _replay_f10() -> None:
     assert _carries(workbook["known_defects"], _defect("cells/java", "CELLS-JAVA-005"))
 
 
+def _final_segment(fqn_line: str) -> str:
+    """The last ``.``- or ``::``-separated segment of a symbol chunk's ``FQN: <fqn>`` first line."""
+    fqn = fqn_line.removeprefix("FQN: ").strip()
+    return re.split(r"\.|::", fqn)[-1]
+
+
+def _replay_f12() -> None:
+    # G3/TC-917 (RD4-012): re-confirmed directly against the real server, not trusted from
+    # docs/ROUND4_REVIEW.md's prose. "encrypt workbook" against each of cells/net, cells/java,
+    # cells/cpp, cells/rust degrades WorkbookProtection's loose-tier "exact" hit to "partial",
+    # names "encrypt" as the unmatched term, and attaches the "No file-encryption API" limitation
+    # (lookup.py's `_encryption_claim_unsupported`). A real non-degraded case - cells/python's own
+    # `encrypt_xlsx` example, whose own chunk text genuinely spells out "encrypt" - stays "exact".
+    for pilot in ("cells/net", "cells/java", "cells/cpp", "cells/rust"):
+        (matches,) = _ask(pilot, [("lookup", {"query": "encrypt workbook"})])
+        protection = [
+            match for match in matches if _final_segment(match["text"].splitlines()[0]) == "WorkbookProtection"
+        ]
+        assert len(protection) == 1, (pilot, [m["text"].splitlines()[0] for m in matches])
+        (match,) = protection
+        assert match["match_quality"] == "partial", pilot
+        assert "encrypt" in match["unmatched_terms"], pilot
+        assert "No file-encryption API" in match["limitation"], pilot
+    (matches,) = _ask("cells/python", [("lookup", {"query": "encrypt xlsx"})])
+    encryptors = [
+        match for match in matches if _final_segment(match["text"].splitlines()[0]) == "encrypt_xlsx"
+    ]
+    assert encryptors, [m["text"].splitlines()[0] for m in matches]
+    for encryptor in encryptors:
+        assert encryptor["match_quality"] == "exact", encryptor
+        assert not encryptor["unmatched_terms"]
+
+
 #: Ranked searches whose pages the response size cap trims: library, query, page size. The first four are the
 #: pages that held one match fewer once the warnings were added; each walk follows next_offset to the end.
 PAGED_QUERIES = (
@@ -459,6 +492,7 @@ REPLAYS: dict[str, Callable[[], None]] = {
     "RD4-006": _replay_f06,
     "RD4-009": _replay_f09,
     "RD4-010": _replay_f10,
+    "RD4-012": _replay_f12,
     "RD4-013": _replay_f13,
     "RD4-014": _replay_f14,
     "RD4-017": _replay_f17,

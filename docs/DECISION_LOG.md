@@ -6658,3 +6658,39 @@ promotes each row back to FIXED only once independently confirmed live. The push
 once TC-917 (tonight) is accepted and integrated; TC-918 is real follow-up work, ideally before the
 first image but not a hard blocker for it, since nothing already served gets worse by TC-917's
 correction - it only stops a false claim from sitting in committed docs.
+
+## 2026-12-23 — TC-917 closed: RD4-012 replay written and verified live, RD4-007/008/011 corrected to OPEN
+
+TC-917 (this card) re-confirmed RD4-012 directly against the real in-process `lookup` tool over the
+real committed `infra/demo-manifests` before writing anything, rather than trusting the previous
+entry's prose: for each of cells/net, cells/java, cells/cpp, cells/rust, `lookup(query="encrypt
+workbook")` returns the real `WorkbookProtection` symbol with `match_quality="partial"`,
+`unmatched_terms` containing `"encrypt"`, and a limitation beginning "No file-encryption API"; the
+real non-degraded negative control, cells/python's own `encrypt_xlsx` functions (queried as
+`lookup(query="encrypt xlsx")`, whose own chunk text genuinely spells out "encrypt"), stay
+`match_quality="exact"` with no unmatched terms. Also re-confirmed directly: every committed
+`product_reference_pdf_java.json`/`cells_net.json`/`cells_python.json`/`pdf_net.json` still has
+`registry_recheck_served_version`/`published_compatibility` as `None` (RD4-007/008 never wired into
+a real caller), and `product_reference_pdf_typescript.json`/`tex_python.json` still lack the
+`third_party_notices_document` key entirely, with `get_product_reference(section="license")` for
+both pilots still ending in plain "MIT" (RD4-011 never applied to those two served sidecars).
+
+Changes made, all within this card's `write_paths`:
+
+- `tests/deploy/test_review4_ledger.py`: added `_replay_f12`, a real replay for RD4-012 asserting
+  exactly the behaviour above through `_ask`/the real server, and added `"RD4-012": _replay_f12` to
+  `REPLAYS`. No replay was added for RD4-007/008/011 - they stay out of `REPLAYS` until TC-918 makes
+  them genuinely live.
+- `docs/ROUND4_REVIEW.md`: RD4-007, RD4-008 and RD4-011's `Status` column corrected from `FIXED`
+  back to `OPEN`, and each row's Evidence column rewritten to state plainly that the code fix exists
+  (with its file/line) but is not yet wired into any real caller (RD4-007/008) or not yet applied to
+  the two served sidecars (RD4-011), pointing to TC-918 to do the real wiring/regeneration and
+  re-promote each row once independently confirmed live. RD4-012's row was left untouched.
+- `infra/fetch_product_reference.py` and `src/foss_mcp/mcp/tools/lookup.py` were not touched - both
+  are correct as written; the gap this card corrects is only the ledger's claim about them.
+
+`{python} -m pytest tests/deploy/test_review4_ledger.py -v -rfE -p no:cacheprovider` collects and
+passes exactly 32 tests (the file's prior 31 plus `test_a_closed_row_still_holds[RD4-012]`), exit 0.
+The negative control (reverting this commit's diff to both test and doc files) reproduces the
+original `test_every_closed_row_has_a_replay_and_no_open_row_has_one` mismatch; reapplying restores
+all 32 passing with zero residual diff.
