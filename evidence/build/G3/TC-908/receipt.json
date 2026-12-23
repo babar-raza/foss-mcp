@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "card": "TC-908",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-12-23T07:59:06Z",
+  "base_rev": "868d344c5a0066bc70f2956d685c719ec878336a",
+  "head_rev": "9d333c9681727e07f9b80fc1dbfdc5cb33a37aa8",
+  "card_sha256": "dfa0200cc682a050d9e1fc1a72c31e6213f7979f1bf8ee7c73236598134eabe6",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "docs/DECISION_LOG.md",
+      "docs/RELEASE.md",
+      "infra/helm/foss-mcp/templates/ingestion-job.yaml",
+      "infra/helm/foss-mcp/values.yaml",
+      "scripts/release/regenerate_local.py",
+      "tests/deploy/test_regenerate_local.py",
+      "tests/infra/test_build_chunks_verification_cache.py",
+      "tests/infra/test_helm_chart.py",
+      "tests/infra/test_helm_ingestion_embedding.py",
+      "tests/infra/test_helm_ingestion_memory.py",
+      "tests/infra/test_helm_lifecycle.py",
+      "tests/infra/test_helm_manifest_step.py",
+      "tests/infra/test_helm_vector_scope_probes.py",
+      "tests/infra/test_helm_verifier_fields.py",
+      "tests/infra/test_verification_cache_seed_files.py",
+      "tests/release/test_no_credential_reaches_upstream_code.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/release/test_no_credential_reaches_upstream_code.py tests/deploy/test_regenerate_local.py tests/deploy/test_fleet_consistency.py tests/infra/test_helm_verifier_fields.py tests/infra/test_helm_pilots_match_compose.py tests/infra/test_helm_ingestion_memory.py tests/infra/test_helm_manifest_step.py tests/infra/test_helm_vector_scope_probes.py tests/infra/test_helm_ingestion_embedding.py tests/infra/test_helm_lifecycle.py tests/infra/test_verification_cache_seed_files.py tests/infra/test_helm_chart.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 146.591,
+          "stdout_sha256": "e6abf5f90b063736a09a5b87060941b049f7fa0dfabf4f5e11657cf887c2bc39",
+          "tests": 883,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/release/test_no_credential_reaches_upstream_code.py tests/deploy/test_regenerate_local.py tests/deploy/test_fleet_consistency.py tests/infra/test_helm_verifier_fields.py tests/infra/test_helm_pilots_match_compose.py tests/infra/test_helm_ingestion_memory.py tests/infra/test_helm_manifest_step.py tests/infra/test_helm_vector_scope_probes.py tests/infra/test_helm_ingestion_embedding.py tests/infra/test_helm_lifecycle.py tests/infra/test_verification_cache_seed_files.py tests/infra/test_helm_chart.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 155.789,
+          "stdout_sha256": "e6abf5f90b063736a09a5b87060941b049f7fa0dfabf4f5e11657cf887c2bc39",
+          "tests": 883,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import subprocess; paths = ['scripts/release/regenerate_local.py', 'infra']; patch = subprocess.run(['git', 'diff', 'd9a8b141d6033644a89d7514bb2df9f122a9377e', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'no change in the production paths since before this card started - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "05b6d1f593d9c186ca91e232ab4bbd81cebb8d4a912187eb0f07a98fc0e8f6bf",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M infra/helm/foss-mcp/templates/ingestion-job.yaml",
+      "M infra/helm/foss-mcp/values.yaml",
+      "M scripts/release/regenerate_local.py",
+      "?? .junit-0.xml"
+    ],
+    "accepted_via_prior_receipt": false
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
