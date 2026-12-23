@@ -6799,3 +6799,54 @@ card touches fail at the head`, naming every test in `tests/infra/test_helm_life
   `write_paths` to the six `tests/fixtures/pilot_pins/*.json` files (commit `4ce38a41`) and
   dispatched rework attempt 2 with the exact bump values (`ceil(measured/200)*200` for each,
   re-verified against `pilot_pins.byte_budget_problems()` directly rather than guessed).
+
+## 2026-12-24 — correction: the Helm-test offline-sweep failure is a real, pre-existing cross-test
+pollution bug, not host-load flake; TC-918 blocked on it, TC-919 authored to fix it
+
+The previous entry's "host-load/xdist nondeterminism, not a deterministic regression" conclusion
+was wrong about the mechanism, though its bottom line (not caused by TC-918's own diff) still
+holds. Re-review of TC-918 at head `5006c3bc` (after the pilot_pins fix landed) reported the exact
+same 28-test failure list a third time, bit-for-bit identical across all three `gatectl review`
+runs, including after TC-909's own heavy worker had finished (host load lower, not higher - the
+opposite of what contention would predict). That inconsistency with pure flakiness was investigated
+properly instead of re-asserted:
+
+- Reproduced `related_offline_tests()`'s real 77-file list for TC-918's actual `write_paths` at
+  HEAD (not a guess), then ran it two more ways in genuinely fresh `git worktree add --detach`
+  throwaway worktrees: once with `-n 12 --dist loadfile` (matching `gatectl`'s own flags exactly),
+  once fully serially with no `-n` at all. Both reproductions failed, both with the SAME larger set
+  (`test_helm_chart.py` + `test_helm_lifecycle.py` + `test_helm_manifest_step.py` +
+  `test_build_chunks_verification_cache.py`, ~39-62 tests depending on exact run) - a set that
+  INCLUDES `test_helm_chart.py`, which none of `gatectl`'s three review runs ever reported. Parallel
+  and fully-serial reproductions failing with the same superset rules out xdist/parallelism
+  contention as the cause: a single-process serial run has no workers to contend over.
+- Decisive test: ran the identical (CRLF-corrected; the first two attempts at this had a spurious
+  "file not found" error from a `\r`-contaminated file list, not a real result) 76-file sweep,
+  fully serially, against a throwaway worktree at plain `origin/main` (`22164e66`) - before any of
+  TC-918's changes exist at all. It failed too: 62 failures, same four files
+  (`test_helm_chart.py`/`test_helm_lifecycle.py`/`test_helm_manifest_step.py`/
+  `test_build_chunks_verification_cache.py`), byte-for-bit the same shape as the fresh-worktree
+  reproductions on TC-918's own branch. **This is conclusive**: the failure is a genuine,
+  pre-existing cross-test-pollution defect already on `main`, unrelated to TC-918's diff -
+  some test among these ~76 files leaks state (not yet isolated: a global cache, an environment
+  variable, or similar) that corrupts later Helm/cache tests when run in the same process. It is
+  not caused by, and not fixable within, TC-918's own `write_paths`.
+- The remaining open puzzle - why `gatectl`'s own three parallel (`-n 12 --dist loadfile`) runs
+  consistently show a smaller, stable 28-test subset missing `test_helm_chart.py`, while every
+  from-scratch reproduction (parallel or serial) shows the larger ~39-62-test superset - is most
+  plausibly `pytest-xdist`'s `loadfile` scheduler grouping files into 12 worker processes by
+  runtime timing, not a fixed deterministic mapping: whichever file is the actual "poisoner" lands
+  in the same worker as `test_helm_lifecycle.py`/`test_helm_manifest_step.py` consistently on this
+  host, but not reliably in the same worker as `test_helm_chart.py`, so only the former two show up
+  as failed in `gatectl`'s own 12-worker split while a fully serial run (one process, everything
+  shares state with everything) shows the complete superset. Not independently re-confirmed by
+  forcing a specific xdist worker count; recorded as the most likely explanation, not a certainty.
+
+TC-918 stays blocked on `gatectl review`'s related-offline-tests gate, correctly - that gate's
+whole purpose (2026-10-04, after TC-190) is to catch exactly "files this card touches fail at the
+head," regardless of fault, and weakening or routing around it would violate AGENTS.md's "never
+weaken a check." The right fix is to repair the actual pollution bug, not to waive the gate: TC-919
+authored to find and fix the state leak so the related-offline sweep (and any future card whose
+`write_paths` overlaps these Helm/cache test files) passes again. Recorded as `ops/open_questions.jsonl`
+OQ-031. TC-918 itself is otherwise fully ready (scope ok, both clean runs 150/150, falsifier
+correct, byte-budget fix verified) and will be accepted as soon as TC-919 lands.

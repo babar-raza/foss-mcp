@@ -1,0 +1,111 @@
+id: TC-919
+gate: G3
+lane: verification
+purpose: 'Find and fix the real, pre-existing cross-test-pollution bug confirmed in
+  docs/DECISION_LOG.md''s "correction: the Helm-test offline-sweep failure..." entry:
+  running `tests/infra/test_helm_chart.py`, `tests/infra/test_helm_lifecycle.py`,
+  `tests/infra/test_helm_manifest_step.py` and `tests/infra/test_build_chunks_verification_cache.py`
+  together with roughly 70 other test files in one pytest process (serial OR
+  `-n 12 --dist loadfile`, both reproduce it) fails a large subset of them, on plain
+  `origin/main` (`22164e66`), with NO card''s changes involved at all. This blocks
+  `gatectl review`''s related-offline-tests coverage gate (added 2026-10-04 after
+  TC-190) for ANY card whose write_paths happen to pull these four files into its
+  related set - TC-918 is blocked on it right now, and any future card touching
+  Helm-rendering or build-chunks-cache code, or anything whose filename stem
+  substring-matches text in these four files, will be blocked the same way.
+  1. Isolate the actual state leak: bisect which file(s) among the ~76-file related
+  set, when run BEFORE these four in the same process, cause them to fail, by
+  running progressively smaller subsets (binary search) in a fresh throwaway
+  worktree (`git worktree add --detach`) until a minimal reproducing pair/set is
+  found. Prefer `pytest --lf`/targeted subset runs over re-running the full 76 each
+  time. Check for: a module-level cache/singleton not reset between tests (the name
+  `test_build_chunks_verification_cache.py` is the strongest lead - read
+  `build_chunks.verification_cache_document` and whatever reads/writes it for a
+  non-fixture-scoped cache), an `os.environ`/`os.chdir` mutation without
+  teardown, or a `monkeypatch`/`unittest.mock.patch` applied without a fixture
+  (hence never undone) anywhere in these ~76 files.
+  2. Fix the root cause at its real source - properly scope the leaking state to a
+  fixture with teardown (or stop module-level caching from persisting across tests
+  if that is the real mechanism). Do not change the Helm/build-chunks tests
+  themselves to work around the pollution (e.g. do not reset state defensively
+  inside test_helm_chart.py et al.) unless the leak genuinely originates inside one
+  of those four files rather than being inflicted on them by another file; if so,
+  say which, and why, in the report.
+  3. Verify the fix by re-running the exact same reproduction this card''s
+  source_ref documents: the full ~76-file related set (recompute it fresh with
+  `gatecli.related_offline_tests` against TC-918''s actual write_paths at HEAD - do
+  not reuse a stale file list) both with `-n 12 --dist loadfile` and fully serially,
+  in a fresh throwaway worktree each time, and confirm zero failures both ways.
+  4. Never weaken, skip, delete, or xfail the related-offline-tests gate itself, or
+  any of the four affected test files'' real assertions, to make this "pass" - the
+  fix must be a real state-isolation fix, not a check weakening.'
+depends_on:
+- TC-918
+- TC-909
+- TC-885
+write_paths:
+- tests/infra/test_build_chunks_verification_cache.py
+- tests/infra/test_helm_chart.py
+- tests/infra/test_helm_lifecycle.py
+- tests/infra/test_helm_manifest_step.py
+- tests/conftest.py
+- docs/DECISION_LOG.md
+satisfies:
+- REQ-G3-013
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-12-24 — correction: the Helm-test offline-sweep failure is a real, pre-existing cross-test'
+  sha256: 9f12c3d813fd67916314035e9cf7031e2fcdd61798d617b6a0de9d1fe3a61ab3
+inputs:
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command
+  as any test/build run. No venv in the worktree: use
+  E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with
+  PYTHONPATH = worktree root, src and infra. Other agents and the operator''s jobs are
+  running on this host: at most -n 2 for this card''s own check, and prefer a serial
+  (`-n 0`) run when bisecting, since the pollution reproduces serially too and is easier
+  to reason about without xdist''s file-to-worker grouping in the way. One commit with
+  FOSS_MCP_WORKER=TC-919; report once.'
+- 'WHERE THE ACTUAL LEAK LIVES MAY NOT BE IN YOUR write_paths: write_paths lists the four
+  affected test files plus tests/conftest.py as the most likely places to fix it, but if
+  your bisection finds the leak genuinely originates in a DIFFERENT file outside this
+  list (for example a fixture or module elsewhere in tests/ or src/ that some other test
+  exercises), STOP and report exactly which file and why, rather than forcing a fix into
+  one of the listed files where it does not belong. Report the file ASAP so write_paths
+  can be widened before you touch it, same pattern as TC-918''s pilot_pins widening.'
+- 'TEST COUNT: confirm the real collected count across your write_paths'' own test files
+  with --collect-only before and after your fix; it should not change unless you add a
+  regression test for the specific leak you find (encouraged, not required).'
+actions:
+- Bisect and fix the real cross-test state-leak causing test_helm_chart.py / test_helm_lifecycle.py
+  / test_helm_manifest_step.py / test_build_chunks_verification_cache.py to fail when run
+  together with the rest of the related-offline-tests set, confirmed pre-existing on plain main.
+checks:
+- command: '{python} -m pytest tests/infra/test_build_chunks_verification_cache.py tests/infra/test_helm_chart.py
+    tests/infra/test_helm_lifecycle.py tests/infra/test_helm_manifest_step.py -v -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 900
+  junitxml: true
+  proves:
+  - REQ-G3-013
+min_tests: 60
+requires:
+- python
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''tests/infra/test_build_chunks_verification_cache.py'',
+    ''tests/infra/test_helm_chart.py'', ''tests/infra/test_helm_lifecycle.py'', ''tests/infra/test_helm_manifest_step.py'',
+    ''tests/conftest.py'']; patch = subprocess.run([''git'', ''diff'', ''22164e66'', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the candidate fix paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverses whatever state-isolation fix the worker lands in these files. 22164e66
+    is the exact main tip this card is dispatched from; a range-diff against it (not
+    `git show`/HEAD-only) is required so the falsifier still works after any second commit
+    (ruff-format fix, rework) lands on top, per the vacuous-negative-control bug found and
+    fixed in TC-917/TC-909/TC-918 this same session.
+evidence:
+- evidence/build/G3/TC-919/receipt.json
+closeout:
+- The four affected Helm/build-chunks test files pass together with the rest of the
+  related-offline-tests set, both serially and under -n 12 --dist loadfile, in a fresh
+  throwaway worktree, confirmed by the worker and re-confirmed independently by the
+  supervisor before TC-918 (and this card) are accepted.
+recovery: Re-run from a clean tree.
