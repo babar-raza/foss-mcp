@@ -6588,3 +6588,27 @@ licence text; the four cells pilots' "encrypt workbook" match-degradation in `lo
 them to `REPLAYS`. TC-909 was ordered after TC-917 (same convention as TC-915/TC-916: TC-909 stays
 parked and depends on every active card that shares its write_paths). The push will be retried once
 TC-917 is accepted and integrated.
+
+## 2026-12-23 — the C++ live verifier runs clean in a real Linux environment; no code fix needed
+
+Per the operator's instruction, ran `tests/indexing/test_cpp_verifier_linux.py` for real rather than
+leaving its environment gap unresolved. `foss-mcp-verify:local` (built from `Dockerfile.ingestion`,
+which pins `g++=4:14.2.0-1` and `cmake=3.31.6-2` - the same image `ops/containerrun.py`'s container
+runner already uses for checks needing a Linux toolchain) was already built locally (2026-12-23
+17:58, same session). Ran it directly, no new install on the host:
+
+```
+docker run --rm --network bridge --entrypoint sh -v "<repo>:/work" -w /work \
+  -e PYTHONPATH=/work/src -e FOSS_MCP_NETWORK_TESTS=1 -e HOME=/tmp foss-mcp-verify:local \
+  -c "python -m pytest tests/indexing/test_cpp_verifier_linux.py -v -rfE -p no:cacheprovider"
+```
+
+Result: 17 passed in 49.68s (the whole file, offline tests plus the one `@pytest.mark.live` test).
+Re-ran the single live test alone for a clean, unambiguous result:
+`test_real_pinned_pdf_cpp_library_builds_and_verifies_a_candidate` - 1 passed in 46.50s, no skip, no
+environment error. This confirms the earlier `ExampleEnvironmentError: g++ could not reach its
+registry` (2026-12-23, "full 56-test live sweep" entry above) was exactly what it said: a genuine
+Windows-host environment gap, not a code defect - `_require_linux_tool`'s raise-rather-than-fail
+behavior was correct, and the real pdf/cpp verification path builds and verifies a candidate
+correctly once it has a real Linux `g++`/`cmake`. No card needed; nothing in
+`src/foss_mcp/indexing/example_verifier.py` or the pdf/cpp pilot's content changed.
