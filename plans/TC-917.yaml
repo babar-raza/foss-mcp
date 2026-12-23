@@ -74,6 +74,11 @@ inputs:
   (same as every other replay in this file). Other agents and the operator''s jobs are running: at
   most -n 2 for this card''s own check. One commit with FOSS_MCP_WORKER=TC-917; report once. Never
   print a credential value.'
+- 'min_tests is 31 (this file''s current collected count, before your fix) because cardlint''s
+  preflight cannot pre-count parametrized cases a not-yet-written REPLAYS entry would add; your
+  real target is 35 (31 existing + 4 new `test_a_closed_row_still_holds[RD4-0NN]` cases, one per
+  row you add to REPLAYS). Confirm you reach exactly 35 collected tests before committing - report
+  the exact number.'
 - 'READ FIRST: docs/ROUND4_REVIEW.md rows RD4-007/008/011/012 in full (each lists its own evidence
   files); tests/deploy/test_review4_ledger.py in full, especially `_ask`/`_reference`/`_text`/`_defect`/`_carries`
   and at least three existing `_replay_fNN` functions (pick ones touching similar tools -
@@ -92,7 +97,7 @@ checks:
   proves:
   - REQ-G3-013
   - REQ-G3-015
-min_tests: 35
+min_tests: 31
 requires:
 - python
 network: true
