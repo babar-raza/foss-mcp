@@ -1,0 +1,112 @@
+
+===== CLEAN RUN 1 (host) =====
+$ set FOSS_MCP_NETWORK_TESTS=1&&E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/extraction/tree_sitter_engine/test_api_surface_java_live.py tests/extraction/tree_sitter_engine/test_api_surface_java.py -v -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-zoaarhzi\.junit-0.xml"
+--- stdout ---
+============================= test session starts =============================
+platform win32 -- Python 3.13.2, pytest-9.1.1, pluggy-1.6.0
+rootdir: E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-zoaarhzi
+configfile: pyproject.toml
+plugins: anyio-4.15.1, xdist-3.8.0
+collected 4 items
+
+tests\extraction\tree_sitter_engine\test_api_surface_java_live.py .      [ 25%]
+tests\extraction\tree_sitter_engine\test_api_surface_java.py ...         [100%]
+
+- generated xml file: E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-zoaarhzi\.junit-0.xml -
+============================= 4 passed in 14.03s ==============================
+
+--- stderr ---
+
+
+===== CLEAN RUN 2 (host) =====
+$ set FOSS_MCP_NETWORK_TESTS=1&&E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/extraction/tree_sitter_engine/test_api_surface_java_live.py tests/extraction/tree_sitter_engine/test_api_surface_java.py -v -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-zoaarhzi\.junit-0.xml"
+--- stdout ---
+============================= test session starts =============================
+platform win32 -- Python 3.13.2, pytest-9.1.1, pluggy-1.6.0
+rootdir: E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-zoaarhzi
+configfile: pyproject.toml
+plugins: anyio-4.15.1, xdist-3.8.0
+collected 4 items
+
+tests\extraction\tree_sitter_engine\test_api_surface_java_live.py .      [ 25%]
+tests\extraction\tree_sitter_engine\test_api_surface_java.py ...         [100%]
+
+- generated xml file: E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-zoaarhzi\.junit-0.xml -
+============================= 4 passed in 14.68s ==============================
+
+--- stderr ---
+
+
+===== NEGATIVE CONTROL (checks MUST now fail) =====
+mutated: M tests/extraction/tree_sitter_engine/test_api_surface_java_live.py, ?? .junit-0.xml
+$ set FOSS_MCP_NETWORK_TESTS=1&&E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/extraction/tree_sitter_engine/test_api_surface_java_live.py tests/extraction/tree_sitter_engine/test_api_surface_java.py -v -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-zoaarhzi\.junit-0.xml"
+--- stdout ---
+============================= test session starts =============================
+platform win32 -- Python 3.13.2, pytest-9.1.1, pluggy-1.6.0
+rootdir: E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-zoaarhzi
+configfile: pyproject.toml
+plugins: anyio-4.15.1, xdist-3.8.0
+collected 4 items
+
+tests\extraction\tree_sitter_engine\test_api_surface_java_live.py F      [ 25%]
+tests\extraction\tree_sitter_engine\test_api_surface_java.py ...         [100%]
+
+================================== FAILURES ===================================
+______________________ test_java_record_live_regression _______________________
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-4644/test_java_record_live_regressi0')
+
+    @pytest.mark.live
+    def test_java_record_live_regression(tmp_path: Path) -> None:
+        assert shutil.which("git") is not None, "the live regression needs git on PATH"
+        clone = tmp_path / "slides-java"
+        subprocess.run(
+            ["git", "clone", "--filter=blob:none", "--no-checkout", LIVE_REPO, str(clone)],
+            check=True,
+        )
+        subprocess.run(["git", "-C", str(clone), "checkout", LIVE_COMMIT], check=True)
+        package = clone / "src" / "main" / "java"
+        # Relationship lives in org.aspose.slides.foss.internal.opc, which the production default
+        # excludes ("internal" segment). Disable that filter here so the record-scoping defect is
+        # observable on Relationship as well as FontData.
+        types, *_ = api_surface.extract_api_surface(
+            get_parser("java"), "java", package, clone, "slides", excluded_package_segments=frozenset()
+        )
+        names = {t["name"]: t for t in types}
+        assert names["Relationship"]["kind"] == "record_declaration"
+        assert names["FontData"]["kind"] == "record_declaration"
+>       assert [m["name"] for m in names["FontData"]["methods"]] == ["getFontName", "getFontName"]
+E       AssertionError: assert ['FontData', ...', 'fontName'] == ['getFontName', 'getFontName']
+E         
+E         At index 0 diff: 'FontData' != 'getFontName'
+E         Left contains 2 more items, first extra item: 'getFontName'
+E         Use -v to get more diff
+
+tests\extraction\tree_sitter_engine\test_api_surface_java_live.py:43: AssertionError
+---------------------------- Captured stderr call -----------------------------
+Cloning into 'C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-4644\test_java_record_live_regressi0\slides-java'...
+Note: switching to '620a2614418854b4a18966a361e6907ddc88c7cb'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at 620a261 docs: list the two behaviour changes under Changed, and tighten the comment and notes wording
+- generated xml file: E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-zoaarhzi\.junit-0.xml -
+=========================== short test summary info ===========================
+FAILED tests/extraction/tree_sitter_engine/test_api_surface_java_live.py::test_java_record_live_regression
+======================== 1 failed, 3 passed in 16.82s =========================
+
+--- stderr ---
+

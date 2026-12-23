@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "card": "TC-916",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-12-23T13:53:27Z",
+  "base_rev": "e534f51effbfe21a96f70a31b5147050689e04a7",
+  "head_rev": "decfe44bbbc126fee64b3661b8645e2df18e1164",
+  "card_sha256": "9789b9d16a03753df7783d2fa9c9729f670e176eaadfd06ef9333efc2519305d",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "docs/DECISION_LOG.md",
+      "tests/extraction/tree_sitter_engine/test_api_surface_java_live.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "set FOSS_MCP_NETWORK_TESTS=1&&{python} -m pytest tests/extraction/tree_sitter_engine/test_api_surface_java_live.py tests/extraction/tree_sitter_engine/test_api_surface_java.py -v -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 15.353,
+          "stdout_sha256": "b4569e829f59fae6b5bbd5b9df3eb8599196112eb4818f42996b0920714c6738",
+          "tests": 4,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "set FOSS_MCP_NETWORK_TESTS=1&&{python} -m pytest tests/extraction/tree_sitter_engine/test_api_surface_java_live.py tests/extraction/tree_sitter_engine/test_api_surface_java.py -v -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 15.614,
+          "stdout_sha256": "515cfb9d5bc4c839377fae38ea85c57ea3688179e7ce83924d40d6cf246e467d",
+          "tests": 4,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import subprocess; paths = ['tests/extraction/tree_sitter_engine/test_api_surface_java_live.py']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "f403f4b728910505fc821cd23b3bfcc51fe857de648266a25e1c67754d9c8d39",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M tests/extraction/tree_sitter_engine/test_api_surface_java_live.py",
+      "?? .junit-0.xml"
+    ],
+    "accepted_via_prior_receipt": false
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
