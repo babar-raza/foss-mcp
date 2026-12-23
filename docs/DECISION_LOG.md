@@ -6154,3 +6154,25 @@ regardless of how many commits span it, and stays correct through any future rew
 without needing another edit. Verified directly before re-running review: the new command
 produces a non-empty 51841-byte patch and reverse-applies cleanly against the current worktree,
 restoring the pre-TC-908 single-container state the probe test must then fail against.
+
+## 2026-12-23 — TC-908 attempt 2 reviewed: a 7th stale-container-index file, and a coverage gap found but deliberately NOT fixed in this card
+
+With the negative control fixed, attempt 2 (`0565bc74`) passed its clean runs and falsifier, but
+the related-tests sweep found one more file the worker's own attempt-1 DECISION_LOG entry had
+explicitly (and, again, wrongly) claimed needed no change:
+`tests/infra/test_helm_chart.py::test_each_ingestion_job_runs_the_same_two_step_chain_as_docker_compose`,
+which still reads `containers[0]` for the whole build+ingest chain and compares it against
+docker-compose's one-container `ingest-<pilot>` service - the same root cause as the other six.
+Added to `write_paths` and the check command (28 more collected tests, `min_tests` 855 -> 883);
+attempt 3 dispatched, scoped to this one function only.
+
+Separately, reading this file surfaced `_pod_specs()` (used by three other tests: non-root/
+read-only-root security context, image-tag checks, and resource-request/limit checks) iterates
+`spec["containers"]` only, so none of those three now see `initContainers[0]`/`[1]` at all -
+previously the single ingestion container, now silently narrowed to just the lightweight
+`sidecars` step. All three still PASS today (sidecars' own security context/image/resources are
+fine), so this is a coverage gap, not a failing test, and widening `_pod_specs` to include
+`initContainers` could itself surface a real missing-hardening defect on `build-chunks`/`ingest`
+(unknown until tried) - out of scope for a mechanical rework dispatch. Left OPEN as a follow-up
+rather than folded into TC-908: recorded here rather than silently dropped, per this project's own
+rule that every dimension a check covers is a floor, not a budget to trade against shipping speed.
