@@ -6612,3 +6612,49 @@ Windows-host environment gap, not a code defect - `_require_linux_tool`'s raise-
 behavior was correct, and the real pdf/cpp verification path builds and verifies a candidate
 correctly once it has a real Linux `g++`/`cmake`. No card needed; nothing in
 `src/foss_mcp/indexing/example_verifier.py` or the pdf/cpp pilot's content changed.
+
+## 2026-12-23 — TC-913's RD4-007/008/011 "FIXED" claims do not hold in what is actually served; corrected, not pushed through
+
+TC-917's first dispatch (attempt 1, no commit made) was asked to write real replays for
+RD4-007/RD4-008/RD4-011/RD4-012 and, per its own instruction to verify rather than trust
+docs/ROUND4_REVIEW.md's prose, found three of the four do not actually hold. Independently
+re-verified every claim below directly before accepting it:
+
+- **RD4-007/RD4-008** (pdf/java install/freshness; cells/net, cells/python, pdf/net compatibility):
+  `infra/fetch_product_reference.py`'s `recheck_registry` (line ~521) is called only from `main()`
+  (line ~660), gated behind `--registry-ecosystem` and `--registry-coordinate`. Grepped every real
+  caller in committed source (`scripts/refresh/refreshlib/onboard.py`,
+  `scripts/refresh/refreshlib/prepare.py`, `scripts/release/regenerate_local.py`, `ops/release.py`,
+  every `.sh`/`.ps1`/`.yaml`) - confirmed none passes either flag; the only place that ever calls
+  `recheck_registry` is its own unit test, directly, bypassing the CLI entirely. Confirmed against
+  the real committed data: every `infra/demo-manifests/product_reference_*.json` has
+  `registry_recheck_served_version`, `registry_recheck_checked_at`, `published_compatibility`,
+  `published_compatibility_version` all `None` - no sidecar has ever had a live recheck applied.
+- **RD4-011** (pdf/typescript, tex/python licence): the fetch mechanism IS wired into real callers,
+  but `infra/demo-manifests/product_reference_pdf_typescript.json` (`fetched_at`
+  2026-11-13T18:02:42Z) and `product_reference_tex_python.json` (`fetched_at` 2026-11-20T16:26:50Z)
+  both predate TC-913 and confirmed to lack the `third_party_notices_document` key entirely - never
+  re-fetched since.
+- **RD4-012** (cells/net, cells/java, cells/cpp, cells/rust "encrypt workbook") IS confirmed real
+  and live: the real in-process `lookup` tool returns the real `WorkbookProtection` symbol for all
+  four pilots with `match_quality="partial"`, `unmatched_terms=["encrypt"]`, and the "No
+  file-encryption API" limitation; a real non-degraded case (cells/python's own
+  `xlsx_encryptor.encrypt_xlsx`, whose text really says "encrypt") stays `exact`.
+
+This is the "a green suite proves a function is correct, never that it is called" class of defect
+AGENTS.md's Integration and liveness section names - TC-913's own check exercised only its unit
+tests (which call `recheck_registry` directly, bypassing the CLI gate, or construct fixtures with
+the field already present), never a real caller or the real committed data, so this gap was never
+caught at TC-913's own review.
+
+**Action taken, not asked**: TC-917 rewritten to do the honest thing - write RD4-012's real replay,
+correct RD4-007/008/011's Status in docs/ROUND4_REVIEW.md back to OPEN (the original wrong-answer
+defects these rows describe are still exactly what pdf/java, cells/net, cells/python, pdf/net,
+pdf/typescript and tex/python serve today), with an Evidence note pointing to TC-918. TC-918
+(depends_on TC-917) wires the registry-recheck flags into `scripts/refresh/refreshlib/prepare.py`'s
+repin path only (not `onboard.py`'s Helm-ingestion-job command, deliberately deferred - see
+OQ-030, recorded and resolved as non-blocking), regenerates the six affected sidecars for real, and
+promotes each row back to FIXED only once independently confirmed live. The push will be retried
+once TC-917 (tonight) is accepted and integrated; TC-918 is real follow-up work, ideally before the
+first image but not a hard blocker for it, since nothing already served gets worse by TC-917's
+correction - it only stops a false claim from sitting in committed docs.
