@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "card": "TC-915",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-12-23T10:50:38Z",
+  "base_rev": "76c81a0c07e4587d90d973831fc488bd05536725",
+  "head_rev": "63a31bcc27e39973b4c81860ec10748482c8020a",
+  "card_sha256": "82d49adc18f8cff9ad9a62272179349153eac769ed75249bdd264a4d25ae7ee4",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "docs/DECISION_LOG.md",
+      "scripts/release/snapshot_demo_from_cluster.py",
+      "tests/deploy/test_snapshot_demo_from_cluster.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/deploy/test_snapshot_demo_from_cluster.py tests/deploy/test_compact_demo_manifests.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 16.029,
+          "stdout_sha256": "42f91387fc61022ff6b5a7d2c343068cd9b2e4e9e4c8ed88a28e63532dff8639",
+          "tests": 106,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/deploy/test_snapshot_demo_from_cluster.py tests/deploy/test_compact_demo_manifests.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 14.625,
+          "stdout_sha256": "42f91387fc61022ff6b5a7d2c343068cd9b2e4e9e4c8ed88a28e63532dff8639",
+          "tests": 106,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import subprocess; paths = ['scripts/release/snapshot_demo_from_cluster.py']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "d67922dc955b431bbfd2a30d5d1e8b3f4111842b404cea112a335955d5c7aea3",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M scripts/release/snapshot_demo_from_cluster.py",
+      "?? .junit-0.xml"
+    ],
+    "accepted_via_prior_receipt": false
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
