@@ -10,16 +10,18 @@ A cohort-driven replacement for the cluster path (install_pilots + snapshot_demo
 pull_verification_cache). For every selected pilot it:
 
   1. renders the pilot's ingestion Job with `helm template` (values from scripts/deploy/pilots.py write_values) and
-     takes the Job container's `sh -c` argument string from it - the chart stays the only place the chain is spelled;
-  2. keeps ONLY the `build_chunks.py ... && ingest.py ...` part of that string. The sidecar tail
-     (fetch_product_reference / verify_product_reference_install / fetch_recent_releases) is DROPPED: sidecars are
-     committed history (decision J) and are never regenerated here. `--content-derived-version
-     --source-date-epoch N` is added to ingest.py, `--vector-scope examples --vector-decimals 5` are enforced;
-  3. runs that part with `docker run --entrypoint sh` in the ingestion image against a per-pilot work directory
-     OUTSIDE the repository and OneDrive, SEEDED with a copy of the committed infra/demo-manifests/<scope> so
-     ingest.py's TC-510 shrink guard has a baseline. Memory caps come from values.yaml (default 4g; ingestionMemoryLimit
-     overrides, e.g. 8g words/net, html/python, page/python; 10g pdf/cpp, slides/cpp), `--cpus 2`, `--parallel N` pilots
-     at a time (default 2);
+     takes the Job's two initContainers' `sh -c` argument strings from it - the chart stays the only place the
+     chain is spelled;
+  2. keeps ONLY the build_chunks.py step (the build-chunks initContainer) and the ingest.py step (the ingest
+     initContainer). The sidecar tail (fetch_product_reference / verify_product_reference_install /
+     fetch_recent_releases, the chart's "sidecars" container) is DROPPED: sidecars are committed history
+     (decision J) and are never regenerated here. `--content-derived-version --source-date-epoch N` is added to
+     ingest.py, `--vector-scope examples --vector-decimals 5` are enforced;
+  3. runs build_chunks.py and ingest.py as TWO SEPARATE `docker run --entrypoint sh` invocations - never one -
+     against a per-pilot work directory OUTSIDE the repository and OneDrive, SEEDED with a copy of the committed
+     infra/demo-manifests/<scope> so ingest.py's TC-510 shrink guard has a baseline. Memory caps come from
+     values.yaml (default 4g; ingestionMemoryLimit overrides, e.g. 8g words/net, html/python, page/python; 10g
+     pdf/cpp, slides/cpp), `--cpus 2`, `--parallel N` pilots at a time (default 2);
   4. REFUSES to publish a generation unless every vector index it wrote is gateway-dimension (4096): 64-dim hashing
      vectors make find_examples permanently lexical-only (the 2026-11 regression);
   5. copies back ONLY active_pointer.json and the active generation file (never a sidecar) into
@@ -28,11 +30,16 @@ pull_verification_cache). For every selected pilot it:
      `--from-dir` path (build_chunks.merge_verification_cache; failing entries are preserved);
   6. runs the TC-346 compaction over the manifest root and its --check.
 
-Embeddings: the operator's laptop variables GPT_OSS_ENDPOINT / GPT_OSS_API_KEY are mapped, by NAME, to
-FOSS_MCP_EMBEDDING_GATEWAY_ENDPOINT / FOSS_MCP_EMBEDDING_GATEWAY_API_KEY for the container (`docker run -e NAME`: the
-command line never carries a value; the value travels in the docker client's environment). The dimension variable is
-never set (default 4096). With neither pair present a real run exits 3 before running anything. GITHUB_TOKEN (or
-GH_TOKEN) is forwarded the same way when present. No value of any of these is ever printed, logged or written.
+Credentials (G3/TC-908, security): the container that runs build_chunks.py - which clones, builds and RUNS
+upstream example code (G1/TC-091's example_verifier) - is launched with NO credential of any kind in its `docker
+run` command, its environment, or the docker CLIENT process's own environment. The operator's laptop variables
+GPT_OSS_ENDPOINT / GPT_OSS_API_KEY are mapped, by NAME, to FOSS_MCP_EMBEDDING_GATEWAY_ENDPOINT /
+FOSS_MCP_EMBEDDING_GATEWAY_API_KEY for the SEPARATE ingest.py container only (`docker run -e NAME`: the command
+line never carries a value; the value travels in the docker client's own environment for that one invocation).
+The dimension variable is never forwarded (default 4096). With neither gateway pair present a real run exits 3
+before running anything. GITHUB_TOKEN / GH_TOKEN are never forwarded anywhere: this tool drops the sidecar tail
+entirely (step 2 above), so nothing it runs would ever read a GitHub token. No value of any secret-shaped
+variable is ever printed, logged or written, whether or not this tool ever forwards it.
 
 --dry-run prints every command (credentials shown as variable names) and changes nothing in the repository or the work
 directory; it still runs the read-only `helm template` when helm is on PATH (run scripts/toolchain/activate.ps1 first).
@@ -83,6 +90,12 @@ DEFAULT_PILOT_TIMEOUT_MINUTES = 120
 EXPECTED_VECTOR_DIMENSION = 4096
 CONTAINER_MANIFESTS = "/data/manifests"
 CONTAINER_HOME = "/tmp/h"
+# G3/TC-908: build_chunks.py's --out and ingest.py's --chunks both point here now, never at
+# /tmp - /tmp is each container's own ephemeral filesystem and is NOT shared between the build
+# and ingest containers now that they are two separate `docker run` invocations. The manifests
+# bind mount (work_pilot_dir) IS shared between them, so a subdirectory of it carries the chunk
+# file across the boundary instead.
+CHUNKS_SUBDIR = "_regen"
 CPUS = "2"
 HELM_RELEASE_SECRET = "gw"  # only makes the chart render the gateway provider; the name is never used
 
@@ -120,13 +133,19 @@ GATEWAY_SOURCES: tuple[tuple[str, str], ...] = (
     (GATEWAY_ENDPOINT_ENV, GATEWAY_API_KEY_ENV),
     ("GPT_OSS_ENDPOINT", "GPT_OSS_API_KEY"),
 )
-GITHUB_TOKEN_SOURCES = ("GITHUB_TOKEN", "GH_TOKEN")
+# G3/TC-908: GITHUB_TOKEN/GH_TOKEN are no longer mapped onto anything here. This tool always
+# drops the sidecar tail (SIDECAR_STEPS below), so no command it ever runs would read a GitHub
+# token - forwarding it into the build_chunks.py container bought nothing and put a real
+# credential in front of upstream example code. These names are kept ONLY so a value the
+# operator happens to have set is still redacted everywhere this tool prints or logs, never
+# because it is ever forwarded to a container.
+GITHUB_TOKEN_NAMES = ("GITHUB_TOKEN", "GH_TOKEN")
 SECRET_ENV_NAMES = (
     GATEWAY_ENDPOINT_ENV,
     GATEWAY_API_KEY_ENV,
     "GPT_OSS_ENDPOINT",
     "GPT_OSS_API_KEY",
-    *GITHUB_TOKEN_SOURCES,
+    *GITHUB_TOKEN_NAMES,
 )
 GATEWAY_PROVIDER = "foss_mcp.indexing.gateway_embedding_provider:GatewayEmbeddingProvider"
 SIDECAR_STEPS = (
@@ -201,18 +220,28 @@ def memory_cap(pilot: dict[str, Any], values_path: Path = pilots.CHART_VALUES) -
 
 
 # ---------------------------------------------------------------------------------------------------
-# credentials - handled by name only
+# credentials - handled by name only, and only where each step genuinely needs one
 # ---------------------------------------------------------------------------------------------------
+
+
+def host_environment_without_secrets(environ: Mapping[str, str]) -> dict[str, str]:
+    """``environ`` (the docker CLIENT's own process environment - PATH and the rest) with every
+    credential-shaped variable, and the dimension override, removed. This is what the
+    build_chunks.py container's `docker run` is launched with: that container's environment
+    never contains any of these, from the moment its process starts - not scrubbed afterwards,
+    never present at all (G3/TC-908)."""
+    return {k: v for k, v in environ.items() if k not in SECRET_ENV_NAMES and k != GATEWAY_DIMENSION_ENV}
 
 
 @dataclass(frozen=True)
 class Credentials:
     """Which operator variables feed the container's gateway pair, and the child-process environment that carries
-    their values. ``source_names`` and ``child_env`` are the only places a value ever lives."""
+    their values into the ingest.py container ONLY. ``source_names`` and ``child_env`` are the only places a
+    value ever lives; GITHUB_TOKEN/GH_TOKEN are never in ``child_env`` (G3/TC-908: this tool forwards no GitHub
+    credential anywhere)."""
 
     endpoint_source: str
     api_key_source: str
-    github_source: str | None
     child_env: Mapping[str, str] = field(repr=False)
 
     def secret_values(self) -> dict[str, str]:
@@ -221,7 +250,8 @@ class Credentials:
 
 def gateway_credentials(environ: Mapping[str, str]) -> Credentials:
     """Map the laptop's GPT_OSS_* (or already-correct FOSS_MCP_EMBEDDING_GATEWAY_*) variables onto the container's
-    gateway pair. Raises Refusal naming the variables (never a value) when no complete pair exists."""
+    gateway pair. Raises Refusal naming the variables (never a value) when no complete pair exists. The returned
+    ``child_env`` carries no GitHub token: nothing this tool runs would ever read one."""
     chosen: tuple[str, str] | None = None
     for endpoint_name, key_name in GATEWAY_SOURCES:
         if environ.get(endpoint_name) and environ.get(key_name):
@@ -235,13 +265,17 @@ def gateway_credentials(environ: Mapping[str, str]) -> Credentials:
             "bake 64-dim hashing vectors, which leave find_examples permanently lexical-only. "
             f"Present variables: {', '.join(present) if present else 'none of them'}."
         )
-    github = next((name for name in GITHUB_TOKEN_SOURCES if environ.get(name)), None)
-    child_env = {k: v for k, v in environ.items() if k != GATEWAY_DIMENSION_ENV}
+    child_env = host_environment_without_secrets(environ)
     child_env[GATEWAY_ENDPOINT_ENV] = environ[chosen[0]]
     child_env[GATEWAY_API_KEY_ENV] = environ[chosen[1]]
-    if github is not None:
-        child_env["GITHUB_TOKEN"] = environ[github]
-    return Credentials(chosen[0], chosen[1], github, child_env)
+    return Credentials(chosen[0], chosen[1], child_env)
+
+
+def known_secrets(environ: Mapping[str, str]) -> dict[str, str]:
+    """Every credential-shaped value anywhere in ``environ``, by its OWN name - used only to redact
+    output and logs. A value here is not necessarily forwarded to any container (GITHUB_TOKEN/GH_TOKEN
+    never are); redaction is defence in depth, independent of what a container's environment holds."""
+    return {name: value for name, value in environ.items() if name in SECRET_ENV_NAMES}
 
 
 def redact(text: str, secrets: Mapping[str, str]) -> str:
@@ -253,7 +287,7 @@ def redact(text: str, secrets: Mapping[str, str]) -> str:
 
 
 # ---------------------------------------------------------------------------------------------------
-# helm template -> the chain to run in the container
+# helm template -> the chains to run in the two containers
 # ---------------------------------------------------------------------------------------------------
 
 
@@ -275,23 +309,36 @@ def helm_template_command(
 
 
 def extract_job_args(rendered: str) -> str:
-    """The `sh -c` argument string of the single ingestion Job in ``rendered`` (helm template output)."""
+    """The build_chunks.py and ingest.py `sh -c` argument strings of the single ingestion Job in ``rendered``
+    (helm template output), joined with ' && ' exactly as they were when both ran in one container - build_chain
+    below is the only thing that then splits them apart again. G3/TC-908: the chart runs build_chunks.py and
+    ingest.py as two initContainers now, never as two steps of one container's command; this function still
+    returns their combined chain, unchanged, so callers (and every existing test) keep working against one
+    string."""
     jobs = [d for d in yaml.safe_load_all(rendered) if isinstance(d, dict) and d.get("kind") == "Job"]
     if len(jobs) != 1:
         raise RegenError(f"helm template rendered {len(jobs)} Jobs, expected exactly 1")
     try:
-        container = jobs[0]["spec"]["template"]["spec"]["containers"][0]
-        command, args = container["command"], container["args"]
-    except (KeyError, IndexError, TypeError) as exc:
-        raise RegenError("the rendered Job has no container command/args") from exc
-    if (
-        command != ["sh", "-c"]
-        or not isinstance(args, list)
-        or len(args) != 1
-        or not isinstance(args[0], str)
-    ):
-        raise RegenError("the rendered Job's container is not `sh -c <one string>`")
-    return args[0]
+        containers = jobs[0]["spec"]["template"]["spec"]["initContainers"]
+    except (KeyError, TypeError) as exc:
+        raise RegenError("the rendered Job has no initContainers") from exc
+    if len(containers) != 2:
+        raise RegenError(f"the rendered Job has {len(containers)} initContainers, expected exactly 2")
+    args: list[str] = []
+    for container in containers:
+        try:
+            command, container_args = container["command"], container["args"]
+        except (KeyError, TypeError) as exc:
+            raise RegenError("a rendered initContainer has no command/args") from exc
+        if (
+            command != ["sh", "-c"]
+            or not isinstance(container_args, list)
+            or len(container_args) != 1
+            or not isinstance(container_args[0], str)
+        ):
+            raise RegenError("a rendered initContainer is not `sh -c <one string>`")
+        args.append(container_args[0])
+    return " && ".join(args)
 
 
 def _split_chain(tokens: list[str]) -> list[list[str]]:
@@ -321,18 +368,44 @@ def _option_value(segment: list[str], flag: str) -> str | None:
     return None
 
 
+def _shared_chunk_path(key: str) -> str:
+    """The chunk file path both containers use: a subdirectory of the manifests bind mount, never
+    /tmp. /tmp is each container's own ephemeral filesystem; it is not shared between the build and
+    ingest containers now that they are two separate `docker run` invocations (G3/TC-908). The
+    rendered Job itself still names a /tmp path - in a real Kubernetes Pod /tmp is a shared emptyDir
+    across build-chunks, ingest and sidecars, so it works unchanged there; this rewrites it onto the
+    manifests bind mount instead, which this tool's two separate containers do share."""
+    return f"{CONTAINER_MANIFESTS}/{CHUNKS_SUBDIR}/{key}_chunks.json"
+
+
+@dataclass(frozen=True)
+class Chain:
+    """The two shell chains built from one rendered Job: ``build`` runs in the credential-free
+    container, ``ingest`` in the gateway-only container. Never run together, never in the same
+    container (G3/TC-908)."""
+
+    build: str
+    ingest: str
+    dropped: list[str]
+
+
 def build_chain(
     job_args: str,
     *,
+    key: str,
     epoch: int,
     accept_regressions: Sequence[str] = (),
     reason: str | None = None,
-) -> tuple[str, list[str]]:
-    """(the shell chain to run in the container, the names of the sidecar steps dropped).
+) -> Chain:
+    """(the build chain, the ingest chain, the names of the sidecar steps dropped).
 
-    The chain is `mkdir -p HOME && build_chunks.py ... && ingest.py ...`: the rendered build_chunks and ingest.py
-    segments, with ingest.py forced onto the gateway provider and `--vector-scope examples --vector-decimals 5`, and
-    `--content-derived-version --source-date-epoch EPOCH` added. Every later segment of the Job is dropped.
+    ``job_args`` is build_chunks.py's and ingest.py's rendered commands joined with ' && ' (see
+    extract_job_args). The two are split back apart here and run as two separate containers - never
+    one - so the build container's environment can never have carried a credential the ingest
+    container needs. ingest.py is forced onto the gateway provider and `--vector-scope examples
+    --vector-decimals 5`, and `--content-derived-version --source-date-epoch EPOCH` is added. Any
+    later segment (the sidecar tail) is dropped. Both --out and --chunks are rewritten onto the
+    shared manifests volume (see _shared_chunk_path), since /tmp is no longer shared between them.
     """
     try:
         segments = _split_chain(shlex.split(job_args))
@@ -342,15 +415,19 @@ def build_chain(
         raise RegenError("the rendered Job does not start with `python /app/infra/build_chunks.py`")
     if segments[1][:2] != ["python", "/app/infra/ingest.py"]:
         raise RegenError("the rendered Job's second step is not `python /app/infra/ingest.py`")
-    build, ingest = segments[0], list(segments[1])
+    build, ingest = list(segments[0]), list(segments[1])
     if _option_value(ingest, "--embedding-provider") != GATEWAY_PROVIDER:
         raise RegenError(
             "the rendered ingest.py is not on the gateway embedding provider "
             f"({_option_value(ingest, '--embedding-provider')!r}): refusing to build hashing vectors"
         )
-    dropped = [
-        name for segment in segments[2:] for name in SIDECAR_STEPS if any(name in token for token in segment)
-    ]
+    # G3/TC-908: extract_job_args reads ONLY the Job's two initContainers (build-chunks, ingest),
+    # never its "sidecars" container, so the sidecar tail is never even present in job_args to
+    # detect - it is dropped by construction, always exactly SIDECAR_STEPS.
+    dropped = list(SIDECAR_STEPS)
+    chunk_path = _shared_chunk_path(key)
+    build = _set_option(build, "--out", chunk_path)
+    ingest = _set_option(ingest, "--chunks", chunk_path)
     ingest = _set_option(ingest, "--vector-scope", "examples")
     ingest = _set_option(ingest, "--vector-decimals", "5")
     if "--content-derived-version" not in ingest:
@@ -362,14 +439,11 @@ def build_chain(
         if not reason:
             raise RegenError("--accept-regression needs --reason")
         ingest = _set_option(ingest, "--reason", reason)
-    chain = " && ".join(
-        [
-            f"mkdir -p {CONTAINER_HOME}",
-            shlex.join(build),
-            shlex.join(ingest),
-        ]
+    build_chain_str = " && ".join(
+        [f"mkdir -p {CONTAINER_HOME} {CONTAINER_MANIFESTS}/{CHUNKS_SUBDIR}", shlex.join(build)]
     )
-    return chain, dropped
+    ingest_chain_str = shlex.join(ingest)
+    return Chain(build=build_chain_str, ingest=ingest_chain_str, dropped=dropped)
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -377,25 +451,31 @@ def build_chain(
 # ---------------------------------------------------------------------------------------------------
 
 
-def container_name(key: str, run_id: str) -> str:
-    return f"foss-mcp-regen-{key}-{run_id}"
+def container_name(key: str, run_id: str, step: str) -> str:
+    return f"foss-mcp-regen-{key}-{step}-{run_id}"
 
 
-def docker_run_command(
-    *,
-    image: str,
-    memory: str,
-    work_pilot_dir: Path,
-    chain: str,
-    name: str,
-    credentials: Credentials | None,
+def build_docker_command(
+    *, image: str, memory: str, work_pilot_dir: Path, chain: str, name: str
 ) -> list[str]:
-    """`docker run` for one pilot. Credentials appear as `-e NAME` only; the values ride in the client's environment.
-    The dimension variable is never forwarded, so the provider keeps its 4096 default."""
+    """`docker run` for the build-chunks step: NO `-e` ever names a credential. This container's
+    own environment never holds the embedding gateway pair or a GitHub token at any point in its
+    life - it is launched with neither."""
+    cmd = ["docker", "run", "--rm", "--name", name, "-m", memory, "--cpus", CPUS]
+    cmd += ["-e", f"HOME={CONTAINER_HOME}", "-e", f"CARGO_HOME={CONTAINER_HOME}/.cargo"]
+    cmd += ["-v", f"{work_pilot_dir}:{CONTAINER_MANIFESTS}", "--entrypoint", "sh", image, "-c", chain]
+    return cmd
+
+
+def ingest_docker_command(
+    *, image: str, memory: str, work_pilot_dir: Path, chain: str, name: str
+) -> list[str]:
+    """`docker run` for the ingest step: only the embedding gateway pair is ever named, by
+    variable name (the value rides in the docker client's own environment for this one
+    invocation). GITHUB_TOKEN is never named here either - this tool drops the sidecar tail, so
+    nothing this container runs would read it. This container runs no upstream code at all."""
     cmd = ["docker", "run", "--rm", "--name", name, "-m", memory, "--cpus", CPUS]
     cmd += ["-e", GATEWAY_ENDPOINT_ENV, "-e", GATEWAY_API_KEY_ENV]
-    if credentials is None or credentials.github_source is not None:
-        cmd += ["-e", "GITHUB_TOKEN"]
     cmd += ["-e", f"HOME={CONTAINER_HOME}", "-e", f"CARGO_HOME={CONTAINER_HOME}/.cargo"]
     cmd += ["-v", f"{work_pilot_dir}:{CONTAINER_MANIFESTS}", "--entrypoint", "sh", image, "-c", chain]
     return cmd
@@ -500,12 +580,13 @@ class Plan:
     scope: str
     cohort: str
     helm_command: list[str]
-    chain: str
-    dropped: list[str]
+    chain: Chain
     memory: str
     work_pilot_dir: Path
-    docker_command: list[str]
-    container: str
+    build_docker_command: list[str]
+    ingest_docker_command: list[str]
+    build_container: str
+    ingest_container: str
 
 
 @dataclass
@@ -535,13 +616,15 @@ class Context:
     keep_work: bool
     run: Runner
     credentials: Credentials | None
+    build_env: Mapping[str, str]
+    redact_values: Mapping[str, str]
     run_id: str
     values_dir: Path
     chart: Path = CHART
     print_lock: threading.Lock = field(default_factory=threading.Lock)
 
     def secrets(self) -> dict[str, str]:
-        return self.credentials.secret_values() if self.credentials else {}
+        return dict(self.redact_values)
 
     def say(self, text: str, *, err: bool = False) -> None:
         with self.print_lock:
@@ -558,13 +641,18 @@ def build_plan(pilot: dict[str, Any], ctx: Context, *, helm_available: bool) -> 
         if proc.returncode != 0:
             raise RegenError(f"helm template failed (rc {proc.returncode}): {_tail(proc.stderr, ctx)}")
         job_args = extract_job_args(proc.stdout)
-        chain, dropped = build_chain(
-            job_args, epoch=ctx.epoch, accept_regressions=ctx.accept_regressions, reason=ctx.reason
+        chain = build_chain(
+            job_args, key=key, epoch=ctx.epoch, accept_regressions=ctx.accept_regressions, reason=ctx.reason
         )
     else:
-        chain, dropped = "<the build_chunks.py && ingest.py part of the helm-rendered Job args>", []
+        chain = Chain(
+            build="<the build_chunks.py part of the helm-rendered Job's initContainers>",
+            ingest="<the ingest.py part of the helm-rendered Job's initContainers>",
+            dropped=[],
+        )
     work_pilot_dir = ctx.work_dir / key
-    name = container_name(key, ctx.run_id)
+    build_name = container_name(key, ctx.run_id, "build-chunks")
+    ingest_name = container_name(key, ctx.run_id, "ingest")
     memory = memory_cap(pilot)
     return Plan(
         pilot=pilot,
@@ -573,18 +661,20 @@ def build_plan(pilot: dict[str, Any], ctx: Context, *, helm_available: bool) -> 
         cohort=cohort_of(key),
         helm_command=helm_command,
         chain=chain,
-        dropped=dropped,
         memory=memory,
         work_pilot_dir=work_pilot_dir,
-        docker_command=docker_run_command(
+        build_docker_command=build_docker_command(
+            image=ctx.image, memory=memory, work_pilot_dir=work_pilot_dir, chain=chain.build, name=build_name
+        ),
+        ingest_docker_command=ingest_docker_command(
             image=ctx.image,
             memory=memory,
             work_pilot_dir=work_pilot_dir,
-            chain=chain,
-            name=name,
-            credentials=ctx.credentials,
+            chain=chain.ingest,
+            name=ingest_name,
         ),
-        container=name,
+        build_container=build_name,
+        ingest_container=ingest_name,
     )
 
 
@@ -595,8 +685,8 @@ def _tail(text: str | None, ctx: Context, lines: int = OUTPUT_TAIL_LINES) -> str
 
 def describe(plan: Plan, ctx: Context) -> str:
     sidecars = (
-        ", ".join(plan.dropped)
-        if plan.dropped
+        ", ".join(plan.chain.dropped)
+        if plan.chain.dropped
         else "fetch_product_reference, fetch_recent_releases (dropped)"
     )
     return "\n".join(
@@ -604,46 +694,69 @@ def describe(plan: Plan, ctx: Context) -> str:
             f"== {plan.key} (cohort {plan.cohort}, memory {plan.memory}, cpus {CPUS}) ==",
             "  1. " + shlex.join(plan.helm_command),
             f"  2. seed {plan.work_pilot_dir / plan.scope} <- copy of {ctx.manifests_root / plan.scope}",
-            "  3. " + shlex.join(plan.docker_command),
+            "  3. " + shlex.join(plan.build_docker_command) + "   (no credential in this container, ever)",
+            "  4. "
+            + shlex.join(plan.ingest_docker_command)
+            + "   (embedding gateway only; no upstream code)",
             f"     sidecar steps dropped from the Job: {sidecars}",
-            f"  4. assert every vector in {plan.scope} is {EXPECTED_VECTOR_DIMENSION}-dimensional",
-            f"  5. copy active_pointer.json + the active generation only -> {ctx.manifests_root / plan.scope}",
+            f"  5. assert every vector in {plan.scope} is {EXPECTED_VECTOR_DIMENSION}-dimensional",
+            f"  6. copy active_pointer.json + the active generation only -> {ctx.manifests_root / plan.scope}",
             f"     merge verification_cache_{plan.key}.json -> {ctx.cache_dest / (plan.key + '.json')}",
         ]
     )
 
 
+def _run_container(
+    ctx: Context, command: list[str], name: str, env: Mapping[str, str]
+) -> subprocess.CompletedProcess[str]:
+    try:
+        return ctx.run(
+            command,
+            capture_output=True,
+            text=True,
+            check=False,
+            env=dict(env),
+            timeout=ctx.timeout_seconds,
+        )
+    except subprocess.TimeoutExpired as exc:
+        ctx.run(["docker", "rm", "-f", name], capture_output=True, text=True, check=False)
+        raise RegenError(
+            f"the container did not finish within {ctx.timeout_seconds}s and was removed"
+        ) from exc
+
+
 def execute_pilot(plan: Plan, ctx: Context) -> Outcome:
-    """Seed, ingest in the container and verify the vector dimension. Never touches the repository."""
+    """Seed, build (no credential), ingest (gateway only) and verify the vector dimension. Never touches the
+    repository. The build and ingest containers are two separate `docker run` invocations, never one, so the
+    build container's environment can never have carried the embedding gateway credential."""
     outcome = Outcome(key=plan.key)
     try:
         seed_work_dir(plan.pilot, ctx.manifests_root, plan.work_pilot_dir)
         log_path = ctx.work_dir / f"{plan.key}.log"
         outcome.log_path = log_path
-        ctx.say(f"{plan.key}: ingesting in {ctx.image} (memory {plan.memory}) ...")
         if ctx.credentials is None:
             raise RegenError("no gateway credentials were resolved")
-        try:
-            proc = ctx.run(
-                plan.docker_command,
-                capture_output=True,
-                text=True,
-                check=False,
-                env=dict(ctx.credentials.child_env),
-                timeout=ctx.timeout_seconds,
+        ctx.say(f"{plan.key}: building in {ctx.image} (memory {plan.memory}, no credential) ...")
+        build_proc = _run_container(ctx, plan.build_docker_command, plan.build_container, ctx.build_env)
+        build_log = redact((build_proc.stdout or "") + "\n" + (build_proc.stderr or ""), ctx.secrets())
+        if build_proc.returncode != 0:
+            log_path.write_text(build_log, encoding="utf-8")
+            raise RegenError(
+                f"the build container exited {build_proc.returncode}: "
+                f"{_tail((build_proc.stderr or '') + chr(10) + (build_proc.stdout or ''), ctx)} "
+                f"(full log: {log_path})"
             )
-        except subprocess.TimeoutExpired as exc:
-            ctx.run(["docker", "rm", "-f", plan.container], capture_output=True, text=True, check=False)
-            raise RegenError(
-                f"the container did not finish within {ctx.timeout_seconds}s and was removed"
-            ) from exc
-        log_path.write_text(
-            redact((proc.stdout or "") + "\n" + (proc.stderr or ""), ctx.secrets()), encoding="utf-8"
+        ctx.say(f"{plan.key}: ingesting in {ctx.image} (memory {plan.memory}, embedding gateway only) ...")
+        ingest_proc = _run_container(
+            ctx, plan.ingest_docker_command, plan.ingest_container, ctx.credentials.child_env
         )
-        if proc.returncode != 0:
+        ingest_log = redact((ingest_proc.stdout or "") + "\n" + (ingest_proc.stderr or ""), ctx.secrets())
+        log_path.write_text(build_log + "\n--- ingest ---\n" + ingest_log, encoding="utf-8")
+        if ingest_proc.returncode != 0:
             raise RegenError(
-                f"the ingestion container exited {proc.returncode}: "
-                f"{_tail((proc.stderr or '') + chr(10) + (proc.stdout or ''), ctx)} (full log: {log_path})"
+                f"the ingest container exited {ingest_proc.returncode}: "
+                f"{_tail((ingest_proc.stderr or '') + chr(10) + (ingest_proc.stdout or ''), ctx)} "
+                f"(full log: {log_path})"
             )
         outcome.generation_file, outcome.vector_points = verify_work_output(plan.work_pilot_dir, plan.scope)
         outcome.ok = True
@@ -854,6 +967,7 @@ def main(
         print(f"regenerate_local: {exc}", file=sys.stderr)
         return EXIT_ARGS
 
+    redact_values = known_secrets(environ)
     try:
         tag = image_tag(args.image)
         work_dir = check_work_dir(args.work_dir or default_work_dir())
@@ -880,7 +994,7 @@ def main(
                     f"docker build -f Dockerfile.ingestion -t {args.image} ."
                 )
     except Refusal as exc:
-        print(f"regenerate_local: {exc}", file=sys.stderr)
+        print(redact(f"regenerate_local: {exc}", redact_values), file=sys.stderr)
         return EXIT_REFUSED
 
     with tempfile.TemporaryDirectory(prefix="foss-mcp-regen-values-") as values_dir:
@@ -900,6 +1014,8 @@ def main(
             keep_work=args.keep_work,
             run=runner,
             credentials=credentials,
+            build_env=host_environment_without_secrets(environ),
+            redact_values=redact_values,
             run_id=f"{os.getpid()}",
             values_dir=Path(values_dir),
         )

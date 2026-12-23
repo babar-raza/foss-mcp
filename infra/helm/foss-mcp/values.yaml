@@ -123,8 +123,11 @@ containerSecurityContext:
 ingestion:
   image:
     repository: foss-mcp-ingestion
-  # Each Job runs infra/build_chunks.py then infra/ingest.py, the same two-step chain
-  # docker-compose.yml runs. A failed chain retries up to backoffLimit times, then stays failed.
+  # Each Job runs three steps that never share a container (G3/TC-908, security): the
+  # build-chunks initContainer (infra/build_chunks.py, which runs upstream example code and gets
+  # no credential), the ingest initContainer (infra/ingest.py, the only step given the embedding
+  # gateway pair), then the sidecars container (the GitHub/registry readers below, the only step
+  # given GITHUB_TOKEN). A failed chain retries up to backoffLimit times, then stays failed.
   backoffLimit: 2
   # A Job that runs longer than this is killed and counted failed (a hung toolchain can no longer
   # hold a Job for ever); a finished Job is removed this long after it ends. A value of 0 or an
@@ -140,14 +143,17 @@ ingestion:
   # Optional GitHub token for the reference readers (GITHUB_TOKEN). The token is never a value
   # here and never in the chart: the operator creates the Secret, and the chart only names it. When
   # existingSecret is empty (the default) nothing is emitted and the Jobs run unauthenticated. When
-  # it is set, every ingestion Job gets GITHUB_TOKEN from that Secret's key, optional so a missing
-  # key does not stop the pod.
+  # it is set, the sidecars container of every ingestion Job gets GITHUB_TOKEN from that Secret's
+  # key, optional so a missing key does not stop the pod. G3/TC-908: no other step of the Job ever
+  # sees this value - not build-chunks (upstream code), not ingest.
   githubToken:
     existingSecret: ""
     key: token
   # Ingestion compiles real reference libraries (dotnet build, cargo build, mvn, go build, a
   # Python venv) per candidate example, so its limits are several times the serving pod's.
-  # Estimated from the toolchains installed in Dockerfile.ingestion, not measured.
+  # Estimated from the toolchains installed in Dockerfile.ingestion, not measured. Shared by the
+  # build-chunks and ingest initContainers (see ingestion-job.yaml); the much lighter sidecars
+  # container uses sidecarResources below instead.
   # A pilot may carry `ingestionMemoryLimit` (a pilot-level key, not inside `library`), which replaces only
   # limits.memory for that pilot's Job. html/python, page/python, words/net (8Gi) and slides/cpp (10Gi) carry it
   # because each needs more than the 4Gi default to finish; the values are the smallest limits seen to finish.
@@ -160,6 +166,16 @@ ingestion:
     limits:
       cpu: "2"
       memory: 4Gi
+  # G3/TC-908: the sidecars container's own, much smaller resources - it only reads GitHub and a
+  # package registry over HTTP, never builds or embeds anything. Never pilot-overridden (unlike
+  # `resources` above, no pilot's sidecar step has ever needed more).
+  sidecarResources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
   # One Job per entry. Each entry copies its arguments from its ingest-<family>-<platform> service
   # in docker-compose.yml exactly; tests/infra/test_helm_pilots_match_compose.py enforces that. All
   # entries publish into the one manifests claim, which serving mounts read-only.

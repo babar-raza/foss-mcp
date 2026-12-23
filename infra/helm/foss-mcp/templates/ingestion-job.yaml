@@ -1,35 +1,58 @@
 {{- /*
-One Job per entry in .Values.ingestion.pilots. Each runs the same two-step chain as the
-ingest-<pilot> services in docker-compose.yml: infra/build_chunks.py, then infra/ingest.py. Every
-Job mounts the manifests claim read-write, so the serving pod (read-only) reads what it publishes.
+One Job per entry in .Values.ingestion.pilots, split into three steps that NEVER share a process
+or a container (G3/TC-908, security, REQ-G3-019/REQ-G3-017): the Job's PID 1 is created once per
+container/initContainer by the container runtime from that container's OWN env list, so a
+credential kept out of a container's env at that point can never reach it later, however its
+descendants behave - scrubbing os.environ inside a process that already started with a credential
+is not enough, because /proc/<pid>/environ (and an unaware child spawned before the scrub) still
+carries the original value.
 
-A pilot with a manifestPath gets a third step after the chain: infra/fetch_product_reference.py,
+  1. initContainer build-chunks  runs infra/build_chunks.py, which clones, builds, and RUNS
+                                  upstream example code (G1/TC-091's example_verifier). Its env
+                                  carries no credential of any kind - not the embedding gateway
+                                  pair, not GITHUB_TOKEN.
+  2. initContainer ingest        runs infra/ingest.py over build-chunks' output (shared only
+                                  through the "tmp" and "manifests" volumes). It runs no upstream
+                                  code at all, and is the ONLY step given the embedding gateway
+                                  pair (FOSS_MCP_EMBEDDING_GATEWAY_ENDPOINT/_API_KEY), by variable
+                                  name only.
+  3. container sidecars          runs the GitHub/registry reader scripts below, in the Job's one
+                                  real (non-init) container (a Job needs at least one). It also
+                                  runs no upstream code - only authenticated HTTP reads - and is
+                                  the ONLY step given GITHUB_TOKEN.
+
+initContainers run to completion, strictly in order, before any container starts (Kubernetes'
+own guarantee), so build-chunks has always finished and exited before ingest's env (with the
+gateway pair) is even created, and both have finished before sidecars' env (with GITHUB_TOKEN) is
+created. Every Job mounts the manifests claim read-write, so the serving pod (read-only) reads
+what it publishes.
+
+A pilot with a manifestPath gets infra/fetch_product_reference.py in the sidecars container,
 which writes that pilot's packaging-manifest sidecar to the manifests claim. The file name is
 product_reference_<family>_<platform>.json, the name sidecar_name(family, platform) returns in
 infra/fetch_product_reference.py, which the serving pod for the same identity reads. Each pilot
 has its own file, so the pilots never overwrite one another. A pilot without manifestPath gets
 no such step.
 
-G2/TC-275 (C2 part 2): a pilot with a manifestPath ALSO gets a fourth step, immediately after the
-fetch_product_reference.py step above and conditioned on the SAME manifestPath guard (a pilot
-without manifestPath gets neither this step nor the one before it): infra/verify_product_reference_install.py,
-which reads that pilot's just-written product_reference_<family>_<platform>.json sidecar, derives
-its "install" coordinate the same way get_product_reference.py's own install branch does, and -
-when there is one - checks it against its real package registry (infra/verify_package_registry.py),
-writing the result to package_registry_<family>_<platform>.json on the manifests claim, which the
-serving pod for the same identity reads. Brace-grouped with "|| true", the identical shape the
+G2/TC-275 (C2 part 2): a pilot with a manifestPath ALSO gets a second sidecars step, immediately
+after fetch_product_reference.py and conditioned on the SAME manifestPath guard (a pilot without
+manifestPath gets neither step): infra/verify_product_reference_install.py, which reads that
+pilot's just-written product_reference_<family>_<platform>.json sidecar, derives its "install"
+coordinate the same way get_product_reference.py's own install branch does, and - when there is
+one - checks it against its real package registry (infra/verify_package_registry.py), writing the
+result to package_registry_<family>_<platform>.json on the manifests claim, which the serving pod
+for the same identity reads. Brace-grouped with "|| true", the identical shape the
 fetch_product_reference.py step uses, for the identical reason: a transient registry/network
 failure here must never fail the whole ingestion Job.
 
-G2/TC-244: every pilot ALSO gets a step - unconditional, unlike the two above, because every
-self_extracted pilot already has a library.repository field regardless of manifestPath -
-appended after the existing chain: infra/fetch_recent_releases.py, which writes that pilot's
-GitHub-releases sidecar to the manifests claim. The file name is
-recent_releases_<family>_<platform>.json, the name recent_releases_sidecar_name(family, platform)
-returns in infra/fetch_recent_releases.py, which the serving pod for the same identity reads. Each
-pilot has its own file. Brace-grouped with "|| true", the identical shape the
-fetch_product_reference.py step above uses, for the identical reason: a transient failure here
-(e.g. a GitHub rate limit) must never fail the whole ingestion Job.
+G2/TC-244: every pilot ALSO gets a sidecars step - unconditional, unlike the two above, because
+every self_extracted pilot already has a library.repository field regardless of manifestPath:
+infra/fetch_recent_releases.py, which writes that pilot's GitHub-releases sidecar to the manifests
+claim. The file name is recent_releases_<family>_<platform>.json, the name
+recent_releases_sidecar_name(family, platform) returns in infra/fetch_recent_releases.py, which
+the serving pod for the same identity reads. Each pilot has its own file. Brace-grouped with
+"|| true", the identical shape the fetch_product_reference.py step above uses, for the identical
+reason: a transient failure here (e.g. a GitHub rate limit) must never fail the whole ingestion Job.
 */ -}}
 {{- range $p := .Values.ingestion.pilots }}
 {{- $lib := $p.library | default (dict) }}
@@ -62,8 +85,26 @@ spec:
       enableServiceLinks: {{ $.Values.pod.enableServiceLinks }}
       securityContext:
         {{- toYaml $.Values.podSecurityContext | nindent 8 }}
-      containers:
-        - name: ingest
+      {{- /*
+      G3/TC-908: a copy of the global ingestion.resources block, pilot-overridable the same way the
+      single container used to be (G3/TC-457). Shared by both initContainers below: initContainers
+      never run concurrently with one another, so giving each the full budget costs nothing extra -
+      Kubernetes' own effective Pod request/limit is the HIGHEST single initContainer figure, not
+      their sum.
+      */}}
+      {{- $res := deepCopy $.Values.ingestion.resources }}
+      {{- with $p.ingestionMemoryLimit }}
+      {{- $_ := set $res.limits "memory" . }}
+      {{- end }}
+      initContainers:
+        {{- /*
+        Step 1/3 (G3/TC-908): runs upstream code (example_verifier, via build_chunks.py) and gets NO
+        credential - not the embedding gateway pair, not GITHUB_TOKEN. Kubernetes creates this
+        container's own process from ITS OWN env list only, before the "ingest" initContainer below
+        is even started, so there is no point at which this container's environment, mounts or
+        process tree ever held a credential.
+        */}}
+        - name: build-chunks
           image: "{{ $.Values.ingestion.image.repository }}:{{ required "image.tag must be set to a pinned version or digest" $.Values.image.tag }}"
           imagePullPolicy: {{ $.Values.image.pullPolicy }}
           command: ["sh", "-c"]
@@ -123,7 +164,38 @@ spec:
               --verification-cache-out {{ $.Values.manifests.mountPath }}/{{ printf "verification_cache_%s_%s.json" $p.family $p.platform }}
               {{- end }}
               --out {{ $chunk }}
-              &&
+          # The root filesystem is read-only. The library steps write under /tmp (tempfile), and
+          # their toolchain caches write under HOME. cargo's registry lives in CARGO_HOME, which the
+          # image sets inside the read-only root, so it is redirected to the home emptyDir. The
+          # rustup binaries stay where the image put them. No credential is ever named here.
+          env:
+            - name: HOME
+              value: /home/foss-mcp
+            - name: CARGO_HOME
+              value: /home/foss-mcp/.cargo
+          securityContext:
+            {{- toYaml $.Values.containerSecurityContext | nindent 12 }}
+          resources:
+            {{- toYaml $res | nindent 12 }}
+          volumeMounts:
+            - name: manifests
+              mountPath: {{ $.Values.manifests.mountPath }}
+            - name: tmp
+              mountPath: /tmp
+            - name: home
+              mountPath: /home/foss-mcp
+        {{- /*
+        Step 2/3 (G3/TC-908): reads build-chunks' output through the shared "tmp"/"manifests"
+        volumes only (never through its environment or any other channel), publishes the generation,
+        and runs NO upstream code at all. It is the only step given the embedding gateway pair, by
+        variable name, exactly as the single container used to carry it.
+        */}}
+        - name: ingest
+          image: "{{ $.Values.ingestion.image.repository }}:{{ required "image.tag must be set to a pinned version or digest" $.Values.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          command: ["sh", "-c"]
+          args:
+            - >-
               python /app/infra/ingest.py
               --family {{ $p.family }}
               --platform {{ $p.platform }}
@@ -135,48 +207,11 @@ spec:
               --vector-decimals 5
               --api-surface {{ $p.apiSurface }}
               --held-by {{ $p.heldBy }}
-              {{- with $p.manifestPath }}
-              &&
-              { python /app/infra/fetch_product_reference.py
-              --repository {{ $lib.repository }}
-              --platform {{ $p.platform }}
-              --manifest-path {{ . }}
-              --ref {{ $lib.commit | quote }}
-              --output {{ $.Values.manifests.mountPath }}/{{ printf "product_reference_%s_%s.json" $p.family $p.platform }}
-              || echo "WARNING: fetch_product_reference.py failed for {{ $p.family }}/{{ $p.platform }} (exit $?)"; }
-              &&
-              { python /app/infra/verify_product_reference_install.py
-              --family {{ $p.family }}
-              --platform {{ $p.platform }}
-              --manifests-dir {{ $.Values.manifests.mountPath }}
-              || true; }
-              {{- end }}
-              &&
-              { python /app/infra/fetch_recent_releases.py
-              --repository {{ $lib.repository }}
-              --output {{ $.Values.manifests.mountPath }}/{{ printf "recent_releases_%s_%s.json" $p.family $p.platform }}
-              || true; }
-          # The root filesystem is read-only. The library steps write under /tmp (tempfile), and
-          # their toolchain caches write under HOME. cargo's registry lives in CARGO_HOME, which the
-          # image sets inside the read-only root, so it is redirected to the home emptyDir. The
-          # rustup binaries stay where the image put them.
           env:
             - name: HOME
               value: /home/foss-mcp
             - name: CARGO_HOME
               value: /home/foss-mcp/.cargo
-            {{- with $.Values.ingestion.githubToken }}
-            {{- if .existingSecret }}
-            # The token is read from an operator-created Secret. optional keeps a missing key from
-            # failing the pod; the reader then runs unauthenticated, as it does with no token set.
-            - name: GITHUB_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .existingSecret | quote }}
-                  key: {{ .key | quote }}
-                  optional: true
-            {{- end }}
-            {{- end }}
             {{- with $.Values.ingestion.acceptRegression }}
             {{- /*
             G3/TC-512: an intentional shrink of this generation (infra/ingest.py, TC-510). Rendered
@@ -196,7 +231,8 @@ spec:
             read (TC-334), so the stored vectors and the query vectors come from one embedding model.
             Unlike the serving side these refs are NOT optional: an operator who asked for the
             gateway must get a loud CreateContainerConfigError on a missing key, never a silently
-            built hashing index.
+            built hashing index. G3/TC-908: this is now the ONLY step anywhere in the Job that ever
+            names the gateway pair.
             */}}
             - name: FOSS_MCP_EMBEDDING_GATEWAY_ENDPOINT
               valueFrom:
@@ -211,17 +247,74 @@ spec:
             {{- end }}
           securityContext:
             {{- toYaml $.Values.containerSecurityContext | nindent 12 }}
-          {{- /*
-          G3/TC-457: a copy of the global ingestion.resources block. A pilot with an
-          ingestionMemoryLimit replaces only limits.memory in the copy; the global block itself is
-          never mutated, so one pilot's override cannot leak into the next Job of the same render.
-          */}}
-          {{- $res := deepCopy $.Values.ingestion.resources }}
-          {{- with $p.ingestionMemoryLimit }}
-          {{- $_ := set $res.limits "memory" . }}
-          {{- end }}
           resources:
             {{- toYaml $res | nindent 12 }}
+          volumeMounts:
+            - name: manifests
+              mountPath: {{ $.Values.manifests.mountPath }}
+            - name: tmp
+              mountPath: /tmp
+            - name: home
+              mountPath: /home/foss-mcp
+      containers:
+        {{- /*
+        Step 3/3 (G3/TC-908): anonymous-or-authenticated GitHub and package-registry reads only -
+        never upstream code. It is the Job's one real (non-init) container (a Job needs at least
+        one), and the only step anywhere in the Job given GITHUB_TOKEN.
+        */}}
+        - name: sidecars
+          image: "{{ $.Values.ingestion.image.repository }}:{{ required "image.tag must be set to a pinned version or digest" $.Values.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          command: ["sh", "-c"]
+          args:
+            - >-
+              {{- with $p.manifestPath }}
+              { python /app/infra/fetch_product_reference.py
+              --repository {{ $lib.repository }}
+              --platform {{ $p.platform }}
+              --manifest-path {{ . }}
+              --ref {{ $lib.commit | quote }}
+              --output {{ $.Values.manifests.mountPath }}/{{ printf "product_reference_%s_%s.json" $p.family $p.platform }}
+              || echo "WARNING: fetch_product_reference.py failed for {{ $p.family }}/{{ $p.platform }} (exit $?)"; }
+              &&
+              { python /app/infra/verify_product_reference_install.py
+              --family {{ $p.family }}
+              --platform {{ $p.platform }}
+              --manifests-dir {{ $.Values.manifests.mountPath }}
+              || true; }
+              &&
+              {{- end }}
+              { python /app/infra/fetch_recent_releases.py
+              --repository {{ $lib.repository }}
+              --output {{ $.Values.manifests.mountPath }}/{{ printf "recent_releases_%s_%s.json" $p.family $p.platform }}
+              || true; }
+          env:
+            - name: HOME
+              value: /home/foss-mcp
+            - name: CARGO_HOME
+              value: /home/foss-mcp/.cargo
+            {{- with $.Values.ingestion.githubToken }}
+            {{- if .existingSecret }}
+            # The token is read from an operator-created Secret. optional keeps a missing key from
+            # failing the pod; the reader then runs unauthenticated, as it does with no token set.
+            # G3/TC-908: this is now the ONLY step anywhere in the Job that ever names GITHUB_TOKEN.
+            - name: GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .existingSecret | quote }}
+                  key: {{ .key | quote }}
+                  optional: true
+            {{- end }}
+            {{- end }}
+          securityContext:
+            {{- toYaml $.Values.containerSecurityContext | nindent 12 }}
+          {{- /*
+          G3/TC-908: this step makes no upstream build and no embedding call, so it never needs the
+          heavy ingestion.resources budget - ingestion.sidecarResources is its own, much smaller,
+          global block (never pilot-overridden).
+          */}}
+          resources:
+            {{- toYaml $.Values.ingestion.sidecarResources | nindent 12 }}
           volumeMounts:
             - name: manifests
               mountPath: {{ $.Values.manifests.mountPath }}

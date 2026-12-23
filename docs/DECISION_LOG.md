@@ -6176,3 +6176,99 @@ fine), so this is a coverage gap, not a failing test, and widening `_pod_specs` 
 (unknown until tried) - out of scope for a mechanical rework dispatch. Left OPEN as a follow-up
 rather than folded into TC-908: recorded here rather than silently dropped, per this project's own
 rule that every dimension a check covers is a floor, not a budget to trade against shipping speed.
+
+## 2026-12-23 — TC-908: build_chunks.py's container never holds a credential again; 17 out-of-scope tests now stale on container index
+
+Fixed the vulnerability TC-908 was authored for: `infra/build_chunks.py` clones, builds and RUNS
+upstream README/sample code (G1/TC-091's `example_verifier`), and before this card that step
+always ran in the same container/process as the step holding the embedding-gateway credential
+(both paths) and `GITHUB_TOKEN` (the Helm Job only). A credential visible to a container's own
+process from the moment it starts cannot be made invisible afterwards by deleting it from
+`os.environ` or by passing a narrower `env=` to one subprocess - a sibling or child can still read
+`/proc/<pid>/environ` for any process in that container that held it at exec time (Linux), and a
+Kubernetes container's env is resolved once, before its own PID 1 starts, so "scrub it later"
+never applies to a container at all. Genuine isolation needs the credentialed step and the
+upstream-code step to be different containers, each launched with its own env, from the start.
+
+- `scripts/release/regenerate_local.py`: the single `docker run` (build_chunks.py && ingest.py)
+  became two separate `docker run` invocations. The build one gets no credential of any kind, not
+  even by `-e NAME` (`host_environment_without_secrets`); the ingest one gets only the embedding
+  gateway pair. `GITHUB_TOKEN`/`GH_TOKEN` are no longer mapped anywhere in this tool at all - it
+  already drops the sidecar tail (the GitHub/registry readers) before running anything, so nothing
+  it runs would ever read one; forwarding it bought nothing and put a real credential in front of
+  upstream example code for no reason. Since the two containers no longer share one process, the
+  chunk file build_chunks.py writes and ingest.py reads moved off `/tmp` (each container's own
+  ephemeral filesystem, not shared between two separate `docker run` calls) onto a `_regen`
+  subdirectory of the bind-mounted work directory, which both containers do share.
+- `infra/helm/foss-mcp/templates/ingestion-job.yaml` / `values.yaml`: the Job's one container
+  became two `initContainers` (`build-chunks`, no credential; `ingest`, the gateway pair only) plus
+  one real `containers` entry (`sidecars` - `fetch_product_reference.py` /
+  `verify_product_reference_install.py` / `fetch_recent_releases.py`, `GITHUB_TOKEN` only).
+  Kubernetes runs `initContainers` to completion, strictly in order, before any container starts,
+  so `build-chunks` has always finished and exited before `ingest`'s env is even created, and both
+  finish before `sidecars`' env is created. `/tmp` stays a shared Pod `emptyDir`, so the chart (unlike
+  the local script) needed no path change there. Added `ingestion.sidecarResources` (50m/128Mi
+  request, 250m/256Mi limit) - `sidecars` makes no build and no embedding call, so it never needed
+  the heavy `ingestion.resources` budget; `build-chunks` and `ingest` keep sharing that budget
+  (initContainers never run concurrently with each other, so giving both the full figure costs
+  nothing - Kubernetes' own effective Pod requirement is the highest single initContainer's, not
+  their sum).
+- New `tests/release/test_no_credential_reaches_upstream_code.py` probes both paths directly: for
+  the local script, the exact `docker run` command and `env=` mapping the build container is
+  launched with (never scrubbed afterwards - inspected at launch, with a complete gateway pair AND
+  a GitHub token present in the operator's shell); for the Helm Job, `helm template` rendered for
+  real with both a gateway secret and a GitHub-token secret configured, asserting `build-chunks`
+  carries neither while `ingest` and `sidecars` each carry exactly their own one credential (so the
+  "no credential" result is never vacuously true because nothing renders one anywhere).
+- Updated in `write_paths`: `tests/deploy/test_regenerate_local.py` (the fake `docker run`/`helm`
+  runner now simulates two containers per pilot, not one; `job_yaml()` renders the new
+  `initContainers`/`containers` split; every test asserting the old single-container shape -
+  `gateway_credentials` no longer mapping `GITHUB_TOKEN`, the one combined `docker run` command,
+  `build_chain`'s single string return - updated to the new `Chain(build, ingest, dropped)` split)
+  and `tests/infra/test_helm_verifier_fields.py` (`_build_chunks_tokens` now reads
+  `initContainers[0]`, not `containers[0]`, since `build-chunks` is alone in its own container with
+  no `&&` chain after it). The same mechanical fix applied inside `write_paths` to
+  `tests/infra/test_build_chunks_verification_cache.py::test_ingestion_job_yaml_wires_both_cache_flags_for_a_furnished_pilot`,
+  found by running the full `tests/infra/test_build_chunks*.py`/`test_ingest*.py` sweep this card's
+  own taskcard asked for: it read `containers[0]["args"][0]` for the `--verification-cache`/
+  `--verification-cache-out` flags, which `build_chunks.py` renders and which moved to
+  `initContainers[0]` with everything else in that container's command.
+
+**Found, NOT fixed (outside this card's `write_paths`, per AGENTS.md's worker rule 3 and the
+explicit instruction to report and stop rather than edit out-of-scope files): 17 tests across 3
+files hard-code `containers[0]` as "the one container that holds the whole ingestion chain", a
+true fact before this card and a stale one now that the chain is genuinely split. Each failure is
+mechanical (point the same index-based inspection at `initContainers[0]`/`initContainers[1]`
+instead of `containers[0]`, which is now correctly the lightweight `sidecars` step) - none of them
+found a logic defect in this card's fix; confirmed by actually rendering the chart and running
+them, not inferred from reading. Exact list:**
+
+- `tests/infra/test_helm_ingestion_memory.py` (11 functions: `test_each_carrier_job_renders_its_own_memory_limit[pilot_key0..4]`,
+  `test_every_other_job_renders_the_default_memory_limit`, `test_every_job_keeps_the_global_requests_and_cpu_limit`,
+  `test_the_per_release_values_file_for_slides_cpp_renders_10gi`,
+  `test_deleting_the_key_from_slides_cpp_falls_back_to_the_default`,
+  `test_an_override_on_pdf_net_applies_to_pdf_net_only`,
+  `test_an_override_does_not_leak_into_the_jobs_rendered_after_it`) - each reads
+  `containers[0]["resources"]`, which is now `sidecarResources` (e.g. `256Mi`), not the per-pilot
+  `ingestion.resources`/`ingestionMemoryLimit` figure, which moved to `initContainers[0]`/`[1]`
+  (e.g. `8Gi`/`10Gi` are still rendered there correctly - verified by hand against the real render).
+- `tests/infra/test_helm_manifest_step.py::test_every_pilot_with_a_manifest_path_gets_the_fetch_step_on_the_read_write_claim`
+  and `::test_the_fetch_step_failure_is_swallowed_but_still_logged` - both do
+  `tokens.index("/app/infra/ingest.py")` against `containers[0]`'s single args string; `ingest.py`
+  is now in `initContainers[1]`, not `containers[0]` (which holds only the sidecar fetch/verify
+  steps).
+- `tests/infra/test_helm_vector_scope_probes.py::test_every_ingestion_command_has_vector_scope_examples_exactly_once[default/gateway]`
+  and `::test_vector_scope_sits_in_the_ingest_step_right_after_the_embedding_provider[default/gateway]`
+  - same root cause: `--vector-scope examples` and the embedding-provider flag are rendered by
+  `ingest.py`, now in `initContainers[1]`.
+
+Recommendation for whoever picks this up: widen a follow-up card's (or this card's rework's)
+`write_paths` to include these 3 files and change each helper's container lookup from
+`spec["containers"][0]` to the matching `spec["initContainers"][0 or 1]` (or `spec["containers"][0]`
+when the assertion is genuinely about the sidecars step, which none of these 17 are) - no assertion
+in any of the 17 needs to change, only which container it is read from. `tests/deploy/test_ingestion_job_render.py`,
+`tests/infra/test_helm_chart.py`, `tests/infra/test_helm_embedding_gateway.py`,
+`tests/infra/test_helm_github_token.py` and `tests/infra/test_helm_ingestion_embedding.py` were also
+run against the new chart and need NO change (their `containers[0]`/`len(containers) == 1`
+assertions turn out to be about the serving Deployment or about counts that still hold, not about
+the ingestion Job's old single-container shape).

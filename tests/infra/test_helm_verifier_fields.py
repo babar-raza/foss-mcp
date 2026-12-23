@@ -122,12 +122,13 @@ def _jobs(docs: list[dict[str, Any]]) -> dict[tuple[str, str], dict[str, Any]]:
 
 
 def _build_chunks_tokens(job: dict[str, Any]) -> list[str]:
-    """The tokens of the build_chunks.py command only: the chain up to its first '&&'."""
-    container = job["spec"]["template"]["spec"]["containers"][0]
+    """The tokens of the build_chunks.py command: its own initContainer's whole args string
+    (G3/TC-908: build-chunks is alone in its own initContainer, with no sidecar chain after it)."""
+    container = job["spec"]["template"]["spec"]["initContainers"][0]
+    assert container["name"] == "build-chunks", container["name"]
     tokens = shlex.split(container["args"][0])
     start = tokens.index("/app/infra/build_chunks.py") + 1
-    end = tokens.index("&&", start)
-    return tokens[start:end]
+    return tokens[start:]
 
 
 def _flags(tokens: list[str]) -> dict[str, str]:

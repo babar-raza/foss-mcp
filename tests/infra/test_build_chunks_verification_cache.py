@@ -793,7 +793,11 @@ def test_ingestion_job_yaml_wires_both_cache_flags_for_a_furnished_pilot() -> No
     suffix = f"-ingest-{pilot['family']}-{pilot['platform']}"
     jobs = [doc for doc in docs if doc.get("kind") == "Job" and doc["metadata"]["name"].endswith(suffix)]
     assert len(jobs) == 1
-    tokens = shlex.split(jobs[0]["spec"]["template"]["spec"]["containers"][0]["args"][0])
+    # G3/TC-908: build_chunks.py (and its --verification-cache flags) now runs in its own
+    # "build-chunks" initContainer, never in the shared "containers[0]" entry.
+    build_chunks_container = jobs[0]["spec"]["template"]["spec"]["initContainers"][0]
+    assert build_chunks_container["name"] == "build-chunks"
+    tokens = shlex.split(build_chunks_container["args"][0])
 
     assert "--verification-cache" in tokens
     cache_index = tokens.index("--verification-cache")

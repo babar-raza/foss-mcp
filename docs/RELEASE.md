@@ -75,10 +75,25 @@ python scripts/release/regenerate_local.py --only <pilot>
 It needs Docker, `helm`, the embedding-gateway variables and an ingestion image built from the same tree (default
 tag `foss-mcp-ingestion:regen`; build it with `scripts/release/build_images.py`). The gateway variables are read
 from the environment by name and their values are never printed, logged or written. For each selected pilot it
-renders the ingestion Job with `helm template`, runs the build and ingest part in the ingestion image against a work
+renders the ingestion Job with `helm template`, runs the build and ingest steps in the ingestion image against a work
 directory outside the repository, and copies back only the active pointer and the active generation file. It refuses
 to publish a generation unless every vector index it wrote is 4096-dimensional, because 64-dimension hashing vectors
 make `find_examples` permanently lexical-only. `--dry-run` prints every command and changes nothing.
+
+**No credential reaches the step that runs upstream code (G3/TC-908, security).** `build_chunks.py` clones, builds
+and RUNS the upstream README and sample code of the pinned library - untrusted content. Before this card, that step
+ran in the same container as the step holding the embedding-gateway credential (and, in the Helm Job, as the step
+holding `GITHUB_TOKEN`), so a malicious build script or package-install hook in that upstream code could read either
+credential from its own process's environment. The build and ingest steps are now two separate `docker run`
+invocations, never one: the build container's own environment never names or carries the embedding-gateway
+credential at any point in its life (not scrubbed afterwards - it is never given one to begin with), and the ingest
+container (which runs no upstream code at all) is the only step ever given the gateway pair. `GITHUB_TOKEN`/`GH_TOKEN`
+are no longer forwarded by this tool at all: it already drops the sidecar tail (the GitHub/registry readers) before
+running anything, so nothing it runs would ever read one. The two containers share the committed baseline and the
+chunk file only through the same bind-mounted work directory (`/tmp` is each container's own ephemeral filesystem
+and is not shared between two separate `docker run` invocations the way it is between two steps of one container).
+The Helm ingestion Job (section below) has the matching three-way split. `tests/release/test_no_credential_reaches_upstream_code.py`
+probes both paths directly.
 
 Two comparators decide whether a regeneration is acceptable. `scripts/release/generation_diff.py` compares the data
 two manifest trees hold (symbols, members, signature lines, documentation and example chunks per pilot).

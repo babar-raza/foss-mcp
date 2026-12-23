@@ -103,18 +103,26 @@ def cache_entry(title: str, *, verified: bool, commit: str = "1" * 40) -> dict[s
 
 
 def job_yaml(pilot: dict[str, Any]) -> str:
+    """G3/TC-908: the rendered Job now has the three steps split, never sharing a container -
+    build-chunks and ingest as initContainers (the only two extract_job_args/build_chain ever
+    read), sidecars as the Job's one real container (dropped here before it reaches
+    regenerate_local.py at all, same as before this card - only the SHAPE that drops it changed)."""
     key = pilots.pilot_key(pilot)
     fam, plat, kind = pilot["family"], pilot["platform"], pilot["sourceKind"]
-    args = (
+    build_args = (
         f"python /app/infra/build_chunks.py --api-surface {pilot['apiSurface']} "
         f'--title "{key} API surface" --max-types 10 '
         f"--verification-cache /app/fixtures/verified_examples/{key}.json "
-        f"--verification-cache-out /data/manifests/verification_cache_{key}.json --out /tmp/{key}_chunks.json "
-        f"&& python /app/infra/ingest.py --family {fam} --platform {plat} --source-kind {kind} "
+        f"--verification-cache-out /data/manifests/verification_cache_{key}.json --out /tmp/{key}_chunks.json"
+    )
+    ingest_args = (
+        f"python /app/infra/ingest.py --family {fam} --platform {plat} --source-kind {kind} "
         f"--chunks /tmp/{key}_chunks.json --manifest-store /data/manifests "
         f"--embedding-provider {regen.GATEWAY_PROVIDER} --vector-scope examples --vector-decimals 5 "
-        f"--api-surface {pilot['apiSurface']} --held-by ingestion-{fam}-{plat} "
-        f"&& {{ python /app/infra/fetch_product_reference.py --repository o/r --platform {plat} "
+        f"--api-surface {pilot['apiSurface']} --held-by ingestion-{fam}-{plat}"
+    )
+    sidecars_args = (
+        f"{{ python /app/infra/fetch_product_reference.py --repository o/r --platform {plat} "
         f'--manifest-path m --ref abc --output /data/manifests/product_reference_{key}.json || echo "WARNING (exit $?)"; }} '
         f"&& {{ python /app/infra/verify_product_reference_install.py --family {fam} --platform {plat} "
         f"--manifests-dir /data/manifests || true; }} "
@@ -127,7 +135,13 @@ def job_yaml(pilot: dict[str, Any]) -> str:
         "metadata": {"name": f"x-ingest-{fam}-{plat}"},
         "spec": {
             "template": {
-                "spec": {"containers": [{"name": "ingest", "command": ["sh", "-c"], "args": [args]}]}
+                "spec": {
+                    "initContainers": [
+                        {"name": "build-chunks", "command": ["sh", "-c"], "args": [build_args]},
+                        {"name": "ingest", "command": ["sh", "-c"], "args": [ingest_args]},
+                    ],
+                    "containers": [{"name": "sidecars", "command": ["sh", "-c"], "args": [sidecars_args]}],
+                }
             }
         },
     }
@@ -182,6 +196,10 @@ class FakeRun:
         raise AssertionError(f"unexpected command {cmd}")
 
     def _docker_run(self, cmd: list[str], kwargs: dict[str, Any]) -> subprocess.CompletedProcess[str]:
+        """G3/TC-908: the single ingestion container became two - build (no credential) and ingest
+        (gateway only) - as two separate `docker run` invocations. Dispatches on which one *cmd* is:
+        the build chain names build_chunks.py and never ingest.py; the ingest chain is the reverse.
+        """
         with self.lock:
             self.running += 1
             self.max_running = max(self.max_running, self.running)
@@ -195,33 +213,51 @@ class FakeRun:
             mount = cmd[cmd.index("-v") + 1].removesuffix(":" + regen.CONTAINER_MANIFESTS)
             host = Path(mount)
             chain = cmd[-1]
-            assert "--content-derived-version" in chain
-            key = chain.split("--family ")[1].split()[0] + "_" + chain.split("--platform ")[1].split()[0]
-            pilot = BY_KEY[key]
-            scope_dir = host / scope_of(pilot)
-            doc = gen_doc(pilot, NEW_VERSION, dim=self.dim, vector_len=self.vector_len)
-            (scope_dir / f"generation__{NEW_VERSION}.json").write_text(json.dumps(doc), encoding="utf-8")
-            (scope_dir / "active_pointer.json").write_text(
-                json.dumps({"generation_id": doc["generation_id"]}), encoding="utf-8"
-            )
-            (scope_dir / "lease_state.json").write_text('{"fencing_token": 1}', encoding="utf-8")
-            # what the (dropped) sidecar tail would have written, and what must never be copied back
-            (host / f"product_reference_{key}.json").write_text(
-                '{"sidecar": "product_reference"}', encoding="utf-8"
-            )
-            (host / f"recent_releases_{key}.json").write_text(
-                '{"sidecar": "recent_releases"}', encoding="utf-8"
-            )
-            entries = (
-                self.cache_entries if self.cache_entries is not None else [cache_entry("new", verified=True)]
-            )
-            (host / f"verification_cache_{key}.json").write_text(
-                build_chunks.verification_cache_document(entries), encoding="utf-8"
-            )
-            return completed(cmd, 0, "ingested", "")
+            if "build_chunks.py" in chain:
+                assert "ingest.py" not in chain, "the build container must never also run ingest.py"
+                return self._docker_run_build(cmd, chain, host)
+            assert "ingest.py" in chain, f"neither build_chunks.py nor ingest.py in the chain: {chain}"
+            return self._docker_run_ingest(cmd, chain, host)
         finally:
             with self.lock:
                 self.running -= 1
+
+    def _docker_run_build(self, cmd: list[str], chain: str, host: Path) -> subprocess.CompletedProcess[str]:
+        """Writes the chunk file build_chunks.py would have written, onto the shared manifests
+        mount - the only thing the (separate) ingest container can see from this one."""
+        out_value = chain.split("--out ")[1].split()[0]
+        rel = out_value.removeprefix(regen.CONTAINER_MANIFESTS + "/")
+        chunk_path = host / rel
+        chunk_path.parent.mkdir(parents=True, exist_ok=True)
+        chunk_path.write_text("{}", encoding="utf-8")
+        return completed(cmd, 0, "built", "")
+
+    def _docker_run_ingest(self, cmd: list[str], chain: str, host: Path) -> subprocess.CompletedProcess[str]:
+        assert "--content-derived-version" in chain
+        chunks_value = chain.split("--chunks ")[1].split()[0]
+        chunk_path = host / chunks_value.removeprefix(regen.CONTAINER_MANIFESTS + "/")
+        assert chunk_path.is_file(), f"ingest ran before the build step wrote {chunk_path}"
+        key = chain.split("--family ")[1].split()[0] + "_" + chain.split("--platform ")[1].split()[0]
+        pilot = BY_KEY[key]
+        scope_dir = host / scope_of(pilot)
+        doc = gen_doc(pilot, NEW_VERSION, dim=self.dim, vector_len=self.vector_len)
+        (scope_dir / f"generation__{NEW_VERSION}.json").write_text(json.dumps(doc), encoding="utf-8")
+        (scope_dir / "active_pointer.json").write_text(
+            json.dumps({"generation_id": doc["generation_id"]}), encoding="utf-8"
+        )
+        (scope_dir / "lease_state.json").write_text('{"fencing_token": 1}', encoding="utf-8")
+        # what the (dropped) sidecar tail would have written, and what must never be copied back
+        (host / f"product_reference_{key}.json").write_text(
+            '{"sidecar": "product_reference"}', encoding="utf-8"
+        )
+        (host / f"recent_releases_{key}.json").write_text('{"sidecar": "recent_releases"}', encoding="utf-8")
+        entries = (
+            self.cache_entries if self.cache_entries is not None else [cache_entry("new", verified=True)]
+        )
+        (host / f"verification_cache_{key}.json").write_text(
+            build_chunks.verification_cache_document(entries), encoding="utf-8"
+        )
+        return completed(cmd, 0, "ingested", "")
 
     def of(self, program: str, sub: str | None = None) -> list[list[str]]:
         return [c for c, _ in self.calls if c[0] == program and (sub is None or c[1] == sub)]
@@ -403,29 +439,44 @@ def test_extract_job_args_rejects_zero_or_many_jobs_and_odd_commands() -> None:
     with pytest.raises(regen.RegenError):
         regen.extract_job_args(job_yaml(PDF_NET) + job_yaml(BY_KEY["pdf_go"]))
     odd = yaml.safe_load(job_yaml(PDF_NET))
-    odd["spec"]["template"]["spec"]["containers"][0]["command"] = ["python"]
+    odd["spec"]["template"]["spec"]["initContainers"][0]["command"] = ["python"]
     with pytest.raises(regen.RegenError):
         regen.extract_job_args(yaml.safe_dump(odd))
+    missing = yaml.safe_load(job_yaml(PDF_NET))
+    del missing["spec"]["template"]["spec"]["initContainers"][1]
+    with pytest.raises(regen.RegenError, match="1 initContainers"):
+        regen.extract_job_args(yaml.safe_dump(missing))
 
 
 def test_chain_keeps_build_chunks_and_ingest_and_drops_the_sidecar_tail() -> None:
-    chain, dropped = regen.build_chain(regen.extract_job_args(job_yaml(PDF_NET)), epoch=1234)
-    assert "build_chunks.py" in chain and "infra/ingest.py" in chain
-    assert "--content-derived-version" in chain
-    assert "--source-date-epoch 1234" in chain
-    assert "--vector-scope examples" in chain and "--vector-decimals 5" in chain
+    chain = regen.build_chain(regen.extract_job_args(job_yaml(PDF_NET)), key="pdf_net", epoch=1234)
+    assert "build_chunks.py" in chain.build and "infra/ingest.py" not in chain.build
+    assert "infra/ingest.py" in chain.ingest and "build_chunks.py" not in chain.ingest
+    assert "--content-derived-version" in chain.ingest
+    assert "--source-date-epoch 1234" in chain.ingest
+    assert "--vector-scope examples" in chain.ingest and "--vector-decimals 5" in chain.ingest
     for name in regen.SIDECAR_STEPS:
-        assert name not in chain
-    assert dropped == list(regen.SIDECAR_STEPS)
-    assert "||" not in chain and "{" not in chain
-    assert chain.startswith("mkdir -p /tmp/h && python /app/infra/build_chunks.py")
+        assert name not in chain.build and name not in chain.ingest
+    assert chain.dropped == list(regen.SIDECAR_STEPS)
+    assert "||" not in chain.build and "{" not in chain.build
+    assert "||" not in chain.ingest and "{" not in chain.ingest
+    assert chain.build.startswith(
+        "mkdir -p /tmp/h /data/manifests/_regen && python /app/infra/build_chunks.py"
+    )
+    # G3/TC-908: --out and --chunks both point at the shared manifests volume, never /tmp - /tmp is
+    # NOT shared between the two separate `docker run` invocations.
+    assert "/tmp/" not in chain.build.split("&&", 1)[1]
+    assert "--out /data/manifests/_regen/pdf_net_chunks.json" in chain.build
+    assert "--chunks /data/manifests/_regen/pdf_net_chunks.json" in chain.ingest
 
 
 def test_chain_forces_examples_scope_and_decimals_when_the_chart_changes() -> None:
     args = regen.extract_job_args(job_yaml(PDF_NET)).replace("--vector-scope examples", "--vector-scope all")
-    chain, _ = regen.build_chain(args.replace("--vector-decimals 5", "--vector-decimals 9"), epoch=1)
-    assert "--vector-scope examples" in chain and "--vector-decimals 5" in chain
-    assert "--vector-scope all" not in chain and "--vector-decimals 9" not in chain
+    chain = regen.build_chain(
+        args.replace("--vector-decimals 5", "--vector-decimals 9"), key="pdf_net", epoch=1
+    )
+    assert "--vector-scope examples" in chain.ingest and "--vector-decimals 5" in chain.ingest
+    assert "--vector-scope all" not in chain.ingest and "--vector-decimals 9" not in chain.ingest
 
 
 def test_chain_refuses_a_hashing_provider() -> None:
@@ -433,24 +484,31 @@ def test_chain_refuses_a_hashing_provider() -> None:
         regen.GATEWAY_PROVIDER, "foss_mcp.indexing.hashing_embedding_provider:HashingEmbeddingProvider"
     )
     with pytest.raises(regen.RegenError, match="gateway embedding provider"):
-        regen.build_chain(args, epoch=1)
+        regen.build_chain(args, key="pdf_net", epoch=1)
 
 
 def test_chain_refuses_a_job_that_is_not_build_then_ingest() -> None:
     with pytest.raises(regen.RegenError):
-        regen.build_chain("python /app/infra/ingest.py --family x && python /app/infra/other.py", epoch=1)
+        regen.build_chain(
+            "python /app/infra/ingest.py --family x && python /app/infra/other.py", key="pdf_net", epoch=1
+        )
     with pytest.raises(regen.RegenError):
-        regen.build_chain("python /app/infra/build_chunks.py --out x && python /app/infra/other.py", epoch=1)
+        regen.build_chain(
+            "python /app/infra/build_chunks.py --out x && python /app/infra/other.py", key="pdf_net", epoch=1
+        )
 
 
 def test_chain_accept_regression_needs_a_reason_and_is_passed_to_ingest() -> None:
     args = regen.extract_job_args(job_yaml(PDF_NET))
     with pytest.raises(regen.RegenError, match="--reason"):
-        regen.build_chain(args, epoch=1, accept_regressions=["examples:10->8"])
-    chain, _ = regen.build_chain(
-        args, epoch=1, accept_regressions=["examples:10->8"], reason="TC-800 one chunk"
+        regen.build_chain(args, key="pdf_net", epoch=1, accept_regressions=["examples:10->8"])
+    chain = regen.build_chain(
+        args, key="pdf_net", epoch=1, accept_regressions=["examples:10->8"], reason="TC-800 one chunk"
     )
-    assert "--accept-regression 'examples:10->8'" in chain and "--reason 'TC-800 one chunk'" in chain
+    assert (
+        "--accept-regression 'examples:10->8'" in chain.ingest
+        and "--reason 'TC-800 one chunk'" in chain.ingest
+    )
 
 
 def test_dry_run_through_a_rendered_job_keeps_the_cache_flags_and_drops_the_tail(
@@ -572,12 +630,25 @@ def test_gpt_oss_variables_are_mapped_to_the_container_names() -> None:
     env = credentials.child_env
     assert env["FOSS_MCP_EMBEDDING_GATEWAY_ENDPOINT"] == SECRET_ENDPOINT
     assert env["FOSS_MCP_EMBEDDING_GATEWAY_API_KEY"] == SECRET_KEY
-    assert env["GITHUB_TOKEN"] == SECRET_GH
+    # G3/TC-908: GITHUB_TOKEN/GH_TOKEN are never mapped into the ingest container's environment -
+    # this tool drops the sidecar tail entirely, so nothing it runs would ever read one.
+    assert "GITHUB_TOKEN" not in env and "GH_TOKEN" not in env
     assert (credentials.endpoint_source, credentials.api_key_source) == (
         "GPT_OSS_ENDPOINT",
         "GPT_OSS_API_KEY",
     )
     assert SECRET_KEY not in repr(credentials)
+
+
+def test_build_container_never_gets_the_gateway_pair_or_a_github_token() -> None:
+    """G3/TC-908: host_environment_without_secrets is what the build_chunks.py docker run is
+    launched with - it must never carry any credential-shaped variable, however the operator's
+    own shell is set up."""
+    environ = {**GATEWAY_ENV, "GITHUB_TOKEN": SECRET_GH, "FOSS_MCP_EMBEDDING_GATEWAY_DIMENSION": "64"}
+    build_env = regen.host_environment_without_secrets(environ)
+    for name in regen.SECRET_ENV_NAMES:
+        assert name not in build_env, name
+    assert "FOSS_MCP_EMBEDDING_GATEWAY_DIMENSION" not in build_env
 
 
 def test_the_container_pair_is_preferred_and_the_dimension_variable_never_survives() -> None:
@@ -593,6 +664,9 @@ def test_the_container_pair_is_preferred_and_the_dimension_variable_never_surviv
 
 
 def test_docker_command_carries_names_only_and_never_the_dimension(layout: dict[str, Path]) -> None:
+    """G3/TC-908: there are now two `docker run` invocations per pilot. The build one (build_chunks.py,
+    which runs upstream code) never names any credential; the ingest one names only the gateway pair,
+    never GITHUB_TOKEN."""
     seeded(layout)
     fake = FakeRun()
     environ = {**GATEWAY_ENV, "GITHUB_TOKEN": SECRET_GH, "FOSS_MCP_EMBEDDING_GATEWAY_DIMENSION": "64"}
@@ -600,22 +674,39 @@ def test_docker_command_carries_names_only_and_never_the_dimension(layout: dict[
     rc = run_main(layout, fake, "--only", "pdf_net", environ=environ)
 
     assert rc == 0
-    (docker_cmd,) = fake.of("docker", "run")
-    joined = " ".join(docker_cmd)
-    for secret in (SECRET_ENDPOINT, SECRET_KEY, SECRET_GH):
-        assert secret not in joined
-    pairs = [(docker_cmd[i], docker_cmd[i + 1]) for i in range(len(docker_cmd) - 1) if docker_cmd[i] == "-e"]
-    assert ("-e", "FOSS_MCP_EMBEDDING_GATEWAY_ENDPOINT") in pairs
-    assert ("-e", "FOSS_MCP_EMBEDDING_GATEWAY_API_KEY") in pairs
-    assert ("-e", "GITHUB_TOKEN") in pairs
-    assert ("-e", "HOME=/tmp/h") in pairs
-    assert "DIMENSION" not in joined
-    (_, docker_kwargs) = next(c for c in fake.calls if c[0][:2] == ["docker", "run"])
-    env = docker_kwargs["env"]
-    assert env["FOSS_MCP_EMBEDDING_GATEWAY_ENDPOINT"] == SECRET_ENDPOINT
-    assert env["FOSS_MCP_EMBEDDING_GATEWAY_API_KEY"] == SECRET_KEY
-    assert env["GITHUB_TOKEN"] == SECRET_GH
-    assert "FOSS_MCP_EMBEDDING_GATEWAY_DIMENSION" not in env
+    build_cmd, ingest_cmd = fake.of("docker", "run")
+
+    def pairs_of(cmd: list[str]) -> list[tuple[str, str]]:
+        return [(cmd[i], cmd[i + 1]) for i in range(len(cmd) - 1) if cmd[i] == "-e"]
+
+    for cmd in (build_cmd, ingest_cmd):
+        joined = " ".join(cmd)
+        for secret in (SECRET_ENDPOINT, SECRET_KEY, SECRET_GH):
+            assert secret not in joined
+        assert "DIMENSION" not in joined
+        assert ("-e", "HOME=/tmp/h") in pairs_of(cmd)
+
+    build_pairs = pairs_of(build_cmd)
+    assert ("-e", "FOSS_MCP_EMBEDDING_GATEWAY_ENDPOINT") not in build_pairs
+    assert ("-e", "FOSS_MCP_EMBEDDING_GATEWAY_API_KEY") not in build_pairs
+    assert ("-e", "GITHUB_TOKEN") not in build_pairs
+    assert not any(name in (flag, value) for flag, value in build_pairs for name in regen.SECRET_ENV_NAMES)
+
+    ingest_pairs = pairs_of(ingest_cmd)
+    assert ("-e", "FOSS_MCP_EMBEDDING_GATEWAY_ENDPOINT") in ingest_pairs
+    assert ("-e", "FOSS_MCP_EMBEDDING_GATEWAY_API_KEY") in ingest_pairs
+    assert ("-e", "GITHUB_TOKEN") not in ingest_pairs
+
+    calls_by_cmd = {tuple(c): kwargs for c, kwargs in fake.calls if c[:2] == ["docker", "run"]}
+    build_env = calls_by_cmd[tuple(build_cmd)]["env"]
+    ingest_env = calls_by_cmd[tuple(ingest_cmd)]["env"]
+    for name in regen.SECRET_ENV_NAMES:
+        assert name not in build_env, name
+    assert "FOSS_MCP_EMBEDDING_GATEWAY_DIMENSION" not in build_env
+    assert ingest_env["FOSS_MCP_EMBEDDING_GATEWAY_ENDPOINT"] == SECRET_ENDPOINT
+    assert ingest_env["FOSS_MCP_EMBEDDING_GATEWAY_API_KEY"] == SECRET_KEY
+    assert "GITHUB_TOKEN" not in ingest_env and "GH_TOKEN" not in ingest_env
+    assert "FOSS_MCP_EMBEDDING_GATEWAY_DIMENSION" not in ingest_env
 
 
 def test_credential_values_are_redacted_from_everything_printed_and_logged(
