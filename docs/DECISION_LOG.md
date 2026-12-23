@@ -6755,3 +6755,47 @@ it isn't silently relied on by a future worktree-based push or a fresh clone.
 
 TC-909's heavy test runs and independent review resume now that the push has landed, per the
 standing instruction to start them only once the push completed.
+
+## 2026-12-24 — TC-918's own negative control was vacuous too; its offline-sweep "failure" is host-load flake, not a regression
+
+TC-918's worker commit (6b6c4617) wired RD4-007/008/011 for real and promoted all three rows, all
+genuinely confirmed live. The first independent review came back `VACUOUS CHECKS` for the same
+reason class as TC-917: `negative_control.mutate` only reverted `scripts/refresh/refreshlib/prepare.py`'s
+CLI-flag wiring, but the promoted rows' replay tests read the six regenerated sidecar JSON files'
+own already-committed content directly, never a live re-run of the registry fetch - reverting the
+wiring code alone never touches what the checks actually read. Fixed by adding the six sidecars to
+the mutate's path list (committed `be4224a8`); a re-review with `--issue-rev` pinned to the fixed
+card revision then showed `falsifier: applied=True made_checks_fail=True`, `verdict: all gates passed`.
+
+That same re-review then reported a second problem: `REWORK REQUIRED - offline tests of files this
+card touches fail at the head`, naming every test in `tests/infra/test_helm_lifecycle.py` and
+`test_helm_manifest_step.py` as `FAILED`. Investigated rather than retried blind:
+
+- These two files are genuinely, not spuriously, related (the stem-substring match is real:
+  `product_reference_pdf_net`/`product_reference_pdf_java` literally appear in their text, because
+  they assert real Helm fetch-step filenames).
+- A manual, isolated run of just these two files (correct `PYTHONPATH`, both on current `main` and
+  on the worker's own branch) passed cleanly every time.
+- Recomputing `gatecli.related_offline_tests` for real against TC-918's actual `write_paths`
+  (not a guess) gave the TRUE related set: 77 files, not 2. Reproducing the exact command gatectl
+  itself runs (`{venv_python} -m pytest <77 files> -n 12 --dist loadfile -q -p no:cacheprovider`,
+  same flags `ops/gateparallel.py` adds) on the worker's own branch gave a THIRD, DIFFERENT failure
+  (a real, already-disclosed byte-budget overage - see below), not the Helm failures either run of
+  `gatectl review` reported. Three runs of what is nominally the same command, three different
+  outcomes: this is the exact host-load/xdist nondeterminism class `ops/gatecli.py`'s own comments
+  already document (the 2026-10-17 note about three prior reviews rejected this way with the head
+  clean, and the TC-865 2026-11-25 note about fixed-timeout subprocess tests under twelve loaded
+  workers) - not a deterministic regression from TC-918's content. Two other agent workers (TC-909's
+  and TC-918's own) were running their own heavy pytest suites on this same host throughout, which
+  is exactly the contention this known class describes. No code change made for this; recorded so a
+  future review of files near Helm's isn't mistaken for a real regression without first checking for
+  this pattern (inconsistent failures across repeated identical runs).
+- The one REAL, reproducible finding from that same 77-file run: regenerating the six sidecars grew
+  each by a small amount (85-2226 bytes, purely the new legitimate fields), tripping
+  `tests/conformance/pilot_pins.py`'s `bytes_budget` ceiling (`BYTES_ROUNDING=200`) for cells/net,
+  cells/python, pdf/java, pdf/net, pdf/typescript and tex/python - exactly what the worker's own
+  report had already honestly disclosed but could not fix (the pin files were outside its
+  `write_paths`, and the tooling deliberately never writes test pins itself). Widened TC-918's
+  `write_paths` to the six `tests/fixtures/pilot_pins/*.json` files (commit `4ce38a41`) and
+  dispatched rework attempt 2 with the exact bump values (`ceil(measured/200)*200` for each,
+  re-verified against `pilot_pins.byte_budget_problems()` directly rather than guessed).
