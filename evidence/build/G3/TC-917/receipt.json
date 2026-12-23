@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "card": "TC-917",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-12-23T16:12:12Z",
+  "base_rev": "68fd6a07a0211e549efe11f231c679a0fb9f3cc5",
+  "head_rev": "aed67c723e42ff5c4a880c8fcf40eadc5c72347f",
+  "card_sha256": "3a74b1c7d08de7488e967ee0abb78759c1b930fc9494d7c760aa14075d9a27ea",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "docs/DECISION_LOG.md",
+      "docs/ROUND4_REVIEW.md",
+      "tests/deploy/test_review4_ledger.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/deploy/test_review4_ledger.py -v -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 102.722,
+          "stdout_sha256": "faa9fb0577806cf775bfd042c6c24972302cd8d3f9e736745b4df17e795beeb6",
+          "tests": 32,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/deploy/test_review4_ledger.py -v -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 94.196,
+          "stdout_sha256": "c664b905822885d1a82139364425f3737d053635ca851adce8dbb069667ee5c0",
+          "tests": 32,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import subprocess; paths = ['tests/deploy/test_review4_ledger.py', 'docs/ROUND4_REVIEW.md']; patch = subprocess.run(['git', 'diff', '68fd6a07a021', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'no change in the production paths since before this card started - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "677fe393b2629188ad75df530260325137079bdd19664f07933c500691b58df6",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M docs/ROUND4_REVIEW.md",
+      "M tests/deploy/test_review4_ledger.py",
+      "?? .junit-0.xml"
+    ],
+    "accepted_via_prior_receipt": false
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
