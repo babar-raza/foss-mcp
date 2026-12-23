@@ -41,6 +41,12 @@ write_paths:
 - tests/infra/test_ingestion_image_fixtures.py
 - tests/infra/test_ingestion_toolchain.py
 - tests/infra/test_ingestion_toolchain_pins.py
+- tests/infra/test_helm_ingestion_memory.py
+- tests/infra/test_helm_manifest_step.py
+- tests/infra/test_helm_vector_scope_probes.py
+- tests/infra/test_helm_ingestion_embedding.py
+- tests/infra/test_helm_lifecycle.py
+- tests/infra/test_verification_cache_seed_files.py
 satisfies:
 - REQ-G3-019
 - REQ-G3-017
@@ -54,14 +60,14 @@ inputs:
 actions:
 - Separate the credentialed step from the step that runs upstream code.
 checks:
-- command: '{python} -m pytest tests/release/test_no_credential_reaches_upstream_code.py tests/deploy/test_regenerate_local.py tests/deploy/test_fleet_consistency.py tests/infra/test_helm_verifier_fields.py tests/infra/test_helm_pilots_match_compose.py -q -rfE -p no:cacheprovider'
+- command: '{python} -m pytest tests/release/test_no_credential_reaches_upstream_code.py tests/deploy/test_regenerate_local.py tests/deploy/test_fleet_consistency.py tests/infra/test_helm_verifier_fields.py tests/infra/test_helm_pilots_match_compose.py tests/infra/test_helm_ingestion_memory.py tests/infra/test_helm_manifest_step.py tests/infra/test_helm_vector_scope_probes.py tests/infra/test_helm_ingestion_embedding.py tests/infra/test_helm_lifecycle.py tests/infra/test_verification_cache_seed_files.py -q -rfE -p no:cacheprovider'
   expect: exit 0
   timeout_seconds: 1800
   junitxml: true
   proves:
   - REQ-G3-019
   - REQ-G3-017
-min_tests: 458
+min_tests: 855
 requires:
 - python
 network: true

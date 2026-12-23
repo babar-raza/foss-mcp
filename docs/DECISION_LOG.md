@@ -6098,3 +6098,31 @@ TC-909 is parked and must never be depended ON by active work, so the edge runs 
 TC-914 added to TC-909's `depends_on`. TC-910 and TC-911 (both ACCEPTED) also share
 `tests/e2e/test_pdf_go_live_content.py` / all four `*_live_content.py` files respectively; depended
 on directly since both are already done, at no cost.
+
+## 2026-12-23 — TC-908 attempt 1 reviewed, widened for rework: three more stale-container-index test files than the worker's own report
+
+Independent `gatectl review TC-908 --head 19cf77d4` (the toolchain properly activated via
+PowerShell this time - an earlier unactivated Bash-tool run had produced a false "helm not on
+PATH" failure signature, since corrected) confirmed the card's own declared checks pass cleanly
+(`clean run 1/2: exit [0] tests=466 skipped=0 failures=0` both runs, falsifier applies and bites,
+`verdict: all gates passed`) but still returned `REWORK REQUIRED - offline tests of files this
+card touches fail at the head`. The worker's own commit message had already disclosed 17 stale
+`containers[0]`-index failures across three files outside its write_paths
+(`tests/infra/test_helm_ingestion_memory.py`, `test_helm_manifest_step.py`,
+`test_helm_vector_scope_probes.py`) and correctly left them unfixed per AGENTS.md worker rule 3.
+Running the full related-tests sweep to completion (redirected to a file instead of truncated via
+`Select-Object -Last N`, which had hidden this on the first pass) found the worker's own report
+understated the blast radius: two more files, `tests/infra/test_helm_lifecycle.py` (2 failures)
+and `tests/infra/test_verification_cache_seed_files.py` (2 failures), plus the single largest one
+the worker never mentioned at all, `tests/infra/test_helm_ingestion_embedding.py` (most of its 235
+collected tests), all failing for the identical mechanical reason: the Job's single container
+became three steps (`initContainers[0]` build-chunks, `initContainers[1]` ingest, `containers[0]`
+sidecars) and these six files still read the old single-container index for fields that moved.
+
+All six files added to TC-908's `write_paths` and to its own check command (the same command the
+card's falsifier runs against), `min_tests` raised from 458 to 855 (the real `--collect-only`
+count across the widened check-command file set, measured directly rather than guessed). TC-908
+rework attempt 2 dispatched with a numbered defect list naming each file, its failure count, and
+the exact repointing already done for `test_helm_verifier_fields.py`'s `_build_chunks_tokens`
+(`initContainers[0]`) as the precedent to follow - a worker's characterization of blast radius is
+not evidence either, same as its claim that checks passed.
