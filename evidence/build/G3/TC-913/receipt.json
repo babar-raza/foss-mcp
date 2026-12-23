@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "card": "TC-913",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-12-23T08:46:20Z",
+  "base_rev": "3f4ffe07eb7e00f9ed80115677b6c8cd28a9a53b",
+  "head_rev": "865e6d34b3c683c36865cf2a903a8a3b89f190f6",
+  "card_sha256": "b87503fcf93db4ed4af81bd7cae33d34f129737abca0c5fd16e01e95ee524de3",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "docs/DECISION_LOG.md",
+      "docs/ROUND4_REVIEW.md",
+      "infra/fetch_product_reference.py",
+      "src/foss_mcp/mcp/tools/get_product_reference.py",
+      "src/foss_mcp/mcp/tools/lookup.py",
+      "src/foss_mcp/mcp/tools/report_index_freshness.py",
+      "tests/mcp/tools/test_exact_label_related_word_only_rd4_012.py",
+      "tests/mcp/tools/test_freshness_registry_recheck_rd4_007.py",
+      "tests/mcp/tools/test_get_product_reference_compatibility_metadata_rd4_008.py",
+      "tests/mcp/tools/test_get_product_reference_license_notice_completeness_rd4_011.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/mcp/tools/test_get_product_reference_platforms.py tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_exact_label_synonym_only.py tests/mcp/tools/test_exact_label_unsupported_concept.py tests/mcp/tools/test_registry_drift_notice_round2.py tests/mcp/tools/test_product_reference_install_pin.py tests/mcp/tools/test_freshness_registry_recheck_rd4_007.py tests/mcp/tools/test_get_product_reference_compatibility_metadata_rd4_008.py tests/mcp/tools/test_get_product_reference_license_notice_completeness_rd4_011.py tests/mcp/tools/test_exact_label_related_word_only_rd4_012.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 430.207,
+          "stdout_sha256": "27ccd10f8756ba0087fbc89ea6c7c95c3f82cf84e6da1489308c7c061a479760",
+          "tests": 343,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/mcp/tools/test_get_product_reference_platforms.py tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_exact_label_synonym_only.py tests/mcp/tools/test_exact_label_unsupported_concept.py tests/mcp/tools/test_registry_drift_notice_round2.py tests/mcp/tools/test_product_reference_install_pin.py tests/mcp/tools/test_freshness_registry_recheck_rd4_007.py tests/mcp/tools/test_get_product_reference_compatibility_metadata_rd4_008.py tests/mcp/tools/test_get_product_reference_license_notice_completeness_rd4_011.py tests/mcp/tools/test_exact_label_related_word_only_rd4_012.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 296.557,
+          "stdout_sha256": "27ccd10f8756ba0087fbc89ea6c7c95c3f82cf84e6da1489308c7c061a479760",
+          "tests": 343,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import subprocess; paths = ['src/foss_mcp/mcp/tools/report_index_freshness.py', 'src/foss_mcp/mcp/tools/get_product_reference.py', 'src/foss_mcp/mcp/tools/lookup.py', 'infra/fetch_product_reference.py']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "ee051a096b82967252be698a87556f3e2df030b1636c2fdae3364c4463ab6653",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      2
+    ],
+    "tree_changed": [
+      "M infra/fetch_product_reference.py",
+      "M src/foss_mcp/mcp/tools/get_product_reference.py",
+      "M src/foss_mcp/mcp/tools/lookup.py",
+      "M src/foss_mcp/mcp/tools/report_index_freshness.py",
+      "?? .junit-0.xml"
+    ],
+    "accepted_via_prior_receipt": false
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
