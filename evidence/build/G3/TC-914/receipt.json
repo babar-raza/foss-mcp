@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "card": "TC-914",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-12-23T11:15:02Z",
+  "base_rev": "267813fa553c7e66bb4e590a69e21a0bfa43242c",
+  "head_rev": "379d1a45bd79792538f899215637ae16e041aab6",
+  "card_sha256": "5e9f1a795ab694863b0b1420feb578ea2b76298c063459f0ee384b68a23eac88",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "docs/DECISION_LOG.md",
+      "tests/e2e/test_cells_rust_live_content.py",
+      "tests/e2e/test_pdf_go_live_content.py",
+      "tests/e2e/test_pdf_java_live_content.py",
+      "tests/e2e/test_pdf_net_live_content.py",
+      "tests/indexing/test_example_verifier.py",
+      "tests/infra/test_build_chunks.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/indexing/test_example_verifier.py tests/infra/test_build_chunks.py tests/e2e/test_cells_rust_live_content.py tests/e2e/test_pdf_go_live_content.py tests/e2e/test_pdf_java_live_content.py tests/e2e/test_pdf_net_live_content.py tests/test_live_marker.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 78.656,
+          "stdout_sha256": "e43eacd417eb7ec25df71135d3bc7064c799b426ab189c3adf94e911b3fc5e25",
+          "tests": 21,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        },
+        {
+          "command": "{python} -c \"import subprocess,sys; files=['tests/indexing/test_example_verifier.py','tests/infra/test_build_chunks.py','tests/e2e/test_cells_rust_live_content.py','tests/e2e/test_pdf_go_live_content.py','tests/e2e/test_pdf_java_live_content.py','tests/e2e/test_pdf_net_live_content.py','tests/test_live_marker.py']; r=subprocess.run([sys.executable,'-m','pytest']+files+['--collect-only','-q'],capture_output=True,text=True); print(r.stdout[-2000:]); sys.exit(0 if '56 live test(s) deselected' in r.stdout else 1)\"",
+          "exit_code": 0,
+          "duration_s": 2.152,
+          "stdout_sha256": "ef31f6bb6a9b2bbb4bf87e83e3b41a834753af8393362897206e5a31b974e503"
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/indexing/test_example_verifier.py tests/infra/test_build_chunks.py tests/e2e/test_cells_rust_live_content.py tests/e2e/test_pdf_go_live_content.py tests/e2e/test_pdf_java_live_content.py tests/e2e/test_pdf_net_live_content.py tests/test_live_marker.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 43.947,
+          "stdout_sha256": "e43eacd417eb7ec25df71135d3bc7064c799b426ab189c3adf94e911b3fc5e25",
+          "tests": 21,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        },
+        {
+          "command": "{python} -c \"import subprocess,sys; files=['tests/indexing/test_example_verifier.py','tests/infra/test_build_chunks.py','tests/e2e/test_cells_rust_live_content.py','tests/e2e/test_pdf_go_live_content.py','tests/e2e/test_pdf_java_live_content.py','tests/e2e/test_pdf_net_live_content.py','tests/test_live_marker.py']; r=subprocess.run([sys.executable,'-m','pytest']+files+['--collect-only','-q'],capture_output=True,text=True); print(r.stdout[-2000:]); sys.exit(0 if '56 live test(s) deselected' in r.stdout else 1)\"",
+          "exit_code": 0,
+          "duration_s": 3.95,
+          "stdout_sha256": "ef31f6bb6a9b2bbb4bf87e83e3b41a834753af8393362897206e5a31b974e503"
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import subprocess; paths = ['tests/indexing/test_example_verifier.py', 'tests/infra/test_build_chunks.py', 'tests/e2e/test_cells_rust_live_content.py', 'tests/e2e/test_pdf_go_live_content.py', 'tests/e2e/test_pdf_java_live_content.py', 'tests/e2e/test_pdf_net_live_content.py']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the named test files - the gating is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "c76747583ebe9493fff7b37384f6dbc40c2b13b9575184359ffd88a403c22bb1",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      124,
+      1
+    ],
+    "tree_changed": [
+      "M tests/e2e/test_cells_rust_live_content.py",
+      "M tests/e2e/test_pdf_go_live_content.py",
+      "M tests/e2e/test_pdf_java_live_content.py",
+      "M tests/e2e/test_pdf_net_live_content.py",
+      "M tests/indexing/test_example_verifier.py",
+      "M tests/infra/test_build_chunks.py",
+      "?? .junit-0.xml"
+    ],
+    "accepted_via_prior_receipt": false
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
