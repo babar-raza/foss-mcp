@@ -6469,4 +6469,4 @@ read (not edited, not in write_paths): its pytest step is plain `pytest -q`, no
 `tests/test_live_marker.py` with the opt-in unset: 21 passed, 56 deselected, 0 errors, 61s wall
 clock - no docker invocation, no Go/Rust/Java/TypeScript/C++/dotnet clone attempted; the only
 network touch left in that run is `python_venv`'s pip install, which is the deliberately-ungated
-Python path above and completed cleanly.dac5e9dd (test(indexing,infra,e2e): gate live-clone tests behind FOSS_MCP_NETWORK_TESTS (G3/TC-914))
+Python path above and completed cleanly.
