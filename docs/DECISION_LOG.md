@@ -6387,3 +6387,35 @@ has nothing to do with a dynamic-import sys.path gap). Fix: add `infra/` to the 
 loop `snapshot_demo_from_cluster.py` already uses for `scripts/release`/`scripts/deploy`, so any
 module `_infra_function` loads can resolve its own siblings - no change to
 `fetch_product_reference.py` or `verify_package_registry.py` needed or wanted.
+
+## 2026-12-23 — TC-915 closed: `infra/` added to `snapshot_demo_from_cluster.py`'s sys.path setup
+
+Reproduced the failure directly before changing anything, exactly as the card described:
+`pytest tests/deploy/test_compact_demo_manifests.py::test_real_tree_is_within_the_lean_budget -q`
+failed with `ModuleNotFoundError: No module named 'verify_package_registry'` at
+`infra/fetch_product_reference.py:79`, reached through `pilot_pins.byte_budget_problems` ->
+`pilot_files` -> `sidecar_names` -> `_infra_function` -> `spec.loader.exec_module`. Note for anyone
+reproducing this later: a `PYTHONPATH` that already includes `infra/` (as a worker's own
+environment setup normally does) masks this failure entirely, because `sys.path` is process-wide -
+the repro above only shows the real bug when `PYTHONPATH` is left at the worktree root plus `src/`,
+matching what `tests/conftest.py` itself puts on `sys.path`.
+
+Fix: in `scripts/release/snapshot_demo_from_cluster.py`, added `_INFRA_DIR = REPO_ROOT / "infra"`
+to the existing `for _dir in (_RELEASE_DIR, _DEPLOY_DIR): ...` sys.path setup loop near the top of
+the file (now `for _dir in (_RELEASE_DIR, _DEPLOY_DIR, _INFRA_DIR):`), right before the
+`import compact_demo_manifests` line - the same treatment `scripts/release` and `scripts/deploy`
+already had. No change to `infra/fetch_product_reference.py` or `infra/verify_package_registry.py`;
+TC-913's sibling import was correct, the dynamic-loading call site was missing the sys.path entry.
+
+Added two regression tests to `tests/deploy/test_snapshot_demo_from_cluster.py`:
+`test_infra_function_resolves_a_sibling_infra_import` (calls `snap._infra_function` on
+`fetch_product_reference.py` directly) and `test_sidecar_names_loads_every_helper_with_a_sibling_
+import_cleanly` (the same proof through the real call site, `sidecar_names`, for all three sidecar
+helpers, not only the one TC-913 touched). Verified both fail with the exact traceback above when
+the fix is reverted (`git apply -R` of the production diff) and pass once it is reapplied, before
+committing either.
+
+Full required check, `pytest tests/deploy/test_snapshot_demo_from_cluster.py
+tests/deploy/test_compact_demo_manifests.py -q -rfE -p no:cacheprovider`, collected 106 tests (0
+errors, 0 failures, 0 skipped, above the card's `min_tests: 104`), confirmed via junitxml rather
+than trusting the terminal summary line, which this environment's PowerShell pipe did not render.

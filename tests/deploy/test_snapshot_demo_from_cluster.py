@@ -671,6 +671,30 @@ def test_sidecar_names_equal_what_the_repos_own_helpers_return_for_every_pilot()
         }
 
 
+def test_infra_function_resolves_a_sibling_infra_import() -> None:
+    """TC-915 regression: `_infra_function` loads an `infra/*.py` file by path
+    (`spec_from_file_location` + `exec_module`), which does NOT auto-add the file's own directory to
+    `sys.path` the way running it as a standalone script would. `fetch_product_reference.py` imports a
+    sibling infra module at its own module level (`from verify_package_registry import
+    served_version_or_none`, TC-913's RD4-007/RD4-008 fix), so loading it this way failed with
+    `ModuleNotFoundError: No module named 'verify_package_registry'` unless `infra/` is itself on
+    `sys.path`. Before the TC-915 fix this test failed with exactly that error; after it, the module
+    loads and its function resolves exactly as the real call site, `sidecar_names`, already relies on.
+    """
+    assert str(REPO_ROOT / "infra") in sys.path
+    sidecar_name = snap._infra_function("fetch_product_reference.py", "sidecar_name")
+    assert sidecar_name("pdf", "net") == sidecar_name_of("product_reference", PDF_NET)
+
+
+def test_sidecar_names_loads_every_helper_with_a_sibling_import_cleanly() -> None:
+    """The same proof through the real call site, `sidecar_names`, for every helper module - not only
+    the one TC-913 touched - so a sibling import added to any of the three keeps working."""
+    for pilot in (PDF_NET, PDF_GO, SLIDES_PY):
+        names = snap.sidecar_names(pilot["family"], pilot["platform"])
+        assert set(names) == set(SIDECAR_LABELS)
+        assert all(isinstance(name, str) and name for name in names.values())
+
+
 def test_the_tool_never_retypes_a_sidecar_name_pattern() -> None:
     tree_ = ast.parse(TOOL.read_text(encoding="utf-8"))
     pattern = re.compile(r"^(product_reference|recent_releases|package_registry)_.*(\.json|[{<%])")

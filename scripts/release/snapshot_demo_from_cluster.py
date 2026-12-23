@@ -66,7 +66,8 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[2]
 _RELEASE_DIR = REPO_ROOT / "scripts" / "release"
 _DEPLOY_DIR = REPO_ROOT / "scripts" / "deploy"
-for _dir in (_RELEASE_DIR, _DEPLOY_DIR):
+_INFRA_DIR = REPO_ROOT / "infra"
+for _dir in (_RELEASE_DIR, _DEPLOY_DIR, _INFRA_DIR):
     if str(_dir) not in sys.path:
         sys.path.insert(0, str(_dir))
 
