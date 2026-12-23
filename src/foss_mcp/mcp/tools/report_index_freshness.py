@@ -405,6 +405,7 @@ def _registry_version_drift(
     padded_indexed_version: tuple[int, ...],
     registry_text: str,
     indexed_text: str,
+    checked_at: str | None = None,
 ) -> dict:
     """The same evidence shape ``release_alignment.drift_from_record`` returns, built from a
     version comparison instead of git ancestry (G3/TC-657, fixing SLIDES-JAVA-004). G3/TC-906 (F06): equal
@@ -418,7 +419,14 @@ def _registry_version_drift(
     *padded_registry_version*/*padded_indexed_version* are the equal-width tuples the branch
     already compares; *registry_text*/*indexed_text* are the unpadded, as-given strings used in
     the report's own ``reason`` text, reused here so ``published_version`` matches it exactly.
+
+    G3/TC-913 (RD4-007): *checked_at*, when given (the live registry recheck's own timestamp,
+    ``product_reference.registry_recheck_checked_at``), is appended to ``message`` so the report
+    says not just that the registry is ahead/behind/equal but WHEN that was actually checked -
+    None (every call site before this card, and a pilot with no live recheck) leaves ``message``
+    exactly as it was.
     """
+    checked_clause = f" The registry was checked at {checked_at}." if checked_at else ""
     if padded_registry_version > padded_indexed_version:
         return {
             "drift": PACKAGE_AHEAD,
@@ -429,7 +437,7 @@ def _registry_version_drift(
             "message": (
                 f"The package registry serves version {registry_text}, newer than the indexed "
                 f"package version {indexed_text}: the published package can have types and "
-                "members this index does not describe."
+                f"members this index does not describe.{checked_clause}"
             ),
         }
     if padded_registry_version == padded_indexed_version:
@@ -443,7 +451,7 @@ def _registry_version_drift(
                 f"Only version strings were compared: the registry serves {registry_text} and the manifest at "
                 f"the indexed commit declares {indexed_text}. The commit that package was built from was not "
                 "compared with the indexed commit, so drift and the commit distance are unknown and the package "
-                "can differ from this index."
+                f"can differ from this index.{checked_clause}"
             ),
         }
     return {
@@ -455,9 +463,35 @@ def _registry_version_drift(
         "message": (
             f"The indexed package version {indexed_text} is ahead of the version the registry "
             f"serves ({registry_text}): the index describes source that is not in the published "
-            "package, which can lack types and members documented here."
+            f"package, which can lack types and members documented here.{checked_clause}"
         ),
     }
+
+
+def _effective_registry_served_version(
+    registry_served_version: tuple[int, ...] | None,
+    product_reference: ProductReferenceInputs | None,
+) -> tuple[int, ...] | None:
+    """G3/TC-913 (RD4-007): the more current of *registry_served_version* (the caller's own, built
+    from the possibly-days-stale registry-verification sidecar's cached ``install_verified_served_
+    version``) and the version a LIVE registry recheck recorded onto *product_reference*
+    (``registry_recheck_served_version`` - ``infra/fetch_product_reference.py``'s ``recheck_registry``,
+    which never consults that cache). Equal-major, strictly-newer wins (TC-657's guard); with neither
+    resolving, a mismatched major, or no recheck data at all, *registry_served_version* is returned
+    unchanged - a pilot with no recheck data behaves exactly as it did before this card."""
+    if product_reference is None or product_reference.registry_recheck_served_version is None:
+        return registry_served_version
+    rechecked = parse_release_version(product_reference.registry_recheck_served_version)
+    if rechecked is None:
+        return registry_served_version
+    if registry_served_version is None:
+        return rechecked
+    if rechecked[0] != registry_served_version[0]:
+        return registry_served_version
+    width = max(len(rechecked), len(registry_served_version))
+    padded_rechecked = rechecked + (0,) * (width - len(rechecked))
+    padded_given = registry_served_version + (0,) * (width - len(registry_served_version))
+    return rechecked if padded_rechecked > padded_given else registry_served_version
 
 
 def _version_text(version: tuple[int, ...]) -> str:
@@ -576,7 +610,19 @@ def report_index_freshness(
     registry version when it is newer than the manifest's (same major only), and the ``git_ancestry`` verdict
     adds "the registry serves X, which has no release tag and cannot be compared to the indexed commit" when X
     is newer than every release tag. ``freshness_state``, ``freshness_basis`` and ``stale`` are unchanged.
+
+    G3/TC-913 (RD4-007, PDF-JAVA-009): *registry_served_version* is overridden by a more current value
+    from *product_reference*'s own ``registry_recheck_served_version`` when one is available - a LIVE
+    recheck (``infra/fetch_product_reference.py``'s ``recheck_registry``), never older than the
+    possibly-days-stale registry-verification sidecar *registry_served_version* itself was built from
+    (PDF-JAVA-009: Maven served 26.11.0 for days while a verification sidecar cached on 2026-11-11 still
+    made this function compare against the stale 26.9.0). Every verdict below that reads
+    ``registry_served_version`` sees the overridden value; a pilot with no recheck data is unaffected.
     """
+    registry_served_version = _effective_registry_served_version(registry_served_version, product_reference)
+    registry_checked_at = (
+        product_reference.registry_recheck_checked_at if product_reference is not None else None
+    )
     key = scope_key(scope, source_kind)
     defects = load_known_defects(scope.family, scope.platform)
     generation_id = store.read_active(key)
@@ -731,7 +777,11 @@ def report_index_freshness(
         registry_drift = None
         if differing is not None and differing[0] > differing[1] and registry_served_version is not None:
             registry_drift = _registry_version_drift(
-                differing[0], differing[1], _version_text(registry_served_version), indexed_text
+                differing[0],
+                differing[1],
+                _version_text(registry_served_version),
+                indexed_text,
+                checked_at=registry_checked_at,
             )
         return build(
             "stale",
@@ -767,7 +817,11 @@ def report_index_freshness(
         # drift/published_version/index_ahead_of_package evidence the git_ancestry branch's
         # own confident verdicts already carry, derived from this version comparison itself.
         version_drift = _registry_version_drift(
-            padded_registry_version, padded_indexed_version, registry_text, indexed_text
+            padded_registry_version,
+            padded_indexed_version,
+            registry_text,
+            indexed_text,
+            checked_at=registry_checked_at,
         )
         if padded_registry_version > padded_indexed_version:
             return build(

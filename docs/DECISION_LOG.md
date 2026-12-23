@@ -6272,3 +6272,71 @@ in any of the 17 needs to change, only which container it is read from. `tests/d
 run against the new chart and need NO change (their `containers[0]`/`len(containers) == 1`
 assertions turn out to be about the serving Deployment or about counts that still hold, not about
 the ingestion Job's old single-container shape).
+
+## 2026-12-23 — TC-913 worker execution: RD4-007/008/011/012 fixed; cells/go verified already correct
+
+All four findings are real accuracy defects in a served answer, not test-harness artifacts, and
+all four are fixed inside the card's own `write_paths` without touching any of the out-of-scope
+registry/sidecar infrastructure (`infra/verify_package_registry.py`,
+`infra/verify_product_reference_install.py`, `infra/serve_http.py`), which TC-913 does not claim:
+
+- **RD4-007**: the stale-Maven-version bug is a cache-freshness bug, not a missing fetch -
+  `infra/verify_package_registry.py`'s sidecar already re-fetches Maven, just behind a 24-hour
+  cache that can sit un-refreshed across a release. Rather than edit that out-of-scope cache,
+  `infra/fetch_product_reference.py` gained `recheck_registry()`, which calls
+  `verify_package_registry.served_version_or_none()` live (bypassing any cache), stamps
+  `registry_recheck_served_version`/`registry_recheck_checked_at` onto the product-reference
+  sidecar, and makes `main()` exit 1 when the live version is strictly newer than the version the
+  sidecar had been claiming - including on the "pin unchanged, skip manifest re-fetch" path, since
+  that is exactly PDF-JAVA-009's failure shape (manifest pin stable, registry moved). Both serving
+  tools prefer this live field over the possibly-stale cached one: `get_product_reference`'s
+  `_registry_version_notice`/`_java_install_text` and `report_index_freshness`'s new
+  `_effective_registry_served_version` (merged by newest-wins, same-major-only, per TC-657's
+  guard against comparing a manifest placeholder version).
+- **RD4-008**: added `_live_published_compatibility()` to `fetch_product_reference.py`, reading
+  the NuGet `.nuspec`'s own `targetFramework` attributes or PyPI's own `requires_python` - the
+  package's own published metadata, never transcribed by hand - recorded onto the sidecar as
+  `published_compatibility`/`published_compatibility_version` by the same `recheck_registry()`
+  call. `get_product_reference`'s `compatibility` section serves that value instead of the
+  packaging manifest's claim when present, labelled via `_published_compatibility_notice` with
+  the published version and the indexed commit, while still comparing the README against the
+  manifest's original (not overridden) value so that disagreement check is unaffected.
+- **RD4-011**: live-fetched pdf/typescript's and tex/python's actual upstream files to find the
+  root cause precisely: pdf/typescript's `THIRD-PARTY-NOTICES.md` genuinely discloses an
+  AGPLv3-with-font-exception notice for bundled URW base35 font substitutes; tex/python's
+  `LICENSE-FONTS` is a placeholder stub (Computer Modern is LPPL/OFL, not AGPL, and the file
+  itself says font license text will be added "in a future task" even though fonts are already
+  bundled). Built a general mechanism rather than hardcoding "AGPL": `fetch_product_reference.py`
+  now resolves and fetches whichever THIRD-PARTY-NOTICES/NOTICE/LICENSE-FONTS file is actually
+  present as `third_party_notices_document`, and `get_product_reference`'s `license` section
+  appends that file's verbatim text (fetched content is data, never executed as instructions) to
+  every licence answer branch via `_with_third_party_notice`.
+- **RD4-012**: reproduced the bug first with a minimal in-process symbol before changing anything
+  - `search_symbols`/`lookup` for "encrypt workbook" against a synthetic `WorkbookProtection`
+  symbol really does return `match_quality='exact'` via a loose tier (`evidence_sentence`, not
+  `bag_of_words` as the card's summary implied - both are in `_LOOSE_TIERS` so the existing
+  `_precise_symbol_labels` gate still applies once the new check feeds it). `lookup.py` gained
+  `_encryption_claim_unsupported()`, consulted from `_unsupported_words()`: when the query names
+  encryption and the candidate's own text never does, the loose-tier `exact` is degraded to
+  `partial` with `unmatched_terms=("encrypt",)` and a new "No file-encryption API" limitation
+  sentence - the same class of fix as TC-823/RD2-230. Verified by negative control that a symbol
+  whose own text really does say "encrypt" (`WorkbookEncryptionSettings`) is unaffected and stays
+  `exact`.
+- **Verify-only (cells/go)**: made a real call through `fetch_product_reference.load_manifest_sidecar`
+  and `get_product_reference(..., 'install')` against the actual demo sidecar
+  (`infra/demo-manifests/product_reference_cells_go.json`, `source_ref`
+  `d4e55cab7700ad129fb9f5fb930a01a2a9550914`, v26.12.0). The served upgrade-advice/limitations
+  text matches the current `config/known_defects/cells__go.yaml` state exactly (SetPassword's
+  encryption fix disclosed as FIXED at this commit, VerifyPassword's defect disclosed as still
+  open) with no stale v26.7.1-era claim anywhere in it. Nothing was changed for cells/go - the
+  card's instruction was to change nothing if the real call confirms it is already correct, and it
+  does.
+
+Verification: `tests/mcp/tools/test_get_product_reference_platforms.py`,
+`test_get_product_reference_unresolved.py`, `test_exact_label_synonym_only.py`,
+`test_exact_label_unsupported_concept.py`, `test_registry_drift_notice_round2.py`,
+`test_product_reference_install_pin.py` (all 6 pre-existing, unchanged, still green) plus four new
+files - `test_freshness_registry_recheck_rd4_007.py`, `test_get_product_reference_compatibility_metadata_rd4_008.py`,
+`test_get_product_reference_license_notice_completeness_rd4_011.py`,
+`test_exact_label_related_word_only_rd4_012.py` - run together: 139 tests, 0 failures. `ruff check`
+and `ruff format --check` clean on every touched file.

@@ -73,6 +73,11 @@ import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
+# G3/TC-913 (RD4-007/RD4-008): verify_package_registry.py's own live registry readers, reused
+# directly rather than re-implemented - the same "reused, never re-implemented" convention
+# infra/verify_product_reference_install.py already follows for this module's sibling sidecar.
+from verify_package_registry import served_version_or_none
+
 from foss_mcp.extraction.github_http import failure_reason, reset_default_budget
 from foss_mcp.extraction.github_release_reader import DriftRecord
 from foss_mcp.extraction.manifest_reader import fetch_manifest_file
@@ -101,6 +106,30 @@ _BUILD_PROPS_NAME = "Directory.Build.props"
 _README_NAMES = ("README.md", "README.markdown", "README.rst", "README.txt", "README")
 _AGENT_GUIDANCE_FALLBACK = "CLAUDE.md"
 _DOTNET_PLATFORMS = ("net", "dotnet")
+# G3/TC-913 (RD4-011): root file names a SEPARATE third-party-notices-style file is kept under -
+# distinct from (and in addition to) the project's own ``_LICENSE_NAMES`` file. Several repositories
+# embed material (bundled fonts, most often) under a license their own LICENSE file never mentions,
+# disclosed only here (confirmed live: pdf/typescript's THIRD-PARTY-NOTICES.md discloses an embedded
+# AGPLv3-with-font-exception font; tex/python's LICENSE-FONTS is the same idea for its own bundled
+# Computer Modern fonts). Matched case-insensitively against the repository's root listing, the same
+# way ``_find_license_path`` resolves the primary license file.
+_THIRD_PARTY_NOTICE_NAMES = (
+    "THIRD-PARTY-NOTICES.md",
+    "THIRD-PARTY-NOTICES.txt",
+    "THIRD-PARTY-NOTICES",
+    "THIRD_PARTY_NOTICES.md",
+    "NOTICE.md",
+    "NOTICE",
+    "LICENSE-FONTS",
+    "LICENSE-FONTS.txt",
+    "LICENSE-THIRD-PARTY.md",
+)
+_THIRD_PARTY_NOTICE_DEFAULT_PATH = _THIRD_PARTY_NOTICE_NAMES[0]
+# G3/TC-913 (RD4-007/RD4-008): the ecosystems a live registry recheck can be requested for - the same
+# set verify_package_registry.served_version_or_none's own _LATEST_VERSION table answers for.
+_REGISTRY_RECHECK_ECOSYSTEMS = ("pypi", "npm", "maven", "nuget", "go")
+# Generous but bounded - the same request timeout verify_package_registry.py's own live reads use.
+_REGISTRY_REQUEST_TIMEOUT_SECONDS = 10
 
 
 def sidecar_name(family: str, platform: str) -> str:
@@ -220,6 +249,20 @@ def _find_license_path(repository: str, entries: list[tuple[str, str]], ref: str
     return None
 
 
+def _find_third_party_notice_path(entries: list[tuple[str, str]]) -> str | None:
+    """G3/TC-913 (RD4-011): the repository root FILE that discloses a license for material embedded
+    in the published package under a license the project's OWN license file never states (most
+    often a bundled font) - the first of ``_THIRD_PARTY_NOTICE_NAMES`` present, matched the same
+    case-insensitive way ``_find_license_path`` resolves the primary license file. None when the
+    repository has none of them; never the ``LICENSE/`` subdirectory fallback that function also
+    tries, since every real name observed for this file is a root file."""
+    for name in _THIRD_PARTY_NOTICE_NAMES:
+        found = _resolve_entry(entries, name, "file")
+        if found is not None:
+            return found
+    return None
+
+
 def _optional_text(value: object) -> str | None:
     """*value* when the sidecar stored a string, else None - a key absent from a sidecar written
     before TC-353, or recorded as null (``--ref`` omitted), both read as "not known"."""
@@ -267,6 +310,23 @@ def load_manifest_sidecar(path: Path) -> ProductReferenceInputs | None:
         # disk actually recorded. Absent in every sidecar written before this card - reads as None,
         # not an error, exactly like every other optional field above.
         family=_optional_text(data.get("family")),
+        # G3/TC-913 (RD4-011): a separate third-party-notices-style file (never the primary license
+        # file ``license_document`` already carries), read into the licence answer instead of being
+        # silently dropped. Absent in every sidecar written before this card - reads as None.
+        third_party_notices_document=_optional_document(data.get("third_party_notices_document")),
+        # G3/TC-913 (RD4-007): the version a LIVE registry recheck found just now (never a cached
+        # registry-verification sidecar, which can go un-refreshed for days inside its own freshness
+        # window) and when that recheck ran. None (absent in every sidecar written before this card,
+        # and whenever --registry-ecosystem/--registry-coordinate were not given) means "no live
+        # recheck has run": every answer reads exactly as it did before this card.
+        registry_recheck_served_version=_optional_text(data.get("registry_recheck_served_version")),
+        registry_recheck_checked_at=_optional_text(data.get("registry_recheck_checked_at")),
+        # G3/TC-913 (RD4-008): the published package's OWN compatibility metadata (a NuGet .nuspec's
+        # target frameworks, or PyPI's info.requires_python), re-fetched live by the same recheck,
+        # and the exact published version it was read from. None (the default) means "not fetched":
+        # the compatibility answer reads the packaging manifest exactly as it did before this card.
+        published_compatibility=_optional_text(data.get("published_compatibility")),
+        published_compatibility_version=_optional_text(data.get("published_compatibility_version")),
     )
 
 
@@ -323,6 +383,16 @@ def build_sidecar(
         else DocumentNotPresent(path=_LICENSE_DOCUMENT_PATH)
     )
 
+    # G3/TC-913 (RD4-011): a SEPARATE third-party-notices-style file - never read before this card,
+    # so a package that embeds material under a license its own LICENSE file never states (a bundled
+    # font, most often) had that notice silently dropped from the licence answer.
+    third_party_notices_path = _find_third_party_notice_path(entries)
+    third_party_notices_document: DocumentResult = (
+        read_repo_document(repository, third_party_notices_path, ref=ref)
+        if third_party_notices_path is not None
+        else DocumentNotPresent(path=_THIRD_PARTY_NOTICE_DEFAULT_PATH)
+    )
+
     build_props_text: str | None = None
     if platform in _DOTNET_PLATFORMS:
         props_path = _resolve_entry(entries, _BUILD_PROPS_NAME, "file")
@@ -342,6 +412,7 @@ def build_sidecar(
         "build_props_text": build_props_text,
         "readme_document": _serialize_document(readme_document) if readme_document is not None else None,
         "manifest_path": manifest_path,
+        "third_party_notices_document": _serialize_document(third_party_notices_document),
     }
 
 
@@ -379,6 +450,135 @@ def _existing_drift_for(output: Path, ref: str | None) -> dict | None:
     return record.to_json() if record is not None and record.indexed_commit == ref else None
 
 
+def _registry_get(url: str) -> bytes | None:
+    """GET *url*; the body, or None on a 404. Any other failure propagates - the same discipline
+    ``verify_package_registry``'s own (private) ``_read_body`` applies, duplicated here rather than
+    imported so this module stays inside its own write scope (the same reasoning
+    ``verify_package_registry_sidecar_name``'s own docstring already gives for duplicating that
+    module's sidecar-naming rule instead of importing it)."""
+    import urllib.error
+    import urllib.request
+
+    request = urllib.request.Request(url, method="GET")
+    try:
+        with urllib.request.urlopen(request, timeout=_REGISTRY_REQUEST_TIMEOUT_SECONDS) as response:
+            return response.read()
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return None
+        raise
+
+
+def _registry_version_newer(live: tuple[int, ...] | None, claimed: tuple[int, ...] | None) -> bool:
+    """True when *live* is a real version strictly newer than *claimed* - same major version only
+    (TC-657's guard: a differing major means *claimed* is not a trustworthy comparand, e.g. a
+    generic placeholder manifest version next to a real registry version)."""
+    if live is None or claimed is None or live[0] != claimed[0]:
+        return False
+    width = max(len(live), len(claimed))
+    return live + (0,) * (width - len(live)) > claimed + (0,) * (width - len(claimed))
+
+
+def _live_published_compatibility(
+    ecosystem: str, coordinate: str, served_version: str | None
+) -> tuple[str | None, str | None]:
+    """G3/TC-913 (RD4-008): the published package's OWN compatibility metadata as its registry
+    states it RIGHT NOW - NuGet's ``.nuspec`` ``<group targetFramework="...">`` list, or PyPI's
+    ``info.requires_python`` - never the repository's packaging manifest at the indexed commit,
+    which can state target frameworks or a Python floor the actually-published package does not
+    have. Returns ``(value, version)``: the compatibility value and the exact published version it
+    was read from, or ``(None, None)`` when the ecosystem has no such metadata, the coordinate was
+    never published, or the live read failed - this is additive, best-effort metadata, and its own
+    failure must never fail the whole regeneration build the way a genuinely stale registry version
+    does (``recheck_registry`` below)."""
+    try:
+        if ecosystem == "pypi":
+            body = _registry_get(f"https://pypi.org/pypi/{coordinate}/json")
+            if body is None:
+                return None, None
+            info = json.loads(body).get("info") or {}
+            requires_python = info.get("requires_python")
+            version = info.get("version")
+            return (requires_python or None), (version or None)
+        if ecosystem == "nuget" and served_version:
+            lowered = coordinate.lower()
+            body = _registry_get(
+                f"https://api.nuget.org/v3-flatcontainer/{lowered}/{served_version}/{lowered}.nuspec"
+            )
+            if body is None:
+                return None, None
+            text = body.decode("utf-8", errors="replace")
+            frameworks: list[str] = []
+            for match in re.findall(r'targetFramework="([^"]+)"', text):
+                if match and match not in frameworks:
+                    frameworks.append(match)
+            return (", ".join(frameworks) if frameworks else None), served_version
+    except Exception:  # noqa: BLE001 - additive metadata only; never fails the build by itself
+        return None, None
+    return None, None
+
+
+def recheck_registry(*, ecosystem: str, coordinate: str, output: Path) -> bool:
+    """G3/TC-913 (RD4-007, PDF-JAVA-009 / RD4-008): live-fetch the version *ecosystem*'s registry
+    serves for *coordinate* RIGHT NOW (``verify_package_registry.served_version_or_none`` - never a
+    cached registry-verification sidecar, which can go un-refreshed for days even while still
+    inside its own 24-hour freshness window) plus, where the ecosystem supports it, the published
+    package's OWN compatibility metadata (RD4-008), and records both - with when this ran - directly
+    into the product-reference sidecar *output* already holds
+    (``registry_recheck_served_version``/``registry_recheck_checked_at``/
+    ``published_compatibility``/``published_compatibility_version`` - ``get_product_reference`` and
+    ``report_index_freshness`` read all four back via ``load_manifest_sidecar``).
+
+    Returns True exactly when the live version is real and strictly newer (same major; TC-657's
+    guard) than ``install_served_version`` - whatever this index's served notice already claims is
+    served - so the caller can fail the regeneration build instead of silently continuing to serve
+    a claim the real registry has already outgrown. False (including a sidecar that cannot be read,
+    or a fetch_failed placeholder) means nothing is written and the build must not fail; never
+    raises, the live reads above are already individually tolerant of their own failure.
+    """
+    data: object
+    try:
+        data = json.loads(output.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(data, dict) or is_fetch_failed_placeholder(data):
+        return False
+
+    from foss_mcp.mcp.tools.release_alignment import parse_release_version
+
+    live_version = served_version_or_none(ecosystem, coordinate)
+    checked_at = _utc_stamp()
+    claimed_raw = data.get("install_served_version")
+    is_stale = _registry_version_newer(
+        parse_release_version(live_version) if live_version else None,
+        parse_release_version(claimed_raw) if isinstance(claimed_raw, str) else None,
+    )
+
+    compatibility_value, compatibility_version = _live_published_compatibility(
+        ecosystem, coordinate, live_version
+    )
+
+    data["registry_recheck_served_version"] = live_version
+    data["registry_recheck_checked_at"] = checked_at
+    if compatibility_value is not None:
+        data["published_compatibility"] = compatibility_value
+        data["published_compatibility_version"] = compatibility_version
+    atomic_write_json(output, data)
+
+    if is_stale:
+        print(
+            f"ERROR registry recheck: {ecosystem} now serves {live_version!r} for {coordinate}, newer "
+            f"than the {claimed_raw!r} this index's served notice claims (checked {checked_at})",
+            file=sys.stderr,
+        )
+    else:
+        print(
+            f"registry recheck for {coordinate} ({ecosystem}): live version {live_version!r}, "
+            f"checked {checked_at}"
+        )
+    return is_stale
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository", required=True, help="'owner/name'")
@@ -403,6 +603,15 @@ def main() -> None:
         help="the family this sidecar is for; default: parsed from an --output file name of the form "
         "product_reference_<family>_<platform>.json",
     )
+    parser.add_argument(
+        "--registry-ecosystem",
+        default=None,
+        choices=_REGISTRY_RECHECK_ECOSYSTEMS,
+        help="G3/TC-913 (RD4-007/RD4-008): when given together with --registry-coordinate, live-"
+        "recheck the registry (never a cached sidecar) and fail the build if it now serves a "
+        "version newer than this index's served notice already claims",
+    )
+    parser.add_argument("--registry-coordinate", default=None)
     args = parser.parse_args()
     # A run starts with a clean request budget, whatever an earlier in-process run left behind.
     reset_default_budget()
@@ -410,38 +619,49 @@ def main() -> None:
     marker = _failed_marker(args.output)
 
     # A leftover failure marker means the last fetch failed: never preserve that with the skip.
-    if (
+    skip_fetch = (
         not args.force
         and not marker.exists()
         and _existing_sidecar_source(args.output) == (args.repository, args.ref)
-    ):
+    )
+    if skip_fetch:
         print(
             f"skipped fetch for {args.repository} ({args.platform}) -> {args.output}: "
             f"pin unchanged (repository={args.repository}, ref={args.ref})"
         )
-        return
+    else:
+        try:
+            sidecar = build_sidecar(
+                repository=args.repository,
+                platform=args.platform,
+                manifest_path=args.manifest_path,
+                contributing_path=args.contributing_path,
+                agent_guidance_path=args.agent_guidance_path,
+                ref=args.ref,
+            )
+        except Exception as exc:  # noqa: BLE001 - deliberately broad: any failure is recorded as one.
+            _record_failure(args, family, exc)
+            raise SystemExit(1) from None
 
-    try:
-        sidecar = build_sidecar(
-            repository=args.repository,
-            platform=args.platform,
-            manifest_path=args.manifest_path,
-            contributing_path=args.contributing_path,
-            agent_guidance_path=args.agent_guidance_path,
-            ref=args.ref,
+        sidecar["fetched_at"] = _utc_stamp()
+        sidecar["family"] = family
+        kept_drift = _existing_drift_for(args.output, args.ref)
+        if kept_drift is not None:
+            sidecar["drift"] = kept_drift
+        atomic_write_json(args.output, sidecar)
+        marker.unlink(missing_ok=True)
+        print(f"wrote product reference inputs for {args.repository} ({args.platform}) -> {args.output}")
+
+    # G3/TC-913 (RD4-007/RD4-008): a pin that did not change (the branch above just skipped the
+    # whole manifest fetch) can still have a registry that moved - that is exactly PDF-JAVA-009's
+    # own failure mode, so this always runs live, whether or not the manifest fetch above ran.
+    registry_stale = False
+    if args.registry_ecosystem and args.registry_coordinate:
+        registry_stale = recheck_registry(
+            ecosystem=args.registry_ecosystem, coordinate=args.registry_coordinate, output=args.output
         )
-    except Exception as exc:  # noqa: BLE001 - deliberately broad: any failure is recorded as one.
-        _record_failure(args, family, exc)
-        raise SystemExit(1) from None
-
-    sidecar["fetched_at"] = _utc_stamp()
-    sidecar["family"] = family
-    kept_drift = _existing_drift_for(args.output, args.ref)
-    if kept_drift is not None:
-        sidecar["drift"] = kept_drift
-    atomic_write_json(args.output, sidecar)
-    marker.unlink(missing_ok=True)
-    print(f"wrote product reference inputs for {args.repository} ({args.platform}) -> {args.output}")
+    if registry_stale:
+        raise SystemExit(1)
 
 
 def _output_holds_good_sidecar(output: Path) -> bool:

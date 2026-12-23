@@ -258,6 +258,13 @@ def _unsupported_words(match: SymbolMatch, query: str, family: str, platform: st
     - an identifier-like run of the query (``DocumentBuilder``) must be the candidate's own name or one of the
       members it declares: a name that merely ends or starts with it (``MarkdownDocumentBuilder``), or that
       shares its words only through the module path, is a different thing;
+    - "encrypt"/"encryption"/"encrypted" (RD4-012) must be spelled out literally in the candidate's own
+      chunk text, never only reached through relevance.py's own synonym table (``"encrypt": ("encrypt",
+      "password", "security")`` and the reverse "protect"/"password" entries) - unlike a loose-tier hit
+      reached through a DIFFERENT synonym (e.g. "transition" -> ``EffectFormat`` via "effect"), which TC-823
+      deliberately leaves alone, "encrypt" specifically promises a cryptographic operation that a
+      password-locking API (``WorkbookProtection`` and its siblings across cells/net, cells/java, cells/cpp,
+      cells/rust) does not perform - there is no real file-encryption capability behind it;
     - for a one-word query, a ``bag_of_words`` hit whose chunk lists no member that so much as mentions the word
       is a name collision with an empty or unrelated type (``hyperlink`` and a marker interface that declares
       nothing); a longer question is left to the stronger checks of ``search_symbols`` itself.
@@ -267,6 +274,8 @@ def _unsupported_words(match: SymbolMatch, query: str, family: str, platform: st
     missing = [run for run in _identifier_runs(query) if _name_key(run) not in own]
     if missing:
         return tuple(missing)
+    if _encryption_claim_unsupported(match, query):
+        return (_ENCRYPTION_UNMATCHED_TERM,)
     terms = distinctive_terms(query, family, platform=platform)
     if match.match_kind == "bag_of_words" and len(terms) == 1:
         # A constructor or destructor carries the type's own name, so it can never say the type does the thing.
@@ -282,12 +291,41 @@ def _unsupported_words(match: SymbolMatch, query: str, family: str, platform: st
     return ()
 
 
+# G3/TC-913 (RD4-012, equivalent to TC-823's own class of fix): the words that promise a REAL
+# cryptographic operation, never spelled out in a ``WorkbookProtection``-shaped password-locking
+# chunk's own text and reached only via relevance.py's synonym table.
+_ENCRYPTION_WORDS = ("encrypt", "encryption", "encrypted")
+_ENCRYPTION_UNMATCHED_TERM = "encrypt"
+_NO_FILE_ENCRYPTION_LIMITATION = (
+    "No file-encryption API: this type's protection password-locks the file against casual editing; "
+    "it does not encrypt the file's bytes."
+)
+
+
+def _encryption_claim_unsupported(match: SymbolMatch, query: str) -> bool:
+    """RD4-012: True when *query* literally names "encrypt"/"encryption"/"encrypted" and *match*'s own
+    chunk text never spells any of those out - i.e. the hit explains the word only through
+    relevance.py's "encrypt"/"password"/"protect"/"security" synonym family, never a real capability
+    this corpus documents. A query that does not mention encryption, or a candidate whose own text
+    does (a real encryption API, e.g. pdf's ``PdfFileSecurity``), is never flagged."""
+    lowered_query = query.casefold()
+    if not any(word in lowered_query for word in _ENCRYPTION_WORDS):
+        return False
+    lowered_text = match.text.casefold()
+    return not any(word in lowered_text for word in _ENCRYPTION_WORDS)
+
+
 def _precise_symbol_labels(
     result: list[SymbolMatch] | Miss, query: str, scope: Scope
 ) -> list[SymbolMatch] | Miss:
     """TC-823: *result* of ``search_symbols`` with every ``exact`` label that rests only on a loose tier and is
     not borne out by the candidate degraded to ``partial``, naming the words it does not explain. A ``Miss``
-    and every hit that is not a loose-tier ``exact`` are returned unchanged."""
+    and every hit that is not a loose-tier ``exact`` are returned unchanged.
+
+    G3/TC-913 (RD4-012): a hit degraded for the unsupported "encrypt" claim also gets a limitation
+    sentence (``_NO_FILE_ENCRYPTION_LIMITATION``) when the chunk did not already carry one, so the
+    answer is never silently "partial" with no explanation of WHY encryption is not really offered.
+    """
     if not isinstance(result, list):
         return result
     checked: list[SymbolMatch] = []
@@ -295,7 +333,12 @@ def _precise_symbol_labels(
         if match.match_quality == MATCH_EXACT and match.match_kind in _LOOSE_TIERS:
             unmatched = _unsupported_words(match, query, scope.family, scope.platform)
             if unmatched:
-                match = replace(match, match_quality=MATCH_PARTIAL, unmatched_terms=unmatched)
+                limitation = match.limitation
+                if unmatched == (_ENCRYPTION_UNMATCHED_TERM,) and not limitation:
+                    limitation = _NO_FILE_ENCRYPTION_LIMITATION
+                match = replace(
+                    match, match_quality=MATCH_PARTIAL, unmatched_terms=unmatched, limitation=limitation
+                )
         checked.append(match)
     return checked
 
