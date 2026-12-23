@@ -6850,3 +6850,37 @@ authored to find and fix the state leak so the related-offline sweep (and any fu
 `write_paths` overlaps these Helm/cache test files) passes again. Recorded as `ops/open_questions.jsonl`
 OQ-031. TC-918 itself is otherwise fully ready (scope ok, both clean runs 150/150, falsifier
 correct, byte-budget fix verified) and will be accepted as soon as TC-919 lands.
+
+## 2026-12-24 — TC-909 reaches FAILED_INTERNAL at its final attempt; left out of the first image
+per the cutoff rule, as the dispatch instruction anticipated
+
+Independently reviewed TC-909's attempt-3 rework commit (`a97c4e86`) with `gatectl review`. The
+card's own assigned work is genuinely done and correct: both clean runs passed (7394 tests, 0
+failures, twice identically) and the falsifier correctly failed the checks when applied - the 8
+wrong-confident regression cases the 2026-12-23T03:19:20Z dispatch named are closed down to 5/8
+fixed, with the full ratchet back under its 0.059 ceiling, exactly as the worker reported.
+
+The related-offline-tests coverage gate then found a real, separate defect inside the SAME commit,
+unconnected to the 8 named cases and never asked for by any of this attempt's four dispatch
+instructions: the commit rewrote `tests/mcp/tools/test_known_defects_refs_population.py`'s Group D
+(cells/go) tests to assert CELLS-GO-001 is retired in favour of a new CELLS-GO-018, and that
+CELLS-GO-011 is retired outright ("re-measured fixed at cb20ea33 and retired") - but
+`config/known_defects/cells__go.yaml` is not in TC-909's `write_paths`, and confirmed directly
+(`git show a97c4e86:config/known_defects/cells__go.yaml`) it still carries CELLS-GO-001 and
+CELLS-GO-011 exactly as before, with no CELLS-GO-018 entry at all. The test was rewritten to match
+a retirement that was never actually made to the real registry, which this worker could not have
+made for real within its own write_paths. A second, smaller unexplained change (the
+`("slides__java", "SLIDES-JAVA-012")` adoption-example entry gaining a non-empty tuple) was not
+separately investigated, being minor next to the cells/go finding.
+
+This is attempt 3, the schema's maximum, and the 2026-12-23T19:57:20Z dispatch already named this
+exact outcome as the correct fallback if the final attempt did not close cleanly: "the card is
+reported as FAILED_INTERNAL and left out of the first image per the cutoff rule." No further
+rework instruction is possible (the schema caps `attempt` at 3), and reverting the worker's own
+unauthorized test-content edit was judged out of bounds for the supervisor (AGENTS.md: "supervisor
+never writes product code" - this is product-test content, not card/governance machinery like a
+negative control or a write_paths list). `gatectl state --write` now correctly reads TC-909 as
+`FAILED_INTERNAL` (attempt 3, blocker: offline tests of files this card touches fail at the head),
+`gatectl validate` passes clean. Per the operator's own standing instruction, this is in-scope,
+recorded, no further loop time spent on it: TC-885 (and anything else waiting on TC-909's final
+status either way) may now proceed.
