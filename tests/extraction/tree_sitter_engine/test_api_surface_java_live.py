@@ -40,7 +40,18 @@ def test_java_record_live_regression(tmp_path: Path) -> None:
     names = {t["name"]: t for t in types}
     assert names["Relationship"]["kind"] == "record_declaration"
     assert names["FontData"]["kind"] == "record_declaration"
-    assert [m["name"] for m in names["FontData"]["methods"]] == ["getFontName", "getFontName"]
+    # TC-916: ["getFontName", "getFontName"] -> ["FontData", "getFontName", "getFontName", "fontName"].
+    # FontData is a record with one component (fontName), a compact canonical constructor, and two
+    # explicitly-declared getFontName overloads. Since TC-557 (7f5da701), the extractor also serves the
+    # canonical constructor (named after the record, is_constructor=True) and one synthesized component
+    # accessor per component (modifiers=["implicit"], JLS 8.10.3/8.10.4) as members; the two explicit
+    # getFontName overloads are unchanged and still appear in source order.
+    assert [m["name"] for m in names["FontData"]["methods"]] == [
+        "FontData",
+        "getFontName",
+        "getFontName",
+        "fontName",
+    ]
     stray = {t["name"] for t in types if t.get("kind") == "function"}
     assert "getFontName" not in stray
     assert "Relationship" not in stray

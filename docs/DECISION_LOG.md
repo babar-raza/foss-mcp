@@ -6537,15 +6537,21 @@ other:**
   Getting a real verdict on this one test needs a Linux runner (WSL or CI), not a code fix.
 - `tests/extraction/tree_sitter_engine/test_api_surface_java_live.py::test_java_record_live_regression`
   - `assert [m["name"] for m in names["FontData"]["methods"]] == ["getFontName", "getFontName"]`
-  got `['FontData', ..., 'fontName']` instead - a real mismatch against the real, live upstream
-  Java source this test clones and parses. This test was deliberately moved out of the normal
-  check path on 2026-10-03 (TC-168, see that entry above) specifically to track real upstream
-  drift opt-in; given the ~2.5 months since, the real upstream `FontData` record this test reads
-  appears to have genuinely changed shape. This is the test doing exactly what it is for -
-  flagging real drift, not a false failure - but the specific mismatch was not investigated
-  further here (out of scope for TC-914/TC-915, no card currently claims
-  `tests/extraction/tree_sitter_engine/`). Worth a small card if this pilot's content needs
-  re-verifying before delivery; not blocking TC-914, TC-915, or the push.
+  got `['FontData', ..., 'fontName']` instead. **Corrected by TC-916**: this is not upstream drift
+  - the test clones a commit pinned by SHA (`LIVE_COMMIT = 620a2614418854b4a18966a361e6907ddc88c7cb`),
+  which cannot change underneath it. The real cause is a stale expectation in the test itself: it was
+  written 2026-10-03 (TC-168), before TC-557 (7f5da701, 2026-10-20) taught `api_surface.py` to also
+  extract a Java record's canonical/compact constructor and its one synthesized component accessor per
+  component (JLS 8.10.3/8.10.4) as members, alongside any explicitly-declared methods - already covered
+  and asserted for the offline synthetic case in
+  `test_api_surface_java.py::test_a_record_method_is_scoped_to_the_record_not_a_stray_function` (whose
+  comment cites TC-557 by name). Running the real extractor directly against the pinned `FontData.java`
+  (one record component `fontName`, a compact canonical constructor `public FontData { ... }`, and two
+  explicitly-declared `getFontName` overloads) confirms the real, current, correct output is
+  `["FontData", "getFontName", "getFontName", "fontName"]`: the canonical constructor
+  (`is_constructor=True`), then the two explicit overloads in source order, then the synthesized
+  `fontName` accessor (`modifiers=["implicit"]`). TC-916 updated the assertion to this exact list; no
+  change to `api_surface.py`, `lang/java.py`, or `chunk_builder.py` was needed or made.
 
 Neither failure is the 30 November credential flake, neither touches TC-914's or TC-915's own
 write_paths, and both pre-date this session's work (confirmed: neither file was touched by
