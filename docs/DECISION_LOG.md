@@ -6419,3 +6419,54 @@ Full required check, `pytest tests/deploy/test_snapshot_demo_from_cluster.py
 tests/deploy/test_compact_demo_manifests.py -q -rfE -p no:cacheprovider`, collected 106 tests (0
 errors, 0 failures, 0 skipped, above the card's `min_tests: 104`), confirmed via junitxml rather
 than trusting the terminal summary line, which this environment's PowerShell pipe did not render.
+
+## 2026-12-23 — TC-914 worker: live-clone tests gated behind FOSS_MCP_NETWORK_TESTS; e2e scope widened past "two of four" on real-code evidence
+
+Marked `@pytest.mark.live` on exactly 56 test functions, none pre-existing, across the six
+write_paths test files - verified against each candidate's own body and fixture, never guessed
+from its name:
+
+- `tests/indexing/test_example_verifier.py` (17): every test depending on `rust_library`,
+  `go_library`, `java_jar`, `typescript_library`, or `cpp_library` - each fixture does a real
+  `_clone_pinned_commit` shallow git fetch against a real GitHub repo (confirmed by reading
+  `prepare_rust_library`/`prepare_go_library`/`prepare_java_library`/`prepare_typescript_library`/
+  `prepare_cpp_library` in `src/foss_mcp/indexing/example_verifier.py`). `python_venv`-dependent
+  tests (4) are deliberately left UNGATED: the 2026-11-30 entry's own follow-up line names only
+  "Go/Rust/Java/TypeScript/C++" and its diagnosis explicitly records "Python's own equivalent
+  clone test, which runs first, passes both times" - it does the same kind of real clone, but is
+  not part of the credential-expiry failure this card fixes, and gating it would contradict that
+  entry's own recorded decision. The 2 MSVC-guard tests (`test_cpp_fixture_guard_*`) and the 4
+  cargo-offline-fallback tests all mock `prepare_cpp_library`/`subprocess.run` and were left
+  ungated - no real network call in either.
+- `tests/infra/test_build_chunks.py` (2): `test_furnished_page_adds_real_compile_verified_example_chunks`
+  (real `prepare_reference_library` clone of pdf/net) and
+  `test_furnished_page_dispatches_to_real_verify_python_example_for_slides_python` (real
+  `prepare_python_library` clone of slides/python, through `build_chunks.main`'s own dispatch).
+  The other 6 tests in that file are offline by their own docstrings - confirmed by reading each.
+- The 4 `tests/e2e/test_*_live_content.py` files (10 + 9 + 9 + 9 = 37): ALL tests in all four,
+  not "two of four" as the dispatching instruction assumed. Read every test and its `real_generation`/
+  `session` fixtures in all four files: structurally identical - a module-scoped `real_generation`
+  fixture runs `docker compose up --build`, and the one-shot `ingest-*` container's own entrypoint
+  (`infra/build_chunks.py` dispatching to the SAME `prepare_*_library`/`_clone_pinned_commit` path
+  as test_example_verifier.py) does a real, unconditional git clone over the network every time.
+  No test in any of the four reads only an already-published local fixture; no existing skip/env
+  check isolates any of the four from the others. Since `real_generation` is module-scoped, gating
+  only some tests in a module would not have stopped the clone - the fixture still fires for
+  whichever test in that module runs first. Leaving two of the four files fully ungated, as the
+  dispatching instruction's "two of four" guess implied, would have failed this card's own required
+  proof (a real, non-opted-in run of the named six files making no network call); gating all four
+  wholesale does not conflict with AGENTS.md's live-content-smoke-test mandate, since that mandate
+  is about what a gate exit itself explicitly runs (with the opt-in set), identical in kind to the
+  7 pre-existing `live`-marked regression tests this project already deselects by default.
+
+Measured, not assumed: `pytest --collect-only -q` across the six files, `FOSS_MCP_NETWORK_TESTS`
+unset vs `git apply -R`/re-apply of the same diff to isolate before/after - before: 77/77
+collected, 0 deselected, in both opt-in states (no file in this set carried a pre-existing `live`
+marker). After: opt-in unset gives 21/77 collected, 56 deselected (exactly the 56 functions
+marked, no more, no fewer); opt-in=1 restores 77/77 collected, 0 deselected. `scripts/ci_check.sh`
+read (not edited, not in write_paths): its pytest step is plain `pytest -q`, no
+`FOSS_MCP_NETWORK_TESTS` anywhere. A real, non-collect-only run of the six files plus
+`tests/test_live_marker.py` with the opt-in unset: 21 passed, 56 deselected, 0 errors, 61s wall
+clock - no docker invocation, no Go/Rust/Java/TypeScript/C++/dotnet clone attempted; the only
+network touch left in that run is `python_venv`'s pip install, which is the deliberately-ungated
+Python path above and completed cleanly.dac5e9dd (test(indexing,infra,e2e): gate live-clone tests behind FOSS_MCP_NETWORK_TESTS (G3/TC-914))

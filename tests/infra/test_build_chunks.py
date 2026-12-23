@@ -122,6 +122,7 @@ def test_api_surface_only_path_is_byte_identical_to_before_the_furnished_flags(
     assert all(c["source_kind"] == "self_extracted" for c in produced["chunks"])
 
 
+@pytest.mark.live
 def test_furnished_page_adds_real_compile_verified_example_chunks(
     tmp_path: Path, tmp_path_factory: pytest.TempPathFactory
 ) -> None:
@@ -490,6 +491,7 @@ SLIDES_PYTHON_LIBRARY_REPOSITORY = "aspose-slides-foss/Aspose.Slides-FOSS-for-Py
 SLIDES_PYTHON_LIBRARY_COMMIT = "4e63447ba79d1c27a5192844847d9f872c5b92ad"
 
 
+@pytest.mark.live
 def test_furnished_page_dispatches_to_real_verify_python_example_for_slides_python(
     tmp_path: Path,
 ) -> None:

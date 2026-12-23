@@ -338,11 +338,13 @@ def rust_library(tmp_path_factory: pytest.TempPathFactory) -> Path:
         raise
 
 
+@pytest.mark.live
 def test_prepare_rust_library_builds_the_real_pinned_commit(rust_library: Path) -> None:
     assert rust_library.exists()
     assert (rust_library / "Cargo.toml").exists()
 
 
+@pytest.mark.live
 def test_rust_known_working_candidate_builds_clean(rust_library: Path, tmp_path: Path) -> None:
     candidate = _candidate("Write a cell", "rust", _RUST_WORKING_CODE)
 
@@ -360,6 +362,7 @@ def test_rust_known_working_candidate_builds_clean(rust_library: Path, tmp_path:
     assert result.verified is True, result.output
 
 
+@pytest.mark.live
 def test_rust_known_broken_candidate_fails_real_compile(rust_library: Path, tmp_path: Path) -> None:
     candidate = _candidate("Broken cell", "rust", _RUST_BROKEN_CODE)
 
@@ -388,11 +391,13 @@ def go_library(tmp_path_factory: pytest.TempPathFactory) -> Path:
     )
 
 
+@pytest.mark.live
 def test_prepare_go_library_builds_the_real_pinned_commit(go_library: Path) -> None:
     assert go_library.exists()
     assert (go_library / "go.mod").exists()
 
 
+@pytest.mark.live
 def test_go_known_working_candidate_builds_clean(go_library: Path, tmp_path: Path) -> None:
     candidate = _candidate("Create a blank document", "go", _GO_WORKING_CODE)
 
@@ -408,6 +413,7 @@ def test_go_known_working_candidate_builds_clean(go_library: Path, tmp_path: Pat
     assert result.verified is True, result.output
 
 
+@pytest.mark.live
 def test_go_known_broken_candidate_fails_real_compile(go_library: Path, tmp_path: Path) -> None:
     candidate = _candidate("Broken document", "go", _GO_BROKEN_CODE)
 
@@ -451,6 +457,7 @@ doc.FrobnicateNonexistentMethodThatDoesNotExist()
 """
 
 
+@pytest.mark.live
 def test_go_real_furnished_fragment_candidate_verifies_true(go_library: Path, tmp_path: Path) -> None:
     """pdf/go's own real furnished-content candidate (a bare statement
     fragment with no package/import/func main of its own) now genuinely
@@ -470,6 +477,7 @@ def test_go_real_furnished_fragment_candidate_verifies_true(go_library: Path, tm
     assert result.verified is True, result.output
 
 
+@pytest.mark.live
 def test_go_real_furnished_fragment_broken_variant_fails_real_compile(
     go_library: Path, tmp_path: Path
 ) -> None:
@@ -499,6 +507,7 @@ def java_jar(tmp_path_factory: pytest.TempPathFactory) -> Path:
     )
 
 
+@pytest.mark.live
 def test_prepare_java_library_builds_the_real_pinned_commit(java_jar: Path) -> None:
     assert java_jar.exists()
     assert java_jar.suffix == ".jar"
@@ -506,6 +515,7 @@ def test_prepare_java_library_builds_the_real_pinned_commit(java_jar: Path) -> N
     assert not java_jar.name.endswith("-javadoc.jar")
 
 
+@pytest.mark.live
 def test_java_known_working_candidate_compiles_clean(java_jar: Path, tmp_path: Path) -> None:
     candidate = _candidate("Create a document", "java", _JAVA_WORKING_CODE)
 
@@ -516,6 +526,7 @@ def test_java_known_working_candidate_compiles_clean(java_jar: Path, tmp_path: P
     assert result.verified is True, result.output
 
 
+@pytest.mark.live
 def test_java_known_broken_candidate_fails_real_compile(java_jar: Path, tmp_path: Path) -> None:
     candidate = _candidate("Broken document", "java", _JAVA_BROKEN_CODE)
 
@@ -538,6 +549,7 @@ def typescript_library(tmp_path_factory: pytest.TempPathFactory) -> Path:
     )
 
 
+@pytest.mark.live
 def test_prepare_typescript_library_builds_the_real_pinned_commit(typescript_library: Path) -> None:
     assert typescript_library.exists()
     assert (typescript_library / "package.json").exists()
@@ -546,6 +558,7 @@ def test_prepare_typescript_library_builds_the_real_pinned_commit(typescript_lib
     assert any(dist_dir.iterdir())
 
 
+@pytest.mark.live
 def test_typescript_known_working_candidate_type_checks_clean(
     typescript_library: Path, tmp_path: Path
 ) -> None:
@@ -563,6 +576,7 @@ def test_typescript_known_working_candidate_type_checks_clean(
     assert result.verified is True, result.output
 
 
+@pytest.mark.live
 def test_typescript_known_broken_candidate_fails_real_type_check(
     typescript_library: Path, tmp_path: Path
 ) -> None:
@@ -640,12 +654,14 @@ def test_cpp_fixture_guard_passes_through_on_windows(
     assert prepared[0]["commit"] == CPP_COMMIT
 
 
+@pytest.mark.live
 def test_prepare_cpp_library_builds_the_real_pinned_commit(cpp_library: Path) -> None:
     assert cpp_library.exists()
     library_artifact = cpp_library / "Aspose.Cells.Foss.Cpp" / "_build" / "aspose_cells_foss.lib"
     assert library_artifact.exists()
 
 
+@pytest.mark.live
 def test_cpp_known_working_candidate_builds_clean(
     cpp_library: Path, cpp_include_dir: Path, tmp_path: Path
 ) -> None:
@@ -663,6 +679,7 @@ def test_cpp_known_working_candidate_builds_clean(
     assert result.verified is True, result.output
 
 
+@pytest.mark.live
 def test_cpp_known_broken_candidate_fails_real_compile(
     cpp_library: Path, cpp_include_dir: Path, tmp_path: Path
 ) -> None:

@@ -311,6 +311,7 @@ def session(real_generation: None) -> _McpSession:
 # ---------------------------------------------------------------------
 
 
+@pytest.mark.live
 def test_readyz_is_ready_after_the_real_ingestion_publish(real_generation: None) -> None:
     """The one real (non-unit-test) exercise of ``/readyz`` for this pilot: 200, because a real
     active generation now exists for this deployment's own scope - never process reachability.
@@ -355,6 +356,7 @@ def _expected_report_index_freshness_stale(session: _McpSession) -> tuple[bool, 
     return False, "no committed release is ahead of the indexed commit(s)"
 
 
+@pytest.mark.live
 def test_report_index_freshness_reports_the_real_fresh_generation(session: _McpSession) -> None:
     """``stale``, compared against the SAME verdict independently re-derived from
     ``list_recent_changes``'s own ``release_alignment``-based evidence for this real running
@@ -374,6 +376,7 @@ def test_report_index_freshness_reports_the_real_fresh_generation(session: _McpS
         assert result["drift_message"], result["reason"]
 
 
+@pytest.mark.live
 def test_search_symbols_returns_real_content_from_the_real_fixture(session: _McpSession) -> None:
     """``search_symbols`` for a real enum name from this pilot's real fixture returns real,
     non-empty content - never the "no published generation for this scope" Miss every content
@@ -385,6 +388,7 @@ def test_search_symbols_returns_real_content_from_the_real_fixture(session: _Mcp
     assert any(REAL_SYMBOL in match["text"] for match in result), result
 
 
+@pytest.mark.live
 def test_lookup_returns_real_content_from_the_real_fixture(session: _McpSession) -> None:
     """``lookup`` (the forgiving entry point) for the same real symbol, through the same real
     running container - a second, independent tool proving the same real generation is served.
@@ -395,6 +399,7 @@ def test_lookup_returns_real_content_from_the_real_fixture(session: _McpSession)
     assert any(REAL_SYMBOL in match["text"] for match in result), result
 
 
+@pytest.mark.live
 def test_find_examples_returns_the_real_compile_verified_example(
     session: _McpSession,
 ) -> None:
@@ -417,6 +422,7 @@ def test_find_examples_returns_the_real_compile_verified_example(
     assert any(REAL_EXAMPLE_SYMBOL in match["snippet"] for match in result), result
 
 
+@pytest.mark.live
 def test_lookup_composes_the_real_task_answer(
     session: _McpSession,
 ) -> None:
@@ -447,6 +453,7 @@ def test_lookup_composes_the_real_task_answer(
     assert result["example"]["fqn"].startswith("Example: "), result["example"]
 
 
+@pytest.mark.live
 def test_get_symbol_returns_the_real_enum_members_for_artifact_subtype(session: _McpSession) -> None:
     """REQ-G2-047's own live proof, now proven for pdf/java too: the real running pdf/java
     container's ``get_symbol`` for the real, nested ``org.aspose.pdf.Artifact.ArtifactSubtype``
@@ -474,6 +481,7 @@ def test_get_symbol_returns_the_real_enum_members_for_artifact_subtype(session: 
 # ---------------------------------------------------------------------
 
 
+@pytest.mark.live
 def test_search_docs_returns_real_furnished_content_for_pdf_java(session: _McpSession) -> None:
     """``search_docs`` with an explicit ``content_type`` for a real, distinctive query returns
     real, non-empty documentation content from pdf/java's own real, regenerated furnished page
@@ -496,6 +504,7 @@ def test_search_docs_returns_real_furnished_content_for_pdf_java(session: _McpSe
     assert any(match["text"].startswith("FQN: Doc: ") for match in result), result
 
 
+@pytest.mark.live
 def test_lookup_returns_real_doc_matches_for_an_api_naive_query(session: _McpSession) -> None:
     """The concrete, final proof the whole pipeline (TC-109 through TC-112, TC-113, TC-114,
     plus this card) closes the real gap end to end for pdf/java too, through a real MCP client's
