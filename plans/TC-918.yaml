@@ -83,6 +83,13 @@ inputs:
   drives it for a one-off regeneration (read scripts/release/regenerate_local.py first); all six
   `package_registry_<key>.json` sidecars this card lists to confirm their real ecosystem/coordinate
   before wiring anything.'
+- 'TEST COUNT: 147 is the current collected count across this card''s 5 check files before any change
+  (confirmed by --collect-only on the unmodified tree). Each row you can genuinely promote to FIXED
+  adds one new `_replay_fNN` to tests/deploy/test_review4_ledger.py''s REPLAYS (same pattern as
+  TC-917''s RD4-012 replay), so the real collected count after your commit should be 147 + however
+  many rows you promote (0 to 3). Self-verify the exact new count with --collect-only before
+  reporting, and state it in your report; do not rely on the card''s own min_tests floor as the
+  target.'
 actions:
 - Wire the registry-recheck flags into prepare.py's repin path, regenerate the six affected
   sidecars for real, verify live, and promote only the rows that genuinely hold.
@@ -96,12 +103,12 @@ checks:
   proves:
   - REQ-G3-013
   - REQ-G3-015
-min_tests: 31
+min_tests: 147
 requires:
 - python
 network: true
 negative_control:
-  mutate: 'python -X utf8 -c "import subprocess; paths = [''scripts/refresh/refreshlib/prepare.py'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''scripts/refresh/refreshlib/prepare.py'']; patch = subprocess.run([''git'', ''diff'', ''670304c5'', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the production paths - the fix is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
 
     '
   rationale: Reverses the flag wiring in prepare.py; a fresh regeneration through this path would stop passing the registry-recheck flags, which the promoted rows' replays depend on.
