@@ -6039,3 +6039,62 @@ access. TC-913's write_paths therefore hold no ledger/probe files at all, only
 (`get_product_reference.py`, `report_index_freshness.py`, `lookup.py`,
 `infra/fetch_product_reference.py`) - none of which TC-908 or TC-885 claim, so no overlap edge
 against either was needed; `gatectl validate` confirms this before the card is dispatched.
+
+## 2026-12-23 — ops/gatecli.py and ops/gateverify.py: the falsifier-fallback rule and the ci_check.sh timeout, fixed directly by the supervisor
+
+Both changes are to governance tooling (`ops/`), never a worker's to write - every prior edit to
+`ops/gatecli.py`/`ops/gateverify.py` in this repo's history is tagged `(supervisor)`, never a
+`(G*/TC-nnn)` worker commit, and this follows that same established pattern rather than routing
+it through a card.
+
+**The timeout.** `cmd_gate_exit` ran `scripts/ci_check.sh` with a 3600s (1h) timeout while the
+2026-11-30 entry above measured the real full suite at 70-90 minutes end to end - a `gate-exit`
+run today would fail on wall clock alone, before the actual checks even finished. Raised to 9000s
+(2h30m), with real margin.
+
+**The falsifier rule.** `docs/DELIVERY_2026-12-31.md`'s operator-approved 2026-12-22 rule: "when a
+falsifier cannot apply at the final commit, `gate-exit` accepts the proof already in that card's
+acceptance receipt. It still runs the card's tests twice at the final commit, and it lists each
+such card by name in the report. A falsifier that applies but breaks nothing still fails the card."
+Implemented as a new `falsifier_fallback` parameter on `V.do_verify` (default `False`, so `review`
+and plain `verify` - called at lines 1214 and 1535 of `ops/gatecli.py` - are completely unaffected;
+only `cmd_gate_exit`'s own call passes `True`). When the falsifier cannot apply (`not
+negctl["applied"]`) and `falsifier_fallback` is set, the prior stored receipt for the same card
+(read once, at function entry, before anything in this run could overwrite it) is checked: only if
+it was itself `accepted` AND its own `negative_control` shows `applied: True` and
+`patch_applied_failed: True` - i.e. the falsifier genuinely bit at some earlier commit - is the
+"negative-control patch did not apply" reason suppressed; the card is then marked
+`negative_control.accepted_via_prior_receipt: True`. A falsifier that DOES apply but proves
+vacuous (`patch_applied_failed: False`) is never forgiven by this flag - that branch is untouched.
+The clean runs and holdout still run for real, twice, at the current commit regardless; only the
+falsifier step itself is skipped when this fallback fires.
+
+Every card gate-exit accepted this way is named explicitly: `cmd_gate_exit` collects
+`falsifier_fallback_cards` from the results, passes it into `build_exit_report` (new keyword
+argument, default `None`/`[]`, so the one other caller in `ops/tests/test_gate_exit_state.py` -
+which builds its kwargs dict and omits this key - is unaffected), and the field lands in both
+`exit_report.json` (`falsifier_fallback_cards`) and, for a MET gate, `manifest.json` (same list,
+plus a per-card `falsifier_accepted_via_prior_receipt` boolean). The console summary tags each
+such card inline (`[PASS] TC-xxx (falsifier fallback: prior receipt trusted)`), so a MET gate's
+printed output cannot be mistaken for "every falsifier bit today."
+
+Not yet run for real against a live gate - `ops/tests/test_gate_exit_state.py` and the rest of
+`ops/tests` are running now (background) to confirm nothing existing broke; a dedicated new test
+for the fallback path itself is still to be added before this is trusted at a real gate-exit.
+
+## 2026-12-23 — TC-914 authored: gate the ~25 live-clone tests behind FOSS_MCP_NETWORK_TESTS, per the 2026-11-30 flake's own recorded follow-up
+
+That entry's own follow-up line: "gate the Go/Rust/Java/TypeScript/C++ live-clone tests behind the
+existing `FOSS_MCP_NETWORK_TESTS=1` opt-in the same way the other seven live tests already are, so
+a normal push does not depend on a credential outliving a 90-minute test run." This is the third
+item of today's "repair the final check" row (falsifier rule, timeout, live-clone tests) and is
+authored now as its own card, TC-914, since (unlike the two tooling changes above) it edits test
+files - product work that goes through the worker pipeline, not a direct supervisor edit.
+
+Write_paths overlap real cards sharing `tests/infra/test_build_chunks.py`: TC-908 (dispatched,
+in progress) and TC-909 (parked). TC-914 depends on TC-908 (real chronological order: TC-908 was
+dispatched first; the wait is short, this project's last 95 cards median 1.2h dispatch-to-accept).
+TC-909 is parked and must never be depended ON by active work, so the edge runs the other way:
+TC-914 added to TC-909's `depends_on`. TC-910 and TC-911 (both ACCEPTED) also share
+`tests/e2e/test_pdf_go_live_content.py` / all four `*_live_content.py` files respectively; depended
+on directly since both are already done, at no cost.

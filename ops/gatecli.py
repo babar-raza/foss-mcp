@@ -1345,7 +1345,12 @@ def cmd_gate_exit(args) -> int:
         # persist="on_fail": a card that still passes keeps its stored receipt byte for byte, so a
         # gate exit does not rewrite hundreds of files; a failing card writes its failing receipt,
         # which reopens it in the derived state. The exit report records every card either way.
-        return cid, V.do_verify(cid, base, head, issue, evaluate_scope=False, persist="on_fail")
+        # falsifier_fallback=True: docs/DELIVERY_2026-12-31.md's operator-approved rule - a
+        # falsifier that cannot apply at this commit is forgiven only if an earlier accepted
+        # receipt already proved it; the clean runs still run for real either way.
+        return cid, V.do_verify(
+            cid, base, head, issue, evaluate_scope=False, persist="on_fail", falsifier_fallback=True
+        )
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = [pool.submit(verify_one, cid, base, issue) for cid, base, issue in todo]
@@ -1380,7 +1385,10 @@ def cmd_gate_exit(args) -> int:
         rc_ci = 127
         blocked.append("no usable bash for scripts/ci_check.sh (only the Windows WSL launcher was found)")
     else:
-        rc_ci, ci_out, ci_err = G.run([bash, "scripts/ci_check.sh"], timeout=3600)
+        # 3600s (1h) was measured false: docs/DECISION_LOG.md's 2026-11-30 entry timed the real
+        # suite at 70-90 minutes end to end, so a gate-exit run would fail on wall clock alone,
+        # never having run the actual checks. 9000s (2h30m) covers that with real margin.
+        rc_ci, ci_out, ci_err = G.run([bash, "scripts/ci_check.sh"], timeout=9000)
         ci_summary = [ln for ln in (ci_out or "").splitlines() if ": success" in ln or ": failure" in ln]
         if rc_ci != 0:
             # The old text was `"..." + "; ".join(summary) or stderr`, which never reached stderr.
@@ -1401,6 +1409,14 @@ def cmd_gate_exit(args) -> int:
     elif live_status == "BLOCKED_ENV":
         blocked.append(f"live-content smoke needs Docker: {live_detail}")
 
+    # docs/DELIVERY_2026-12-31.md's falsifier rule: named here, not folded into pass/fail, so a
+    # MET gate still shows exactly which cards it trusted on a prior proof rather than today's.
+    falsifier_fallback_cards = sorted(
+        cid
+        for cid, r in results.items()
+        if (r.get("negative_control") or {}).get("accepted_via_prior_receipt")
+    )
+
     report = V.build_exit_report(
         args.gate,
         head,
@@ -1411,6 +1427,7 @@ def cmd_gate_exit(args) -> int:
         open_q,
         owner_open,
         blocked,
+        falsifier_fallback_cards=falsifier_fallback_cards,
     )
 
     print()
@@ -1420,7 +1437,8 @@ def cmd_gate_exit(args) -> int:
     for cid in sorted(results):
         r = results[cid]
         mark = "BLOCKED_ENV" if r.get("blocked_env") else ("PASS" if r["accepted"] else "FAIL")
-        print(f"  [{mark}] {cid}")
+        tag = " (falsifier fallback: prior receipt trusted)" if cid in falsifier_fallback_cards else ""
+        print(f"  [{mark}] {cid}{tag}")
     print(f"  [live-content smoke] {live_status}")
     for f in failures + gate_level:
         print(f"  ! {f}")
@@ -1463,10 +1481,14 @@ def cmd_gate_exit(args) -> int:
                 "head_rev": r["head_rev"],
                 "tests": r["runs"][0]["checks"][0].get("tests"),
                 "falsifier_made_checks_fail": r["negative_control"]["patch_applied_failed"],
+                "falsifier_accepted_via_prior_receipt": r["negative_control"].get(
+                    "accepted_via_prior_receipt", False
+                ),
                 "receipt": f"evidence/build/{args.gate}/{cid}/receipt.json",
             }
             for cid, r in sorted(results.items())
         },
+        "falsifier_fallback_cards": falsifier_fallback_cards,
     }
     (outdir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     G.STATE_FILE.write_text(G.dump_yaml(V.rebuild_state()), encoding="utf-8")

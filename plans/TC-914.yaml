@@ -1,0 +1,81 @@
+id: TC-914
+gate: G3
+lane: storage-retrieval
+purpose: >-
+  docs/DECISION_LOG.md's 2026-11-30 entry ("pushed queued commits ... after a pre-existing
+  live-clone credential-expiry flake") found that a full `pytest` run (70-90 minutes end to end)
+  intermittently fails on ~25 tests with `remote: Invalid username or token. Password
+  authentication is not supported for Git operations.` from a real `git fetch` against a genuine
+  public upstream repo, late in file-definition order, because a Windows-cached GitHub
+  App/installation token (about one-hour lifetime) expires partway through the run and the
+  credential-helper chain falls back to it instead of anonymous HTTPS. Confirmed NOT fixable by
+  retrying (tried twice, identically), and NOT caused by any commit's content. The named tests:
+  the Go/Rust/Java/TypeScript/C++ live-clone fixtures in tests/indexing/test_example_verifier.py,
+  two live-content freshness e2e tests, and two tests/infra/test_build_chunks.py tests. Fix per
+  that entry's own recorded follow-up: gate every one of these behind the SAME
+  `FOSS_MCP_NETWORK_TESTS=1` opt-in that tests/conftest.py's `live` marker already gives the other
+  7 live tests (tests/indexing/test_cpp_verifier_linux.py and
+  tests/extraction/tree_sitter_engine/test_api_surface_java_live.py already use
+  `@pytest.mark.live` - copy that exact pattern, do not invent a new mechanism). Read
+  tests/conftest.py's `pytest_collection_modifyitems`/`_opted_in` first; it deselects (never
+  skips) a `live`-marked test when the opt-in is absent, so gated tests vanish from a normal run's
+  count rather than appearing as skips. Identify the EXACT functions that genuinely perform a
+  real, unconditional `git fetch`/clone against a real remote (read each candidate function's
+  body and its fixtures, e.g. `python_venv`/`rust_library`/`go_library`/`java_jar`/
+  `typescript_library`/`cpp_library` in tests/indexing/test_example_verifier.py - do not guess
+  from the name alone) and mark only those; a test that only reads an already-pinned local
+  fixture must stay ungated. scripts/ci_check.sh and its own pytest step must not set
+  FOSS_MCP_NETWORK_TESTS=1 (a normal push/ci_check run must no longer depend on the credential),
+  so confirm (read it, do not assume) it does not and add nothing there. Prove the fix with a
+  real measurement, not an assertion: run `pytest --collect-only -q` once with
+  FOSS_MCP_NETWORK_TESTS unset and once with it set to 1, and report the exact deselected count
+  before/after your change (it must rise by exactly the number of tests you marked, no more, no
+  fewer - a test that was already gated, or one you marked but that was already excluded some
+  other way, would hide a bug this way). Never weaken, skip, or delete any of these tests'
+  actual assertions - only gate when they run.
+depends_on:
+- TC-908
+- TC-910
+- TC-911
+- TC-913
+write_paths:
+- tests/indexing/test_example_verifier.py
+- tests/infra/test_build_chunks.py
+- tests/e2e/test_cells_rust_live_content.py
+- tests/e2e/test_pdf_go_live_content.py
+- tests/e2e/test_pdf_java_live_content.py
+- tests/e2e/test_pdf_net_live_content.py
+- docs/DECISION_LOG.md
+satisfies:
+- REQ-G3-010
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: "## 2026-12-23 \u2014 TC-914 authored: gate the ~25 live-clone tests behind FOSS_MCP_NETWORK_TESTS, per the 2026-11-30 flake's own recorded follow-up"
+  sha256: 92a59c22d06c742402d1848f7114800a49cd5d2b49596675604a34fbc0dad29c
+inputs:
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any test run. No venv in the worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with PYTHONPATH = worktree root, src and infra. Never print credential values. A failure outside write_paths: report file + test + what it pins and stop. One commit with FOSS_MCP_WORKER=TC-914; report once.'
+- 'READ FIRST: docs/DECISION_LOG.md''s 2026-11-30 entry ("pushed queued commits ... after a pre-existing live-clone credential-expiry flake") in full - it names the exact error text and the ~25-test shape; tests/conftest.py''s live-marker hooks; tests/indexing/test_cpp_verifier_linux.py and tests/extraction/tree_sitter_engine/test_api_surface_java_live.py as the existing @pytest.mark.live precedent.'
+- 'This card never touches scripts/ci_check.sh (not in write_paths) - only read it to confirm it does not already set FOSS_MCP_NETWORK_TESTS=1; if it does, stop and report rather than guessing why.'
+actions:
+- Gate the real network-dependent live-clone tests behind the existing FOSS_MCP_NETWORK_TESTS opt-in.
+checks:
+- command: '{python} -m pytest tests/indexing/test_example_verifier.py tests/infra/test_build_chunks.py tests/e2e/test_cells_rust_live_content.py tests/e2e/test_pdf_go_live_content.py tests/e2e/test_pdf_java_live_content.py tests/e2e/test_pdf_net_live_content.py tests/test_live_marker.py --collect-only -q -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 600
+  junitxml: false
+  proves:
+  - REQ-G3-010
+min_tests: 1
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''tests/indexing/test_example_verifier.py'', ''tests/infra/test_build_chunks.py'', ''tests/e2e/test_cells_rust_live_content.py'', ''tests/e2e/test_pdf_go_live_content.py'', ''tests/e2e/test_pdf_java_live_content.py'', ''tests/e2e/test_pdf_net_live_content.py'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the named test files - the gating is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverses the @pytest.mark.live additions; the deselected-count collection check must then disagree (fewer tests deselected without the opt-in).
+evidence:
+- evidence/build/G3/TC-914/receipt.json
+closeout:
+- A normal pytest run (no FOSS_MCP_NETWORK_TESTS) no longer attempts any real git fetch.
+recovery: Re-run from a clean tree.

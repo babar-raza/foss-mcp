@@ -220,6 +220,7 @@ def do_verify(
     issue_rev: str | None = None,
     evaluate_scope: bool = True,
     persist: str = "always",
+    falsifier_fallback: bool = False,
 ):
     """Run a card's checks for real and write the receipt.
 
@@ -233,6 +234,17 @@ def do_verify(
     byte, so re-verifying a whole gate does not rewrite hundreds of files, while a card
     that fails writes its failing receipt, which reopens it in the derived state. The
     gate-exit report, not the receipt, records that the passing card was re-proved.
+
+    falsifier_fallback (gate exit only, docs/DELIVERY_2026-12-31.md, operator-approved
+    2026-12-22): many falsifiers were written as `git show HEAD` reversals, which only
+    ever worked on the day the card was reviewed - a later commit on top makes them
+    inert forever, with no way to "fix" the card itself. When True, a falsifier that
+    cannot apply at this commit is forgiven IF, and only if, a previously stored receipt
+    for this exact card already proved it (accepted, with the SAME falsifier having
+    applied and made the checks fail at some earlier commit) - the clean runs still run
+    twice here, for real, at the current commit; only the falsifier step is skipped. A
+    falsifier that applies but proves vacuous still fails the card regardless of this
+    flag - this only forgives "cannot apply", never "applied and proved nothing".
     """
     if persist not in ("always", "on_fail"):
         raise ValueError(f"persist must be 'always' or 'on_fail', got {persist!r}")
@@ -243,6 +255,7 @@ def do_verify(
     gate = card["gate"]
     outdir = receipt_dir(gate, card_id)
     outdir.mkdir(parents=True, exist_ok=True)
+    prior = load_receipt(gate, card_id)
 
     # D1 (DECISION_LOG 2026-10-04). A missing declared capability means the checks
     # could not run at all. That is an environment fact, not a code verdict, so
@@ -362,8 +375,16 @@ def do_verify(
             reasons.append("clean checks did not pass identically twice")
     if structural:
         reasons.append("structural gate: " + "; ".join(structural))
+    prior_nc = (prior or {}).get("negative_control") or {}
+    prior_proved = bool(
+        prior and prior.get("accepted") and prior_nc.get("applied") and prior_nc.get("patch_applied_failed")
+    )
+    negctl["accepted_via_prior_receipt"] = False
     if not negctl["applied"]:
-        reasons.append("negative-control patch did not apply")
+        if falsifier_fallback and prior_proved:
+            negctl["accepted_via_prior_receipt"] = True
+        else:
+            reasons.append("negative-control patch did not apply")
     elif not negctl["patch_applied_failed"]:
         reasons.append("VACUOUS CHECKS: the suite still passed with the falsifier applied")
 
@@ -452,11 +473,16 @@ def build_exit_report(
     open_questions: list[str],
     owner_items: list[str],
     blocked_env: list[str],
+    falsifier_fallback_cards: list[str] | None = None,
 ) -> dict:
     """The compact, committed record of one gate-exit run. Pure, so it is testable.
 
     Failing cards carry their reason (cut at 400 characters); passing cards carry only the
     fact and the test count, because their stored receipts already hold the detail.
+
+    falsifier_fallback_cards (docs/DELIVERY_2026-12-31.md, 2026-12-23): named explicitly, by
+    card id, whenever a card passed this run only because its falsifier could not re-apply and
+    an earlier accepted receipt was trusted instead - never silently merged into "accepted".
     """
     cards = {}
     for cid, r in sorted(results.items()):
@@ -488,6 +514,7 @@ def build_exit_report(
         "live_smoke": live_smoke,
         "open_questions": sorted(open_questions),
         "owner_items": sorted(owner_items),
+        "falsifier_fallback_cards": sorted(falsifier_fallback_cards or []),
         "blocked_env": [str(b)[:400] for b in blocked_env],
     }
 
