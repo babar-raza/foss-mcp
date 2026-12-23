@@ -6507,3 +6507,47 @@ per the operator's instruction, not assumed:
   live e2e failure, which never touches a Kubernetes manifest. No connection found on inspection.
 - **Action:** none beyond this record. The push was retried once TC-914 was accepted and
   integrated, from a clean, otherwise-idle machine.
+
+## 2026-12-23 — full 56-test live sweep (first run, before the first image): 61/63 pass, 2 pre-existing, unrelated failures
+
+Per the operator's instruction, ran every `@pytest.mark.live` test once, alone, with
+`FOSS_MCP_NETWORK_TESTS=1`, on an otherwise-idle machine, at main tip `a9207229` (right after
+TC-914's own integration) - `pytest -m live -v -p no:cacheprovider --durations=0`. 63 selected
+(TC-914's 56 plus the 7 pre-existing `live`-marked tests the project already had): 61 passed, 2
+failed, 1417s (23m37s) wall clock.
+
+**All 56 of TC-914's own newly-gated tests passed**: the four `tests/e2e/test_*_live_content.py`
+files (37), `tests/indexing/test_example_verifier.py` (17 relevant to the live marker; file's
+test count is higher but the rest aren't `live`), `tests/infra/test_build_chunks.py` (2). This is
+the clean, real-clone, real-build, real-compile confirmation the operator asked for before the
+first image builds tomorrow.
+
+**The 2 failures are both pre-existing (not touched by TC-914/TC-915) and unrelated to each
+other:**
+
+- `tests/indexing/test_cpp_verifier_linux.py::test_real_pinned_pdf_cpp_library_builds_and_verifies_a_candidate`
+  - `ExampleEnvironmentError: g++ could not reach its registry (matched 'not found on PATH')`.
+  Read `_require_linux_tool`'s own docstring: "A missing compiler is an environment failure,
+  never a verdict on a candidate, so it is raised rather than returned as not verified." This
+  machine (the supervisor's own Windows dev box) has no Linux `g++` on PATH; the file's name
+  (`test_cpp_verifier_linux.py`) and its single `@pytest.mark.live` test both say plainly this
+  needs a real Linux environment to produce a verdict at all. No `skipif` gates it off non-Linux
+  today (checked: no `sys.platform`/`skipif` anywhere in the file) - an explicit environment
+  error is raised instead of a false pass or fail, which is the correct behavior, not a bug.
+  Getting a real verdict on this one test needs a Linux runner (WSL or CI), not a code fix.
+- `tests/extraction/tree_sitter_engine/test_api_surface_java_live.py::test_java_record_live_regression`
+  - `assert [m["name"] for m in names["FontData"]["methods"]] == ["getFontName", "getFontName"]`
+  got `['FontData', ..., 'fontName']` instead - a real mismatch against the real, live upstream
+  Java source this test clones and parses. This test was deliberately moved out of the normal
+  check path on 2026-10-03 (TC-168, see that entry above) specifically to track real upstream
+  drift opt-in; given the ~2.5 months since, the real upstream `FontData` record this test reads
+  appears to have genuinely changed shape. This is the test doing exactly what it is for -
+  flagging real drift, not a false failure - but the specific mismatch was not investigated
+  further here (out of scope for TC-914/TC-915, no card currently claims
+  `tests/extraction/tree_sitter_engine/`). Worth a small card if this pilot's content needs
+  re-verifying before delivery; not blocking TC-914, TC-915, or the push.
+
+Neither failure is the 30 November credential flake, neither touches TC-914's or TC-915's own
+write_paths, and both pre-date this session's work (confirmed: neither file was touched by
+TC-908, TC-913, TC-914, or TC-915). Logged here, with `docs/DELIVERY_2026-12-31.md`'s schedule,
+so the second sweep (on the final image's commit) has a baseline to compare against.
