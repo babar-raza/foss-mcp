@@ -394,7 +394,10 @@ def _job_memory(docs: list[dict[str, Any]]) -> dict[tuple[str, str], str]:
     for job in _by_kind(docs, "Job"):
         match = re.search(r"-ingest-([a-z0-9]+)-([a-z0-9]+)$", job["metadata"]["name"])
         assert match, job["metadata"]["name"]
-        container = job["spec"]["template"]["spec"]["containers"][0]
+        # G3/TC-908: the per-pilot ingestion.resources figure now lives on both initContainers
+        # (build-chunks and ingest), shared from the same $res template variable - either carries
+        # the same value, so initContainers[0] (build-chunks) is read here.
+        container = job["spec"]["template"]["spec"]["initContainers"][0]
         out[(match.group(1), match.group(2))] = container["resources"]["limits"]["memory"]
     return out
 
@@ -414,17 +417,22 @@ def test_pdf_cpp_job_renders_10gi_and_the_other_default_jobs_stay_4gi() -> None:
 
 
 def _job_envs(docs: list[dict[str, Any]]) -> list[dict[str, str]]:
+    # G3/TC-908: FOSS_MCP_ACCEPT_REGRESSION(_REASON) is rendered onto the "ingest" initContainer
+    # (initContainers[1]) only - it is the step that reads the generation it produced, not the
+    # "sidecars" container.
     return [
-        {e["name"]: e.get("value", "") for e in j["spec"]["template"]["spec"]["containers"][0]["env"]}
+        {e["name"]: e.get("value", "") for e in j["spec"]["template"]["spec"]["initContainers"][1]["env"]}
         for j in _by_kind(docs, "Job")
     ]
 
 
 def _job_args(docs: list[dict[str, Any]]) -> dict[str, Any]:
+    # G3/TC-908: same initContainer as _job_envs - the one whose command/args must stay identical
+    # whether or not acceptRegression is set, since that value only ever changes its env.
     return {
         j["metadata"]["name"]: (
-            j["spec"]["template"]["spec"]["containers"][0]["command"],
-            j["spec"]["template"]["spec"]["containers"][0]["args"],
+            j["spec"]["template"]["spec"]["initContainers"][1]["command"],
+            j["spec"]["template"]["spec"]["initContainers"][1]["args"],
         )
         for j in _by_kind(docs, "Job")
     }

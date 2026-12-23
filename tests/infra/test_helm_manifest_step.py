@@ -119,8 +119,17 @@ def test_every_pilot_with_a_manifest_path_gets_the_fetch_step_on_the_read_write_
         job = _job(docs, pilot)
         tokens = _job_tokens(job)
         assert FETCH_COMMAND in tokens, pilot["family"] + "/" + pilot["platform"]
-        assert tokens.index(FETCH_COMMAND) > tokens.index("/app/infra/ingest.py"), (
-            "the fetch step must run after the build and ingest steps"
+        # G3/TC-908: ingest.py now runs in its own initContainer (initContainers[1]), never in the
+        # "sidecars" container (containers[0]) that carries the fetch step, so it can no longer be
+        # found inside `tokens`. The "fetch step must run after the build and ingest steps"
+        # ordering this used to assert via token position is now a structural guarantee of
+        # Kubernetes' own initContainer semantics (every initContainer completes, in order,
+        # before any container starts) - what remains to assert here is that the ingest step
+        # really exists.
+        ingest_tokens = shlex.split(job["spec"]["template"]["spec"]["initContainers"][1]["args"][0])
+        assert "/app/infra/ingest.py" in ingest_tokens, (
+            "the ingest step must exist in the ingest initContainer, which Kubernetes always "
+            "finishes before the fetch step's sidecars container even starts"
         )
         fetch = _fetch_tokens(tokens)
         assert _flag_after(fetch, 0, "--manifest-path") == pilot["manifestPath"]
@@ -343,7 +352,8 @@ def test_the_fetch_step_failure_is_swallowed_but_still_logged() -> None:
         p for p in _values()["ingestion"]["pilots"] if p["family"] == "pdf" and p["platform"] == "cpp"
     )
     docs = _render()
-    tokens = _job_tokens(_job(docs, pilot))
+    job = _job(docs, pilot)
+    tokens = _job_tokens(job)
     fetch_index = tokens.index(FETCH_COMMAND)
     # The fetch step is wrapped in POSIX sh brace-grouping ending in "|| echo <WARNING ...>": its
     # own failure (e.g. a transient GitHub rate limit, or OWNER-14's rejected token) can never
@@ -369,14 +379,20 @@ def test_the_fetch_step_failure_is_swallowed_but_still_logged() -> None:
     assert tokens[true_index + 2 : true_index + 5] == ["&&", "{", "python"], tokens[fetch_index:]
     assert tokens[true_index + 5] == VERIFY_INSTALL_COMMAND, tokens[fetch_index:]
     # build_chunks.py and ingest.py are NOT wrapped: a real content-publish failure in either one
-    # must still propagate and fail the Job exactly as before, so each is still immediately
-    # followed by a bare "&&" token, never a "|| true" grouping of its own.
-    ingest_index = tokens.index("/app/infra/ingest.py")
-    assert tokens[ingest_index - 1] == "python" and tokens[ingest_index - 2] == "&&", (
-        "build_chunks.py must still be followed by a bare &&"
-    )
+    # must still fail the Job outright, exactly as before. G3/TC-908 moved each into its own
+    # initContainer, so neither is chained with "&&" to anything else any more - each now runs
+    # alone as that initContainer's whole command, unwrapped by any "|| true" grouping of its own,
+    # so a failing exit code fails that initContainer (and so the Job) directly; it is Kubernetes'
+    # own initContainer-then-container ordering, not a shell "&&", that keeps this fetch step (in
+    # the "sidecars" container) from ever starting until both have already succeeded.
+    init_containers = job["spec"]["template"]["spec"]["initContainers"]
+    build_chunks_tokens = shlex.split(init_containers[0]["args"][0])
+    ingest_tokens = shlex.split(init_containers[1]["args"][0])
+    assert "/app/infra/build_chunks.py" in build_chunks_tokens
+    assert "/app/infra/ingest.py" in ingest_tokens
+    assert "||" not in build_chunks_tokens, "build_chunks.py must still fail the Job outright"
+    assert "||" not in ingest_tokens, "ingest.py must still fail the Job outright"
     assert tokens[fetch_index - 1] == "python" and tokens[fetch_index - 2] == "{", tokens[: fetch_index + 1]
-    assert tokens[fetch_index - 3] == "&&", "ingest.py must still be followed by a bare &&"
 
 
 def test_every_pilot_gets_the_recent_releases_step_brace_grouped_with_or_true() -> None:

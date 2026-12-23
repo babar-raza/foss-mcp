@@ -93,7 +93,13 @@ def _chart_cache_paths(tmp_path: Path) -> set[str]:
     for doc in yaml.safe_load_all(result.stdout):
         if not doc or doc.get("kind") != "Job":
             continue
-        for container in doc["spec"]["template"]["spec"]["containers"]:
+        pod_spec = doc["spec"]["template"]["spec"]
+        # G3/TC-908: --verification-cache is passed to build_chunks.py, which now runs in its own
+        # initContainer (initContainers[0], "build-chunks") rather than the Job's single former
+        # container; walk both initContainers and containers so this stays correct regardless of
+        # which step ends up carrying the flag.
+        steps = pod_spec.get("initContainers", []) + pod_spec["containers"]
+        for container in steps:
             for arg in container.get("args", []):
                 path = _flag_value(shlex.split(arg), "--verification-cache")
                 if path is not None:

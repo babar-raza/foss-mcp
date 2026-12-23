@@ -115,8 +115,19 @@ def _job(docs: list[dict[str, Any]], pilot: dict[str, Any]) -> dict[str, Any]:
 
 
 def _container(job: dict[str, Any]) -> dict[str, Any]:
+    # G3/TC-908: the embedding-gateway pair and the --embedding-provider/--vector-scope chain
+    # command now live on the "ingest" initContainer (initContainers[1]), never on the Job's
+    # single former container. containers[0] ("sidecars") holds neither - only GITHUB_TOKEN.
+    init_containers = job["spec"]["template"]["spec"]["initContainers"]
+    assert len(init_containers) == 2
+    assert init_containers[1]["name"] == "ingest"
+    return init_containers[1]
+
+
+def _sidecars_container(job: dict[str, Any]) -> dict[str, Any]:
     containers = job["spec"]["template"]["spec"]["containers"]
     assert len(containers) == 1
+    assert containers[0]["name"] == "sidecars"
     return containers[0]
 
 
@@ -185,8 +196,13 @@ def test_default_every_ingestion_job_env_is_exactly_home_and_cargo_home(pilot: d
 
 
 def test_default_no_job_of_any_kind_carries_a_gateway_env_var() -> None:
+    # G3/TC-908: the gateway pair, when configured, lives on an initContainer (ingestion Jobs'
+    # "ingest" step) now, not only on a container - walk both so this still means "no job of any
+    # kind", not just "no job's non-init container".
     for job in _all_jobs(_render()):
-        for container in job["spec"]["template"]["spec"]["containers"]:
+        pod_spec = job["spec"]["template"]["spec"]
+        steps = pod_spec.get("initContainers", []) + pod_spec["containers"]
+        for container in steps:
             names = {entry["name"] for entry in container.get("env", [])}
             assert not names & {ENDPOINT_VAR, API_KEY_VAR}, job["metadata"]["name"]
 
@@ -258,6 +274,11 @@ def test_configured_gateway_entries_follow_the_existing_ingestion_env() -> None:
 
 
 def test_configured_gateway_refs_sit_beside_a_configured_github_token() -> None:
+    # G3/TC-908: GITHUB_TOKEN and the gateway pair now live in two different, deliberately
+    # separated steps of the same Job (the "sidecars" container and the "ingest" initContainer,
+    # respectively) - never in the same container's env. What this test still proves is that
+    # setting both together does not break either one, and that each keeps its own correct
+    # optional-ness, just read from the step that actually carries it now.
     docs = _render(
         *_with_secret(),
         "--set",
@@ -268,12 +289,14 @@ def test_configured_gateway_refs_sit_beside_a_configured_github_token() -> None:
     jobs = _ingestion_jobs(docs)
     assert jobs
     for job in jobs:
-        env = {entry["name"]: entry for entry in _env(job)}
-        assert set(env) == {"HOME", "CARGO_HOME", "GITHUB_TOKEN", ENDPOINT_VAR, API_KEY_VAR}
+        gateway_env = {entry["name"]: entry for entry in _env(job)}
+        sidecar_env = {entry["name"]: entry for entry in _sidecars_container(job).get("env", [])}
+        assert set(gateway_env) == {"HOME", "CARGO_HOME", ENDPOINT_VAR, API_KEY_VAR}
+        assert set(sidecar_env) == {"HOME", "CARGO_HOME", "GITHUB_TOKEN"}
         # The token keeps its own, deliberately optional, reference; the gateway pair does not.
-        assert env["GITHUB_TOKEN"]["valueFrom"]["secretKeyRef"]["optional"] is True
-        assert "optional" not in env[ENDPOINT_VAR]["valueFrom"]["secretKeyRef"]
-        assert "optional" not in env[API_KEY_VAR]["valueFrom"]["secretKeyRef"]
+        assert sidecar_env["GITHUB_TOKEN"]["valueFrom"]["secretKeyRef"]["optional"] is True
+        assert "optional" not in gateway_env[ENDPOINT_VAR]["valueFrom"]["secretKeyRef"]
+        assert "optional" not in gateway_env[API_KEY_VAR]["valueFrom"]["secretKeyRef"]
 
 
 # --- no literal value ever renders: these are secretKeyRefs, never literal values -------------
@@ -290,7 +313,11 @@ def test_the_secret_name_and_keys_never_appear_as_a_literal_env_value() -> None:
     # whole point of the feature); what must never happen is any of them showing up as a literal
     # "value:" on an env entry, the way a real credential would if it leaked.
     for job in _all_jobs(_render(*_with_secret())):
-        for container in job["spec"]["template"]["spec"]["containers"]:
+        # G3/TC-908: the gateway secretKeyRefs now live on an initContainer for ingestion Jobs -
+        # walk both initContainers and containers so the real leak-risk location is covered.
+        pod_spec = job["spec"]["template"]["spec"]
+        steps = pod_spec.get("initContainers", []) + pod_spec["containers"]
+        for container in steps:
             for entry in container.get("env", []):
                 if "value" in entry:
                     assert entry["value"] not in {SECRET, ENDPOINT_KEY, API_KEY_KEY}, entry["name"]

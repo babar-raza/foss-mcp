@@ -103,9 +103,13 @@ def _demo_deployments(docs: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _command(job: dict[str, Any]) -> str:
-    containers = job["spec"]["template"]["spec"]["containers"]
-    assert len(containers) == 1
-    args = containers[0]["args"]
+    # G3/TC-908: --vector-scope and --embedding-provider are rendered by infra/ingest.py, which now
+    # runs in its own initContainer (initContainers[1], "ingest") rather than the Job's single
+    # former container; containers[0] ("sidecars") holds neither.
+    init_containers = job["spec"]["template"]["spec"]["initContainers"]
+    assert len(init_containers) == 2
+    assert init_containers[1]["name"] == "ingest"
+    args = init_containers[1]["args"]
     assert len(args) == 1
     return args[0]
 

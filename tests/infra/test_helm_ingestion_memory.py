@@ -101,7 +101,13 @@ def _jobs_by_pilot(
 
 
 def _resources(job: dict[str, Any]) -> dict[str, Any]:
-    return job["spec"]["template"]["spec"]["containers"][0]["resources"]
+    # G3/TC-908: the ingestion Job's single container was split into three steps (build-chunks and
+    # ingest initContainers, plus the sidecars container). The per-pilot ingestionMemoryLimit
+    # override still applies to the shared $res template variable copied onto BOTH initContainers,
+    # so either carries the pilot's figure; initContainers[0] (build-chunks) is read here.
+    # containers[0] (sidecars) now carries only ingestion.sidecarResources, a separate,
+    # never-pilot-overridden block.
+    return job["spec"]["template"]["spec"]["initContainers"][0]["resources"]
 
 
 def _write_override(path: Path, pilot_list: list[dict[str, Any]]) -> Path:
