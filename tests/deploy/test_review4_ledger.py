@@ -318,7 +318,9 @@ def _replay_f12() -> None:
     for pilot in ("cells/net", "cells/java", "cells/cpp", "cells/rust"):
         (matches,) = _ask(pilot, [("lookup", {"query": "encrypt workbook"})])
         protection = [
-            match for match in matches if _final_segment(match["text"].splitlines()[0]) == "WorkbookProtection"
+            match
+            for match in matches
+            if _final_segment(match["text"].splitlines()[0]) == "WorkbookProtection"
         ]
         assert len(protection) == 1, (pilot, [m["text"].splitlines()[0] for m in matches])
         (match,) = protection
