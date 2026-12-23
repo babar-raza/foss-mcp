@@ -337,6 +337,57 @@ def _replay_f12() -> None:
         assert not encryptor["unmatched_terms"]
 
 
+def _replay_f07() -> None:
+    # G3/TC-918: infra/fetch_product_reference.py's recheck_registry is now wired into
+    # scripts/refresh/refreshlib/prepare.py's real repin path (sidecars(), reading pdf/java's own
+    # package_registry_pdf_java.json for its ecosystem/coordinate - never onboard.py's Helm-
+    # ingestion-job command, deliberately deferred as OQ-030), and product_reference_pdf_java.json
+    # was regenerated for real against the live Maven Central registry. The install and freshness
+    # answers now carry that live-rechecked version instead of the stale 2026-11-11 claim.
+    install = _reference("pdf/java")["install"]
+    freshness = _reference("pdf/java")["freshness"]
+    assert "org.aspose:aspose-pdf-foss:26.12.0" in install["text"]
+    assert "Maven Central serves version 26.12.0." in install["text"]
+    assert "26.9.0, which is not the served version" in install["text"]
+    assert "registry checked 2026-12-23T20:04:08Z" in install["notice"]
+    assert freshness["published_version"] == "26.12.0"
+
+
+def _replay_f08() -> None:
+    # G3/TC-918: the same registry recheck also regenerated product_reference_cells_net.json,
+    # product_reference_cells_python.json and product_reference_pdf_net.json for real; the
+    # ``compatibility`` answer for each now serves the published package's OWN live-refetched
+    # metadata instead of transcribing the packaging manifest at the indexed commit.
+    cases = {
+        "cells/net": "net8.0",
+        "cells/python": ">=3.10",
+        "pdf/net": "net10.0, .NETFramework4.8, net8.0, net9.0, .NETStandard2.0",
+    }
+    for pilot, expected in cases.items():
+        compat = _reference(pilot)["compatibility"]
+        assert compat["text"] == expected, pilot
+        assert "published package's own metadata" in compat["notice"], pilot
+        assert "not transcribed from the packaging manifest" in compat["notice"], pilot
+
+
+def _replay_f11() -> None:
+    # G3/TC-918: product_reference_pdf_typescript.json and product_reference_tex_python.json were
+    # re-fetched for real. pdf/typescript's own THIRD-PARTY-NOTICES.md genuinely discloses an
+    # embedded AGPLv3-with-font-exception font (confirmed live) and now reaches the license answer.
+    # tex/python's own LICENSE-FONTS file is ALSO now fetched and served verbatim - but its real
+    # content at the indexed commit says no font is bundled yet: there is no live AGPL notice to
+    # disclose for tex/python today, so this asserts the real (honest) placeholder text reaches the
+    # answer, never a fabricated AGPL fingerprint that is not actually there.
+    (pdf_ts_license,) = _ask("pdf/typescript", [("get_product_reference", {"section": "license"})])
+    assert pdf_ts_license["text"] == "MIT"
+    assert "THIRD-PARTY-NOTICES.md" in pdf_ts_license["notice"]
+    assert "AGPLv3 with font exception" in pdf_ts_license["notice"]
+    (tex_license,) = _ask("tex/python", [("get_product_reference", {"section": "license"})])
+    assert tex_license["text"] == "MIT"
+    assert "LICENSE-FONTS" in tex_license["notice"]
+    assert "will be added here when fonts are bundled in a future task" in tex_license["notice"]
+
+
 #: Ranked searches whose pages the response size cap trims: library, query, page size. The first four are the
 #: pages that held one match fewer once the warnings were added; each walk follows next_offset to the end.
 PAGED_QUERIES = (
@@ -492,8 +543,11 @@ REPLAYS: dict[str, Callable[[], None]] = {
     "RD4-004": _replay_f04,
     "RD4-005": _replay_f05,
     "RD4-006": _replay_f06,
+    "RD4-007": _replay_f07,
+    "RD4-008": _replay_f08,
     "RD4-009": _replay_f09,
     "RD4-010": _replay_f10,
+    "RD4-011": _replay_f11,
     "RD4-012": _replay_f12,
     "RD4-013": _replay_f13,
     "RD4-014": _replay_f14,

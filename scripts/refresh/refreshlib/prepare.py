@@ -744,6 +744,26 @@ class Preparation:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(self.git.run(["show", f"{self.base}:{name}"], self.worktree).stdout)
 
+    def _registry_recheck_flags(self, key: str) -> str:
+        """G3/TC-918 (RD4-007/RD4-008): `` --registry-ecosystem <e> --registry-coordinate <c>`` read
+        from *key*'s own `package_registry_<key>.json` sidecar, when that sidecar exists for the
+        pilot being repinned (28 of ~32-40 pilots; cpp pilots do not), else the empty string - in
+        which case `recheck_registry` already no-ops without both flags. The sidecar's own
+        `ecosystem`/`coordinate` fields are the identity `fetch_product_reference.py`'s
+        `recheck_registry` live-rechecks against (never the Helm-ingestion-job command in
+        `onboard.py`, deliberately out of scope here - see ops/open_questions.jsonl OQ-030)."""
+        path = self.worktree / DEMO_MANIFESTS / f"package_registry_{key}.json"
+        if not path.is_file():
+            return ""
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return ""
+        ecosystem, coordinate = data.get("ecosystem"), data.get("coordinate")
+        if not ecosystem or not coordinate:
+            return ""
+        return f" --registry-ecosystem {ecosystem} --registry-coordinate {coordinate}"
+
     def sidecars(self) -> str:
         key, output = self.options.library, self.work / f"c-sidecars{self.revision}"
         output.mkdir(parents=True)
@@ -758,7 +778,7 @@ class Preparation:
             steps.append(
                 f"{python}fetch_product_reference.py --repository {library['repository']} --platform "
                 f"{self.platform} --manifest-path {self.entry['manifestPath']} --ref {self.commit} "
-                f"--output {reference} --force"
+                f"--output {reference} --force{self._registry_recheck_flags(key)}"
             )
             steps.append(
                 f"{python}verify_product_reference_install.py --family {self.family} --platform "

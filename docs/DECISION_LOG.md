@@ -6756,6 +6756,82 @@ it isn't silently relied on by a future worktree-based push or a fresh clone.
 TC-909's heavy test runs and independent review resume now that the push has landed, per the
 standing instruction to start them only once the push completed.
 
+## 2026-12-24 — TC-918 worker: RD4-007/008/011 genuinely fixed and promoted to FIXED; known out-of-scope side effects recorded
+
+Wired `--registry-ecosystem`/`--registry-coordinate` into `scripts/refresh/refreshlib/prepare.py`'s
+real `sidecars()` repin step (new `_registry_recheck_flags` helper, reading each pilot's own
+`infra/demo-manifests/package_registry_<key>.json` for its real `ecosystem`/`coordinate`; the
+Helm-ingestion-job command in `onboard.py` is untouched, deliberately deferred per OQ-030). With
+that path proven, regenerated the six named sidecars for real, with real network reads (GitHub
+Contents API plus Maven Central, NuGet, PyPI, as each pilot's own `package_registry_<key>.json`
+already named) - `infra/fetch_product_reference.py` run directly (the same command
+`sidecars()` now constructs; no docker/ingestion container was needed for a read-only registry/
+repository fetch, and none runs upstream code), followed by `infra/verify_product_reference_install.py`
+run against a scratch copy of each sidecar (so its own side effect, rewriting
+`package_registry_<key>.json`, never touched that file - outside this card's `write_paths` - only
+the resulting `install_served_version` was merged back into the real, committed
+`product_reference_<key>.json`). Confirmed live, in-process, against the real server (`replay.py`'s
+own `in_process_ask`):
+
+- RD4-007 (pdf/java): install text now says "Maven Central serves version 26.12.0" (not the stale
+  26.9.0), `report_index_freshness`'s `published_version` is `26.12.0`. `install_served_version`
+  itself was refreshed too (26.9.0 -> 26.12.0), so the previously-stale claim is now also corrected
+  at the source, not just papered over by the new recheck field.
+- RD4-008 (cells/net, cells/python, pdf/net): `compatibility` now serves the published package's
+  own live metadata - cells/net `net8.0` (was csproj's `netstandard2.0;net8.0`), cells/python
+  `>=3.10` (was pyproject's `>=3.7`), pdf/net `net10.0, .NETFramework4.8, net8.0, net9.0,
+  .NETStandard2.0` (was csproj's single `net8.0`) - each labelled as live-refetched, not transcribed.
+  pdf/net's `install_served_version` moved 26.11.0 -> 26.12.0 too (same live value as its
+  `registry_recheck_served_version`, so no spurious disagreement).
+- RD4-011 (pdf/typescript, tex/python): both sidecars' `third_party_notices_document` is now
+  populated. pdf/typescript's real `THIRD-PARTY-NOTICES.md` genuinely discloses the "URW base35 -
+  AGPLv3 with font exception" font and now reaches the license answer's notice, verbatim - exactly
+  what the finding described. tex/python's real `LICENSE-FONTS` file is ALSO now fetched and served
+  verbatim, but its actual content at the indexed commit (07db320334a0a58e11107b6ca8092b2e5047c1f8)
+  says no font is bundled yet ("Full license texts will be added here when fonts are bundled in a
+  future task") - there is no live AGPL notice to disclose for tex/python today. The original
+  finding's premise that tex/python's LICENSE-FONTS already discloses a bundled font does not hold
+  at this commit; the mechanism itself (fetch and serve whatever the real file says) is confirmed
+  correct for both pilots, and is what this card promotes. Replayed (`_replay_f07`, `_replay_f08`,
+  `_replay_f11` in `tests/deploy/test_review4_ledger.py`).
+
+Card's own check (`tests/deploy/test_review4_ledger.py` +
+`tests/mcp/tools/test_freshness_registry_recheck_rd4_007.py` +
+`tests/mcp/tools/test_get_product_reference_compatibility_metadata_rd4_008.py` +
+`tests/deploy/test_product_reference_sidecars_are_current.py` +
+`tests/infra/test_fetch_product_reference.py`): 150 collected (147 + the 3 new replays), all pass.
+
+**Known, out-of-scope side effects, not fixed here (none of the paths below are in this card's
+`write_paths`), recorded for a follow-up card:**
+
+- `tests/mcp/tools/test_index_lag_disclosures.py::test_pdf_java_says_which_version_the_stale_registry_check_still_reports`
+  now fails: it pins the exact pre-fix "Maven Central serves version 26.9.0." string and its own
+  comment anticipates this ("if a sidecar refresh changes that, re-verify the entry"). The entry it
+  names, `config/known_defects/pdf__java.yaml`'s `PDF-JAVA-009` (also outside `write_paths`),
+  disclosed exactly the staleness this card fixes at the serving layer and should be re-verified /
+  likely closed as `fixed_upstream`-at-the-serving-layer, with this test's pin updated to match.
+- `tests/mcp/tools/test_release_index_baked.py::test_freshness_of_cells_python_and_pdf_net_without_a_commit_is_stale_by_version[pdf-net-...]`
+  now fails: pdf/net's drift message gained a real, additional, more informative sentence ("The
+  package registry serves version 26.12.0, which has no release tag and cannot be compared to the
+  indexed commit.") now that `registry_recheck_served_version` is populated - the pinned expected
+  string is stale, not the served content wrong; needs a pin update.
+- `tests/deploy/test_demo_manifests_sidecars.py::test_the_whole_tree_is_within_the_size_budget`
+  now fails for all six regenerated pilots (tiny overages, each well under 0.1%: cells_net +115 B,
+  cells_python +131 B, pdf_java +177 B, pdf_net +132 B, pdf_typescript +2226 B, tex_python +648 B -
+  entirely the new `registry_recheck_*`/`published_compatibility*`/`third_party_notices_document`
+  fields this card's fix requires). `tests/fixtures/pilot_pins/*.json`'s `bytes_budget` for these six
+  needs a small bump; the tool that writes those pins deliberately never does so itself (see
+  `onboard.py`'s own "the tool never writes test pins" note).
+
+None of these three represent a content regression - each is a currently-passing test pinned to
+the pre-fix (stale/incomplete) served answer, now correctly out of date because the served answer
+is more complete and more truthful. Broader collection (`tests/mcp/tools`, `tests/deploy`,
+`tests/infra`, `tests/release`, `tests/conformance`, plus a targeted grep for every test file
+naming these six pilots) found no other real regression; most other tests construct a narrow,
+synthetic `ProductReferenceInputs` directly (reading only the 2-4 fields they care about from the
+real sidecar, never the new fields) rather than going through the real server, so they are
+unaffected by this card's additive sidecar fields.
+
 ## 2026-12-24 — TC-918's own negative control was vacuous too; its offline-sweep "failure" is host-load flake, not a regression
 
 TC-918's worker commit (6b6c4617) wired RD4-007/008/011 for real and promoted all three rows, all
