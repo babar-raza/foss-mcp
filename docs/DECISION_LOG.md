@@ -7472,3 +7472,45 @@ card named (`min_tests: 350`) was re-run and passed with no change to any existi
 assertions - no registry file is rewritten in place at the same path within any pre-existing test,
 so the stat-keyed cache could not and did not make any of them flaky. No file under `infra/`, the
 adversarial suite, the demo image, or any `config/known_defects/*.yaml` content was touched.
+
+## 2026-12-24 — OQ-032 resolved: the full cycle on a new image (TC-921+TC-922) passes with real
+headroom, pushed and verified
+
+With both fix cards integrated (TC-922 at evidence commit `da06b4f6`, TC-921 at `ee25f928`, each
+onto main after a DECISION_LOG.md cherry-pick conflict resolved by the worker's own branch
+rebase, never a direct supervisor commit to main - main had advanced between each worker's
+dispatch and its first integrate attempt), timed the change cheaply before committing to the full
+cycle, per the operator's instruction: built `foss-mcp-serving:demo-ee25f928` from the integrated
+commit and ran only `scenario_concurrency` three times each on pdf/net and slides/python (a fresh
+container per run, no other supervisor workers/tests/builds running). pdf/net: p95
+1.052s/1.114s/1.101s - down from the pre-fix 2.375s, 1.26-1.32s of headroom under the suite's
+2.0s floor, not a marginal pass. slides/python: p95 0.846s/0.85s/0.909s.
+
+Every run had clear headroom, so proceeded to the full cycle on the same image, exactly as the
+operator's item 4 specified: `scripts/audit/replay.py` (204/204 probes MATCH, verdict PASS, 0
+non-OPEN probes failing); the 32-pilot `scripts/release/image_workflow_gate.py` (PASS, 32 of 32,
+image `sha256:a86eaf6f...`); `scripts/release/adversarial_suite.py`'s default three pilots
+(pdf/net, slides/python, cells/rust) - all 6/6 scenario checks PASS on every pilot, including
+`concurrency`, the exact scenario that failed before the fix.
+
+Checked the registry login without reading any credential, the same way as the prior push
+(`docker pull` of the already-known tag `demo-ce89954` returned the exact digest `OWNER-13`
+already recorded). Pushed with `scripts/release/push_image.py --image
+foss-mcp-serving:demo-ee25f928 --registry docker.registry.svc.k8s.dynabic.com/dev-context-mcp
+--record`: digest `sha256:a86eaf6f44ed09b28b501253c643106eb58b827981b6d67157e058b53814f149`,
+equal to the local image id (containerd image store). Removed every local tag before verifying,
+so the pull-back could not reuse local layers. `scripts/release/verify_pushed_image.py` against
+the pulled-by-digest registry copy: `pull`, `inspect`, `manifest`, `image_id` and `revision` all
+PASS (digest, image id and the `ee25f928f450...` revision label all match the record exactly),
+the 32-pilot gate PASS 32/32, and the adversarial suite PASS 3/3 - overall verdict VERIFIED, with
+no `ADVERSARIAL_FAILED` this time. `gatectl release-record --push-result` now records
+`foss-mcp-serving:demo-ee25f928` as `PUSHED`.
+
+OQ-032 is RESOLVED (its full rationale update is in `ops/open_questions.jsonl`): the
+concurrency-scenario failure was a real, fixable code defect in two uncached hot paths
+(`load_known_defects`'s YAML parse, `GenerationManifestStore`'s `Path.resolve()`/read caching),
+not a limitation to accept and not pure host noise as the provisional read earlier tonight
+considered. Both causes are fixed, measured with real headroom (not a bare pass at the floor),
+and verified end-to-end against the actual pushed registry image, not just the local build.
+Moving on to tonight's gate-exit trial 1 and pushing the accumulated local commits to GitHub
+through the normal pre-push hook.
