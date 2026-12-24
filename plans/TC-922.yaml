@@ -73,10 +73,23 @@ purpose: >-
   territory - no write_paths overlap is intended). Do not touch
   `docs/DECISION_LOG.md` - the supervisor records this card's own decision-log entry separately,
   specifically so this card's write_paths do not overlap TC-921's and the two can be dispatched
-  and worked in parallel.
+  and worked in parallel. `depends_on` lists every prior card `gatectl validate` found still
+  claiming `generation_manifest.py` or this card's own test file (all already ACCEPTED/integrated
+  - this is a bookkeeping requirement on a long-lived file, not a live block); none of them
+  touches anything TC-921 writes, so the two cards still dispatch and work fully in parallel.
 depends_on:
-- TC-885
-- TC-920
+- TC-001
+- TC-005
+- TC-242
+- TC-253
+- TC-380
+- TC-389
+- TC-506
+- TC-510
+- TC-529
+- TC-564
+- TC-793
+- TC-906
 write_paths:
 - src/foss_mcp/indexing/generation_manifest.py
 - tests/indexing/test_generation_read_cache.py
