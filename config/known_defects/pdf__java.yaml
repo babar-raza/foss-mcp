@@ -61,15 +61,25 @@ defects:
     indexed_commit: 736cedaa2922e4952f429364bdb9a4bbb1d97863
     package_versions:
     - 26.11.0
-  summary: Maven Central lists org.aspose:aspose-pdf-foss 26.11.0, newer than this index (26.9.0); the
-    install and freshness answers still say the registry serves 26.9.0, as last checked 2026-11-11.
+  summary: Maven Central lists org.aspose:aspose-pdf-foss 26.11.0, newer than this index (26.9.0); install
+    and freshness now correctly disclose the registry's live version (26.12.0, as last checked 2026-12-23),
+    not the index's stale 26.9.0.
   user_action: org.aspose:aspose-pdf-foss:26.9.0 matches the indexed API but silently replaces same-named
     attachments (data loss, listed for this library). 26.11.0 fixes that; its types and members are not
     all described by this index.
   evidence:
     repro: 'repo1.maven.org maven-metadata.xml read 2026-11-26: latest and release 26.11.0; versions 26.6.0,
       26.8.0, 26.9.0 and 26.11.0; lastUpdated 20261112125317. The package registry sidecar of this index
-      records 26.9.0, checked_at 2026-11-11.'
+      records 26.9.0, checked_at 2026-11-11. Re-verified live by TC-920 (2026-12-24): the same
+      maven-metadata.xml now lists latest/release 26.12.0 (versions 26.6.0, 26.8.0, 26.9.0, 26.11.0,
+      26.12.0; lastUpdated 20261215104847); the install and report_index_freshness answers now serve
+      this live value (26.12.0, per the product-reference sidecar''s registry_recheck_served_version/
+      registry_recheck_checked_at fields TC-918 added, checked 2026-12-23T20:04:08Z) instead of the
+      separately-cached package_registry_pdf_java.json this entry originally quoted (still served_version
+      26.9.0, checked_at 2026-11-11, untouched by TC-918 or TC-920). The underlying data-loss concern
+      (PDF-JAVA-010: same-named attachments silently collide at the indexed commit''s 26.9.0 behaviour)
+      is unaffected by this re-fetch - the indexed commit itself did not change - and was not
+      independently re-tested against 26.12.0 here; it is not expected to be resolved.'
     verified_on:
       package: org.aspose:aspose-pdf-foss
       version: 26.11.0

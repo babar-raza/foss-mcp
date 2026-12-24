@@ -91,10 +91,12 @@ def test_pdf_java_says_which_version_the_stale_registry_check_still_reports() ->
     install, freshness = _ask(
         "pdf/java", [("get_product_reference", {"section": "install"}), ("report_index_freshness", {})]
     )
-    # The answers the entry qualifies really do say 26.9.0; if a sidecar refresh changes that, re-verify the entry.
-    assert "Maven Central serves version 26.9.0." in install["text"]
-    assert freshness["published_version"] == "26.9.0"
-    assert "26.9.0, as last checked 2026-11-11" in entry.summary
+    # G3/TC-920 (2026-12-24): re-verified live - TC-918's live registry re-fetch now reports
+    # 26.12.0, not the 26.9.0 this test originally pinned. If a further sidecar refresh changes
+    # this again, re-verify the entry live before re-pinning it.
+    assert "Maven Central serves version 26.12.0." in install["text"]
+    assert freshness["published_version"] == "26.12.0"
+    assert "26.12.0, as last checked 2026-12-23" in entry.summary
 
 
 #: Types that gained members but are no subject of the entry: pdf/net examples that rely on no missing member name

@@ -198,13 +198,16 @@
       section: compatibility
   expect:
     result_contains:
-    - '>=3.7'
+    - '>=3.10'
     - The manifest declares package version 26.7.0.
     - The package registry serves version 26.10.0 while the manifest at the indexed commit declares 26.7.0
     - requirements, supported file formats and limitations of the installed package can differ
-  evidence: 'Fixed by TC-652 and TC-816: compatibility states the pinned manifest version of >=3.7 and warns that the registry
-    serves 26.10.0 with possibly different requirements, the second branch of the expected behaviour. PyPI on 2026-11-25 serves
-    26.10.0 with Requires-Python >=3.10; the answer does not name that number.'
+  evidence: 'Fixed by TC-652 and TC-816; re-verified live by TC-920 (2026-12-24, in-process over infra/demo-manifests,
+    registry checked 2026-12-23T20:05:38Z): compatibility''s served text is now the registry''s own live Requires-Python
+    value (>=3.10, re-fetched live from PyPI at version 26.10.0), not the packaging manifest''s pinned >=3.7 at the
+    indexed commit 4f6768a7; the notice still warns that the registry serves a newer package version (26.10.0) than the
+    manifest at the indexed commit (26.7.0), so requirements, formats and limitations can differ from what this index
+    describes.'
 - id: CELLS-PY-002
   row: RD2-084
   pilot: cells/python

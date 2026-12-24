@@ -165,9 +165,11 @@ def test_freshness_of_cells_python_and_pdf_net_without_a_commit_is_stale_by_vers
         assert report.latest_release_tag == "v26.11.0"
         assert report.latest_release_in_index is False
         assert report.reason == (
-            "The latest release v26.11.0 (version 26.11.0) is 3 commits ahead of the indexed "
-            "commit b71728776514: the published package can have types and members this index "
-            "does not describe. No current_source_commit was given."
+            "The latest release tag v26.11.0 (version 26.11.0) is 3 commits ahead of the indexed "
+            "commit b71728776514: the release tagged v26.11.0 can have types and members this "
+            "index does not describe. The package registry serves version 26.12.0, which has no "
+            "release tag and cannot be compared to the indexed commit. No current_source_commit "
+            "was given."
         )
     else:
         assert report.freshness_basis == "latest_release_version"
