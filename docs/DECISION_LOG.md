@@ -7078,3 +7078,54 @@ already recorded.
 
 Moving on to item 6: preparing whatever the Thursday first-image build needs that does not
 depend on the new embedding key, the GitHub token, or the registry login.
+
+## 2026-12-24 — item 6 progress: demo image rebuilt at e7ee946d passes the full 32-pilot replay
+gate clean; the adversarial suite's concurrency check on pdf/net and slides/python is flagged as
+inconclusive, most likely this host's own ambient load, not a regression - needs re-measuring on
+an idle machine before Thursday evening
+
+Built `foss-mcp-serving:demo-e7ee946d` locally (`docker build -f Dockerfile.serving --target demo
+--label org.opencontainers.image.revision=e7ee946d4a9abf554422b8ca690402cbbbc1c279 ...`), no
+credential needed. Ran `scripts/audit/replay.py --image foss-mcp-serving:demo-e7ee946d` (one
+container per pilot, no embedding-gateway variable passed, per its own docstring) as a real
+live-content smoke test per AGENTS.md: 204 probes, 204 MATCH, 0 MISMATCH, 0 ERROR, verdict PASS.
+This is the strongest confirmation yet that tonight's TC-918/TC-920 data fixes are correctly
+served by the actual image a peer would run, not just by the offline test suite.
+
+Then ran `scripts/release/adversarial_suite.py --image foss-mcp-serving:demo-e7ee946d` (its
+default three pilots: pdf/net, slides/python, cells/rust; no credential, no embedding-gateway
+variable). Result: cells/rust PASS on every scenario; pdf/net and slides/python each FAIL only
+the `concurrency` scenario (`protocol`/`arguments`/`isolation`/`disclosure`/`restart` all PASS),
+with p95 latency over 20 parallel sessions landing at 3.89s and 2.72s against the scenario's own
+2.0s floor. Reran twice more to check this before treating it as a finding (never assume a
+container-concurrency failure is real without reproducing it, per this session's own established
+pattern for e2e container flakes): a serial-isolated rerun of just those two pilots failed again
+(2.94s, 3.04s), and a differential rerun of cells/rust alongside pdf/net under identical
+conditions reproduced the same split a third time (cells/rust 0.87s-class PASS, pdf/net 3.44s
+FAIL) - so this is pilot-specific, not generic test-harness noise.
+
+Checked the historical baseline before concluding anything: `evidence/release/demo-ea92b8a/adversarial/summary.json`
+(2026-11-09, the most recent prior PASS of this same three-pilot adversarial run) shows pdf/net
+and slides/python already passing at p95 1.978s and 1.841s - both within 0.16s and 0.02s of the
+very same 2.0s floor that fails them tonight. These two pilots have evidently always run close to
+the ceiling, not comfortably under it; they were never a wide margin.
+
+This host, right now, is also running four long-lived containers with no connection to this
+repository's own work tonight (`hugo-pr-bot`, `hugo-tm-merger` and `foss-mcp-control-plane`, each
+"Up 34 hours", plus `repo-presenter-toolchains`/`funny_edison`, "Up 8 minutes") - real, ongoing
+CPU competition that the 2026-11-09 baseline measurement had no reason to assume. Nothing in
+tonight's accepted cards (TC-917, TC-918, TC-920) touched server code, concurrency handling, or
+container resource limits; they changed only served data text and test pins. The far more likely
+explanation is that pdf/net and slides/python's answers were always this close to the 2 s ceiling,
+and today's extra ambient host load is what pushes an already-marginal measurement over it - not
+a new defect this session introduced.
+
+This is recorded as an **open, unresolved question**, not as a confirmed regression and not as a
+dismissed non-issue: the measurement needs to be retaken on an otherwise-idle machine (the same
+discipline the delivery plan already requires for the `@pytest.mark.live` sweep before each
+image) before Thursday evening's real build-gate-push cycle, since AGENTS.md requires the attack
+suite pass and forbids ever cutting it. No card is authored for this tonight, because there is no
+confirmed code defect to assign one to yet - authoring a "fix" against an unconfirmed, possibly
+environmental symptom would repeat the exact mistake this session already corrected twice with
+TC-919's "cross-test-pollution" misdiagnosis. Flagging this to the operator directly instead of
+guessing further.
