@@ -7129,3 +7129,44 @@ confirmed code defect to assign one to yet - authoring a "fix" against an unconf
 environmental symptom would repeat the exact mistake this session already corrected twice with
 TC-919's "cross-test-pollution" misdiagnosis. Flagging this to the operator directly instead of
 guessing further.
+
+## 2026-12-24 — operator order for today (docs/DELIVERY_2026-12-31.md), item 1: image_workflow_gate.py
+run on the same demo-e7ee946d image, 32 of 32 pilots pass; all three pre-push image checks recorded
+
+Checked first whether any image input changed since the image was built: `git diff --stat
+e7ee946d..HEAD` showed only `docs/DECISION_LOG.md`, `ops/open_questions.jsonl` and
+`project/state.yaml` - none of which `Dockerfile.serving` COPYs into either the `runtime` or
+`demo` stage (confirmed by reading every `COPY`/`FROM` line: `requirements-serving.lock`, `src/`,
+`config/`, four `infra/*.py` files in the runtime stage, plus `infra/demo-manifests/`,
+`infra/demo_entrypoint.py`, `infra/rollback.py` in the demo stage). No rebuild needed.
+
+Ran `scripts/release/image_workflow_gate.py --image foss-mcp-serving:demo-e7ee946d` (one
+container per pilot, the chart's own real workflows, no `--with-embedding-gateway` so no
+credential passed): **verdict PASS, 32 of 32 pilots passed**, image id
+`sha256:1d6f1e710d4486e6b37dcd75e363b65904b03a8c61d3d40ff4187549d544def7`, commit label
+(`org.opencontainers.image.revision`) `e7ee946d4a9abf554422b8ca690402cbbbc1c279` (confirmed both
+directly from `docker inspect`). Every pilot's startup was 2.8-4.6s and peak memory 72-113 MiB,
+each within its own per-pilot pass/fail/n-a row at 15 or 16 checks passing, 0 failing.
+
+All three pre-push image checks against this one image, commit and image id, recorded together:
+
+| check | script | verdict | detail |
+|---|---|---|---|
+| live-content replay | `scripts/audit/replay.py` | PASS | 204 probes, 204 MATCH, 0 MISMATCH, 0 ERROR |
+| 32-pilot workflow gate | `scripts/release/image_workflow_gate.py` | **PASS 32/32** | startup 2.8-4.6s, peak memory 72-113 MiB, every pilot's own checks passing |
+| adversarial attack suite | `scripts/release/adversarial_suite.py` | FAIL (1/3 default pilots) | pdf/net and slides/python fail only `concurrency`; OPEN as OQ-032, needs an idle-host re-measure before tonight's real cycle - see the entry above |
+
+The replay and the adversarial suite do not stand in for the workflow gate; this is the first
+time all three have been run together against this exact image for today's cycle.
+
+Moving to item 2: TC-885's depends_on no longer names TC-909 (FAILED_INTERNAL, cut). This
+reopened two classes of write_paths overlap that TC-909's old dependency edge had been hiding
+by ancestry: TC-885 vs TC-909 itself (round-2/conformance closure paths TC-909 can never write
+again, since the schema caps it at the attempt it already failed) and TC-885 vs TC-914..TC-918
+(all five already ACCEPTED and integrated, overlapping only on the append-only
+`docs/DECISION_LOG.md`, reachable before only via the now-removed TC-909 edge). Fixed the first
+by narrowing TC-909's write_paths to drop the now-unreachable overlapping entries (documented in
+TC-909.yaml's own `inputs`, not silently) and the second by adding TC-914..TC-918 directly to
+TC-885's depends_on - they are genuinely already-accepted, ordered-before cards, the same pattern
+already used for TC-919/TC-920's own authoring earlier tonight. `docs/ROUND2_REVIEW.md`'s "Rows
+left open, with reason" table instruction for RD2-039 and RD2-266 is added to TC-885's `inputs`.
