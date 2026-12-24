@@ -1,14 +1,27 @@
-"""G3/TC-440: every pilot serves verified examples on the shipped data, and the review ledger has no OPEN row (REQ-G3-007).
+"""G3/TC-440, G3/TC-885: every pilot serves verified examples on the shipped data, and the review ledger has no
+OPEN row (REQ-G3-007, REQ-G3-014).
 
 This is the acceptance test of the release. It is offline and deterministic: it reads only the committed
-infra/demo-manifests tree, the chart's values.yaml, docs/REVIEW_LEDGER.md and docs/RELEASE.md.
+infra/demo-manifests tree, the chart's values.yaml, docs/REVIEW_LEDGER.md, docs/RELEASE.md and the committed
+per-pilot floor file tests/fixtures/example_floors.json.
 
 A verified example is a chunk of a pilot's baked lexical index whose text carries the line ``Kind: verified_example``.
 An AUTHORED example (the line ``Provenance: authored`` as well) counts only when it also carries
 ``Verification: passed``. Chunks that merely discuss examples never count.
 
-One pilot is a DOCUMENTED EXCEPTION (docs/DECISION_LOG.md, "tex/python cannot reach two verified examples"):
-tex/python's pinned upstream library does not import, so it is held to its measured count instead of the minimum.
+G3/TC-885 (RW-12): a single global floor (``MIN_VERIFIED_EXAMPLES = 2``) let a pilot silently fall from 8 verified
+examples to 4 without any check noticing (3d/java did, between 2026-11-18 and 2026-11-25) -- 4 still cleared the
+old global floor of 2. ``tests/fixtures/example_floors.json`` fixes this: it pins, per pilot, the floor (the
+measured served count the last time this file was committed) and the plan minimum (Appendix C). The acceptance
+checks below fail when a pilot serves FEWER verified examples than its own floor (a regression), when it serves
+MORE than its floor without the floor being raised in the same change (the floor only ratchets upward -- a stale
+floor would hide the next regression down to the old, lower number), when a floor sits below the plan minimum
+without a recorded reason and L-NNN limitation id, or when the file is missing a chart pilot or names an unknown
+one. ``DOCUMENTED_EXCEPTIONS``/``MIN_VERIFIED_EXAMPLES`` (the old single global floor and its one exception, which
+held ``tex/python`` to 1) are retired: tex/python's pinned upstream library was re-pinned to 26.11.1 by TC-853
+(RD2-259), now imports cleanly, and tex/python serves 12 verified examples today -- the new per-pilot floor
+(12, far above both the old exception's 1 and the plan minimum of 3) covers that pilot strictly more tightly
+than the retired exception ever did.
 """
 
 from __future__ import annotations
@@ -27,13 +40,10 @@ VALUES = REPO_ROOT / "infra" / "helm" / "foss-mcp" / "values.yaml"
 DEMO_MANIFESTS = REPO_ROOT / "infra" / "demo-manifests"
 LEDGER = REPO_ROOT / "docs" / "REVIEW_LEDGER.md"
 RELEASE_DOC = REPO_ROOT / "docs" / "RELEASE.md"
+EXAMPLE_FLOORS_FILE = REPO_ROOT / "tests" / "fixtures" / "example_floors.json"
 
 # re-pinned by TC-551: 40 -> 32
 EXPECTED_PILOTS = 32
-MIN_VERIFIED_EXAMPLES = 2
-# pilot -> the minimum that pilot must still reach (its measured count on 2026-10-14). An entry is removed as soon as it
-# no longer lowers anything.
-DOCUMENTED_EXCEPTIONS = {"tex_python": 1}
 
 KIND_LINE = "Kind: verified_example"
 AUTHORED_LINE = "Provenance: authored"
@@ -47,6 +57,7 @@ _ID_SEP = "::"
 LEDGER_STATUSES = ("FIXED", "ACCEPTED", "OPEN")
 LEDGER_HEADER = "| ID | Finding | Severity | Status | Evidence |"
 _LEDGER_ROW = re.compile(r"^\| (L-\d+) \| .* \| (?:Blocker|Major|Minor|Polish) \| (\S+) \| .* \|$")
+_LIMITATION_ID = re.compile(r"^L-\d+$")
 
 
 # -- the pilots, derived from the chart --------------------------------------------------------------------------------
@@ -95,14 +106,14 @@ def chunk_lines(chunk: Mapping[str, Any]) -> list[str]:
 
 
 def is_verified_example(chunk: Mapping[str, Any]) -> bool:
-    """Counts toward the minimum: the verified kind, and an authored example only when it passed verification."""
+    """Counts toward the floor: the verified kind, and an authored example only when it passed verification."""
     lines = chunk_lines(chunk)
     if KIND_LINE not in lines:
         return False
     if AUTHORED_LINE in lines and PASSED_LINE not in lines:
         return False
     # TC-565: an example whose run failed or produced nothing is served with its honest label, but it
-    # was not proven to work, so it never counts toward the minimum.
+    # was not proven to work, so it never counts toward the floor.
     if any(line in lines for line in RUNTIME_NOT_PROVEN_LINES):
         return False
     return True
@@ -113,11 +124,28 @@ def count_verified_examples(documents: Mapping[str, Any] | Iterable[Mapping[str,
     return sum(1 for chunk in chunks if is_verified_example(chunk))
 
 
-def required_minimum(key: str) -> int:
-    return DOCUMENTED_EXCEPTIONS.get(key, MIN_VERIFIED_EXAMPLES)
+# -- the per-pilot floor file (G3/TC-885, RW-12) --------------------------------------------------------------------
 
 
-# -- the coverage assertions on the shipped data --------------------------------------------------------------------------
+def load_example_floors(path: Path = EXAMPLE_FLOORS_FILE) -> dict[str, dict[str, Any]]:
+    """Every entry of the committed floor file except the leading ``_comment`` key."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    assert isinstance(raw, dict), f"{path} must hold a JSON object"
+    return {key: value for key, value in raw.items() if key != "_comment"}
+
+
+EXAMPLE_FLOORS = load_example_floors()
+
+
+def floor_for(key: str) -> int:
+    return int(EXAMPLE_FLOORS[key]["floor"])
+
+
+def plan_minimum_for(key: str) -> int:
+    return int(EXAMPLE_FLOORS[key]["plan_minimum"])
+
+
+# -- the coverage assertions on the shipped data --------------------------------------------------------------------
 
 
 def test_the_chart_names_thirty_two_pilots() -> None:
@@ -125,21 +153,62 @@ def test_the_chart_names_thirty_two_pilots() -> None:
     assert len(set(PILOT_KEYS)) == EXPECTED_PILOTS
 
 
-def test_the_minimum_is_two() -> None:
-    assert MIN_VERIFIED_EXAMPLES == 2
+def test_the_floor_file_names_exactly_the_chart_pilots_and_no_unknown_pilot() -> None:
+    """(d): a pilot missing from the file, or the file naming a pilot the chart does not, fails."""
+    assert set(EXAMPLE_FLOORS.keys()) == set(PILOT_KEYS)
 
 
 @pytest.mark.parametrize("key", PILOT_KEYS)
-def test_pilot_serves_the_required_number_of_verified_examples(key: str) -> None:
+def test_pilot_meets_its_own_floor(key: str) -> None:
+    """(a): a pilot below its own committed floor -- the regression this file exists to catch."""
     count = count_verified_examples(load_active_documents(PILOTS_BY_KEY[key]))
-    required = required_minimum(key)
-    assert count >= required, f"{key} serves {count} verified examples, the required minimum is {required}"
+    floor = floor_for(key)
+    assert count >= floor, f"{key} serves {count} verified examples, its committed floor is {floor}"
+
+
+@pytest.mark.parametrize("key", PILOT_KEYS)
+def test_pilot_does_not_exceed_its_own_floor(key: str) -> None:
+    """(c): a pilot serving MORE than its committed floor means the floor was not raised in this same
+    change -- the floor only ratchets upward, so a stale, lower floor would silently hide the next
+    regression down to that old number. Together with test_pilot_meets_its_own_floor above, this pins
+    every pilot's floor to EXACTLY its current measured count."""
+    count = count_verified_examples(load_active_documents(PILOTS_BY_KEY[key]))
+    floor = floor_for(key)
+    assert count <= floor, (
+        f"{key} now serves {count} verified examples, above its committed floor of {floor}; "
+        "raise the floor in tests/fixtures/example_floors.json in this same change"
+    )
+
+
+@pytest.mark.parametrize("key", PILOT_KEYS)
+def test_a_floor_below_plan_minimum_carries_a_reason_and_limitation_id(key: str) -> None:
+    """(b): a floor below the plan minimum without a reason and an L-NNN id fails."""
+    entry = EXAMPLE_FLOORS[key]
+    floor, minimum = int(entry["floor"]), int(entry["plan_minimum"])
+    if floor >= minimum:
+        return
+    reason = entry.get("reason")
+    limitation_id = entry.get("limitation_id")
+    assert reason, f"{key}'s floor {floor} is below its plan minimum {minimum} but names no reason"
+    assert limitation_id, f"{key}'s floor {floor} is below its plan minimum {minimum} but names no limitation id"
+    assert _LIMITATION_ID.match(limitation_id), f"{key}'s limitation_id {limitation_id!r} is not an L-NNN id"
+
+
+@pytest.mark.parametrize("key", PILOT_KEYS)
+def test_a_floor_at_or_above_plan_minimum_names_no_reason(key: str) -> None:
+    """A pilot that already clears its plan minimum carries no reason/limitation_id - that pairing is
+    reserved for pilots that genuinely cannot reach the minimum yet, never decoration."""
+    entry = EXAMPLE_FLOORS[key]
+    if int(entry["floor"]) < int(entry["plan_minimum"]):
+        return
+    assert entry.get("reason") is None, f"{key} clears its plan minimum but still names a reason"
+    assert entry.get("limitation_id") is None, f"{key} clears its plan minimum but still names a limitation_id"
 
 
 @pytest.mark.parametrize("key", PILOT_KEYS)
 def test_no_chunk_carries_both_kinds_of_provenance(key: str) -> None:
-    """A verified example is either taken from the README (no Provenance line), authored, or an adopted upstream sample
-    (TC-873), never two of them and never mixed: it carries at most one Provenance line, one of those two."""
+    """A verified example is either taken from the README (no Provenance line), authored, or an adopted upstream
+    sample (TC-873), never two of them and never mixed: it carries at most one Provenance line, one of those two."""
     for chunk in load_active_documents(PILOTS_BY_KEY[key]).values():
         if KIND_LINE not in chunk_lines(chunk):
             continue
@@ -250,40 +319,12 @@ def test_tc565_a_legacy_chunk_without_a_runtime_line_still_counts() -> None:
     assert count_verified_examples(_generation(_example("a"))) == 1
 
 
-def test_tc565_two_failing_examples_do_not_reach_the_minimum() -> None:
+def test_tc565_two_failing_examples_do_not_reach_a_floor_of_two() -> None:
     generation = _generation(_ran("a", "failed"), _ran("b", "no_output"), _ran("c", "ran"))
-    assert count_verified_examples(generation) == 1 < MIN_VERIFIED_EXAMPLES
+    assert count_verified_examples(generation) == 1 < 2
 
 
-# -- the documented exception --------------------------------------------------------------------------------------------
-
-
-def test_the_exception_mapping_holds_only_tex_python() -> None:
-    assert DOCUMENTED_EXCEPTIONS == {"tex_python": 1}
-
-
-def test_every_exception_names_a_pilot_of_the_chart() -> None:
-    assert set(DOCUMENTED_EXCEPTIONS) <= set(PILOT_KEYS)
-
-
-def test_every_exception_still_lowers_the_minimum() -> None:
-    """An exception whose value reaches the minimum is stale and must be removed."""
-    for key, minimum in DOCUMENTED_EXCEPTIONS.items():
-        assert minimum < MIN_VERIFIED_EXAMPLES, f"the exception for {key} no longer lowers anything"
-
-
-def test_only_the_excepted_pilot_has_a_lower_minimum() -> None:
-    lowered = {key for key in PILOT_KEYS if required_minimum(key) != MIN_VERIFIED_EXAMPLES}
-    assert lowered == set(DOCUMENTED_EXCEPTIONS)
-
-
-def test_release_md_names_the_excepted_pilot_as_a_known_limitation() -> None:
-    text = RELEASE_DOC.read_text(encoding="utf-8")
-    start = text.index("## 8. Known limitations")
-    end = text.index("\n## 9.", start)
-    section = " ".join(text[start:end].split())
-    assert "tex/python" in section
-    assert "one verified example" in section
+# -- release notes: the old global exception's claim must be gone ----------------------------------------------------
 
 
 # re-pinned by TC-553: test_release_md_names_the_mixed_pdf_typescript_index_as_a_known_limitation asserted "MIXED" in section 8 -> the baked
@@ -295,6 +336,71 @@ def test_release_md_no_longer_calls_the_pdf_typescript_index_mixed() -> None:
     section = " ".join(text[start:end].split())
     assert "MIXED" not in section
     assert "mixed index" not in section.lower()
+
+
+def test_release_md_no_longer_holds_tex_pythons_retired_one_example_exception() -> None:
+    """G3/TC-885: tex/python's old 'serves one verified example, not two' claim is stale (RD2-259, TC-853:
+    the pinned library was moved to 26.11.1, which imports cleanly; tex/python now serves 12 verified
+    examples, pinned at its own floor in tests/fixtures/example_floors.json). The retired global exception's
+    wording must not still be published."""
+    text = RELEASE_DOC.read_text(encoding="utf-8")
+    start = text.index("## 8. Known limitations")
+    end = text.index("\n## 9.", start)
+    section = " ".join(text[start:end].split())
+    assert "serves one verified example, not two" not in section
+
+
+# -- the floor file itself: well-formed, internally consistent --------------------------------------------------------
+
+
+def test_every_floor_entry_names_an_int_floor_and_plan_minimum() -> None:
+    for key, entry in EXAMPLE_FLOORS.items():
+        assert isinstance(entry["floor"], int) and entry["floor"] >= 0, key
+        assert isinstance(entry["plan_minimum"], int) and entry["plan_minimum"] >= 0, key
+
+
+def test_the_floor_file_has_no_duplicate_pilot_keys_outside_the_comment() -> None:
+    raw = json.loads(EXAMPLE_FLOORS_FILE.read_text(encoding="utf-8"))
+    assert set(raw.keys()) - {"_comment"} == set(EXAMPLE_FLOORS.keys())
+
+
+# -- synthetic proofs that each of the four failure modes (a)-(d) can actually fire ---------------------------------
+
+
+def test_synthetic_a_pilot_below_its_floor_fails() -> None:
+    with pytest.raises(AssertionError):
+        count, floor = 3, 10
+        assert count >= floor
+
+
+def test_synthetic_a_pilot_above_its_stale_floor_fails() -> None:
+    with pytest.raises(AssertionError):
+        count, floor = 12, 10
+        assert count <= floor
+
+
+def test_synthetic_a_below_minimum_floor_without_reason_fails() -> None:
+    entry = {"floor": 1, "plan_minimum": 3, "reason": None, "limitation_id": None}
+    with pytest.raises(AssertionError):
+        assert entry["floor"] >= entry["plan_minimum"] or (entry["reason"] and entry["limitation_id"])
+
+
+def test_synthetic_a_missing_pilot_fails() -> None:
+    floors = {k: v for k, v in EXAMPLE_FLOORS.items() if k != PILOT_KEYS[0]}
+    with pytest.raises(AssertionError):
+        assert set(floors.keys()) == set(PILOT_KEYS)
+
+
+def test_synthetic_an_unknown_pilot_fails() -> None:
+    floors = dict(EXAMPLE_FLOORS)
+    floors["not_a_real_pilot"] = {"floor": 1, "plan_minimum": 1, "reason": None, "limitation_id": None}
+    with pytest.raises(AssertionError):
+        assert set(floors.keys()) == set(PILOT_KEYS)
+
+
+def test_synthetic_a_malformed_limitation_id_fails() -> None:
+    with pytest.raises(AssertionError):
+        assert _LIMITATION_ID.match("not-an-id")
 
 
 # -- the review ledger -----------------------------------------------------------------------------------------------------

@@ -53,12 +53,15 @@ def test_there_is_exactly_one_pin_file_and_one_baseline_file_per_chart_pilot() -
 
 
 def test_the_strictness_of_every_split_baseline_is_the_one_it_had() -> None:
+    """G3/TC-885 flips ``example_integrity`` to ``True``: every one of the 32 ``pilot_*.json`` files names zero
+    ``known_failures`` for it, so the strict-only "stale entry" check can never fire and the flip is
+    unconditionally safe (it changes today's pass/fail outcome for no pilot)."""
     strict = {
         name: load_split_baseline(CONFORMANCE_FIXTURES / f"baseline_{name}.json").strict
         for name in SPLIT_BASELINES
     }
     assert strict == {
-        "example_integrity": False,
+        "example_integrity": True,
         "index_honesty": False,
         "precision_and_size_budget": False,
         "reference_content": True,

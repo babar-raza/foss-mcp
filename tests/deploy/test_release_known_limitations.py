@@ -75,6 +75,7 @@ STANDALONE_IDS = (
     "L-154",
     "L-155",
     "L-156",
+    "L-157",
 )
 # Kubernetes chart only.
 KUBERNETES_IDS = ("L-115", "L-116", "L-117", "L-118", "L-134", "L-135", "L-141")
@@ -98,6 +99,7 @@ KEY_PHRASES = {
     "L-154": "CELLS-GO-002",
     "L-155": "ArrayList<T> Interface Fix",
     "L-156": "EciHelper",
+    "L-157": "frozenset",
     "L-022": "2026-07-28",
     "L-054": "find_examples",
     "L-071": "limitations",

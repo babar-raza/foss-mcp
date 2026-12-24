@@ -13,10 +13,14 @@
   expect:
     found: true
     result_contains:
-    - Scene.save() to STL (STL_BINARY or STLASCII) discards all vertex geometry
-  evidence: 'Registry entry 3D-JAVA-002 (config/known_defects/3d__java.yaml, verified on org.aspose:aspose-3d-foss
-    26.5.0 2026-10-29) surfaces live in get_symbol''s known_defects for 3d/java: Scene.save() to STL (STL_BINARY
-    or STLASCII) discards all vertex geometry; reloading the saved file gives 0 co...'
+    - writes the right triangle count but corrupted per-triangle float data, not
+  evidence: 'Registry entry 3D-JAVA-002 (config/known_defects/3d__java.yaml, re-verified independently by G3/TC-885
+    on 2026-12-24 against the published org.aspose:aspose-3d-foss 26.5.0 jar: parsing the saved STL bytes directly
+    shows the header-declared triangle count is correct (12 for a box), but the per-triangle float data is
+    corrupted, not omitted; reloading the same file via Scene.fromFile() independently gives 0 control points and
+    0 polygons) surfaces live in get_symbol''s known_defects for 3d/java: Scene.save() to STL (STL_BINARY or
+    STLASCII, byte-identical per 3D-JAVA-003) writes the right triangle count but corrupted per-triangle float
+    data, not omitted geometry...'
 - id: 3D-JAVA-003
   row: RD2-003
   pilot: 3d/java

@@ -10,19 +10,31 @@ defects:
   applies_to:
     package_versions:
     - 26.5.0
-  summary: Scene.save() to STL (STL_BINARY or STLASCII) discards all vertex geometry;
-    reloading the saved file gives 0 control points instead of the original mesh,
-    even though get_product_reference calls STL fully functional.
-  user_action: Do not rely on STL export to preserve mesh geometry in aspose-3d-foss
-    26.5.0; verify any STL round-trip independently before depending on it.
+  summary: 'Scene.save() to STL (STL_BINARY or STLASCII, byte-identical per 3D-JAVA-003)
+    writes the right triangle count but corrupted per-triangle float data, not
+    omitted geometry; Scene.fromFile() reload then yields 0 control points and 0
+    polygons.'
+  user_action: Do not rely on a save-then-reload STL round trip in aspose-3d-foss
+    26.5.0; the written file's own triangle count is correct but its per-triangle
+    data and the library's own reader are both unreliable. Verify any STL round-trip
+    independently before depending on it.
   evidence:
     repro: 'Saved a verified box-mesh example (new Box(2,2,2).toMesh()) to STL via
-      Scene.save(), then reloaded with Scene.fromFile(): reloaded Mesh.controlPoints.size()==0
-      (expected 8). Reproduced for both FileFormat.STL_BINARY and FileFormat.STLASCII.'
+      Scene.save(FileFormat.STL_BINARY), then independently parsed the raw file
+      bytes (not through the library): 684-byte file, header-declared triangle
+      count 12 (correct for a box), but the first triangle''s 12 floats (normal +
+      3 vertices) decode to denormalized near-zero values, not the box''s real
+      coordinates. Reloading the SAME file with Scene.fromFile() gives
+      Mesh.getControlPoints().size()==0 and Mesh.getPolygons().size()==0.
+      Reproduced for both FileFormat.STL_BINARY and FileFormat.STLASCII (byte-identical
+      output per 3D-JAVA-003). Only the published jar (org.aspose:aspose-3d-foss
+      26.5.0 via Maven Central) was tested this time; building from the pinned
+      source was not attempted, so no claim is made about whether the source
+      behaves differently.'
     verified_on:
       package: org.aspose:aspose-3d-foss
       version: 26.5.0
-      date: '2026-10-29'
+      date: '2026-12-24'
   status: open
 - id: 3D-JAVA-003
   subject:

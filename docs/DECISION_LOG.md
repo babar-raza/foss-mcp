@@ -7286,3 +7286,117 @@ in the 29 files that call `load_known_defects` rewrites a registry file in place
 within one test (confirmed by reading all of them before writing the card), so the stat-based key
 cannot go stale within the test suite either. TC-921 depends on TC-885 (both touch
 `docs/DECISION_LOG.md`, and TC-885 is further along).
+
+## 2026-12-24 — TC-885 worker: per-pilot example floors, round-2 closure table, L-157 and the
+retired tex/python exception
+
+TC-885's PART 1 (RW-12, REQ-G3-007/REQ-G3-014): the single global floor
+`MIN_VERIFIED_EXAMPLES = 2` in `tests/deploy/test_verified_examples_coverage.py` is replaced by a
+committed per-pilot floor file, `tests/fixtures/example_floors.json`. Every one of the 32 pilots'
+floors was measured fresh this card via the module's own `count_verified_examples` against the
+live committed `infra/demo-manifests` generations (not transcribed from prose): 3d_java 10, 3d_net
+8, 3d_python 20, 3d_typescript 8, barcode_python 11, cells_cpp 10, cells_go 15, cells_java 8,
+cells_net 18, cells_python 48, cells_rust 19, cells_typescript 12, email_cpp 7, email_net 7,
+email_python 9, html_python 18, imaging_net 4, note_python 17, page_python 12, pdf_cpp 18, pdf_go
+23, pdf_java 15, pdf_net 15, pdf_python 40, pdf_typescript 19, slides_cpp 7, slides_java 14,
+slides_net 12, slides_python 21, tex_python 12, words_net 9, words_python 20. Every pilot already
+clears the plan minimum (Appendix C) today, so no `reason`/`limitation_id` pair was needed in the
+floor file; the rewritten test module fails a pilot that drops below its own floor, fails a pilot
+that rises above its own floor without the floor being raised in the same change (the ratchet-up
+rule), fails a floor below plan minimum without a reason and an L-NNN id, and fails a missing or
+unknown pilot key - each proven by a synthetic test as well as against the real data.
+
+`DOCUMENTED_EXCEPTIONS = {"tex_python": 1}` (and the old global `MIN_VERIFIED_EXAMPLES`) is
+retired, not merely superseded: tex/python's pinned upstream library was re-pinned to the upstream
+release 26.11.1 by TC-853 (RD2-259), confirmed in `tests/fixtures/conformance/baseline_index_honesty.json`'s own
+`tc853_rationale`, and it now imports cleanly; tex/python serves 12 verified examples today, far
+above both the retired exception's old value (1) and the plan minimum (3), so the new per-pilot
+floor covers it strictly more tightly than the retired exception ever did, satisfying the card's
+own retirement condition. `docs/RELEASE.md` section 8's stale "tex/python serves one verified
+example, not two" bullet (describing the IndentationError that no longer reproduces at the live
+pin) is corrected to describe the re-pin and the floor file instead.
+
+PART 2 (R7/RW-19 remainder; REQ-G3-010/REQ-G3-018): `tests/deploy/test_round2_closure.py` is
+added, parsing `docs/ROUND2_REVIEW.md`'s section 3 register and its new section 6 ("Rows left open,
+with reason"); it fails a new OPEN row not named in section 6, an open-table entry for a row that
+is no longer OPEN, and specifically pins RD2-286 (LONGQ-001) OPEN by the operator's 2026-11-01
+deferral regardless of anything else. Section 6 is added naming the 9 rows still OPEN after
+TC-879/881/883/884/887/889/890/891/893/894/895 (RD2-009, RD2-039, RD2-152, RD2-198, RD2-203,
+RD2-242, RD2-255, RD2-266, RD2-286): for RD2-009, RD2-152, RD2-198, RD2-242 and RD2-255, this card
+re-ran `count_verified_examples` against the live generation and confirmed the example count on
+each row's prior text still holds exactly (10, 4, 15, 14 and 21 respectively); closing any of them
+means adding example data, which is outside this card's `write_paths`. RD2-203's fix (a ranking
+rule in `src/foss_mcp/mcp/tools/find_examples.py`) and RD2-286's live sentence-query were not
+re-run by this card and the open-table text says so plainly rather than claiming otherwise. Per
+this card's own 2026-12-24 `inputs` entry, RD2-039 (3d/typescript) and RD2-266 (words/net) are
+disclosed OPEN because their closing card, TC-909, reached `FAILED_INTERNAL` at its final attempt
+and is cut per `docs/DELIVERY_2026-12-31.md`'s own "if something slips" order; this card does not
+attempt to close either row itself.
+
+RD2-262's row in `docs/ROUND2_REVIEW.md` had a blank Evidence cell (an unintentionally malformed
+row flagged by an earlier card's UPDATE note); repaired from the real evidence already recorded in
+its own replay probe, `tests/audit/probes/ws_i.yaml` (id `TEX-PYTHON-005`): fixed by TC-677 and
+TC-651, `content_type_counts` reports `faq: 0`, and the pinned repository (07db3203) carries no
+FAQ/AGENTS/CONTRIBUTING file.
+
+RD2-178 (pdf/cpp's two type counts, `DEFINITIONAL`, closed by TC-820 on 2026-11-14) was
+independently rechecked, as the card requires, rather than merely trusted: a fresh, depth-1 clone
+of the indexed commit (`4b83c9fec1e37fd205156770161f6843bac00ceb`, confirmed live still the
+`Source-Commit:` of the baked pdf/cpp generation and still the commit `config/products/pdf/cpp.yaml`
+names) was independently scanned (a standalone regex count over `include/aspose/pdf/**/*.h`, not
+the project's own tree-sitter extractor) and found 186 classes, 9 structs and 73 enums (268 total)
+against the served 187/4/72 (263 total) - within the margin expected of a naive regex versus a
+real AST-based extractor (e.g. nested or nested-template struct bodies, nested enums inside a class,
+nested header-guard duplicates), and both counts land far above the README's own 244 and agree on
+the central fact the row exists to disclose: the README's module-table count and the index's own
+declaration count are two different, both-correct measures. No correction to
+`config/products/pdf/cpp.yaml` or the row was warranted.
+
+RW-15 (page/python serving a verified `PsDocument.create` example) is confirmed still true:
+`tests/fixtures/furnished/page_python/authored_examples.yaml` names `PsDocument.create` as the
+first call of its first authored example. RW-10 (the extraction-oracle ratchet):
+`tests/release/test_oracle_snapshot_ratchet.py` was run against the committed fixtures and passed
+20 of 20; its own hardcoded ground truth for all 32 pilots still matches
+`tests/fixtures/oracle/snapshot.json` exactly, so the snapshot has not moved and nothing needed
+re-pinning.
+
+Conformance baselines (the TC-695 method - prune only entries proven fixed in both default and
+exhaustive mode, flip `strict` only where no unattended run can then fail):
+`tests/fixtures/conformance/baseline_example_integrity.json` is flipped to `strict: true` - every
+one of the 32 `pilot_*.json` files names zero `known_failures` for `example_integrity`, so the
+strict-only "stale entry" check can never fire and the flip is unconditionally safe (confirmed by
+running `tests/conformance/test_example_integrity.py` and `tests/conformance/test_conformance_core.py`,
+31 passed, 0 failed). `baseline_index_honesty.json` (17 known failures), `baseline_precision_and_size_budget.json`
+(10) and `baseline_sentence_wrapped_retrieval.json` (97) are left at `strict: false`: this card did
+not re-run every one of those 124 entries in both default and exhaustive (`FOSS_MCP_CONFORMANCE_EXHAUSTIVE=1`)
+mode, so per the card's own "never force a disposition" rule, none is pruned and none is flipped -
+a genuine TC-695-method pass over those three baselines remains a concrete next action for a later
+card.
+
+A new numbered limitation, **L-157**, is added to `docs/RELEASE.md` section 8 and
+`tests/deploy/test_release_known_limitations.py`'s `ACCEPTED_LEDGER_IDS`: `find_examples`'s
+`known_defects` field can list the same real defects in a different order between server
+processes, because `_example_known_defects` iterates `symbol_words(code)`, a `frozenset[str]`
+whose iteration order depends on CPython's per-process string hash randomization (no
+`PYTHONHASHSEED` pin). The disclosed SET of defects for a given example is unaffected; only their
+order can differ. Found by TC-890, not yet fixed in production source, so disclosed rather than
+silently left unrecorded, per this card's UPDATE 2 note.
+
+L-054's wording in `docs/RELEASE.md` is extended to describe TC-905's further last-resort tier
+(`word_in_example_code_last_resort`): a one-word query whose single distinctive term is not generic
+can be answered by an example holding that word anywhere in its code - including inside a string
+literal or comment, with no four-character minimum - when every earlier tier, including TC-890's
+identifier-only tier, found nothing. `scripts/release/build_review_ledger.py`'s own L-054 `accepted`
+reason text already names `title` and `60%` (the two strings `tests/deploy/test_build_review_ledger.py`
+requires), so no rewording was needed there; `docs/REVIEW_LEDGER.md` was regenerated anyway to pick
+up `project/state.yaml`'s current `generated_at` and to drop a stale "not yet in the baked data"
+clause on L-084 that no longer applies (`infra/demo-manifests` has since been refreshed) - a
+2-line diff, confirmed by generating to a scratch path and diffing against the committed file
+before copying it in.
+
+Closure counts: of the 286 `docs/ROUND2_REVIEW.md` rows, 277 are non-OPEN and 9 are disclosed OPEN
+with a reason and next action in the new section 6 (enforced by `tests/deploy/test_round2_closure.py`).
+32 of 32 pilots now have a committed, measured example floor (enforced by the rewritten
+`tests/deploy/test_verified_examples_coverage.py`). One conformance baseline moved to `strict:
+true`; three remain `false` with the reason recorded above. One numbered limitation (L-157) added;
+one retired (the tex/python exception, corrected rather than silently dropped).

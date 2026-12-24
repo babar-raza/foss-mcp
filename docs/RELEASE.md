@@ -334,10 +334,16 @@ the oracle covers, and the real result of covering it, is now stated here rather
   by at most three examples whose code holds that compound identifier, or calls or reaches through a member of that
   name (or its get/set accessor) that an indexed type declares; plain `save`, `open`, `create`, `load`, `add`,
   `page`, `text`, `document` and a few runtime member names such as `replace` never are. Such a match says
-  `confidence: loose`, `match_basis: identifier_in_example_code_last_resort` and `coverage: 0.0`. "bake a cake"
-  and "hello world" get an honest miss, and so does the product-family word alone (`cell` on the cells pilots).
-  Every example states in `match_basis` what its coverage number means. Ask with a few specific words to get a
-  specific example.
+  `confidence: loose`, `match_basis: identifier_in_example_code_last_resort` and `coverage: 0.0`. When even that
+  finds nothing (TC-905), a ONE-WORD query whose single distinctive term is not one of those generic words gets a
+  further, still looser last-resort answer: at most three examples whose code holds that word anywhere - including
+  inside a string literal or a comment, not only as a real identifier - over a part of the scope's own examples
+  (so a word every example's code already holds never qualifies), or a generically titled README example whose
+  opening sentence names it; no four-character minimum applies here. That match says `confidence: loose`,
+  `match_basis: word_in_example_code_last_resort` and `coverage: 0.0`. "bake a cake" and "hello world" (two or
+  more distinctive words) still get an honest miss, and so does the product-family word alone (`cell` on the
+  cells pilots). Every example states in `match_basis` what its coverage number means. Ask with a few specific
+  words to get a specific example.
 - **L-071** Fixed in this release (TC-507, TC-518, TC-542; review finding AGT-02, D-12): get_product_reference now
   fills formats and limitations from the pilot's own indexed README sections (Key Capabilities, Scope and Limitations)
   instead of answering a fixed NotAvailable, so a peer sees the real supported-format and limitation list for every
@@ -542,11 +548,22 @@ the oracle covers, and the real result of covering it, is now stated here rather
   limitation. The README limitations that say ECI and GS1 parsing and validation are not implemented, and that name
   both classes, are served by `get_product_reference(limitations)`, `lookup` and `search_docs`; ask one of those
   after such a miss. (Round-2 finding RD2-047; G3/TC-891.)
-- **tex/python** serves one verified example, not two. The pinned upstream library (aspose-tex-foss, commit 181015d2,
-  which is also the upstream head) does not import: `src/aspose_tex/_input/catcode.py` has an IndentationError at line
-  66, so no example that imports `aspose_tex` can run and none can be verified. The rest of the tex/python content is
-  documentation and API symbols. The fix is upstream; the acceptance test holds this one pilot to its measured count
-  and requires every other pilot to serve at least two.
+- **L-157** `find_examples`'s `known_defects` field can list the same real defects in a different order between
+  server processes, for an example whose code names more than one real symbol that carries a known defect.
+  `_example_known_defects` (`src/foss_mcp/mcp/tools/find_examples.py`) builds its candidate list by iterating
+  `symbol_words(code)`, a `frozenset[str]`; CPython randomizes a `str`'s hash per process by default (no
+  `PYTHONHASHSEED` pin), so a `frozenset`'s iteration order is not guaranteed stable across processes. The SET
+  of disclosed defect lines for a given example is unaffected (deduplicated and always complete); only their
+  ORDER within the `known_defects` tuple can differ from one server process to the next. Found by TC-890
+  (G3/TC-885 records it as a numbered limitation, not yet fixed in production source).
+- **tex/python's old one-verified-example exception is retired** (G3/TC-885). It previously served one verified
+  example because the then-pinned upstream library (commit 181015d2, the then upstream head) did not import
+  (`src/aspose_tex/_input/catcode.py` had an IndentationError at line 66). TC-853 (RD2-259) re-pinned tex/python
+  to the upstream release 26.11.1 (commit 07db3203), where every source file parses and the library imports
+  cleanly; tex/python now serves 12 verified examples. `tests/deploy/test_verified_examples_coverage.py` no
+  longer holds any pilot to a global exception: `tests/fixtures/example_floors.json` pins every pilot's own
+  measured floor instead, and tex/python's floor (12) is held far above both its retired exception's old value
+  (1) and the plan minimum (3).
 - **Two conformance baselines cannot safely take `strict: true` yet** (G3/TC-777, Q17's own closure action,
   investigated and declined - see `docs/DECISION_LOG.md`'s 2026-11-05 "Q-program status recorded" entry).
   `tests/fixtures/conformance/baseline_symbol_self_retrieval.json` (B4) already carries `strict: true`, set by
