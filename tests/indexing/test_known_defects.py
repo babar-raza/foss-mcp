@@ -17,12 +17,15 @@ from __future__ import annotations
 
 import copy
 import json
+import os
+import time
 from pathlib import Path
 
 import jsonschema
 import pytest
 import yaml
 
+import foss_mcp.indexing.known_defects as known_defects_module
 from foss_mcp.indexing.known_defects import (
     AppliesTo,
     Evidence,
@@ -239,6 +242,50 @@ def test_loader_rejects_a_file_that_is_not_valid_yaml(tmp_path):
 def test_validate_known_defects_accepts_a_file_with_zero_defects():
     document = {"schema_version": 1, "pilot": "cells_rust", "defects": []}
     assert validate_known_defects(document, pilot="cells_rust") == []
+
+
+# --- G3/TC-921: the stat-keyed cache around the parse step --------------------------------------
+
+
+def test_load_known_defects_parses_once_across_repeat_calls_and_reparses_after_a_file_rewrite(
+    tmp_path, monkeypatch
+):
+    """Proves the caching mechanism itself, not just that answers are unchanged: the real
+    ``yaml.safe_load`` parse step runs exactly once across two successive ``load_known_defects()``
+    calls against the identical file, and runs again only after the file at that same path is
+    rewritten with different content (changing its size, and - forced via ``os.utime`` so this
+    is not left to filesystem timestamp resolution - its mtime too)."""
+    _write_registry(tmp_path, _valid_document())
+
+    calls = {"count": 0}
+    real_safe_load = yaml.safe_load
+
+    def counting_safe_load(stream):
+        calls["count"] += 1
+        return real_safe_load(stream)
+
+    monkeypatch.setattr(known_defects_module.yaml, "safe_load", counting_safe_load)
+
+    first = load_known_defects("imaging", "net", base_dir=tmp_path)
+    second = load_known_defects("imaging", "net", base_dir=tmp_path)
+    assert calls["count"] == 1, "two calls against the identical file must parse only once"
+    assert first == second
+
+    # Rewrite the same path with genuinely different content (a second defect added), and force a
+    # distinct mtime_ns so the cache key changes even on a filesystem with coarse mtime resolution.
+    path = registry_path_for("imaging", "net", base_dir=tmp_path)
+    changed_document = _valid_document()
+    second_defect = copy.deepcopy(changed_document["defects"][0])
+    second_defect["id"] = "IMAGING-NET-005"
+    changed_document["defects"].append(second_defect)
+    path.write_text(yaml.safe_dump(changed_document, sort_keys=False), encoding="utf-8")
+    stat_before = path.stat()
+    new_mtime = time.time_ns() / 1e9 + 5.0
+    os.utime(path, ns=(stat_before.st_atime_ns, int(new_mtime * 1e9)))
+
+    third = load_known_defects("imaging", "net", base_dir=tmp_path)
+    assert calls["count"] == 2, "a genuine rewrite of the same path must be re-parsed, not cached"
+    assert len(third) == 2
 
 
 # --- defect_is_stale: the Decision C disclosure-expiry comparison helper --------------------

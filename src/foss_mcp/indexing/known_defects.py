@@ -57,6 +57,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -396,23 +397,23 @@ def registry_path_for(family: str, platform: str, *, base_dir: Path | None = Non
     return directory / f"{family}__{platform}.yaml"
 
 
-def load_known_defects(
-    family: str,
-    platform: str,
-    *,
-    base_dir: Path | None = None,
-) -> list[KnownDefect]:
-    """The known defects recorded for ``<family>_<platform>``, in file order.
+@lru_cache(maxsize=256)
+def _load_known_defects_cached(
+    resolved_path: str, mtime_ns: int, size: int, pilot: str
+) -> tuple[KnownDefect, ...]:
+    """The read-and-parse-and-validate step of ``load_known_defects``, cached on the resolved file
+    path plus its ``os.stat()`` mtime (nanoseconds) and size - the one piece of the function that is
+    expensive (a pure-Python ``yaml.safe_load`` of a registry file that is static for a container's
+    whole lifetime; G3/TC-921, OQ-032's profiling). ``path.exists()`` is deliberately NOT part of this
+    cache key or this function - it is cheap and stays live on every call in the public function
+    below. Returns a tuple, not a list, so a cache hit can never be mutated by one caller in a way
+    that would be visible to another; every element is itself a frozen, slotted dataclass.
 
-    Returns ``[]`` gracefully when no registry file exists for this pilot - most pilots have none
-    recorded yet, which is valid, not an error. Raises ``KnownDefectsError`` whose message lists
-    every problem when a file exists but cannot be read, parsed, or fails
-    ``validate_known_defects``.
+    ``functools.lru_cache`` never caches a raised exception, so ``KnownDefectsError`` on an
+    unreadable, unparsable or invalid file is re-evaluated on every call exactly as before this
+    cache was added.
     """
-    pilot = f"{family}_{platform}"
-    path = registry_path_for(family, platform, base_dir=base_dir)
-    if not path.exists():
-        return []
+    path = Path(resolved_path)
     try:
         text = path.read_bytes().decode("utf-8")
     except (OSError, UnicodeDecodeError) as exc:
@@ -425,7 +426,35 @@ def load_known_defects(
     problems = validate_known_defects(document, pilot=pilot)
     if problems:
         raise KnownDefectsError("; ".join(problems))
-    return [_defect_from_mapping(defect) for defect in document["defects"]]
+    return tuple(_defect_from_mapping(defect) for defect in document["defects"])
+
+
+def load_known_defects(
+    family: str,
+    platform: str,
+    *,
+    base_dir: Path | None = None,
+) -> list[KnownDefect]:
+    """The known defects recorded for ``<family>_<platform>``, in file order.
+
+    Returns ``[]`` gracefully when no registry file exists for this pilot - most pilots have none
+    recorded yet, which is valid, not an error. Raises ``KnownDefectsError`` whose message lists
+    every problem when a file exists but cannot be read, parsed, or fails
+    ``validate_known_defects``.
+
+    G3/TC-921: the read-and-parse-and-validate step is cached (``_load_known_defects_cached``) on
+    the resolved path plus its mtime and size, so a static registry file is parsed at most once per
+    container lifetime. The existence check below stays live on every call - it is cheap and is not
+    the measured cost.
+    """
+    pilot = f"{family}_{platform}"
+    path = registry_path_for(family, platform, base_dir=base_dir)
+    if not path.exists():
+        return []
+    stat = path.stat()
+    return list(
+        _load_known_defects_cached(str(path.resolve()), stat.st_mtime_ns, stat.st_size, pilot)
+    )
 
 
 # G3/TC-906 (REQ-G3-015): how bad an entry is, read from its own summary. This is the order the reference

@@ -7442,3 +7442,33 @@ historical cards as explicit `depends_on` ancestors for `generation_manifest.py`
 overlap check (TC-001, TC-005, TC-242, TC-253, TC-380, TC-389, TC-506, TC-510, TC-529, TC-564,
 TC-793, TC-906), all already `ACCEPTED` - `project/state.yaml`'s overlap check does not grandfather
 accepted cards the way the `source_refs` hash check does. Integrated as evidence commit `da06b4f6`.
+
+## 2026-12-24 — TC-921 worker: `load_known_defects` caching fix for the profiled pdf/net latency root cause
+
+Implements the fix the "operator rejects the known-limitation framing above" entry (this same
+date) called for. `load_known_defects` (`src/foss_mcp/indexing/known_defects.py`) now caches its
+read-and-parse-and-validate step in a private helper, `_load_known_defects_cached`, decorated with
+`functools.lru_cache(maxsize=256)` and keyed on `(str(resolved_path), mtime_ns, size, pilot)` -
+the same established pattern `src/foss_mcp/mcp/tools/readme_sections.py`'s `_pinned_text` and
+`_pin_section` already use in this codebase. The public function's existence check
+(`path.exists()`) and its `path.stat()` call stay live on every call, exactly as before; only the
+`yaml.safe_load` parse plus `validate_known_defects` plus `_defect_from_mapping` work is cached.
+The cached helper returns a `tuple[KnownDefect, ...]`; the public function returns
+`list(...)` of it so no caller can ever mutate the cached tuple in place. `KnownDefect` and its
+nested `Subject`, `AppliesTo`, `Evidence` and `VerifiedOn` value objects were confirmed still
+`@dataclass(frozen=True, slots=True)` before relying on that to justify caching them.
+`functools.lru_cache` never caches a raised exception, so `KnownDefectsError` on an unreadable,
+unparsable or invalid registry file is unchanged: re-evaluated on every call exactly as before.
+
+A new test, `test_load_known_defects_parses_once_across_repeat_calls_and_reparses_after_a_file_rewrite`
+(`tests/indexing/test_known_defects.py`), proves the caching mechanism itself rather than only that
+answers are unchanged: it wraps the module's own `yaml.safe_load` with a call counter and asserts
+the counter stays at 1 across two successive `load_known_defects()` calls against the identical
+file under `tmp_path`, then rewrites that same path with a genuinely different document (a second
+defect appended, which also changes the file's size) and forces a distinct `mtime_ns` via
+`os.utime` so the assertion does not depend on filesystem timestamp resolution, and confirms the
+counter advances to 2 and the newly added defect is returned. The full 29-file check list this
+card named (`min_tests: 350`) was re-run and passed with no change to any existing test's
+assertions - no registry file is rewritten in place at the same path within any pre-existing test,
+so the stat-keyed cache could not and did not make any of them flaky. No file under `infra/`, the
+adversarial suite, the demo image, or any `config/known_defects/*.yaml` content was touched.
