@@ -125,15 +125,17 @@ requires:
 network: true
 negative_control:
   mutate: 'python -X utf8 -c "import subprocess; patch = subprocess.run([''git'', ''diff'', ''27e2b43488c8e3d3f88f82a4faac173a4763978c'',
-    ''HEAD'', ''--'', ''src/foss_mcp/indexing/known_defects.py'', ''tests/indexing/test_known_defects.py''],
+    ''HEAD'', ''--'', ''src/foss_mcp/indexing/known_defects.py''],
     capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit does not
-    touch known_defects.py or its test file - the fix is missing''; subprocess.run([''git'', ''apply'',
+    touch known_defects.py - the fix is missing''; subprocess.run([''git'', ''apply'',
     ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
 
     '
-  rationale: Reverses the cache fix and its proving test; the new cache-behavior test must then
-    fail (no cache exists to prove), confirming the check actually exercises the fix rather than
-    passing vacuously.
+  rationale: Reverses only the cache implementation, leaving the worker's own new cache-behavior
+    test in tests/indexing/test_known_defects.py in place - that test must then fail against the
+    reverted, uncached implementation, confirming the check actually exercises the fix (reverting
+    the test file too makes the negative control vacuous, per TC-922's own first verify attempt
+    on the identical mistake).
 evidence:
 - evidence/build/G3/TC-921/receipt.json
 closeout:

@@ -140,14 +140,17 @@ requires:
 network: false
 negative_control:
   mutate: 'python -X utf8 -c "import subprocess; patch = subprocess.run([''git'', ''diff'', ''c7fd2e2a8b7d'',
-    ''HEAD'', ''--'', ''src/foss_mcp/indexing/generation_manifest.py'', ''tests/indexing/test_generation_read_cache.py''],
+    ''HEAD'', ''--'', ''src/foss_mcp/indexing/generation_manifest.py''],
     capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit does not
-    touch generation_manifest.py or its cache test file - the fix is missing''; subprocess.run([''git'',
+    touch generation_manifest.py - the fix is missing''; subprocess.run([''git'',
     ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
 
     '
-  rationale: Reverses the new caches and their three proving tests; those tests must then fail
-    (no cache exists to prove), confirming the check actually exercises the fix.
+  rationale: Reverses only the cache implementation, leaving the worker's three new proving tests
+    in test_generation_read_cache.py in place - those tests must then fail against the reverted,
+    uncached implementation, confirming the check actually exercises the fix (reverting the test
+    file too, as the first version of this card's mutate did, removes the only tests that would
+    notice and makes the negative control vacuous - caught by TC-922's own first verify attempt).
 evidence:
 - evidence/build/G3/TC-922/receipt.json
 closeout:
