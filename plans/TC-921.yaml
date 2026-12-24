@@ -1,0 +1,143 @@
+id: TC-921
+gate: G3
+lane: storage-retrieval
+purpose: >-
+  Fix the real, profiled root cause of pdf/net's concurrency-scenario latency failure in
+  `scripts/release/adversarial_suite.py` (OQ-032, docs/DECISION_LOG.md's 2026-12-24 "operator
+  rejects the known-limitation framing above" entry has the full flamegraph evidence). The
+  operator explicitly rejected treating this as a known limitation and ordered a measured fix:
+  the suite's 2.0s floor, 0.5 CPU budget and concurrency scenario are NOT to be touched, and
+  nothing about any served answer may change.
+
+  Profiling the live server under the real 20-session/10-call-each concurrency load (py-spy,
+  on an otherwise-idle host, against `foss-mcp-serving:demo-e7ee946d-pulled`) found that roughly
+  15% of all sampled CPU time, across both the `lookup` and `search_symbols` tool handlers, is
+  spent inside `load_known_defects` (`src/foss_mcp/indexing/known_defects.py:399`) doing a
+  pure-Python `yaml.safe_load` of `config/known_defects/pdf__net.yaml` from scratch on **every
+  single call**, with no caching anywhere. `load_known_defects` has four call sites in production
+  code (`lookup` via `search_symbols.py`'s `known_defect_lines`, `search_symbols` directly,
+  `get_symbol.py` twice, `report_index_freshness.py`, and `get_product_reference.py`) and every
+  one of them re-pays this parse cost on every call. `pdf__net.yaml` (8284 bytes) is the largest
+  per-pilot registry file among the ones compared; `slides__python.yaml` (6841 bytes) is the
+  second largest and is also marginal in the suite's historical baseline, while
+  `cells__rust.yaml` (2499 bytes) passes with wide headroom - the registry file's size, not the
+  served product_reference payload, is the real driver of the extra CPU time under the 0.5 CPU
+  budget.
+
+  THE FIX: add an in-process cache to `load_known_defects` keyed on the resolved file path plus
+  its `os.stat()` mtime (nanoseconds) and size, so the YAML is read and parsed at most once per
+  distinct `(path, mtime_ns, size)` - i.e. once per container lifetime for the real, static,
+  baked-into-the-image registry files, and correctly re-parsed if a file at that exact path is
+  ever genuinely rewritten. This is safe to cache because `KnownDefect` and every value object it
+  nests (`Subject`, `AppliesTo`, `Evidence`, `VerifiedOn`) are already `@dataclass(frozen=True,
+  slots=True)` - immutable - so returning the same parsed objects on a cache hit cannot let one
+  caller's use of the result affect another's.
+
+  Cache ONLY the read-and-parse-and-validate step (the `path.read_bytes()` through
+  `validate_known_defects()` + `_defect_from_mapping()` work); do NOT cache or change the
+  `if not path.exists(): return []` existence check, which must stay live on every call (the
+  file-existence check itself is cheap - a single `stat`-class syscall - and is not the measured
+  cost). The public `load_known_defects(family, platform, *, base_dir=None)` signature, its
+  return type (`list[KnownDefect]`), and its raised-exception behavior and exact messages
+  (`KnownDefectsError` on unreadable/unparsable/invalid content) must not change - every existing
+  test in the 29 files listed in this card's checks must keep passing unmodified, since none of
+  them rewrites a registry file in place at the same path within one test (verified by the
+  supervisor before authoring this card) - a stat-keyed cache cannot make any of them flaky.
+
+  Use `functools.lru_cache` on a private helper (this codebase's own established pattern, see
+  `src/foss_mcp/mcp/tools/readme_sections.py`'s `_pinned_text`/`_pin_section`), keyed on
+  `(str(path), mtime_ns, size, pilot)` and returning a `tuple[KnownDefect, ...]`; the public
+  function calls `path.stat()` once per call (the cheap syscall, kept live), builds that key, and
+  returns `list(cached_result)` so callers can never mutate a cached tuple. `functools.lru_cache`
+  does not cache a raised exception, so error behavior for a genuinely broken file is unchanged
+  (re-evaluated every call, as today). `maxsize=256` is plenty for the ~32 real pilots plus
+  headroom; do not make it unbounded.
+
+  ALSO ADD, in `tests/indexing/test_known_defects.py`: a direct test proving the caching mechanism
+  itself, not just that answers are unchanged - e.g. monkeypatch (or count calls into) the actual
+  parse step (`yaml.safe_load`, or wrap `path.read_bytes`) and assert it runs exactly once across
+  two successive `load_known_defects()` calls against the identical file, and runs again after the
+  file at that same path is rewritten with different content (changing its mtime/size). Use
+  `tmp_path` exactly as the existing tests in this file already do, for isolation.
+
+  Do not touch the adversarial suite, the demo image, any `config/known_defects/*.yaml` content,
+  or anything in `infra/`. This card is a pure code-level latency fix; the supervisor will build a
+  new image from your integrated commit and run the real replay/gate/adversarial checks
+  separately (not part of this card's own checks, which cannot run Docker).
+depends_on:
+- TC-885
+- TC-920
+write_paths:
+- src/foss_mcp/indexing/known_defects.py
+- tests/indexing/test_known_defects.py
+- docs/DECISION_LOG.md
+satisfies:
+- REQ-G3-018
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: "## 2026-12-24 \u2014 operator rejects the known-limitation framing above: profiled the serving"
+  sha256: ff32c961c2c025821cd9decce378763272f734ac532e9952cc5c7a79f8767a34
+inputs:
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any
+  test run (a separate invocation does not carry PATH/venv selection into the next process). No
+  venv in a worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe
+  explicitly with PYTHONPATH = worktree root, src and infra. Never print credential values. A
+  failure outside write_paths: report file + test + what it pins and stop. One commit with
+  FOSS_MCP_WORKER=TC-921; report once.'
+- 'READ FIRST: docs/DECISION_LOG.md''s 2026-12-24 "operator rejects the known-limitation framing
+  above" entry in full (the exact profiling method, the flamegraph evidence, and the root-cause
+  conclusion this card implements) and OQ-032 in ops/open_questions.jsonl (same finding, slightly
+  more detail on the six adversarial-suite runs that led to it). Do not re-derive the root cause
+  yourself from scratch - it is already measured and recorded; your job is the fix and the
+  caching-behavior test, not re-profiling.'
+- 'Read src/foss_mcp/indexing/known_defects.py in full before editing - in particular confirm for
+  yourself that KnownDefect/Subject/AppliesTo/Evidence/VerifiedOn are frozen+slotted (they are,
+  as of this writing) before relying on that fact to justify caching; if that has changed, stop
+  and report rather than caching a now-mutable structure.'
+actions:
+- Add a stat-keyed (path, mtime_ns, size) cache around load_known_defects' parse-and-validate
+  step only, using functools.lru_cache on a private helper; add a test proving the cache actually
+  avoids re-parsing, and proving it re-parses after the file changes.
+checks:
+- command: '{python} -m pytest tests/indexing/test_known_defects.py tests/indexing/test_known_defects_data_cells.py
+    tests/mcp/tools/test_product_reference_known_hazards.py tests/mcp/tools/test_known_hazards_words_net.py
+    tests/mcp/tools/test_known_defects_round3_siblings.py tests/mcp/tools/test_known_defects_refs_population.py
+    tests/mcp/tools/test_known_defects_in_product_reference.py tests/mcp/tools/test_known_defects_multi_ref.py
+    tests/mcp/tools/test_known_defects_in_get_symbol.py tests/indexing/test_known_defects_data_remaining.py
+    tests/indexing/test_known_defects_sibling_refs_round3.py tests/indexing/test_known_defects_data_pdf_slides.py
+    tests/indexing/test_known_defects_data_cells_typescript_013.py tests/mcp/tools/test_serious_defect_disclosures.py
+    tests/mcp/tools/test_install_recipes_build.py tests/indexing/test_known_defects_data_3d.py
+    tests/mcp/tools/test_product_reference_residual_truth.py tests/mcp/tools/test_known_defects_words_python_documentbuilder.py
+    tests/indexing/test_known_defects_data_wave_b.py tests/indexing/test_known_defects_data_pdf_net_ocsp.py
+    tests/mcp/tools/test_known_defects_alias_aware.py tests/indexing/test_known_defects_data_cells_round2_gaps.py
+    tests/mcp/tools/test_known_defects_in_find_examples.py tests/mcp/tools/test_known_defects_in_search_symbols.py
+    tests/mcp/tools/test_known_defects_in_freshness.py tests/mcp/tools/test_index_lag_disclosures.py
+    tests/deploy/test_review4_ledger.py tests/mcp/tools/test_known_hazards_round2_disclosures.py
+    tests/mcp/tools/test_content_limit_disclosures.py -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 1800
+  junitxml: true
+  proves:
+  - REQ-G3-018
+min_tests: 350
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; patch = subprocess.run([''git'', ''diff'', ''HEAD'',
+    ''--'', ''src/foss_mcp/indexing/known_defects.py'', ''tests/indexing/test_known_defects.py''],
+    capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit does not
+    touch known_defects.py or its test file - the fix is missing''; subprocess.run([''git'', ''apply'',
+    ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverses the cache fix and its proving test; the new cache-behavior test must then
+    fail (no cache exists to prove), confirming the check actually exercises the fix rather than
+    passing vacuously.
+evidence:
+- evidence/build/G3/TC-921/receipt.json
+closeout:
+- load_known_defects parses each registry file at most once per (path, mtime, size); every
+  existing known-defects test still passes with identical answers; a new test proves the cache
+  hits and correctly invalidates on a real file change.
+recovery: Re-run from a clean tree.

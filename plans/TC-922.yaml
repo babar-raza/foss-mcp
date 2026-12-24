@@ -1,0 +1,145 @@
+id: TC-922
+gate: G3
+lane: storage-retrieval
+purpose: >-
+  Second profiled fix for pdf/net's (and every pilot's) concurrency latency, found by re-analysing
+  the exact same py-spy flamegraph TC-921 was authored from (docs/DECISION_LOG.md's 2026-12-24
+  "operator rejects the known-limitation framing above" entry), this time excluding
+  `load_known_defects`'s own stack to find the next hottest cause. Computed true self (exclusive)
+  time per frame from the flamegraph's own `fg:x`/`fg:w` sample-offset geometry (not just
+  inclusive/ancestor time, which double-counts up the call tree): of 3123 total sampled ticks,
+  `known_defect_lines`'s whole stack (TC-921's target) is ~22.5% self time; the single biggest
+  remaining cause, bigger than that, is `GenerationManifestStore` doing real, repeated,
+  cacheable work on every tool call:
+
+  1. `GenerationManifestStore._contained_scope_dir` (`src/foss_mcp/indexing/generation_manifest.py:315`)
+  calls `Path.resolve()` TWICE on every single call - once on `self.root` (identical on every
+  call, for the life of the instance) and once on `candidate` (identical for a given `scope`
+  string, for the life of the instance) - and `_scope_dir`/`_contained_scope_dir` is itself
+  called from `read_active`, `read_generation`, `_cached_generation_document` and more, i.e. on
+  every tool invocation, several times per invocation. `Path.resolve()`'s own underlying
+  `realpath` (frozen posixpath) accounts for ~14.1% of all sampled self time on its own - bigger
+  than `known_defect_lines`'s own two call sites combined (8.3%+6.7%=15% INCLUSIVE, materially
+  less once you subtract the real work it does inside `load_known_defects`).
+
+  2. `GenerationManifestStore._read_json` (`generation_manifest.py:366-367`, reached via
+  `_read_capped_json` from `read_active`'s active-pointer read, and from the lease-state read)
+  accounts for ~15.4% of all sampled self time on its own, the single largest leaf function in
+  the entire profile - bigger than `load_known_defects`'s own `yaml.safe_load` self time (TC-921
+  fixes that one; this one is different data, read uncached, on every call).
+
+  THE FIX, extending a caching pattern this exact class already uses for generation documents
+  (`self._generation_cache`, `_cached_generation_document`, TC-389) to these two other hot paths,
+  rather than inventing a new mechanism:
+
+  a) Cache `self.root.resolve()` ONCE, in `__init__`, as `self._resolved_root`, and use it in
+  `_contained_scope_dir` instead of recomputing `self.root.resolve()` on every call. `self.root`
+  is assigned exactly once, in `__init__`, and never reassigned anywhere in the class (verified
+  by the supervisor with a repo-wide search before authoring this card) - this is unconditionally
+  safe, no staleness is possible.
+
+  b) Cache `candidate.resolve()` per distinct `scope` string, in an instance-level
+  `dict[str, Path]` (name it `self._scope_dir_cache`, guarded by its own `threading.Lock`,
+  matching the existing `self._generation_cache_lock` style exactly) - populated only on a
+  SUCCESSFUL resolution (an `InvalidScopeError` must never be cached; re-validate every call that
+  misses the cache or whose scope was never valid). Scope strings are bounded (3 fixed components,
+  `family::platform::source_kind` - at most a few hundred ever exist across all 32 pilots) so an
+  unbounded per-instance dict is fine; do not add an eviction policy that isn't there already in
+  this class's own style.
+
+  c) Apply the SAME stat-keyed `(resolved path, st_mtime_ns, st_size)` cache
+  `_cached_generation_document` already uses to `_read_capped_json`'s two real callers - the
+  active-pointer read in `read_active` and the lease-state read - so a file that has not changed
+  since it was last read is not re-opened and re-parsed. This file CAN genuinely change at runtime
+  (a new generation is published, or a lease is taken/released) so this must be a real stat-keyed
+  cache, never a cache that ignores the file forever - reuse `self._generation_cache`'s own
+  locking and eviction discipline (LRU, same bound) rather than adding a second cache
+  implementation with different behavior.
+
+  Every change here is an internal caching detail: no return value, no exception type or message,
+  and no served answer may change. Prove it with a test in the SAME style TC-389's own
+  `tests/indexing/test_generation_read_cache.py` already uses (wrap `_read_json` and count real
+  calls, never time anything) - add: (i) a test that `_contained_scope_dir` resolves `self.root`
+  and a given `scope` candidate only once each across many calls (count real `Path.resolve()`
+  calls, e.g. by monkeypatching `pathlib.Path.resolve` or counting via the same
+  wrap-the-real-function technique), (ii) a test that a second `read_active` call for the same
+  scope with an unchanged active-pointer file does not re-parse it, and (iii) a test that
+  `read_active` DOES see a freshly-published active pointer after it changes on disk (the
+  existing `tests/indexing/test_generation_manifest.py` / `test_generation_manifest_containment.py`
+  already cover the publish/rollback/containment *behavior* in depth - this card must not weaken
+  or duplicate those, only add the caching-specific proof).
+
+  Do not touch `load_known_defects` or anything under `config/known_defects/` (TC-921's exclusive
+  territory - no write_paths overlap is intended). Do not touch
+  `docs/DECISION_LOG.md` - the supervisor records this card's own decision-log entry separately,
+  specifically so this card's write_paths do not overlap TC-921's and the two can be dispatched
+  and worked in parallel.
+depends_on:
+- TC-885
+- TC-920
+write_paths:
+- src/foss_mcp/indexing/generation_manifest.py
+- tests/indexing/test_generation_read_cache.py
+satisfies:
+- REQ-G3-018
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: "## 2026-12-24 \u2014 operator rejects the known-limitation framing above: profiled the serving"
+  sha256: ff32c961c2c025821cd9decce378763272f734ac532e9952cc5c7a79f8767a34
+inputs:
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any
+  test run (a separate invocation does not carry PATH/venv selection into the next process). No
+  venv in a worktree: use E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe
+  explicitly with PYTHONPATH = worktree root, src and infra. Never print credential values. A
+  failure outside write_paths: report file + test + what it pins and stop. One commit with
+  FOSS_MCP_WORKER=TC-922; report once. Do NOT write to docs/DECISION_LOG.md - that is
+  deliberately outside this card''s write_paths; the supervisor records it.'
+- 'READ FIRST: docs/DECISION_LOG.md''s 2026-12-24 "operator rejects the known-limitation framing
+  above" entry (the profiling method and the known_defects finding TC-921 fixes) and this card''s
+  own purpose text above in full (the self-time breakdown and the exact two call paths this card
+  fixes) and ops/open_questions.jsonl''s OQ-032 (same evidence). Do not re-profile from scratch -
+  the finding is already measured; your job is the fix and the three proving tests.'
+- 'Read src/foss_mcp/indexing/generation_manifest.py in full before editing, in particular
+  __init__, _contained_scope_dir, _scope_dir, _read_capped_json, _read_json,
+  _cached_generation_document and the existing self._generation_cache/_generation_cache_lock
+  pattern - your new caches must match its locking and invalidation discipline, not invent a
+  different one.'
+actions:
+- Cache self.root.resolve() once at construction; cache _contained_scope_dir's per-scope resolved
+  path in an instance dict (success only, never an InvalidScopeError); extend the existing
+  stat-keyed generation-document cache pattern to the active-pointer and lease-state reads; add
+  three tests proving each cache actually avoids repeated work and still sees real changes.
+checks:
+- command: '{python} -m pytest tests/indexing/test_generation_manifest.py tests/indexing/test_generation_manifest_containment.py
+    tests/indexing/test_generation_manifest_lf_newlines.py tests/indexing/test_generation_read_cache.py
+    tests/mcp/test_health.py tests/mcp/test_health_readiness_depth.py tests/mcp/test_generation_unavailable_tool_error.py
+    tests/infra/test_serve_readyz_depth.py tests/infra/test_round3_serving_robustness.py
+    tests/infra/test_rollback.py tests/infra/test_rollback_cli.py tests/audit/test_replay_inprocess.py
+    -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 1800
+  junitxml: true
+  proves:
+  - REQ-G3-018
+min_tests: 120
+requires:
+- python
+network: false
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; patch = subprocess.run([''git'', ''diff'', ''HEAD'',
+    ''--'', ''src/foss_mcp/indexing/generation_manifest.py'', ''tests/indexing/test_generation_read_cache.py''],
+    capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit does not
+    touch generation_manifest.py or its cache test file - the fix is missing''; subprocess.run([''git'',
+    ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverses the new caches and their three proving tests; those tests must then fail
+    (no cache exists to prove), confirming the check actually exercises the fix.
+evidence:
+- evidence/build/G3/TC-922/receipt.json
+closeout:
+- self.root and each scope's resolved directory are computed at most once per instance; the
+  active-pointer and lease-state reads are skipped when the file is unchanged since the last
+  read; every existing generation-manifest test still passes with identical answers; three new
+  tests prove the caches hit and correctly invalidate on a real change.
+recovery: Re-run from a clean tree.

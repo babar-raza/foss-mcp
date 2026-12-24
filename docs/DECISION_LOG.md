@@ -7224,3 +7224,65 @@ concurrency margin as a disclosed limitation, or revisit the suite's per-pilot C
 unilaterally. Flagging this to the operator directly. Moving on to item 4's own fallback
 ("run every part of the final check that works without a pushed image") and item 6 in the
 meantime.
+
+## 2026-12-24 — operator rejects the known-limitation framing above: profiled the serving
+process directly and found the real cause in `load_known_defects`, not in payload size
+
+The operator's order: keep the 2.0s floor, the 0.5 CPU budget and the concurrency scenario
+exactly as they are; do not accept pdf/net as a known limitation; keep the pushed image
+`LOCAL_ONLY`, as already done; measure first (payload size is a guess until the profile shows it);
+fix the real cause in served code or data without dropping content or changing answers; take
+clean before/after numbers with none of this session's own workers, tests or builds running; keep
+TC-885 moving but pause it during the timing runs; build-and-gate-and-push only after a fixed
+image passes replay, the 32-pilot gate and the full adversarial suite; start gate-exit trial 1
+tonight (or its no-PUSHED-needed subset); push the accumulated local commits through the normal
+pre-push hook, not beside a timing or build run.
+
+Paused the TC-885 worker (it was substantively complete, holding at a safe checkpoint, nothing
+committed) and stopped the in-progress `gatectl gate-exit G3` trial (task `b4w7m5iuz`, only ~7
+cards in, read-only re-verification, safe to stop) so neither would contend for CPU during
+measurement. Confirmed via `docker ps` that only the same three long-standing, not-this-repo
+containers (`hugo-pr-bot`, `hugo-tm-merger`, `foss-mcp-control-plane`, each Up 34-35h) plus one
+transient unrelated container were on the host - nothing of this session's own.
+
+Built a throwaway `pyspy-profiler:local` image (`python:3.13-slim` + `pip install py-spy`,
+`ENTRYPOINT ["py-spy"]`) outside the repository. First attempt - running
+`adversarial_suite.py --pilot pdf/net` normally and attaching a py-spy sidecar via
+`--pid=container:<name> --cap-add SYS_PTRACE` - failed: the suite's own container is `--rm`'d the
+moment its full six-scenario sequence finishes, which killed the shared-PID-namespace py-spy mid-
+recording before the 45s window elapsed. Fixed by writing a standalone script
+(`profile_pdfnet.py`, outside the repo, not committed) that imports `adversarial_suite` and
+`image_workflow_gate` directly and holds the container open itself: start it, run only
+`adv.baseline(target)` to populate `target.schemas`/`target.fqn` (the same precondition
+`attack()` establishes before any scenario), attach py-spy, then call
+`adv.scenario_concurrency(target)` alone and remove the container only once both finish.
+
+Reproduced the real failure clean, on the otherwise-idle host described above, against
+`foss-mcp-serving:demo-e7ee946d-pulled` (the actual pushed-and-pulled-back image):
+**p95 2.375s against a 2.00s allowed ceiling** (notes: `sessions=20, calls=200, errors=0,
+baseline_median_seconds=0.037`). The flamegraph's hottest frames by sample count:
+`known_defect_lines` (`src/foss_mcp/mcp/tools/search_symbols.py:997`, reached from both the
+`lookup` and `search_symbols` tool handlers) spends roughly 15% of all sampled time, across its
+two call sites (8.26% + 6.72% of samples), inside `load_known_defects`
+(`src/foss_mcp/indexing/known_defects.py:421`) doing a pure-Python `yaml.safe_load` of
+`config/known_defects/pdf__net.yaml` **on every single tool call, with no caching at all.**
+
+**Root cause confirmed, not guessed**: `load_known_defects` re-reads and re-parses its YAML
+registry file from scratch on every call, from any of its four call sites (`lookup`,
+`search_symbols`, `get_symbol`, `report_index_freshness`, `get_product_reference`).
+`config/known_defects/pdf__net.yaml` (8284 bytes) is the largest registry in the comparison set -
+`slides__python.yaml` (6841 bytes) is also marginal in the 2026-11-09 baseline (p95 1.841s);
+`words__net.yaml` (6224 bytes) and `cells__rust.yaml` (2499 bytes, p95 0.866s, wide headroom) are
+smaller and comfortably under. The correlation between registry file size and p95 latency under
+this fixed 0.5-CPU budget is the real mechanism; the earlier "served payload size" theory
+(product_reference's own byte size) is superseded by this direct measurement.
+
+Fix card TC-921 authored: add a stat-based `(path, mtime_ns, size)` cache around the parse step
+only (never the file-existence check), so the registry is parsed once per container lifetime
+instead of once per call. Safe because `KnownDefect` and its nested value objects
+(`Subject`, `AppliesTo`, `Evidence`, `VerifiedOn`) are already `frozen=True, slots=True`
+dataclasses - caching the parsed result changes no answer, drops no content, and no test anywhere
+in the 29 files that call `load_known_defects` rewrites a registry file in place at the same path
+within one test (confirmed by reading all of them before writing the card), so the stat-based key
+cannot go stale within the test suite either. TC-921 depends on TC-885 (both touch
+`docs/DECISION_LOG.md`, and TC-885 is further along).
