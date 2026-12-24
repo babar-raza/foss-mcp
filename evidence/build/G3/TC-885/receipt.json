@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "card": "TC-885",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-12-24T07:40:31Z",
+  "base_rev": "583ce50697cff0456211df94e3ef18a48b4486d9",
+  "head_rev": "8ec429e2ba4985e4ca5d388c278298547bf8079b",
+  "card_sha256": "ee3bcf75e3ba66cd48922a2961ffdcf09cc2d4878c151f79d9b95de1be43841f",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "config/known_defects/3d__java.yaml",
+      "docs/DECISION_LOG.md",
+      "docs/RELEASE.md",
+      "docs/REVIEW_LEDGER.md",
+      "docs/ROUND2_REVIEW.md",
+      "tests/audit/probes/ws_j_a.yaml",
+      "tests/conformance/test_pilot_pins.py",
+      "tests/deploy/test_release_known_limitations.py",
+      "tests/deploy/test_round2_closure.py",
+      "tests/deploy/test_verified_examples_coverage.py",
+      "tests/fixtures/conformance/baseline_example_integrity.json",
+      "tests/fixtures/example_floors.json"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/deploy tests/conformance tests/indexing/test_known_defects_completeness.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 507.271,
+          "stdout_sha256": "0e85f54dc251dd1b19e28952618f4d58ab5089eb23181fbd00993f22f409d648",
+          "tests": 4098,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/deploy tests/conformance tests/indexing/test_known_defects_completeness.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 475.649,
+          "stdout_sha256": "0e85f54dc251dd1b19e28952618f4d58ab5089eb23181fbd00993f22f409d648",
+          "tests": 4098,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import pathlib; p = pathlib.Path('docs/ROUND2_REVIEW.md'); s = p.read_text(encoding='utf-8'); old = '| RD2-001 |'; assert s.count(old) == 1, 'row marker not found exactly once'; idx = s.index(old); end = s.index(chr(10), idx); line = s[idx:end]; parts = line.rsplit('|', 2); assert len(parts) == 3; p.write_text(s[:idx] + parts[0] + '| OPEN |' + parts[2] + s[end:], encoding='utf-8', newline='')\"\n",
+    "patch_sha256": "e72a5a6b35bef37b837bca421388ff2c3805d5e0d4bd07688825d375f2607e69",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M docs/ROUND2_REVIEW.md",
+      "?? .junit-0.xml"
+    ],
+    "accepted_via_prior_receipt": false
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
