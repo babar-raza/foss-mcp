@@ -139,8 +139,8 @@ requires:
 - python
 network: false
 negative_control:
-  mutate: 'python -X utf8 -c "import subprocess; patch = subprocess.run([''git'', ''diff'', ''HEAD'',
-    ''--'', ''src/foss_mcp/indexing/generation_manifest.py'', ''tests/indexing/test_generation_read_cache.py''],
+  mutate: 'python -X utf8 -c "import subprocess; patch = subprocess.run([''git'', ''diff'', ''c7fd2e2a8b7d'',
+    ''HEAD'', ''--'', ''src/foss_mcp/indexing/generation_manifest.py'', ''tests/indexing/test_generation_read_cache.py''],
     capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit does not
     touch generation_manifest.py or its cache test file - the fix is missing''; subprocess.run([''git'',
     ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"

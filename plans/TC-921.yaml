@@ -124,8 +124,8 @@ requires:
 - python
 network: true
 negative_control:
-  mutate: 'python -X utf8 -c "import subprocess; patch = subprocess.run([''git'', ''diff'', ''HEAD'',
-    ''--'', ''src/foss_mcp/indexing/known_defects.py'', ''tests/indexing/test_known_defects.py''],
+  mutate: 'python -X utf8 -c "import subprocess; patch = subprocess.run([''git'', ''diff'', ''27e2b43488c8e3d3f88f82a4faac173a4763978c'',
+    ''HEAD'', ''--'', ''src/foss_mcp/indexing/known_defects.py'', ''tests/indexing/test_known_defects.py''],
     capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit does not
     touch known_defects.py or its test file - the fix is missing''; subprocess.run([''git'', ''apply'',
     ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
