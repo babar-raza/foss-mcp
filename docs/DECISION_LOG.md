@@ -7170,3 +7170,57 @@ TC-909.yaml's own `inputs`, not silently) and the second by adding TC-914..TC-91
 TC-885's depends_on - they are genuinely already-accepted, ordered-before cards, the same pattern
 already used for TC-919/TC-920's own authoring earlier tonight. `docs/ROUND2_REVIEW.md`'s "Rows
 left open, with reason" table instruction for RD2-039 and RD2-266 is added to TC-885's `inputs`.
+
+## 2026-12-24 — item 3: first image pushed and the registry copy independently verified byte-for-
+byte, but the adversarial suite's pdf/net concurrency check is a real, pre-existing marginal
+characteristic, not a regression; PUSHED status withheld pending an operator call
+
+Checked the registry login without reading any credential: `~/.docker/config.json` carries an
+`auths` entry for `docker.registry.svc.k8s.dynabic.com` (via the `desktop` credential store, no
+secret value read or printed), and a real `docker pull` of the already-known tag
+`foss-mcp-serving:demo-ce89954` returned the exact digest OWNER-13 already recorded
+(`sha256:af4186d9d2697e968a1fe854def2e33c0e867f5eb90f86130a929d51f04a67bb`). Login works; never
+ran `docker login` myself.
+
+Followed docs/RELEASE.md's runbook: `gatectl release-record --image foss-mcp-serving:demo-e7ee946d
+--gate-report <image_workflow_gate's summary.json>` recorded it LOCAL_ONLY (gate PASS 32/32).
+`scripts/release/push_image.py --registry docker.registry.svc.k8s.dynabic.com/dev-context-mcp
+--record` tagged and pushed; digest `sha256:1d6f1e710d4486e6b37dcd75e363b65904b03a8c61d3d40ff4187549d544def7`,
+equal to the local image id (containerd image store, as RELEASE.md's own note predicts). Removed
+every local tag (`docker rmi`) before verifying, so the pull-back could not reuse local layers.
+Ran `scripts/release/verify_pushed_image.py`: `pull`, `inspect`, `manifest`, `image_id` and
+`revision` all **PASS** (digest, image id and the `e7ee946d4a9a...` revision label all match the
+record exactly), and the 32-pilot `image_workflow_gate` **PASS 32/32** against the pulled-by-
+digest copy too. Only `adversarial` **FAILED**, so `verify_pushed_image.py`'s own overall verdict
+is `FAILED (ADVERSARIAL_FAILED)`.
+
+Investigated rather than forced past it, since AGENTS.md forbids ever cutting the attack-test gate.
+Re-ran the adversarial suite's default three pilots twice more as ambient host load genuinely
+dropped (one unrelated container, `repo-presenter-toolchains`, exited between runs): pdf/net
+failed concurrency a sixth time in a row (p95 2.05s, then 2.34s - both barely over the suite's
+2.0s floor, confirming the earlier runs' 2.94-3.89s were not a one-off), while slides/python
+passed cleanly both of these last two times and cells/rust passed every single time, six for six.
+Checked the "did tonight's cards grow pdf/net's payload" hypothesis directly rather than guess:
+`git show 4b20953e^:infra/demo-manifests/product_reference_pdf_net.json` (the commit immediately
+before TC-918's fix) is 116194 bytes; the file committed today is 116523 bytes - a 0.3% change,
+not a meaningful regression. pdf/net's product_reference has simply always been about 2.5x
+cells/rust's (116KB vs 47KB) and 1.4x slides/python's (116KB vs 83KB); the 2026-11-09 baseline
+already recorded pdf/net at p95 1.978s - 0.022s under the very same 2.0s floor it fails now -
+while cells/rust had 1.1s of headroom at 0.866s. **Corrected conclusion**, superseding the
+"probably host noise, re-measure later" provisional read in OQ-032's original entry: this is a
+real, pre-existing, payload-size-driven characteristic of pdf/net under the suite's fixed
+0.5-CPU/2.0s concurrency budget. It was already running with almost no margin before any of
+tonight's cards; today's specific ambient host conditions (three long-lived containers unrelated
+to this repository, not mine to stop) are what tips an always-marginal pilot over a floor it
+nearly failed seven weeks ago too.
+
+Per AGENTS.md ("never cut... the attack tests" and "never weaken a check to make it pass"):
+`gatectl release-record --push-result` was **NOT** run, so the image stays recorded `LOCAL_ONLY`,
+not `PUSHED`, even though the bytes are genuinely in the registry and every other pull-back check
+passed. OQ-032 updated with the full six-run record and this conclusion, left OPEN (not
+resolved as either "fine" or "a defect"), since the actual next step - accept pdf/net's
+concurrency margin as a disclosed limitation, or revisit the suite's per-pilot CPU/latency budget
+- is a policy/threshold call, not a code defect this session introduced, and not mine to make
+unilaterally. Flagging this to the operator directly. Moving on to item 4's own fallback
+("run every part of the final check that works without a pushed image") and item 6 in the
+meantime.
