@@ -231,18 +231,89 @@ def test_a_corrupt_file_still_raises_and_is_not_cached(store: GenerationManifest
     assert len(store._generation_cache) == 0
 
 
-def test_read_active_stays_uncached(store: GenerationManifestStore, monkeypatch: pytest.MonkeyPatch) -> None:
+# ---------------------------------------------------------------------
+# TC-922: _contained_scope_dir resolves self.root and each scope candidate at most once;
+# read_active and current_fencing_token share the same stat-keyed cache as a generation
+# document, so an unchanged pointer/lease file is not re-read, but a real change on disk IS
+# seen on the next call. Proved the same way as every other test in this file: wrap the real
+# function and count calls, never time anything.
+# ---------------------------------------------------------------------
+
+
+@pytest.fixture
+def pointer_reads(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Names of every active-pointer or lease-state file ``_read_json`` actually parsed."""
+    seen: list[str] = []
+    original = GenerationManifestStore._read_json
+
+    def counting(path: Path, max_bytes: int | None = None) -> dict[str, Any] | None:
+        if path.name in ("active_pointer.json", "lease_state.json") and path.exists():
+            seen.append(path.name)
+        return original(path, max_bytes)
+
+    monkeypatch.setattr(GenerationManifestStore, "_read_json", staticmethod(counting))
+    return seen
+
+
+def test_contained_scope_dir_resolves_root_and_a_scope_candidate_only_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``Path.resolve()`` - the realpath syscall profiled as the single biggest self-time leaf in
+    the serving flamegraph - is called exactly once for ``self.root`` (at construction) and
+    exactly once more for a given ``scope`` candidate (on its first lookup), never again no matter
+    how many more times that scope is looked up."""
+    resolved: list[Path] = []
+    original_resolve = Path.resolve
+
+    def counting_resolve(self: Path, *args: Any, **kwargs: Any) -> Path:
+        resolved.append(Path(self))
+        return original_resolve(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "resolve", counting_resolve)
+
+    store = GenerationManifestStore(tmp_path / "manifests")
+    assert len(resolved) == 1  # self.root.resolve(), cached once in __init__
+
+    for _ in range(25):
+        store._contained_scope_dir(SCOPE)
+    assert len(resolved) == 2  # exactly one more resolve(), for this scope's candidate
+
+    for _ in range(25):
+        store._contained_scope_dir(SCOPE)
+    assert len(resolved) == 2  # still no further resolve() calls for the same scope
+
+    # a second, distinct scope earns exactly one resolve() of its own, and no more.
+    for _ in range(25):
+        store._contained_scope_dir("cells::python::self_extracted")
+    assert len(resolved) == 3
+
+
+def test_a_second_read_active_for_an_unchanged_pointer_does_not_reparse_it(
+    store: GenerationManifestStore, pointer_reads: list[str]
+) -> None:
     manifest = _manifest("v1")
     lease = store.acquire_lease(SCOPE, "w", manifest.generation_id)
     publish(store, SCOPE, None, manifest, lease)
-    calls: list[str] = []
-    original = GenerationManifestStore._read_json
+    pointer_reads.clear()
 
-    def counting(path: Path) -> dict[str, Any] | None:
-        calls.append(path.name)
-        return original(path)
+    first = store.read_active(SCOPE)
+    second = store.read_active(SCOPE)
 
-    monkeypatch.setattr(GenerationManifestStore, "_read_json", staticmethod(counting))
-    store.read_active(SCOPE)
-    store.read_active(SCOPE)
-    assert calls.count("active_pointer.json") == 2
+    assert first == second == manifest.generation_id
+    assert pointer_reads.count("active_pointer.json") == 1
+
+
+def test_read_active_sees_a_freshly_published_pointer_after_it_changes_on_disk(
+    store: GenerationManifestStore, pointer_reads: list[str]
+) -> None:
+    one, two = _manifest("v1", "one"), _manifest("v2", "two")
+    lease = store.acquire_lease(SCOPE, "w", one.generation_id)
+    publish(store, SCOPE, None, one, lease)
+    assert store.read_active(SCOPE) == one.generation_id
+
+    lease = store.acquire_lease(SCOPE, "w", two.generation_id)
+    publish(store, SCOPE, one.generation_id, two, lease)
+    pointer_reads.clear()
+
+    assert store.read_active(SCOPE) == two.generation_id
+    assert pointer_reads.count("active_pointer.json") == 1  # a real re-read, not a stale hit

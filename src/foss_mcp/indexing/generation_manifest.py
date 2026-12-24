@@ -93,7 +93,8 @@ _TMP_FILE_PREFIX = ".tmp-"
 # is found in the first bytes without parsing a payload that can be hundreds of megabytes.
 _GENERATION_HEAD_BYTES = 2048
 _GENERATION_ID_IN_HEAD = re.compile(r'"generation_id":\s*("(?:[^"\\]|\\.)*")')
-# At most this many parsed generation documents are held in process, per store instance.
+# At most this many parsed JSON documents - generations, plus (TC-922) the active pointer and
+# lease state - are held in process, per store instance, in the one shared stat-keyed cache.
 _GENERATION_CACHE_MAX_ENTRIES = 8
 
 
@@ -306,7 +307,22 @@ class GenerationManifestStore:
         self.root.mkdir(parents=True, exist_ok=True)
         self.lock_timeout = lock_timeout
         self.lock_stale_seconds = lock_stale_seconds
-        # (resolved path, st_mtime_ns, st_size) -> parsed generation document, least recently used first.
+        # TC-922: self.root is assigned exactly once, right here, and never reassigned anywhere
+        # else in this class - so resolving it once, now, and reusing that forever is safe. This
+        # removes a `Path.resolve()` syscall (profiled as the single biggest self-time leaf in the
+        # whole serving flamegraph) from every one of _contained_scope_dir's many calls per request.
+        self._resolved_root = self.root.resolve()
+        # scope string -> its already-validated, resolved directory (TC-922). Bounded: scope
+        # strings are "family::platform::source_kind", at most a few hundred ever exist across
+        # every pilot, so no eviction policy is needed - matching this class's own judgement about
+        # what does and does not need one. Populated on success only; an InvalidScopeError is
+        # never cached, so an invalid scope is re-validated, and can never "become" valid, on every call.
+        self._scope_dir_cache: dict[str, Path] = {}
+        self._scope_dir_cache_lock = threading.Lock()
+        # (resolved path, st_mtime_ns, st_size) -> parsed JSON document, least recently used first.
+        # Shared by every cached reader in this class: a generation document (TC-389), the active
+        # pointer, and the lease state (TC-922) - one cache, one lock, one eviction policy, never
+        # two different implementations of the same idea.
         self._generation_cache: OrderedDict[tuple[str, int, int], dict[str, Any]] = OrderedDict()
         self._generation_cache_lock = threading.Lock()
 
@@ -316,7 +332,12 @@ class GenerationManifestStore:
         """Map ``scope`` to its directory under the store root. This is the ONLY place a
         scope string becomes a path: it never creates anything, accepts only
         ``component::component::component`` with each component a short plain token, and
-        refuses any directory whose resolved location is not inside the resolved root."""
+        refuses any directory whose resolved location is not inside the resolved root.
+
+        TC-922: the expensive part - ``Path.resolve()`` on the candidate - runs at most once per
+        distinct ``scope`` string for the life of this instance; the cheap format validation above
+        still runs on every call, so an invalid scope is always rejected and never "becomes" valid
+        by having once been looked up. Only a successful resolution is ever cached."""
         if not isinstance(scope, str):
             raise InvalidScopeError("invalid scope")
         components = scope.split(_SEP)
@@ -326,10 +347,14 @@ class GenerationManifestStore:
             if _SCOPE_COMPONENT_PATTERN.fullmatch(component) is None or ".." in component:
                 raise InvalidScopeError("invalid scope")
         candidate = self.root / "__".join(components)
-        resolved_root = self.root.resolve()
-        resolved = candidate.resolve()
-        if resolved == resolved_root or not resolved.is_relative_to(resolved_root):
-            raise InvalidScopeError("invalid scope")
+        with self._scope_dir_cache_lock:
+            resolved = self._scope_dir_cache.get(scope)
+        if resolved is None:
+            resolved = candidate.resolve()
+            if resolved == self._resolved_root or not resolved.is_relative_to(self._resolved_root):
+                raise InvalidScopeError("invalid scope")
+            with self._scope_dir_cache_lock:
+                self._scope_dir_cache[scope] = resolved
         return candidate
 
     def _scope_dir(self, scope: str) -> Path:
@@ -371,17 +396,14 @@ class GenerationManifestStore:
             raise GenerationManifestError(f"{path.name} exceeds {max_bytes // 1024} KiB")
         return json.loads(raw.decode("utf-8-sig"))
 
-    @classmethod
-    def _read_capped_json(cls, path: Path) -> dict[str, Any] | None:
+    def _read_capped_json(self, path: Path) -> dict[str, Any] | None:
         """``_read_json`` for the active pointer and the lease state: a file larger than
-        ``POINTER_MAX_BYTES`` is refused from its size, before any byte of it is read."""
-        try:
-            size = path.stat().st_size
-        except FileNotFoundError:
-            return None
-        if size > POINTER_MAX_BYTES:
-            raise GenerationManifestError(f"{path.name} exceeds {POINTER_MAX_BYTES // 1024} KiB")
-        return cls._read_json(path)
+        ``POINTER_MAX_BYTES`` is refused from its size, before any byte of it is read.
+
+        TC-922: cached exactly like ``_cached_generation_document`` - see ``_cached_read_json``,
+        which both share - so a pointer or lease-state file that has not changed since it was
+        last read is not re-opened or re-parsed on every tool call."""
+        return self._cached_read_json(path, max_bytes=POINTER_MAX_BYTES)
 
     @staticmethod
     def _fsync_directory(path: Path) -> None:
@@ -468,10 +490,23 @@ class GenerationManifestStore:
 
     # -- generations: immutable once written ------------------------------
 
-    def _cached_generation_document(self, path: Path) -> dict[str, Any] | None:
-        """The parsed JSON document at ``path`` (``None`` if the file is absent), re-parsed only
-        when the file's identity (resolved path, ``st_mtime_ns``, ``st_size``) changes. A missing
-        file is never cached. Holds at most 8 entries, least recently used evicted."""
+    def _cached_read_json(self, path: Path, *, max_bytes: int | None = None) -> dict[str, Any] | None:
+        """The one stat-keyed cache this class uses for every file whose content can genuinely
+        change at runtime but is expensive to re-open and re-parse on every call: a generation
+        document (TC-389), plus (TC-922) the active pointer and the lease state. Re-parsed only
+        when the file's identity (resolved path, ``st_mtime_ns``, ``st_size``) changes - so a real
+        change (a new generation published, a lease taken or released) is always seen on the next
+        call, never masked forever. A missing file is never cached.
+
+        With ``max_bytes`` given, a cache MISS whose file exceeds that size is refused from its
+        size alone, before ``_read_json`` (and so before any byte is parsed) is ever called -
+        exactly as the uncached ``_read_capped_json`` this replaces always has; an oversized file
+        is never cached either, so it is re-checked, not silently forgotten, on every call. A
+        cache HIT never repeats this check - a file that is already cached already passed it for
+        its own (path, mtime, size) identity.
+
+        Holds at most ``_GENERATION_CACHE_MAX_ENTRIES`` entries in total, across every caller,
+        least recently used evicted."""
         try:
             stat = path.stat()
         except FileNotFoundError:
@@ -482,6 +517,8 @@ class GenerationManifestStore:
             if cached is not None:
                 self._generation_cache.move_to_end(key)
                 return cached
+        if max_bytes is not None and stat.st_size > max_bytes:
+            raise GenerationManifestError(f"{path.name} exceeds {max_bytes // 1024} KiB")
         doc = self._read_json(path)
         if doc is None:
             return None
@@ -491,6 +528,12 @@ class GenerationManifestStore:
             while len(self._generation_cache) > _GENERATION_CACHE_MAX_ENTRIES:
                 self._generation_cache.popitem(last=False)
         return doc
+
+    def _cached_generation_document(self, path: Path) -> dict[str, Any] | None:
+        """The parsed JSON document at ``path`` (``None`` if the file is absent) - see
+        ``_cached_read_json`` for the caching discipline, now shared with the active-pointer and
+        lease-state reads (TC-922). Holds at most 8 entries total, least recently used evicted."""
+        return self._cached_read_json(path)
 
     def write_generation(self, manifest: GenerationManifest) -> Path:
         """Persist ``manifest``. Validates first (nothing invalid is ever
