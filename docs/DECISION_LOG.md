@@ -7050,3 +7050,31 @@ TC-920 authored to fix the three real stale pins and re-verify PDF-JAVA-009's wo
 are test/registry content (product-shaped, per AGENTS.md's "supervisor never writes product code"
 rule) and must go through a worker, not a direct supervisor edit - unlike the governance-only
 fixes (card YAML, state rebuilds) the supervisor has made directly elsewhere this session.
+
+## 2026-12-24 — push 8 lands all 10 pending commits (TC-918, TC-920, the stale-dispatch fix, the
+two DECISION_LOG corrections) on origin/main; TC-909 heavy review already closed, item 5 needs no
+further action
+
+Ran the operator's item 3 exactly as specified: resynced the dedicated `push-main` worktree to
+the local `main` tip (`ffc4529b`, after removing a stale untracked `evidence/build/G3/TC-918/`
+copy that blocked the fast-forward), ran `gatectl validate` there (`OK 842 card(s), state matches
+rebuild, all artifacts valid`), then pushed with the full pre-push hook, no `--no-verify`, no
+force. The hook's own summary line confirmed every stage passed before the push itself ran:
+`lint: success`, `format: success`, `typecheck: success`, `pytest: success`, `gatectl: success`.
+`git push` exited 0 and reported `31fe80bc..ffc4529b main -> main`; `git ls-remote origin main`
+immediately after confirms `origin/main` is at `ffc4529b`, matching the pushed commit exactly.
+This carries TC-917 (already integrated before tonight), TC-918's acceptance, TC-920's fix and
+acceptance, the seven-card stale-open-dispatch bookkeeping fix, and both DECISION_LOG correction
+entries onto the public remote.
+
+Per the operator's item 5 ("After the push ends: TC-909's heavy tests and review"): this is
+already done, from earlier the same night, independently of tonight's six-item order. TC-909
+reached `FAILED_INTERNAL` at its final (attempt 3) commit after an independent supervisor review
+found a real, unauthorized, unbacked known-defects rewrite (see the "TC-909 reaches
+FAILED_INTERNAL" entry above), and that disposition is now also reflected in `ops/status.jsonl`
+(this session's stale-dispatch-bookkeeping fix closed its phantom-open dispatch). No further
+review or test work is pending for TC-909; it stays left out of the first image, as that entry
+already recorded.
+
+Moving on to item 6: preparing whatever the Thursday first-image build needs that does not
+depend on the new embedding key, the GitHub token, or the registry login.
