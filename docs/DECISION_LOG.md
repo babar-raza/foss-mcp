@@ -6884,3 +6884,53 @@ negative control or a write_paths list). `gatectl state --write` now correctly r
 `gatectl validate` passes clean. Per the operator's own standing instruction, this is in-scope,
 recorded, no further loop time spent on it: TC-885 (and anything else waiting on TC-909's final
 status either way) may now proceed.
+
+## 2026-12-24 — second correction: the "cross-test-pollution" finding above was itself wrong; it was a toolchain-activation artifact in the supervisor's own reproduction, not a code defect; TC-918 accepted, TC-919 retired unattempted
+
+The 2026-12-24 entry above ("correction: the Helm-test offline-sweep failure is a real,
+pre-existing cross-test pollution bug...") was itself incorrect, and is now superseded by this
+entry (never rewritten, per this file's own append-only rule).
+
+TC-919 was authored and dispatched (attempt 1) to find and fix that supposed leak. Its worker
+read the card, reproduced the four-file failure once outside toolchain activation (exactly the
+mistake this project's own feedback memory already names: sourcing `scripts/toolchain/
+activate.ps1` in a separate shell invocation from the pytest run it is meant to prepare does
+nothing for the second process - `helm` never reaches its `PATH`), then noticed the failure
+message was the test's own hardcoded `"helm is not on PATH..."` string, not a corrupted value,
+and re-ran everything with activation dot-sourced in the exact same command as pytest. Every
+failure vanished: the four files alone (121 tests) passed clean, and the full ~77-file related
+sweep passed clean both fully serial and in parallel (`-n 2 --dist loadfile`). The worker found
+no code to change, correctly refused to fabricate a `tests/conftest.py` edit for a defect that
+is not there (AGENTS.md rule 5: say so and stop, never force a fix to make a check pass), made
+no commit, and reported this plainly.
+
+The supervisor independently re-ran the same checks before trusting the report (never trust a
+worker's claim unverified, AGENTS.md "Supervisor rules" #3): `helm` is confirmed on `PATH` only
+when `activate.ps1` is dot-sourced in the same PowerShell invocation as the command that needs
+it; a separate invocation reproduces the identical four-file failure, with the literal
+`"helm is not on PATH"` message, every time; the same four files pass clean (121/121) with
+activation done correctly. This matches, and fully explains, this session's own earlier
+(wrongly diagnosed) "decisive reproduction on plain main" - that reproduction ran in an
+environment where toolchain activation had not reached the pytest process, most likely because
+part of it ran through the Bash tool, whose own `source activate.ps1` is already on record
+(`feedback-bash-toolchain-activation-noop.md`) as a no-op for toolchain purposes on this host.
+There was never a cross-test state leak in `test_helm_chart.py`, `test_helm_lifecycle.py`,
+`test_helm_manifest_step.py`, or `test_build_chunks_verification_cache.py`, or anywhere else in
+the related-file set; `tests/conformance/pilot_pins.py`'s `_committed_pins()` cache (the other
+lead TC-919 named) was also checked and is a pure read of committed fixtures with nothing ever
+redirecting it mid-run, so it is cleared too.
+
+Disposition: TC-919 is retired, unattempted, premise false - `plans/TC-919.yaml` is removed; its
+dispatch instruction stays in `ops/instructions.jsonl` as the historical record (never rewritten);
+its worktree and branch are discarded (zero commits existed on either). OQ-031 (opened by the
+first, wrong correction) is resolved: no fix is needed. TC-918 was re-reviewed for real, with
+toolchain activation dot-sourced in the same command as the review (`scope: ok (16 paths)`,
+`clean run 1/2: 150/150`, `falsifier: correct`, `coverage: ok, all related tests pass`,
+`format: ok`) and is now genuinely `ACCEPTED` - the related-offline-tests gate was never actually
+failing against TC-918's own diff; it only ever failed in a supervisor environment that forgot to
+activate the toolchain in the same process as the test run. Worth stating generally for anyone
+re-running this class of check by hand on this host: always dot-source `scripts/toolchain/
+activate.ps1` in the exact same shell command as the build/test/push it is meant to prepare,
+never in a separate invocation, in PowerShell specifically (the Bash tool's own sourcing of it is
+already known to be a no-op here) - a separate invocation silently drops every toolchain PATH
+addition (helm, kubectl, go, java, node, .NET, cargo) the moment that invocation's process exits.
