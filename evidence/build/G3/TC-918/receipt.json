@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "card": "TC-918",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-12-24T01:14:15Z",
+  "base_rev": "c8b1c4b1301c26004bd8d6175ede826b379a26b8",
+  "head_rev": "5006c3bc7ae2d3886cabdcbcd6eb66dbc272925e",
+  "card_sha256": "02dfa8d20946ef47e4e563488341260600c3d36a3041580759e061491aa0fcec",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "docs/DECISION_LOG.md",
+      "docs/ROUND4_REVIEW.md",
+      "infra/demo-manifests/product_reference_cells_net.json",
+      "infra/demo-manifests/product_reference_cells_python.json",
+      "infra/demo-manifests/product_reference_pdf_java.json",
+      "infra/demo-manifests/product_reference_pdf_net.json",
+      "infra/demo-manifests/product_reference_pdf_typescript.json",
+      "infra/demo-manifests/product_reference_tex_python.json",
+      "scripts/refresh/refreshlib/prepare.py",
+      "tests/deploy/test_review4_ledger.py",
+      "tests/fixtures/pilot_pins/cells_net.json",
+      "tests/fixtures/pilot_pins/cells_python.json",
+      "tests/fixtures/pilot_pins/pdf_java.json",
+      "tests/fixtures/pilot_pins/pdf_net.json",
+      "tests/fixtures/pilot_pins/pdf_typescript.json",
+      "tests/fixtures/pilot_pins/tex_python.json"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/deploy/test_review4_ledger.py tests/mcp/tools/test_freshness_registry_recheck_rd4_007.py tests/mcp/tools/test_get_product_reference_compatibility_metadata_rd4_008.py tests/deploy/test_product_reference_sidecars_are_current.py tests/infra/test_fetch_product_reference.py -v -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 114.52,
+          "stdout_sha256": "777e217784de2a00ca36370005e36588e3d5d18cdb3c6c34b71f862c1314eb6b",
+          "tests": 150,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/deploy/test_review4_ledger.py tests/mcp/tools/test_freshness_registry_recheck_rd4_007.py tests/mcp/tools/test_get_product_reference_compatibility_metadata_rd4_008.py tests/deploy/test_product_reference_sidecars_are_current.py tests/infra/test_fetch_product_reference.py -v -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 92.821,
+          "stdout_sha256": "f235de44d6cd4479a43d3733235df3c0834f2728dfde02a7387dcc07d555dbce",
+          "tests": 150,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import subprocess; paths = ['scripts/refresh/refreshlib/prepare.py', 'infra/demo-manifests/product_reference_pdf_java.json', 'infra/demo-manifests/product_reference_cells_net.json', 'infra/demo-manifests/product_reference_cells_python.json', 'infra/demo-manifests/product_reference_pdf_net.json', 'infra/demo-manifests/product_reference_pdf_typescript.json', 'infra/demo-manifests/product_reference_tex_python.json']; patch = subprocess.run(['git', 'diff', '670304c5', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "df5b186fc6c87075ac1f205b16eee43f2b580feb20b9296c6708178f7d08da5c",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M infra/demo-manifests/product_reference_cells_net.json",
+      "M infra/demo-manifests/product_reference_cells_python.json",
+      "M infra/demo-manifests/product_reference_pdf_java.json",
+      "M infra/demo-manifests/product_reference_pdf_net.json",
+      "M infra/demo-manifests/product_reference_pdf_typescript.json",
+      "M infra/demo-manifests/product_reference_tex_python.json",
+      "M scripts/refresh/refreshlib/prepare.py",
+      "?? .junit-0.xml"
+    ],
+    "accepted_via_prior_receipt": false
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
