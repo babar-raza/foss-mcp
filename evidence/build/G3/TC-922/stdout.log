@@ -1,0 +1,119 @@
+
+===== CLEAN RUN 1 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_generation_manifest.py tests/indexing/test_generation_manifest_containment.py tests/indexing/test_generation_manifest_lf_newlines.py tests/indexing/test_generation_read_cache.py tests/mcp/test_health.py tests/mcp/test_health_readiness_depth.py tests/mcp/test_generation_unavailable_tool_error.py tests/infra/test_serve_readyz_depth.py tests/infra/test_round3_serving_robustness.py tests/infra/test_rollback.py tests/infra/test_rollback_cli.py tests/audit/test_replay_inprocess.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-ocgd3fma\.junit-0.xml"
+--- stdout ---
+........................................................................ [ 12%]
+........................................................................ [ 25%]
+........................................................................ [ 37%]
+........................................................................ [ 50%]
+........................................................................ [ 62%]
+........................................................................ [ 75%]
+........................................................................ [ 87%]
+.....................................................................    [100%]
+============================== warnings summary ===============================
+..\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53
+  E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+--- stderr ---
+
+
+===== CLEAN RUN 2 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_generation_manifest.py tests/indexing/test_generation_manifest_containment.py tests/indexing/test_generation_manifest_lf_newlines.py tests/indexing/test_generation_read_cache.py tests/mcp/test_health.py tests/mcp/test_health_readiness_depth.py tests/mcp/test_generation_unavailable_tool_error.py tests/infra/test_serve_readyz_depth.py tests/infra/test_round3_serving_robustness.py tests/infra/test_rollback.py tests/infra/test_rollback_cli.py tests/audit/test_replay_inprocess.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-ocgd3fma\.junit-0.xml"
+--- stdout ---
+........................................................................ [ 12%]
+........................................................................ [ 25%]
+........................................................................ [ 37%]
+........................................................................ [ 50%]
+........................................................................ [ 62%]
+........................................................................ [ 75%]
+........................................................................ [ 87%]
+.....................................................................    [100%]
+============================== warnings summary ===============================
+..\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53
+  E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+--- stderr ---
+
+
+===== NEGATIVE CONTROL (checks MUST now fail) =====
+mutated: M src/foss_mcp/indexing/generation_manifest.py, ?? .junit-0.xml
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_generation_manifest.py tests/indexing/test_generation_manifest_containment.py tests/indexing/test_generation_manifest_lf_newlines.py tests/indexing/test_generation_read_cache.py tests/mcp/test_health.py tests/mcp/test_health_readiness_depth.py tests/mcp/test_generation_unavailable_tool_error.py tests/infra/test_serve_readyz_depth.py tests/infra/test_round3_serving_robustness.py tests/infra/test_rollback.py tests/infra/test_rollback_cli.py tests/audit/test_replay_inprocess.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-ocgd3fma\.junit-0.xml"
+--- stdout ---
+........................................................................ [ 12%]
+...........................................FF........................... [ 25%]
+........................................................................ [ 37%]
+........................................................................ [ 50%]
+........................................................................ [ 62%]
+........................................................................ [ 75%]
+........................................................................ [ 87%]
+.....................................................................    [100%]
+================================== FAILURES ===================================
+___ test_contained_scope_dir_resolves_root_and_a_scope_candidate_only_once ____
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-6390/test_contained_scope_dir_resol0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000204EA8B2430>
+
+    def test_contained_scope_dir_resolves_root_and_a_scope_candidate_only_once(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """``Path.resolve()`` - the realpath syscall profiled as the single biggest self-time leaf in
+        the serving flamegraph - is called exactly once for ``self.root`` (at construction) and
+        exactly once more for a given ``scope`` candidate (on its first lookup), never again no matter
+        how many more times that scope is looked up."""
+        resolved: list[Path] = []
+        original_resolve = Path.resolve
+    
+        def counting_resolve(self: Path, *args: Any, **kwargs: Any) -> Path:
+            resolved.append(Path(self))
+            return original_resolve(self, *args, **kwargs)
+    
+        monkeypatch.setattr(Path, "resolve", counting_resolve)
+    
+        store = GenerationManifestStore(tmp_path / "manifests")
+>       assert len(resolved) == 1  # self.root.resolve(), cached once in __init__
+        ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests\indexing\test_generation_read_cache.py:275: AssertionError
+___ test_a_second_read_active_for_an_unchanged_pointer_does_not_reparse_it ____
+
+store = <foss_mcp.indexing.generation_manifest.GenerationManifestStore object at 0x00000204EA3EE190>
+pointer_reads = ['active_pointer.json', 'active_pointer.json']
+
+    def test_a_second_read_active_for_an_unchanged_pointer_does_not_reparse_it(
+        store: GenerationManifestStore, pointer_reads: list[str]
+    ) -> None:
+        manifest = _manifest("v1")
+        lease = store.acquire_lease(SCOPE, "w", manifest.generation_id)
+        publish(store, SCOPE, None, manifest, lease)
+        pointer_reads.clear()
+    
+        first = store.read_active(SCOPE)
+        second = store.read_active(SCOPE)
+    
+        assert first == second == manifest.generation_id
+>       assert pointer_reads.count("active_pointer.json") == 1
+E       AssertionError: assert 2 == 1
+E        +  where 2 = <built-in method count of list object at 0x00000204EA3429C0>('active_pointer.json')
+E        +    where <built-in method count of list object at 0x00000204EA3429C0> = ['active_pointer.json', 'active_pointer.json'].count
+
+tests\indexing\test_generation_read_cache.py:303: AssertionError
+============================== warnings summary ===============================
+..\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53
+  E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/indexing/test_generation_read_cache.py::test_contained_scope_dir_resolves_root_and_a_scope_candidate_only_once
+FAILED tests/indexing/test_generation_read_cache.py::test_a_second_read_active_for_an_unchanged_pointer_does_not_reparse_it
+
+--- stderr ---
+

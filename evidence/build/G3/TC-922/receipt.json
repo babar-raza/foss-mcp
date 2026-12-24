@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "card": "TC-922",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-12-24T07:24:22Z",
+  "base_rev": "c7fd2e2a8b7d27f7a5d32a0ad025afc608860028",
+  "head_rev": "20370e4bc462d62d8737847acc14dab609b378e1",
+  "card_sha256": "1fed4de0f99cd3b39a0eb54c9afe1c1d3e74af0a86e5466bb60755f863c5ba03",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "src/foss_mcp/indexing/generation_manifest.py",
+      "tests/indexing/test_generation_read_cache.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/indexing/test_generation_manifest.py tests/indexing/test_generation_manifest_containment.py tests/indexing/test_generation_manifest_lf_newlines.py tests/indexing/test_generation_read_cache.py tests/mcp/test_health.py tests/mcp/test_health_readiness_depth.py tests/mcp/test_generation_unavailable_tool_error.py tests/infra/test_serve_readyz_depth.py tests/infra/test_round3_serving_robustness.py tests/infra/test_rollback.py tests/infra/test_rollback_cli.py tests/audit/test_replay_inprocess.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 48.094,
+          "stdout_sha256": "40ac114cb811e910093a14484804d9d0a5bd0661c00e958cb3c6e7d854d4195b",
+          "tests": 573,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/indexing/test_generation_manifest.py tests/indexing/test_generation_manifest_containment.py tests/indexing/test_generation_manifest_lf_newlines.py tests/indexing/test_generation_read_cache.py tests/mcp/test_health.py tests/mcp/test_health_readiness_depth.py tests/mcp/test_generation_unavailable_tool_error.py tests/infra/test_serve_readyz_depth.py tests/infra/test_round3_serving_robustness.py tests/infra/test_rollback.py tests/infra/test_rollback_cli.py tests/audit/test_replay_inprocess.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 50.29,
+          "stdout_sha256": "40ac114cb811e910093a14484804d9d0a5bd0661c00e958cb3c6e7d854d4195b",
+          "tests": 573,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import subprocess; patch = subprocess.run(['git', 'diff', 'c7fd2e2a8b7d', 'HEAD', '--', 'src/foss_mcp/indexing/generation_manifest.py'], capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit does not touch generation_manifest.py - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "d9d6635d74e79cef5c9fe8ff15c69c9f81560041cc7475b17d03ad65ec59df8d",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M src/foss_mcp/indexing/generation_manifest.py",
+      "?? .junit-0.xml"
+    ],
+    "accepted_via_prior_receipt": false
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
