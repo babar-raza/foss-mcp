@@ -1,0 +1,135 @@
+
+===== CLEAN RUN 1 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/audit/test_replay_inprocess.py tests/mcp/tools/test_release_index_baked.py tests/mcp/tools/test_index_lag_disclosures.py tests/mcp/tools/test_known_hazards_round2_disclosures.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-2zr7b2i1\.junit-0.xml"
+--- stdout ---
+........................................................................ [ 19%]
+........................................................................ [ 39%]
+........................................................................ [ 59%]
+........................................................................ [ 78%]
+........................................................................ [ 98%]
+.....                                                                    [100%]
+============================== warnings summary ===============================
+..\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53
+  E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+--- stderr ---
+
+
+===== CLEAN RUN 2 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/audit/test_replay_inprocess.py tests/mcp/tools/test_release_index_baked.py tests/mcp/tools/test_index_lag_disclosures.py tests/mcp/tools/test_known_hazards_round2_disclosures.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-2zr7b2i1\.junit-0.xml"
+--- stdout ---
+........................................................................ [ 19%]
+........................................................................ [ 39%]
+........................................................................ [ 59%]
+........................................................................ [ 78%]
+........................................................................ [ 98%]
+.....                                                                    [100%]
+============================== warnings summary ===============================
+..\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53
+  E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+--- stderr ---
+
+
+===== NEGATIVE CONTROL (checks MUST now fail) =====
+mutated: M config/known_defects/pdf__java.yaml, M tests/audit/probes/ws_g_a.yaml, M tests/mcp/tools/test_index_lag_disclosures.py, M tests/mcp/tools/test_release_index_baked.py, ?? .junit-0.xml
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/audit/test_replay_inprocess.py tests/mcp/tools/test_release_index_baked.py tests/mcp/tools/test_index_lag_disclosures.py tests/mcp/tools/test_known_hazards_round2_disclosures.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-2zr7b2i1\.junit-0.xml"
+--- stdout ---
+........................................................................ [ 19%]
+................F....................................................... [ 39%]
+........................................................................ [ 59%]
+........................................................................ [ 78%]
+........F.........F..................................................... [ 98%]
+.....                                                                    [100%]
+================================== FAILURES ===================================
+____ test_the_reported_problem_still_has_its_recorded_answer[CELLS-PY-001] ____
+
+probe = Probe(id='CELLS-PY-001', row='RD2-083', pilot='cells/python', disposition='FIXED', tool='get_product_reference', args=...es 26.10.0 with Requires-Python >=3.10; the answer does not name that number.', source='ws_g_a.yaml', manual_reason='')
+committed_run = Replay(results=[Result(id='3D-JAVA-002', row='RD2-002', pilot='3d/java', tool='get_symbol', disposition='DISCLOSED', s...t='words/python', tool='find_examples', disposition='FIXED', status='MATCH', failures=(), excerpt='')], unreachable={})
+
+    @pytest.mark.parametrize("probe", RUNNABLE, ids=lambda probe: probe.id)
+    def test_the_reported_problem_still_has_its_recorded_answer(
+        probe: replay.Probe, committed_run: replay.Replay
+    ):
+        result = {r.id: r for r in committed_run.results}[probe.id]
+        allowed = {replay.MATCH, replay.MISMATCH} if probe.disposition == replay.OPEN else {replay.MATCH}
+>       assert result.status in allowed, (
+            f"{probe.id} ({probe.row}, {probe.pilot}, {probe.disposition}) {result.status}: "
+            f"{list(result.failures)}\nserved: {result.excerpt}"
+        )
+E       AssertionError: CELLS-PY-001 (RD2-083, cells/python, FIXED) MISMATCH: ["result_contains: missing '>=3.7'"]
+E         served: {"section": "compatibility", "text": ">=3.10", "untrusted_upstream_content": false, "notice": "The manifest declares package version 26.7.0. The package registry serves version 26.10.0 while the manifest at the indexed commit declares 26.7.0, so the requirements, supported file formats and limitations of the installed package can differ from what this index describes. (registry checked 2026-12-23T20:05:38Z) This is the published package's own metadata, re-fetched live from its registry at version 26.10.0 - not transcribed from the packaging manifest at the indexed commit 4f6768a7b349a1309644f4
+E       assert 'MISMATCH' in {'MATCH'}
+E        +  where 'MISMATCH' = Result(id='CELLS-PY-001', row='RD2-083', pilot='cells/python', tool='get_product_reference', disposition='FIXED', stat...egistry at version 26.10.0 - not transcribed from the packaging manifest at the indexed commit 4f6768a7b349a1309644f4').status
+
+tests\audit\test_replay_inprocess.py:59: AssertionError
+_ test_freshness_of_cells_python_and_pdf_net_without_a_commit_is_stale_by_version[pdf-net-v26.10.0-26.9.0] _
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-5692/test_freshness_of_cells_python1')
+family = 'pdf', platform = 'net', tag = 'v26.10.0', indexed_version = '26.9.0'
+
+    @pytest.mark.parametrize(
+        ("family", "platform", "tag", "indexed_version"),
+        [("cells", "python", "V26.10.0", "26.7.0"), ("pdf", "net", "v26.10.0", "26.9.0")],
+    )
+    def test_freshness_of_cells_python_and_pdf_net_without_a_commit_is_stale_by_version(
+        tmp_path: Path, family: str, platform: str, tag: str, indexed_version: str
+    ) -> None:
+        report = _freshness(_store(tmp_path, family, platform), family, platform)
+    
+        assert report.freshness_state == "stale"
+        if (family, platform) == ("pdf", "net"):
+            # G3/TC-784: pdf/net's committed sidecar now carries a resolved git-ancestry drift block
+            # (added by a later, already-accepted re-ingest this session: a real release 3 commits
+            # ahead of the indexed commit), so report_index_freshness's fallback chain
+            # short-circuits to the git_ancestry basis - more informative - before ever reaching the
+            # weaker latest_release_version fallback this case originally pinned. Re-pinned here to
+            # the real, current values this card's own reproduction observed. The cells/python case
+            # below is untouched: its own drift record still carries "error": "RateLimited" rather
+            # than a resolved status, so it still falls through to the original latest_release_version
+            # fallback exactly as pinned.
+            assert report.freshness_basis == "git_ancestry"
+            assert report.latest_release_tag == "v26.11.0"
+            assert report.latest_release_in_index is False
+>           assert report.reason == (
+                "The latest release v26.11.0 (version 26.11.0) is 3 commits ahead of the indexed "
+                "commit b71728776514: the published package can have types and members this index "
+                "does not describe. No current_source_commit was given."
+            )
+E           AssertionError: assert 'The latest r...it was given.' == 'The latest r...it was given.'
+E             
+E             - The latest release v26.11.0 (version 26.11.0) is 3 commits ahead of the indexed commit b71728776514: the published package can have types and members this index does not describe. No current_source_commit was given.
+E             + The latest release tag v26.11.0 (version 26.11.0) is 3 commits ahead of the indexed commit b71728776514: the release tagged v26.11.0 can have types and members this index does not describe. The package registry serves version 26.12.0, which has no release tag and cannot be compared to the indexed commit. No current_source_commit was given.
+
+tests\mcp\tools\test_release_index_baked.py:167: AssertionError
+___ test_pdf_java_says_which_version_the_stale_registry_check_still_reports ___
+
+    def test_pdf_java_says_which_version_the_stale_registry_check_still_reports() -> None:
+        entry = _entry("pdf/java", "PDF-JAVA-009")
+        install, freshness = _ask(
+            "pdf/java", [("get_product_reference", {"section": "install"}), ("report_index_freshness", {})]
+        )
+        # The answers the entry qualifies really do say 26.9.0; if a sidecar refresh changes that, re-verify the entry.
+>       assert "Maven Central serves version 26.9.0." in install["text"]
+E       AssertionError: assert 'Maven Central serves version 26.9.0.' in 'org.aspose:aspose-pdf-foss:26.12.0\nMaven Central serves version 26.12.0. This was checked at 2026-12-23T20:04:08Z. The pom at the indexed commit declares 26.9.0, which is not the served version.'
+
+tests\mcp\tools\test_index_lag_disclosures.py:95: AssertionError
+============================== warnings summary ===============================
+..\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53
+  E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/audit/test_replay_inprocess.py::test_the_reported_problem_still_has_its_recorded_answer[CELLS-PY-001]
+FAILED tests/mcp/tools/test_release_index_baked.py::test_freshness_of_cells_python_and_pdf_net_without_a_commit_is_stale_by_version[pdf-net-v26.10.0-26.9.0]
+FAILED tests/mcp/tools/test_index_lag_disclosures.py::test_pdf_java_says_which_version_the_stale_registry_check_still_reports
+
+--- stderr ---
+

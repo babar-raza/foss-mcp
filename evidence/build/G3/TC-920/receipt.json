@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "card": "TC-920",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-12-24T02:17:55Z",
+  "base_rev": "2d6128ffe525367f3e5511cac15412e0bbcfbcbc",
+  "head_rev": "7b57f6142a1f4b43dfcf71054352c0a0eb79115d",
+  "card_sha256": "7bf6c54b41c434f490dcda57abe07f0177bda0a5a6ad8766742fdf310447cd9f",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "config/known_defects/pdf__java.yaml",
+      "tests/audit/probes/ws_g_a.yaml",
+      "tests/mcp/tools/test_index_lag_disclosures.py",
+      "tests/mcp/tools/test_release_index_baked.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/audit/test_replay_inprocess.py tests/mcp/tools/test_release_index_baked.py tests/mcp/tools/test_index_lag_disclosures.py tests/mcp/tools/test_known_hazards_round2_disclosures.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 25.562,
+          "stdout_sha256": "66084220b14327b2c2afcfea777e171f15e449600362cd65065562f8c6acc9a4",
+          "tests": 365,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/audit/test_replay_inprocess.py tests/mcp/tools/test_release_index_baked.py tests/mcp/tools/test_index_lag_disclosures.py tests/mcp/tools/test_known_hazards_round2_disclosures.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 22.255,
+          "stdout_sha256": "66084220b14327b2c2afcfea777e171f15e449600362cd65065562f8c6acc9a4",
+          "tests": 365,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import subprocess; paths = ['tests/audit/probes/ws_g_a.yaml', 'tests/mcp/tools/test_release_index_baked.py', 'tests/mcp/tools/test_index_lag_disclosures.py', 'config/known_defects/pdf__java.yaml']; patch = subprocess.run(['git', 'diff', '15139f91', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of these paths relative to 15139f91 - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "ea873929e4f087561377569c4c9be4f47c854d6b7edfa40dbb7f0472033ebd4b",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M config/known_defects/pdf__java.yaml",
+      "M tests/audit/probes/ws_g_a.yaml",
+      "M tests/mcp/tools/test_index_lag_disclosures.py",
+      "M tests/mcp/tools/test_release_index_baked.py",
+      "?? .junit-0.xml"
+    ],
+    "accepted_via_prior_receipt": false
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
