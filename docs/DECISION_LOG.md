@@ -7400,3 +7400,45 @@ with a reason and next action in the new section 6 (enforced by `tests/deploy/te
 `tests/deploy/test_verified_examples_coverage.py`). One conformance baseline moved to `strict:
 true`; three remain `false` with the reason recorded above. One numbered limitation (L-157) added;
 one retired (the tex/python exception, corrected rather than silently dropped).
+
+## 2026-12-24 — TC-922: the second-hottest frame in pdf/net's profile, `Path.resolve()` inside
+`GenerationManifestStore`, is cached
+
+Following up on the 2026-12-24 "operator rejects the known-limitation framing above" entry: once
+`load_known_defects` (TC-921) is excluded, the next-hottest frames in the same pdf/net concurrency
+flamegraph, by self-time share, were `generation_manifest_read` (15.98% of samples, almost
+entirely inside `GenerationManifestStore._read_json`'s two lines) and `path_realpath_resolve`
+(14.06%, almost entirely `Path.resolve()` called from `_contained_scope_dir`). Call-chain tracing
+confirmed `_contained_scope_dir` calls `.resolve()` twice per invocation - once on `self.root`,
+once on the scope candidate - and is reached from every one of `read_active`, `read_generation`,
+`_cached_generation_document`, `_active_pointer_path`, and `_generation_path_for_id`, i.e. on every
+single tool invocation, several times per call.
+
+TC-922 fixed this by extending `GenerationManifestStore`'s existing TC-389 stat-keyed cache
+pattern rather than inventing a second mechanism: `self.root` is now resolved once in `__init__`
+and stored as `self._resolved_root`; `_contained_scope_dir` caches each scope candidate's resolved
+path in a new `self._scope_dir_cache` dict (never caching a failed/invalid resolution); and
+`_read_capped_json` (used by the active-pointer and lease-state reads, previously uncached) now
+shares the same stat-keyed `(resolved_path, st_mtime_ns, st_size)` cache that
+`_cached_generation_document` already used, via a new shared `_cached_read_json` helper, with the
+`max_bytes` size check still performed before any byte is read on a cache miss - preserving the
+"refuse from size alone, before any byte parsed" guarantee the oversized-pointer test already
+relies on. The 8-entry LRU bound (`_GENERATION_CACHE_MAX_ENTRIES`) is unchanged and remains safe
+for the real deployment shape: one `GenerationManifestStore` instance per server process, one
+scope per container, confirmed via `src/foss_mcp/mcp/server.py` and a repository-wide grep before
+accepting the card.
+
+`tests/indexing/test_generation_read_cache.py` had its `test_read_active_stays_uncached` test
+removed - it asserted exactly the old behavior this card deliberately changes - and three new
+tests added, proving the scope-dir cache's resolve-call count stays flat across repeated distinct
+scopes, that a second read of an unchanged pointer does not reparse it, and that a genuine
+on-disk change to the pointer file is still correctly observed (real invalidation, not merely a
+cache hit that happens to look right).
+
+TC-922 shares no write path with TC-921 (`src/foss_mcp/indexing/generation_manifest.py` and its
+test only) and was dispatched and accepted in parallel with it, per the operator's 2026-12-24
+instruction to fix the next-hottest cause alongside the first without waiting on it. Required 12
+historical cards as explicit `depends_on` ancestors for `generation_manifest.py`'s write-path
+overlap check (TC-001, TC-005, TC-242, TC-253, TC-380, TC-389, TC-506, TC-510, TC-529, TC-564,
+TC-793, TC-906), all already `ACCEPTED` - `project/state.yaml`'s overlap check does not grandfather
+accepted cards the way the `source_refs` hash check does. Integrated as evidence commit `da06b4f6`.
