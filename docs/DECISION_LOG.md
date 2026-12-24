@@ -7010,3 +7010,43 @@ activate.ps1` in the exact same shell command as the build/test/push it is meant
 never in a separate invocation, in PowerShell specifically (the Bash tool's own sourcing of it is
 already known to be a no-op here) - a separate invocation silently drops every toolchain PATH
 addition (helm, kubectl, go, java, node, .NET, cargo) the moment that invocation's process exits.
+
+## 2026-12-24 — pre-push sweep (operator-ordered) finds a third class of stale pin from TC-918's live sidecar refresh, in a directory TC-918's own broader check never covered; TC-920 authored to fix it
+
+Before the next push, ran the full offline suite (`.venv/Scripts/python.exe -m pytest -q -n 12
+--dist loadfile`) on the exact commit about to be pushed (`15139f91`, after TC-918's integration
+and the stale-dispatch-bookkeeping fixes), per the operator's standing instruction to look for
+gaps like TC-909's cells/go ledger mismatch before a push goes looking for one the hard way.
+
+Found three real failures, all the same root cause: TC-918's live registry re-fetch correctly
+changed what three pilots actually serve, and three pinned expectations elsewhere in the
+repository still assert the pre-fix values. Two of the three were already disclosed, by name, in
+TC-918's own commit message as deliberately-out-of-scope side effects
+(`test_release_index_baked.py`'s pdf/net freshness-reason string, `test_index_lag_disclosures.py`'s
+pdf/java "serves version 26.9.0" pin). The third was NOT disclosed there and is a genuine gap in
+TC-918's own "broader collection" sweep: `tests/audit/test_replay_inprocess.py`'s CELLS-PY-001
+case, driven by `tests/audit/probes/ws_g_a.yaml`'s pinned `>=3.7` expectation, now gets
+`cells/python`'s live-refetched `>=3.10` and reports MISMATCH. TC-918's own sweep listed
+`tests/mcp/tools`, `tests/deploy`, `tests/infra`, `tests/release`, `tests/conformance` and "a
+targeted grep for every test file naming these six pilots" - `tests/audit/` was never in that
+list, and the targeted-grep approach missed `ws_g_a.yaml` because the probe fixture names the
+pilot by id (`cells/python`) in YAML, not by the literal six sidecar filenames grepped for.
+
+Also relevant and explicitly flagged by TC-918's own commit for follow-up:
+`config/known_defects/pdf__java.yaml`'s `PDF-JAVA-009` entry's `summary` field states "the install
+and freshness answers still say the registry serves 26.9.0" - now false at the serving layer
+(they correctly say 26.12.0 since TC-918 landed), though the entry's underlying substantive
+concern (26.9.0's silent same-named-attachment data loss, not fixed until 26.11.0+) is unaffected
+and the entry should very likely stay open, just re-verified and re-worded, not closed outright.
+
+A fourth earlier-looking failure class, every test in `tests/e2e/test_pdf_java_container_session.py`
+erroring "container never became ready," was investigated rather than assumed real: a clean
+serial re-run of that file alone (`pytest tests/e2e/test_pdf_java_container_session.py -q`)
+passed 15/15. This is host-load/port contention from twelve workers each trying to `docker
+compose up --build` a container at once, the same documented class as the 2026-10-17/TC-865
+notes already in `ops/gatecli.py` - not a regression, no card needed.
+
+TC-920 authored to fix the three real stale pins and re-verify PDF-JAVA-009's wording, since these
+are test/registry content (product-shaped, per AGENTS.md's "supervisor never writes product code"
+rule) and must go through a worker, not a direct supervisor edit - unlike the governance-only
+fixes (card YAML, state rebuilds) the supervisor has made directly elsewhere this session.
