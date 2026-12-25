@@ -92,7 +92,7 @@ requires:
 - docker
 negative_control:
   mutate: |
-    python -X utf8 -c "import pathlib;p=pathlib.Path('tests/mcp/tools/test_freshness_provenance.py');s=p.read_text(encoding='utf-8');old='PDF_NET_COMMIT = \"b7172877651413cff57a8bfe41fb8a8befb2406b\"';assert old in s;p.write_text(s.replace(old,'PDF_NET_COMMIT = \"' + '0'*40 + '\"',1),encoding='utf-8')"
+    python -X utf8 -c "import pathlib; p = pathlib.Path('tests/mcp/tools/test_freshness_provenance.py'); s = p.read_text(encoding='utf-8'); q = chr(34); old = 'PDF_NET_COMMIT = ' + q + 'b7172877651413cff57a8bfe41fb8a8befb2406b' + q; assert old in s; new = 'PDF_NET_COMMIT = ' + q + ('0' * 40) + q; p.write_text(s.replace(old, new, 1), encoding='utf-8')"
   rationale: >-
     Corrected 2026-12-25 (supervisor): the prior mutation targeted
     tests/e2e/test_pdf_net_live_content.py's REAL_SOURCE_COMMIT, read only by
@@ -108,6 +108,12 @@ negative_control:
     compares against the real, externally-anchored
     infra/demo-manifests/pdf__net__self_extracted generation data - verified locally:
     mutating it fails that test's commit-set assertion for real.
+
+    Corrected again 2026-12-25 (supervisor): the mutate string's Python source used
+    literal \" escapes to embed double quotes inside the outer double-quoted shell
+    argument - backslashes, which trip cardlint's own L1 check (negative_control.mutate
+    must never contain a backslash). Rebuilt with chr(34), no backslash anywhere;
+    behavior unchanged, re-verified end-to-end.
 evidence:
 - evidence/build/G3/TC-504/receipt.json
 closeout:
