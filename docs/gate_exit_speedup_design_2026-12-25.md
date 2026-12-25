@@ -24,11 +24,56 @@ re-verification), read-only inspection of `evidence/build/G3/<card>/receipt.json
 - 12: timeout (each card's own configured `timeout_seconds`, 180s-3000s, exceeded).
 - 6: `FLAKY: the two clean runs disagreed`.
 - 1: Windows socket exhaustion (`errno=10048`) mid-test.
-- 3: `VACUOUS CHECKS: the suite still passed with the falsifier applied` - the plan's own
-  pre-approved category, not a bug.
-- 1: falsifier base commit no longer resolves against current HEAD - also the plan's own
-  pre-approved category.
-- 2 (TC-538, TC-583) not yet classified; need a closer look, not assumed environmental.
+- 3 (TC-440, TC-504, TC-580): `VACUOUS CHECKS: the suite still passed with the falsifier
+  applied`. **Correction (2026-12-25, operator): this is not pre-approved.**
+  `docs/DELIVERY_2026-12-31.md` and `ops/gateverify.py`'s `do_verify` both say "a falsifier
+  that applies but breaks nothing still fails the card" - each of these three needs a real
+  replacement falsifier that actually breaks what the card built, against the code as it
+  stands today. Treated below as three fixes to prepare now, not a closed category.
+- 1 (TC-805): falsifier base commit no longer resolves against current HEAD, forgiven via
+  `falsifier_fallback` - this part is legitimate (its one prior receipt, commit
+  `23033d75`, genuinely proved the falsifier broke the suite at acceptance, so
+  `accepted_via_prior_receipt` is correctly set). But the receipt's actual failure reason
+  is a *different*, unrelated problem bundled in the same run - see "network-opt-in" below.
+  Initially mis-filed as "pre-approved" because the forgiven falsifier and the real failure
+  look similar in the receipt; they are not the same thing.
+- 2 (TC-538, TC-583): not environmental by default - each stays unproven until it passes
+  twice on a quieter PC. TC-538's root cause is now known (network-opt-in, below); TC-583
+  is not (a direct re-scan of `tests/mcp/tools/test_product_reference_known_hazards.py`
+  against the current committed content found no match for the needle gate-exit's receipt
+  claims is there at line 106 - unexplained, so it stays open, not written off as a flake).
+
+## Network opt-in gap (TC-805, TC-538), code-verified
+
+`ops/gateverify.py:101-125` (`run_checks`) sets an offline signal
+(`HTTP_PROXY`/`HTTPS_PROXY`/`GATECTL_OFFLINE`) when a card is NOT marked `network: true`,
+but never sets the opposite: `tests/conftest.py:23` (`NETWORK_OPT_IN_ENV =
+"FOSS_MCP_NETWORK_TESTS"`), added by TC-914, deselects every `@pytest.mark.live` test
+unless that env var is `1`. A card marked `network: true` whose check needs those live
+tests gets them silently deselected during verification anyway, which can drop its
+collected count below its own `min_tests` floor. Confirmed for both:
+
+- TC-805: collects 137 of 154 tests tonight (17 live tests deselected,
+  `stdout.log` shows the exact "17 live test(s) deselected..." message), against
+  `min_tests: 138` (`plans/TC-805.yaml:92`) - a one-test gap, not a falsifier problem.
+- TC-538: same mechanism; its own check drops to 2 collected against `min_tests: 6`.
+
+Fix (one place, both cards, never a per-card `min_tests` change):
+
+```python
+    if not card.get("network", False):
+        env["HTTP_PROXY"] = env["HTTPS_PROXY"] = "http://127.0.0.1:9"
+        env["NO_PROXY"] = env["no_proxy"] = "127.0.0.1,localhost,::1"
+        env["GATECTL_OFFLINE"] = "1"
+    else:
+        # TC-914's `live` marker deselects by default; a network-enabled card's own
+        # checks need it opted back in, or their collected-test count silently drops
+        # below min_tests (TC-805, TC-538 - found during the 2026-12-25 gate-exit trial).
+        env["FOSS_MCP_NETWORK_TESTS"] = "1"
+```
+
+This is a supervisor-direct `ops/gateverify.py` edit (GLOBAL_DENY, same as the rest of this
+file), applied once trial 1's report is written, never a per-card taskcard.
 
 Machine state during the trial (read-only, nothing stopped): 24 physical / 32 logical
 cores, only ~4.8 of 63.7 GB RAM free, 68% CPU load, well over a dozen Python processes
