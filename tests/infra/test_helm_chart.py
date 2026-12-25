@@ -384,7 +384,9 @@ def _fallback_clause(segment: list[str]) -> list[str]:
     return segment[index:]
 
 
-def test_sidecars_fetch_product_reference_fallback_matches_docker_compose_for_every_manifest_path_pilot() -> None:
+def test_sidecars_fetch_product_reference_fallback_matches_docker_compose_for_every_manifest_path_pilot() -> (
+    None
+):
     # G3/TC-926: test_each_ingestion_job_runs_the_same_two_step_chain_as_docker_compose (above)
     # intentionally stops at segments[0]/[1] (build_chunks.py, ingest.py) of each Job's two
     # initContainers - its own docstring says so. The fetch_product_reference.py fallback-visibility
