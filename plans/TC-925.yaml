@@ -1,0 +1,99 @@
+id: TC-925
+gate: G3
+lane: verification
+purpose: >-
+  Fix 3 pre-existing `ruff format` violations found by running `python -m ruff format
+  --check .` directly against main (supervisor diagnostic, 2026-12-25, ahead of the
+  5+ hour full-pre-push-hook push to GitHub): src/foss_mcp/indexing/known_defects.py,
+  tests/deploy/test_round2_closure.py, tests/deploy/test_verified_examples_coverage.py.
+  `scripts/ci_check.sh`'s format step, and therefore `.githooks/pre-push`, hard-fails
+  on any one of these - confirmed by running the check itself, not assumed. Purely
+  mechanical whitespace/line-wrap reformatting; `ruff format` never changes semantics,
+  so no behavior, assertion, or return value may change in any of the 3 files.
+depends_on:
+- TC-440
+- TC-551
+- TC-553
+- TC-565
+- TC-636
+- TC-658
+- TC-857
+- TC-858
+- TC-859
+- TC-873
+- TC-875
+- TC-876
+- TC-877
+- TC-878
+- TC-883
+- TC-884
+- TC-885
+- TC-889
+- TC-891
+- TC-893
+- TC-902
+- TC-903
+- TC-906
+- TC-910
+- TC-921
+write_paths:
+- src/foss_mcp/indexing/known_defects.py
+- tests/deploy/test_round2_closure.py
+- tests/deploy/test_verified_examples_coverage.py
+satisfies:
+- REQ-G3-047
+source_refs:
+- file: C:\Users\prora\.claude\plans\mission-plan-and-stateful-sprout.md
+  anchor: '### 11.2 Family-wise public GitHub distribution — preserved as a required
+    outcome, not deferred'
+  sha256: 230a252ade7d0c7eaf969af89192636e0905f79b15b780f65ad8797efbe5f427
+inputs:
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command
+  as any test run. No venv in a worktree: use
+  E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe explicitly
+  with PYTHONPATH = worktree root, src and infra. Never print credential values. A
+  failure outside write_paths: report file + test + what it pins and stop. One commit
+  with FOSS_MCP_WORKER=TC-925; report once. Do NOT write to docs/DECISION_LOG.md -
+  outside this card''s write_paths; the supervisor records it.'
+- 'CONFIRMED today by running `{python} -m ruff format --check .` against the real
+  current tree: exactly these 3 files are not canonically formatted. Fix via
+  `{python} -m ruff format src/foss_mcp/indexing/known_defects.py
+  tests/deploy/test_round2_closure.py tests/deploy/test_verified_examples_coverage.py`
+  only - do not run a bare `ruff format .` across the whole repo, since another
+  concurrently-dispatched card may be mid-edit elsewhere.'
+- 'Diff each of the 3 files yourself after formatting and confirm every change is
+  whitespace/line-wrapping only - nothing else. If `ruff format` produces anything
+  beyond that in any file, stop and report rather than committing an unexpected
+  semantic change. Then run each file''s own existing test suite (for the two test
+  files, run them directly; for known_defects.py, run its own indexing tests) and
+  confirm every test that passed before still passes with an identical result.'
+actions:
+- Run `{python} -m ruff format` on exactly the 3 named files using the pinned venv.
+- Run `{python} -m ruff format --check .` again and confirm zero issues across the
+  whole repository.
+- Diff each changed file and confirm every change is whitespace-only; run the
+  affected files' own tests and confirm no behavior changed.
+checks:
+- command: '{python} -m ruff format --check .'
+  expect: exit 0
+  timeout_seconds: 120
+  junitxml: false
+  proves:
+  - REQ-G3-047
+min_tests: 1
+network: false
+negative_control:
+  mutate: python -X utf8 -c "import pathlib; p = pathlib.Path('src/foss_mcp/indexing/known_defects.py'); s = p.read_text(encoding='utf-8'); old = '    return list(_load_known_defects_cached(str(path.resolve()), stat.st_mtime_ns, stat.st_size, pilot))'; new = chr(10).join(['    return list(', '        _load_known_defects_cached(str(path.resolve()), stat.st_mtime_ns, stat.st_size, pilot)', '    )']); assert old in s; s = s.replace(old, new); p.write_text(s, encoding='utf-8')"
+  rationale: Reverting known_defects.py's one collapsed-onto-one-line return statement
+    back to its original multi-line, non-canonical form must make `ruff format
+    --check .` fail again, proving the check genuinely verifies current formatting
+    cleanliness rather than passing for an unrelated reason. Self-checked end-to-end
+    against the exact current file text before being persisted; contains no
+    backslash (AGENTS.md falsifier rule).
+evidence:
+- evidence/build/G3/TC-925/receipt.json
+closeout:
+- The whole repository is ruff-format-clean.
+- No test behavior changed in any of the 3 files - every change was whitespace-only.
+- Reverting one reformatted line fails `ruff format --check .` again.
+recovery: Re-run from a clean tree; the card is idempotent from committed content.
