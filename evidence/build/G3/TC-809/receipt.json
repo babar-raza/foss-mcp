@@ -3,9 +3,9 @@
   "card": "TC-809",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-11-14T07:25:27Z",
+  "generated_at": "2026-12-25T06:19:04Z",
   "base_rev": "be24cc15b18515bc5384e32769c966748c420b7f",
-  "head_rev": "a4b174aa2946d3cd9a80e012eb4f2429e1d0fae4",
+  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
   "card_sha256": "db4d5f705e11a3964e8f737540cd51653740e7d86aeff12e847601c3473b5631",
   "fingerprint": {
     "python": "3.13.2",
@@ -24,12 +24,9 @@
   },
   "scope": {
     "ok": true,
-    "changed_paths": [
-      "tests/conformance/test_reference_content.py",
-      "tests/fixtures/conformance/baseline_reference_content.json"
-    ],
+    "changed_paths": [],
     "violations": [],
-    "evaluated": true
+    "evaluated": false
   },
   "runs": [
     {
@@ -37,54 +34,48 @@
       "checks": [
         {
           "command": "{python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider",
-          "exit_code": 0,
-          "duration_s": 8.728,
-          "stdout_sha256": "fe9dca0451129aaabdd76ea13e310b61a52091a146a1f9fe5b72b851eb33547f",
-          "tests": 14,
+          "exit_code": 2,
+          "duration_s": 1.142,
+          "stdout_sha256": "7dce30f61af64e716b176e3f5b67de5d6ab64b97a826a8d1739c9e1ed98e6d70",
+          "tests": 1,
           "skipped": 0,
-          "errors": 0,
+          "errors": 1,
           "failures": 0
         }
       ],
-      "all_passed": true
+      "all_passed": false
     },
     {
       "run": 2,
       "checks": [
         {
           "command": "{python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider",
-          "exit_code": 0,
-          "duration_s": 6.196,
-          "stdout_sha256": "fe9dca0451129aaabdd76ea13e310b61a52091a146a1f9fe5b72b851eb33547f",
-          "tests": 14,
+          "exit_code": 2,
+          "duration_s": 1.21,
+          "stdout_sha256": "7dce30f61af64e716b176e3f5b67de5d6ab64b97a826a8d1739c9e1ed98e6d70",
+          "tests": 1,
           "skipped": 0,
-          "errors": 0,
+          "errors": 1,
           "failures": 0
         }
       ],
-      "all_passed": true
+      "all_passed": false
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import subprocess; paths = ['tests/conformance/test_reference_content.py', 'tests/fixtures/conformance/baseline_reference_content.json']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
-    "patch_sha256": "6ab63a6240b0f9c4de30f401eac3d7a063467164a83efaa28cf9d6e8d4c94c8b",
-    "applied": true,
-    "patch_applied_failed": true,
-    "exit_codes": [
-      1
-    ],
-    "tree_changed": [
-      "M tests/conformance/test_reference_content.py",
-      "M tests/fixtures/conformance/baseline_reference_content.json",
-      "?? .junit-0.xml"
-    ]
+    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "applied": false,
+    "patch_applied_failed": false,
+    "exit_codes": [],
+    "accepted_via_prior_receipt": true
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": true,
-  "reason": "all gates passed"
+  "accepted": false,
+  "reason": "checks failed: {python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider; structural gate: {python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider: collected 1 tests, card requires >= 14; {python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider: 1 collection error(s)"
 }

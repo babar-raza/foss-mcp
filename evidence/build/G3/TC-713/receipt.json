@@ -3,9 +3,9 @@
   "card": "TC-713",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-11-07T13:02:39Z",
+  "generated_at": "2026-12-25T05:14:01Z",
   "base_rev": "d219b0bb0a6f18a64056b091992c6152edcdf123",
-  "head_rev": "6244ac9b6c2c11eb1c68b0ea5e649953526eb8cd",
+  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
   "card_sha256": "66ed5ef687734541948b0b91b279fbe25563f13240ec94f077a003f8dee76955",
   "fingerprint": {
     "python": "3.13.2",
@@ -24,13 +24,9 @@
   },
   "scope": {
     "ok": true,
-    "changed_paths": [
-      "infra/demo-manifests/product_reference_note_python.json",
-      "infra/demo-manifests/recent_releases_note_python.json",
-      "tests/infra/test_round3_release_tags.py"
-    ],
+    "changed_paths": [],
     "violations": [],
-    "evaluated": true
+    "evaluated": false
   },
   "runs": [
     {
@@ -38,18 +34,18 @@
       "checks": [
         {
           "command": "{python} -m pytest tests/infra/test_round3_release_tags.py -q -rfE -p no:cacheprovider",
-          "exit_code": 0,
-          "duration_s": 4.818,
-          "stdout_sha256": "2fdbfd8ca4b1f03517583a95c9d797258bdf9116d64cf90fbdaa175b61869611",
-          "tests": 46,
+          "exit_code": 2,
+          "duration_s": 0.885,
+          "stdout_sha256": "8b828d4fc3928e1cd9bbc5c3c592b460d4a4d3f6bc2ee2a1ab8be3e21bf6e7e1",
+          "tests": 1,
           "skipped": 0,
-          "errors": 0,
+          "errors": 1,
           "failures": 0
         },
         {
           "command": "{python} -m pytest tests/mcp/tools/test_release_index_baked.py tests/mcp/tools/test_round3_drift.py tests/mcp/test_empty_release_note.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 13.523,
+          "duration_s": 16.495,
           "stdout_sha256": "4d23f7b2ccdb158ce92d66f7d94e2c5474e021483f72ddb1bc5310dc592e66eb",
           "tests": 109,
           "skipped": 0,
@@ -57,25 +53,25 @@
           "failures": 0
         }
       ],
-      "all_passed": true
+      "all_passed": false
     },
     {
       "run": 2,
       "checks": [
         {
           "command": "{python} -m pytest tests/infra/test_round3_release_tags.py -q -rfE -p no:cacheprovider",
-          "exit_code": 0,
-          "duration_s": 4.637,
-          "stdout_sha256": "2fdbfd8ca4b1f03517583a95c9d797258bdf9116d64cf90fbdaa175b61869611",
-          "tests": 46,
+          "exit_code": 2,
+          "duration_s": 0.859,
+          "stdout_sha256": "8b828d4fc3928e1cd9bbc5c3c592b460d4a4d3f6bc2ee2a1ab8be3e21bf6e7e1",
+          "tests": 1,
           "skipped": 0,
-          "errors": 0,
+          "errors": 1,
           "failures": 0
         },
         {
           "command": "{python} -m pytest tests/mcp/tools/test_release_index_baked.py tests/mcp/tools/test_round3_drift.py tests/mcp/test_empty_release_note.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 12.034,
+          "duration_s": 14.766,
           "stdout_sha256": "4d23f7b2ccdb158ce92d66f7d94e2c5474e021483f72ddb1bc5310dc592e66eb",
           "tests": 109,
           "skipped": 0,
@@ -83,30 +79,23 @@
           "failures": 0
         }
       ],
-      "all_passed": true
+      "all_passed": false
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import json, pathlib; p = pathlib.Path('infra/demo-manifests/recent_releases_note_python.json'); d = json.loads(p.read_text(encoding='utf-8')); assert len(d) > 2, 'the real post-fix entry count was not greater than 2 as expected - if your real regeneration produced a different shape, anchor your own mutate on your own real observed count instead and note the substitution in your closeout'; p.write_text(json.dumps(d[:2]), encoding='utf-8')\"\n",
-    "patch_sha256": "7fcbf3797ac07ddcf4291ed56de6ef91a9cccd2f456a2790cfbc3aada6c5db26",
-    "applied": true,
-    "patch_applied_failed": true,
-    "exit_codes": [
-      1,
-      0
-    ],
-    "tree_changed": [
-      "M infra/demo-manifests/recent_releases_note_python.json",
-      "?? .junit-0.xml",
-      "?? .junit-1.xml"
-    ]
+    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "applied": false,
+    "patch_applied_failed": false,
+    "exit_codes": [],
+    "accepted_via_prior_receipt": true
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": true,
-  "reason": "all gates passed"
+  "accepted": false,
+  "reason": "checks failed: {python} -m pytest tests/infra/test_round3_release_tags.py -q -rfE -p no:cacheprovider; structural gate: {python} -m pytest tests/infra/test_round3_release_tags.py -q -rfE -p no:cacheprovider: collected 1 tests, card requires >= 45; {python} -m pytest tests/infra/test_round3_release_tags.py -q -rfE -p no:cacheprovider: 1 collection error(s)"
 }

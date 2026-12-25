@@ -3,14 +3,14 @@
   "card": "TC-505",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-10-14T17:40:38Z",
+  "generated_at": "2026-12-24T13:26:23Z",
   "base_rev": "3b6500fd3abb7a8a73ddbc9089dd6eba3a42a31d",
-  "head_rev": "2dbc2f5c830c0e8492f7fb76a1f907f2127ffded",
+  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
   "card_sha256": "c291571db9218ab8c78b6cbf5c6daa985fe985a7cce12f590cdc5b3e412b034e",
   "fingerprint": {
     "python": "3.13.2",
-    "platform": "Windows-11-10.0.26200-SP0",
-    "lock_sha256": "7b182948484d7df9614b523f7a8180f795b6c51d55c418728525c1957f3e38ba",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
     "env": {
       "PYTHONHASHSEED": "0",
       "PYTHONUTF8": "1",
@@ -24,12 +24,9 @@
   },
   "scope": {
     "ok": true,
-    "changed_paths": [
-      "src/foss_mcp/mcp/tools/relevance.py",
-      "tests/mcp/tools/test_relevance_query_terms.py"
-    ],
+    "changed_paths": [],
     "violations": [],
-    "evaluated": true
+    "evaluated": false
   },
   "runs": [
     {
@@ -38,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/mcp/tools/test_relevance_query_terms.py tests/mcp/tools/test_relevance_floor.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 2.319,
+          "duration_s": 5.649,
           "stdout_sha256": "e8ca89320215100aa98af0253237bf6f46c62048fbacd0ca2bf547d0f2ee2c58",
           "tests": 67,
           "skipped": 0,
@@ -47,16 +44,16 @@
         },
         {
           "command": "{python} -m pytest tests/mcp/tools tests/mcp/test_server_wiring.py -q -rfE -p no:cacheprovider",
-          "exit_code": 0,
-          "duration_s": 19.558,
-          "stdout_sha256": "432b0359b0e6ce5b1ff9accdd766bb69ad8496aa6af8c5bb4f5fc200708e758d",
-          "tests": 1122,
+          "exit_code": 2,
+          "duration_s": 14.728,
+          "stdout_sha256": "88c5ab1d00d18d33ee43599d5cc7618dde98b9a8c907f0af4e1123f4f36b1f91",
+          "tests": 1,
           "skipped": 0,
-          "errors": 0,
+          "errors": 1,
           "failures": 0
         }
       ],
-      "all_passed": true
+      "all_passed": false
     },
     {
       "run": 2,
@@ -64,7 +61,7 @@
         {
           "command": "{python} -m pytest tests/mcp/tools/test_relevance_query_terms.py tests/mcp/tools/test_relevance_floor.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 0.866,
+          "duration_s": 4.564,
           "stdout_sha256": "e8ca89320215100aa98af0253237bf6f46c62048fbacd0ca2bf547d0f2ee2c58",
           "tests": 67,
           "skipped": 0,
@@ -73,39 +70,32 @@
         },
         {
           "command": "{python} -m pytest tests/mcp/tools tests/mcp/test_server_wiring.py -q -rfE -p no:cacheprovider",
-          "exit_code": 0,
-          "duration_s": 14.799,
-          "stdout_sha256": "432b0359b0e6ce5b1ff9accdd766bb69ad8496aa6af8c5bb4f5fc200708e758d",
-          "tests": 1122,
+          "exit_code": 2,
+          "duration_s": 12.794,
+          "stdout_sha256": "88c5ab1d00d18d33ee43599d5cc7618dde98b9a8c907f0af4e1123f4f36b1f91",
+          "tests": 1,
           "skipped": 0,
-          "errors": 0,
+          "errors": 1,
           "failures": 0
         }
       ],
-      "all_passed": true
+      "all_passed": false
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib;p=pathlib.Path('src/foss_mcp/mcp/tools/relevance.py');s=p.read_text(encoding='utf-8');old='return remaining if remaining else stemmed';assert old in s;p.write_text(s.replace(old,'return stemmed',1),encoding='utf-8')\"\n",
-    "patch_sha256": "33fdab7bfaaf3892b59dac19459fcff166451d6e670c847f6b888c86655c138b",
-    "applied": true,
-    "patch_applied_failed": true,
-    "exit_codes": [
-      1,
-      1
-    ],
-    "tree_changed": [
-      "M src/foss_mcp/mcp/tools/relevance.py",
-      "?? .junit-0.xml",
-      "?? .junit-1.xml"
-    ]
+    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "applied": false,
+    "patch_applied_failed": false,
+    "exit_codes": [],
+    "accepted_via_prior_receipt": true
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": true,
-  "reason": "all gates passed"
+  "accepted": false,
+  "reason": "checks failed: {python} -m pytest tests/mcp/tools tests/mcp/test_server_wiring.py -q -rfE -p no:cacheprovider; structural gate: {python} -m pytest tests/mcp/tools tests/mcp/test_server_wiring.py -q -rfE -p no:cacheprovider: collected 1 tests, card requires >= 8; {python} -m pytest tests/mcp/tools tests/mcp/test_server_wiring.py -q -rfE -p no:cacheprovider: 1 collection error(s)"
 }

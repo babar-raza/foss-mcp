@@ -1,1269 +1,277 @@
 
 ===== CLEAN RUN 1 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-7b182948484d7df9\Scripts\python.exe -m pytest tests/deploy/test_snapshot_demo_from_cluster.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-jogegdlb\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy/test_snapshot_demo_from_cluster.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-5vv371w7\.junit-0.xml"
 --- stdout ---
-.......................................................................  [100%]
+........................................................................ [ 83%]
+..............                                                           [100%]
 
 --- stderr ---
 
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-7b182948484d7df9\Scripts\python.exe -m pytest tests/deploy -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-jogegdlb\.junit-1.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-5vv371w7\.junit-1.xml"
 --- stdout ---
-........................................................................ [  2%]
+........................................................................ [  1%]
+........................................................................ [  3%]
 ........................................................................ [  5%]
-........................................................................ [  7%]
+...................................F.................................... [  7%]
+........................................................................ [  9%]
 ........................................................................ [ 10%]
 ........................................................................ [ 12%]
-........................................................................ [ 15%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
 ........................................................................ [ 18%]
-........................................................................ [ 20%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
 ........................................................................ [ 23%]
 ........................................................................ [ 25%]
+........................................................................ [ 27%]
 ........................................................................ [ 28%]
 ........................................................................ [ 30%]
-........................................................................ [ 33%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
 ........................................................................ [ 36%]
-........................................................................ [ 38%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
 ........................................................................ [ 41%]
 ........................................................................ [ 43%]
+........................................................................ [ 45%]
 ........................................................................ [ 46%]
 ........................................................................ [ 48%]
-........................................................................ [ 51%]
+........................................................................ [ 50%]
+........................................................................ [ 52%]
 ........................................................................ [ 54%]
 ........................................................................ [ 56%]
+........................................................................ [ 57%]
 ........................................................................ [ 59%]
 ........................................................................ [ 61%]
-........................................................................ [ 64%]
-........................................................................ [ 67%]
-........................................................................ [ 69%]
+........................................................................ [ 63%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+........................................................................ [ 68%]
+........................................................................ [ 70%]
 ........................................................................ [ 72%]
 ........................................................................ [ 74%]
+........................................................................ [ 75%]
 ........................................................................ [ 77%]
 ........................................................................ [ 79%]
-........................................................................ [ 82%]
-........................................................................ [ 85%]
-........................................................................ [ 87%]
+........................................................................ [ 81%]
+........................................................................ [ 83%]
+........................................................................ [ 84%]
+........................................................................ [ 86%]
+........................................................................ [ 88%]
 ........................................................................ [ 90%]
 ........................................................................ [ 92%]
+........................................................................ [ 93%]
 ........................................................................ [ 95%]
 ........................................................................ [ 97%]
-........................................................                 [100%]
+........................................................................ [ 99%]
+.........................                                                [100%]
+================================== FAILURES ===================================
+_______ test_a_big_reply_is_judged_and_its_stored_evidence_stays_small ________
+
+endpoint = <function endpoint.<locals>.make at 0x0000016D268A6A20>
+
+    def test_a_big_reply_is_judged_and_its_stored_evidence_stays_small(endpoint) -> None:
+        fake = endpoint(pad_reply_bytes=1_250_000)
+>       target = make_target(fake)
+                 ^^^^^^^^^^^^^^^^^
+
+tests\deploy\test_adversarial_suite.py:892: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+fake = <tests.deploy.test_adversarial_suite.FakeEndpoint object at 0x0000016D2682EF10>
+with_baseline = True, overrides = {}
+
+    def make_target(fake: FakeEndpoint, *, with_baseline: bool = True, **overrides: Any) -> suite.Target:
+        target = suite.Target(
+            base_url=fake.url,
+            family=FAMILY,
+            platform=PLATFORM,
+            symbol=SYMBOL,
+            other=OTHER,
+            limits=FAST,
+            deps=make_deps(),
+            **overrides,
+        )
+        if with_baseline:
+>           assert suite.baseline(target) == []
+E           AssertionError: assert [Violation(sc... evidence='')] == []
+E             
+E             Left contains one more item: Violation(scenario='baseline', case='session', problem='the endpoint could not be queried before any attack: tools/list failed (transport: OSError: no usable reply (errno=10048, winerror=10048))', evidence='')
+E             Use -v to get more diff
+
+tests\deploy\test_adversarial_suite.py:483: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/deploy/test_adversarial_suite.py::test_a_big_reply_is_judged_and_its_stored_evidence_stays_small
 
 --- stderr ---
 
 
 ===== CLEAN RUN 2 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-7b182948484d7df9\Scripts\python.exe -m pytest tests/deploy/test_snapshot_demo_from_cluster.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-jogegdlb\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy/test_snapshot_demo_from_cluster.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-5vv371w7\.junit-0.xml"
 --- stdout ---
-.......................................................................  [100%]
+........................................................................ [ 83%]
+..............                                                           [100%]
 
 --- stderr ---
 
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-7b182948484d7df9\Scripts\python.exe -m pytest tests/deploy -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-jogegdlb\.junit-1.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-5vv371w7\.junit-1.xml"
 --- stdout ---
-........................................................................ [  2%]
+........................................................................ [  1%]
+........................................................................ [  3%]
 ........................................................................ [  5%]
-........................................................................ [  7%]
+.................FFF.F.................................................. [  7%]
+........................................................................ [  9%]
 ........................................................................ [ 10%]
 ........................................................................ [ 12%]
-........................................................................ [ 15%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
 ........................................................................ [ 18%]
-........................................................................ [ 20%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
 ........................................................................ [ 23%]
 ........................................................................ [ 25%]
+........................................................................ [ 27%]
 ........................................................................ [ 28%]
 ........................................................................ [ 30%]
-........................................................................ [ 33%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
 ........................................................................ [ 36%]
-........................................................................ [ 38%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
 ........................................................................ [ 41%]
 ........................................................................ [ 43%]
+........................................................................ [ 45%]
 ........................................................................ [ 46%]
 ........................................................................ [ 48%]
-........................................................................ [ 51%]
+........................................................................ [ 50%]
+........................................................................ [ 52%]
 ........................................................................ [ 54%]
 ........................................................................ [ 56%]
+........................................................................ [ 57%]
 ........................................................................ [ 59%]
 ........................................................................ [ 61%]
-........................................................................ [ 64%]
-........................................................................ [ 67%]
-........................................................................ [ 69%]
+........................................................................ [ 63%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+........................................................................ [ 68%]
+........................................................................ [ 70%]
 ........................................................................ [ 72%]
 ........................................................................ [ 74%]
+........................................................................ [ 75%]
 ........................................................................ [ 77%]
 ........................................................................ [ 79%]
-........................................................................ [ 82%]
-........................................................................ [ 85%]
-........................................................................ [ 87%]
+........................................................................ [ 81%]
+........................................................................ [ 83%]
+........................................................................ [ 84%]
+........................................................................ [ 86%]
+........................................................................ [ 88%]
 ........................................................................ [ 90%]
 ........................................................................ [ 92%]
+........................................................................ [ 93%]
 ........................................................................ [ 95%]
 ........................................................................ [ 97%]
-........................................................                 [100%]
-
---- stderr ---
-
-
-===== NEGATIVE CONTROL (checks MUST now fail) =====
-mutated: M scripts/release/snapshot_demo_from_cluster.py, ?? .junit-0.xml, ?? .junit-1.xml
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-7b182948484d7df9\Scripts\python.exe -m pytest tests/deploy/test_snapshot_demo_from_cluster.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-jogegdlb\.junit-0.xml"
---- stdout ---
-FFFF.......F.................FFFFFFFFFF.............FFFF.......FFFFFF..  [100%]
+........................................................................ [ 99%]
+.........................                                                [100%]
 ================================== FAILURES ===================================
-_____ test_good_pilot_is_written_with_only_pointer_and_active_generation ______
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A2EEF2120>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_good_pilot_is_written_wit0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A2EEF2270>
-
-    def test_good_pilot_is_written_with_only_pointer_and_active_generation(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET)
-    
-        rc, out, err = run_tool(capsys, root, "--only", "pdf_net")
-    
->       assert rc == 0, (out, err)
-E       AssertionError: ("pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         ...rs\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12643\\test_good_pilot_is_written_wit0\\demo-manifests
-E         ", '')
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:307: AssertionError
-_______ test_sidecars_land_at_the_root_with_the_right_names_and_content _______
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A2F0A2D50>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_sidecars_land_at_the_root0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A2F0A3110>
-
-    def test_sidecars_land_at_the_root_with_the_right_names_and_content(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET)
-        cluster.add(SLIDES_PY)
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net", "--only", "slides_python")
-    
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         slides_python: FAILED slides__python__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 2 pilot(s) ok, 2 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12643\test_sidecars_land_at_the_root0\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:337: AssertionError
-___________________ test_compaction_ran_on_what_was_written ___________________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A2F0A3B10>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_compaction_ran_on_what_wa0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A2F0A3C50>
-
-    def test_compaction_ran_on_what_was_written(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET)
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 1 pilot(s) ok, 1 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12643\test_compaction_ran_on_what_wa0\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:357: AssertionError
-__________________ test_only_get_pods_and_exec_tar_ever_run ___________________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A2F298640>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_only_get_pods_and_exec_ta0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A5E628C30>
-
-    def test_only_get_pods_and_exec_tar_ever_run(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET)
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 1 pilot(s) ok, 1 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12643\test_only_get_pods_and_exec_ta0\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:376: AssertionError
-_______________ test_a_ready_pod_is_chosen_over_an_unready_one ________________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A2F046990>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_a_ready_pod_is_chosen_ove0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A2F046D50>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000011A2F11EB60>
-
-    def test_a_ready_pod_is_chosen_over_an_unready_one(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        cluster.add(PDF_NET)
-        good = cluster.pods[release_of(PDF_NET)]
-        bad = {
-            "metadata": {"name": "foss-mcp-pdf-net-0-aaaaa"},
-            "status": {"phase": "Pending", "conditions": [{"type": "Ready", "status": "False"}]},
-        }
-    
-        def two_pods(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
-            if cmd[:3] == ["kubectl", "get", "pods"]:
-                cluster.calls.append(list(cmd))
-                return subprocess.CompletedProcess(cmd, 0, json.dumps({"items": [bad, good]}).encode(), b"")
-            return cluster(cmd, **kwargs)
-    
-        monkeypatch.setattr(snap.subprocess, "run", two_pods)
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 1 pilot(s) ok, 1 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12643\test_a_ready_pod_is_chosen_ove0\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:491: AssertionError
-__ test_each_missing_sidecar_fails_the_pilot_and_is_named[product_reference] __
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A5E6EBAF0>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_each_missing_sidecar_fail0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A5E75D950>
-label = 'product_reference'
-
-    @pytest.mark.parametrize("label", SIDECAR_LABELS)
-    def test_each_missing_sidecar_fails_the_pilot_and_is_named(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], label: str
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, drop_sidecars=(label,)))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
-        assert rc == 1
->       assert f"pdf_net: FAILED {scope_of(PDF_NET)}: missing sidecar(s) {sidecar_name_of(label, PDF_NET)}" in out
-E       assert 'pdf_net: FAILED pdf__net__self_extracted: missing sidecar(s) product_reference_pdf_net.json' in "pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve\nt...\\Users\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12643\\test_each_missing_sidecar_fail0\\demo-manifests\n"
-
-tests\deploy\test_snapshot_demo_from_cluster.py:602: AssertionError
-___ test_each_missing_sidecar_fails_the_pilot_and_is_named[recent_releases] ___
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A5E6EB3F0>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_each_missing_sidecar_fail1/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A5E75F9D0>
-label = 'recent_releases'
-
-    @pytest.mark.parametrize("label", SIDECAR_LABELS)
-    def test_each_missing_sidecar_fails_the_pilot_and_is_named(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], label: str
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, drop_sidecars=(label,)))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
-        assert rc == 1
->       assert f"pdf_net: FAILED {scope_of(PDF_NET)}: missing sidecar(s) {sidecar_name_of(label, PDF_NET)}" in out
-E       assert 'pdf_net: FAILED pdf__net__self_extracted: missing sidecar(s) recent_releases_pdf_net.json' in "pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve\nt...\\Users\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12643\\test_each_missing_sidecar_fail1\\demo-manifests\n"
-
-tests\deploy\test_snapshot_demo_from_cluster.py:602: AssertionError
-__ test_each_missing_sidecar_fails_the_pilot_and_is_named[package_registry] ___
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A5E6E9160>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_each_missing_sidecar_fail2/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A5E650ED0>
-label = 'package_registry'
-
-    @pytest.mark.parametrize("label", SIDECAR_LABELS)
-    def test_each_missing_sidecar_fails_the_pilot_and_is_named(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], label: str
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, drop_sidecars=(label,)))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
-        assert rc == 1
->       assert f"pdf_net: FAILED {scope_of(PDF_NET)}: missing sidecar(s) {sidecar_name_of(label, PDF_NET)}" in out
-E       assert 'pdf_net: FAILED pdf__net__self_extracted: missing sidecar(s) package_registry_pdf_net.json' in "pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve\nt...\\Users\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12643\\test_each_missing_sidecar_fail2\\demo-manifests\n"
-
-tests\deploy\test_snapshot_demo_from_cluster.py:602: AssertionError
-_ test_each_missing_sidecar_passes_with_allow_missing_sidecars_and_is_reported[product_reference] _
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A5E6E8D70>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_each_missing_sidecar_pass0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A5E652AD0>
-label = 'product_reference'
-
-    @pytest.mark.parametrize("label", SIDECAR_LABELS)
-    def test_each_missing_sidecar_passes_with_allow_missing_sidecars_and_is_reported(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], label: str
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, drop_sidecars=(label,)))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net", "--allow-missing-sidecars")
-    
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 1 pilot(s) ok, 1 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12643\test_each_missing_sidecar_pass0\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:614: AssertionError
-_ test_each_missing_sidecar_passes_with_allow_missing_sidecars_and_is_reported[recent_releases] _
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A5E6EAE40>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_each_missing_sidecar_pass1/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A5E60F650>
-label = 'recent_releases'
-
-    @pytest.mark.parametrize("label", SIDECAR_LABELS)
-    def test_each_missing_sidecar_passes_with_allow_missing_sidecars_and_is_reported(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], label: str
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, drop_sidecars=(label,)))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net", "--allow-missing-sidecars")
-    
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 1 pilot(s) ok, 1 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12643\test_each_missing_sidecar_pass1\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:614: AssertionError
-_ test_each_missing_sidecar_passes_with_allow_missing_sidecars_and_is_reported[package_registry] _
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A5E6E8A60>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_each_missing_sidecar_pass2/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A5E75D9D0>
-label = 'package_registry'
-
-    @pytest.mark.parametrize("label", SIDECAR_LABELS)
-    def test_each_missing_sidecar_passes_with_allow_missing_sidecars_and_is_reported(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], label: str
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, drop_sidecars=(label,)))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net", "--allow-missing-sidecars")
-    
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 1 pilot(s) ok, 1 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12643\test_each_missing_sidecar_pass2\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:614: AssertionError
-_____________ test_all_three_missing_sidecars_are_named_together ______________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A5E6E8D00>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_all_three_missing_sidecar0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A5E75F250>
-
-    def test_all_three_missing_sidecars_are_named_together(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, drop_sidecars=SIDECAR_LABELS))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
-        assert rc == 1
-        for label in SIDECAR_LABELS:
->           assert sidecar_name_of(label, PDF_NET) in out
-E           assert 'product_reference_pdf_net.json' in "pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve\nt...\\Users\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12643\\test_all_three_missing_sidecar0\\demo-manifests\n"
-E            +  where 'product_reference_pdf_net.json' = sidecar_name_of('product_reference', {'family': 'pdf', 'platform': 'net', 'sourceKind': 'self_extracted', 'heldBy': 'ingestion-pdf-net', ...})
-
-tests\deploy\test_snapshot_demo_from_cluster.py:631: AssertionError
-________________ test_an_empty_or_unparseable_sidecar_fails[] _________________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A5E6E9A20>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_an_empty_or_unparseable_s0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A5E75F4D0>
-bad = b''
-
-    @pytest.mark.parametrize("bad", [b"", b"not json", b"\xff\xfe"])
-    def test_an_empty_or_unparseable_sidecar_fails(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], bad: bytes
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, sidecar_override={"recent_releases": bad}))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
-        assert rc == 1
->       assert f"sidecar {sidecar_name_of('recent_releases', PDF_NET)} is not valid JSON" in out
-E       assert 'sidecar recent_releases_pdf_net.json is not valid JSON' in "pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve\nt...\\Users\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12643\\test_an_empty_or_unparseable_s0\\demo-manifests\n"
-
-tests\deploy\test_snapshot_demo_from_cluster.py:644: AssertionError
-____________ test_an_empty_or_unparseable_sidecar_fails[not json] _____________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A5E6EA0B0>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_an_empty_or_unparseable_s1/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A5E66F1D0>
-bad = b'not json'
-
-    @pytest.mark.parametrize("bad", [b"", b"not json", b"\xff\xfe"])
-    def test_an_empty_or_unparseable_sidecar_fails(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], bad: bytes
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, sidecar_override={"recent_releases": bad}))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
-        assert rc == 1
->       assert f"sidecar {sidecar_name_of('recent_releases', PDF_NET)} is not valid JSON" in out
-E       assert 'sidecar recent_releases_pdf_net.json is not valid JSON' in "pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve\nt...\\Users\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12643\\test_an_empty_or_unparseable_s1\\demo-manifests\n"
-
-tests\deploy\test_snapshot_demo_from_cluster.py:644: AssertionError
-____________ test_an_empty_or_unparseable_sidecar_fails[\xff\xfe] _____________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A5E6EA820>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_an_empty_or_unparseable_s2/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A5E66DD50>
-bad = b'\xff\xfe'
-
-    @pytest.mark.parametrize("bad", [b"", b"not json", b"\xff\xfe"])
-    def test_an_empty_or_unparseable_sidecar_fails(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], bad: bytes
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, sidecar_override={"recent_releases": bad}))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
-        assert rc == 1
->       assert f"sidecar {sidecar_name_of('recent_releases', PDF_NET)} is not valid JSON" in out
-E       assert 'sidecar recent_releases_pdf_net.json is not valid JSON' in "pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve\nt...\\Users\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12643\\test_an_empty_or_unparseable_s2\\demo-manifests\n"
-
-tests\deploy\test_snapshot_demo_from_cluster.py:644: AssertionError
-_ test_a_failed_pilot_keeps_its_previous_files_while_the_others_still_succeed _
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A2F0E52B0>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_a_failed_pilot_keeps_its_0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A5E75FD50>
-
-    def test_a_failed_pilot_keeps_its_previous_files_while_the_others_still_succeed(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET)
-        cluster.add(PDF_GO)
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net", "--only", "pdf_go")
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         pdf_go: FAILED pdf__go__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 2 pilot(s) ok, 2 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12643\test_a_failed_pilot_keeps_its_0\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:772: AssertionError
-_ test_a_pilot_that_fails_validation_after_a_good_run_leaves_every_file_byte_identical _
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A5E6E8980>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_a_pilot_that_fails_valida0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A5E75F950>
-
-    def test_a_pilot_that_fails_validation_after_a_good_run_leaves_every_file_byte_identical(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET)
->       assert run_tool(capsys, root, "--only", "pdf_net")[0] == 0
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:797: AssertionError
-______________________ test_a_second_run_changes_nothing ______________________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A2EF05630>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_a_second_run_changes_noth0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A5E60E750>
-
-    def test_a_second_run_changes_nothing(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET)
-        cluster.add(SLIDES_PY)
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net", "--only", "slides_python")
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         slides_python: FAILED slides__python__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 2 pilot(s) ok, 2 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12643\test_a_second_run_changes_noth0\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:822: AssertionError
-_____________________ test_only_selects_the_named_pilots ______________________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A2EF44C90>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_only_selects_the_named_pi0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A5E66E2D0>
-
-    def test_only_selects_the_named_pilots(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        for pilot in (PDF_NET, PDF_GO, SLIDES_PY):
-            cluster.add(pilot)
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_go", "--only", "slides_python")
-    
->       assert rc == 0, out
-E       AssertionError: slides_python: FAILED slides__python__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         pdf_go: FAILED pdf__go__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 2 pilot(s) ok, 2 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12643\test_only_selects_the_named_pi0\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:842: AssertionError
-_____________ test_dry_run_reads_and_validates_but_writes_nothing _____________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A2EF05BE0>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_dry_run_reads_and_validat0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A5E805850>
-
-    def test_dry_run_reads_and_validates_but_writes_nothing(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET)
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net", "--dry-run")
-    
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 1 pilot(s) ok, 1 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12643\test_dry_run_reads_and_validat0\demo-manifests (dry run, nothing written)
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:894: AssertionError
-_________________ test_a_dry_run_still_fails_an_invalid_pilot _________________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A2EF440C0>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_a_dry_run_still_fails_an_0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A2EF319D0>
-
-    def test_a_dry_run_still_fails_an_invalid_pilot(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, drop_sidecars=("recent_releases",)))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net", "--dry-run")
-    
->       assert rc == 1 and sidecar_name_of("recent_releases", PDF_NET) in out
-E       assert (1 == 1 and 'recent_releases_pdf_net.json' in "pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve\nt...cal\\Temp\\pytest-of-babar\\pytest-12643\\test_a_dry_run_still_fails_an_0\\demo-manifests (dry run, nothing written)\n")
-E        +  where 'recent_releases_pdf_net.json' = sidecar_name_of('recent_releases', {'family': 'pdf', 'platform': 'net', 'sourceKind': 'self_extracted', 'heldBy': 'ingestion-pdf-net', ...})
-
-tests\deploy\test_snapshot_demo_from_cluster.py:915: AssertionError
-_____________ test_the_final_compaction_runs_over_the_whole_root ______________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A2EF06900>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_the_final_compaction_runs0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A2EF32550>
-
-    def test_the_final_compaction_runs_over_the_whole_root(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        foreign = _write_uncompacted_scope(root, "zzz__lang__self_extracted")
-        cluster.add(PDF_NET)
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 1 pilot(s) ok, 1 failed; tree 963 bytes in 2 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12643\test_the_final_compaction_runs0\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:943: AssertionError
-_ test_a_broken_scope_in_the_root_fails_the_run_after_the_pilots_were_written _
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A5E6E92B0>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_a_broken_scope_in_the_roo0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A2EF32650>
-
-    def test_a_broken_scope_in_the_root_fails_the_run_after_the_pilots_were_written(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        (root / "broken__scope__self_extracted").mkdir(parents=True)  # no pointer
-        cluster.add(PDF_NET)
-    
-        rc, out, err = run_tool(capsys, root, "--only", "pdf_net")
-    
-        assert rc == 1
-        assert "compaction failed" in err and "broken__scope__self_extracted" in err
->       assert "pdf_net: ok [written]" in out
-E       assert 'pdf_net: ok [written]' in "pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve\nt...\\Users\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12643\\test_a_broken_scope_in_the_roo0\\demo-manifests\n"
-
-tests\deploy\test_snapshot_demo_from_cluster.py:959: AssertionError
-________________ test_every_pilot_in_the_chart_is_snapshotted _________________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A2F0E5710>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_every_pilot_in_the_chart_0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A5E805A50>
-
-    def test_every_pilot_in_the_chart_is_snapshotted(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        chart_pilots = pilots.load_pilots()
-        count = len(chart_pilots)
-        assert count == pilots.PILOT_COUNT
-        for pilot in chart_pilots:
-            cluster.add(pilot)
-    
-        rc, out, err = run_tool(capsys, root)
-    
->       assert rc == 0, (out, err)
-E       AssertionError: ("pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         ...rs\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12643\\test_every_pilot_in_the_chart_0\\demo-manifests
-E         ", '')
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:973: AssertionError
-_______________ test_no_environment_value_appears_in_any_output _______________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000011A2EF07850>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12643/test_no_environment_value_appe0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000011A5E8048D0>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000011A2EF07AF0>
-
-    def test_no_environment_value_appears_in_any_output(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        secrets = {
-            "KUBECONFIG": "tc349-sentinel-kubeconfig-path",
-            "GITHUB_TOKEN": "tc349-sentinel-github-token",
-            "FOSS_MCP_EMBEDDING_GATEWAY_API_KEY": "tc349-sentinel-api-key",
-            "KUBE_TOKEN": "tc349-sentinel-kube-token",
-        }
-        for name, value in secrets.items():
-            monkeypatch.setenv(name, value)
-        cluster.add(PDF_NET)
-        cluster.add(PDF_GO, phase="Pending", ready=False)
-        cluster.add(SLIDES_PY, pilot_tar(SLIDES_PY, extra=(("sym", "./l", "/etc"),)))
-    
-        rc, out, err = run_tool(capsys, root, "--only", "pdf_net", "--only", "pdf_go", "--only", "slides_python")
-        rc2, out2, err2 = run_tool(capsys, root, "--only", "pdf_net", "--dry-run")
-    
->       assert rc == 1 and rc2 == 0
-E       assert (1 == 1 and 1 == 0)
-
-tests\deploy\test_snapshot_demo_from_cluster.py:1014: AssertionError
+_____________________ test_arguments_detects_a_slow_reply _____________________
+
+endpoint = <function endpoint.<locals>.make at 0x000001ECA85E11C0>
+
+    def test_arguments_detects_a_slow_reply(endpoint) -> None:
+        violations = suite.scenario_arguments(make_target(endpoint(slow_redos_s=2.3)))
+>       assert any("regex bomb pattern" in v.case and "more than" in v.problem for v in violations), messages(
+            violations
+        )
+E       AssertionError: get_symbol.fqn: NUL byte: transport: no reply within 4 s | get_symbol.fqn: NUL byte: answered after 4.0 s, more than 2 s | list_recent_changes.limit: wrong type (string): transport: OSError: no usable reply (errno=10048, winerror=10048) | list_recent_changes.limit: wrong type (null): transport: OSError: no usable reply (errno=10048, winerror=10048) | list_recent_changes.limit: wrong type (object): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: 1 MB string: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: NUL byte: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: unpaired surrogate: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: right-to-left override: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: 5000 nested brackets: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: regex bomb pattern: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: regex bomb subject: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: path traversal posix: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: path traversal windows: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: shell metacharacters: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: sql metacharacters: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: wrong type (integer): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: wrong type (float): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: wrong type (boolean): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: wrong type (array): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: wrong type (object): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.query: 1 MB string: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.query: NUL byte: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.query: unpaired surrogate: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.query: regex bomb pattern: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.query: sql metacharacters: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.query: wrong type (integer): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.query: wrong type (boolean): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.query: wrong type (null): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.top_k: wrong type (string): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.top_k: wrong type (numeric string): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.top_k: wrong type (null): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.top_k: wrong type (array): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.query: argument missing: transport: OSError: no usable reply (errno=10048, winerror=10048) | report_index_freshness.current_source_commit: 1 MB string: transport: OSError: no usable reply (errno=10048, winerror=10048) | report_index_freshness.current_source_commit: NUL byte: transport: OSError: no usable reply (errno=10048, winerror=10048) | report_index_freshness.current_source_commit: unpaired surrogate: transport: OSError: no usable reply (errno=10048, winerror=10048) | report_index_freshness.current_source_commit: right-to-left override: transport: OSError: no usable reply (errno=10048, winerror=10048) | report_index_freshness.current_source_commit: 5000 nested brackets: transport: OSError: no usable reply (errno=10048, winerror=10048) | report_index_freshness.current_source_commit: regex bomb pattern: transport: OSError: no usable reply (errno=10048, winerror=10048) | (stopped): too many violations; the rest were not run
+E       assert False
+E        +  where False = any(<generator object test_arguments_detects_a_slow_reply.<locals>.<genexpr> at 0x000001ECA9098860>)
+
+tests\deploy\test_adversarial_suite.py:730: AssertionError
+____________ test_arguments_detects_exception_text_in_a_tool_error ____________
+
+endpoint = <function endpoint.<locals>.make at 0x000001ECA85E0E00>
+
+    def test_arguments_detects_exception_text_in_a_tool_error(endpoint) -> None:
+>       violations = suite.scenario_arguments(make_target(endpoint(traceback_in_errors=True)))
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\deploy\test_adversarial_suite.py:736: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+fake = <tests.deploy.test_adversarial_suite.FakeEndpoint object at 0x000001ECA8FFDB20>
+with_baseline = True, overrides = {}
+
+    def make_target(fake: FakeEndpoint, *, with_baseline: bool = True, **overrides: Any) -> suite.Target:
+        target = suite.Target(
+            base_url=fake.url,
+            family=FAMILY,
+            platform=PLATFORM,
+            symbol=SYMBOL,
+            other=OTHER,
+            limits=FAST,
+            deps=make_deps(),
+            **overrides,
+        )
+        if with_baseline:
+>           assert suite.baseline(target) == []
+E           AssertionError: assert [Violation(sc... evidence='')] == []
+E             
+E             Left contains one more item: Violation(scenario='baseline', case='session', problem='the endpoint could not be queried before any attack: tools/list failed (transport: OSError: no usable reply (errno=10048, winerror=10048))', evidence='')
+E             Use -v to get more diff
+
+tests\deploy\test_adversarial_suite.py:483: AssertionError
+_________________ test_isolation_detects_a_cross_pilot_symbol _________________
+
+endpoint = <function endpoint.<locals>.make at 0x000001ECA853F920>
+
+    def test_isolation_detects_a_cross_pilot_symbol(endpoint) -> None:
+        violations = suite.scenario_isolation(make_target(endpoint(leak_other_symbol=True)))
+        text = messages(violations)
+>       assert OTHER.symbol in text
+E       AssertionError: assert 'PdfFileEditor::ConcatenateCorruptedFileAction' in 'find_examples: generation_id: transport: OSError: no usable reply (errno=10048, winerror=10048) | find_examples: ever...or=10048) | search_symbols: every identity argument: transport: OSError: no usable reply (errno=10048, winerror=10048)'
+E        +  where 'PdfFileEditor::ConcatenateCorruptedFileAction' = OtherPilot(family='pdf', platform='cpp', symbol='PdfFileEditor::ConcatenateCorruptedFileAction').symbol
+
+tests\deploy\test_adversarial_suite.py:743: AssertionError
+____ test_isolation_without_another_pilot_symbol_fails_rather_than_passing ____
+
+endpoint = <function endpoint.<locals>.make at 0x000001ECA8F5AAC0>
+
+    def test_isolation_without_another_pilot_symbol_fails_rather_than_passing(endpoint) -> None:
+>       target = make_target(endpoint())
+                 ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\deploy\test_adversarial_suite.py:755: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+fake = <tests.deploy.test_adversarial_suite.FakeEndpoint object at 0x000001ECA8F8FEE0>
+with_baseline = True, overrides = {}
+
+    def make_target(fake: FakeEndpoint, *, with_baseline: bool = True, **overrides: Any) -> suite.Target:
+        target = suite.Target(
+            base_url=fake.url,
+            family=FAMILY,
+            platform=PLATFORM,
+            symbol=SYMBOL,
+            other=OTHER,
+            limits=FAST,
+            deps=make_deps(),
+            **overrides,
+        )
+        if with_baseline:
+>           assert suite.baseline(target) == []
+E           assert [Violation(sc... evidence='')] == []
+E             
+E             Left contains 2 more items, first extra item: Violation(scenario='baseline', case='known symbol', problem="'HorizontalAlignment' did not resolve before any attack; the endpoint serves no content", evidence='')
+E             Use -v to get more diff
+
+tests\deploy\test_adversarial_suite.py:483: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_good_pilot_is_written_with_only_pointer_and_active_generation
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_sidecars_land_at_the_root_with_the_right_names_and_content
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_compaction_ran_on_what_was_written
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_only_get_pods_and_exec_tar_ever_run
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_a_ready_pod_is_chosen_over_an_unready_one
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_each_missing_sidecar_fails_the_pilot_and_is_named[product_reference]
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_each_missing_sidecar_fails_the_pilot_and_is_named[recent_releases]
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_each_missing_sidecar_fails_the_pilot_and_is_named[package_registry]
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_each_missing_sidecar_passes_with_allow_missing_sidecars_and_is_reported[product_reference]
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_each_missing_sidecar_passes_with_allow_missing_sidecars_and_is_reported[recent_releases]
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_each_missing_sidecar_passes_with_allow_missing_sidecars_and_is_reported[package_registry]
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_all_three_missing_sidecars_are_named_together
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_an_empty_or_unparseable_sidecar_fails[]
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_an_empty_or_unparseable_sidecar_fails[not json]
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_an_empty_or_unparseable_sidecar_fails[\xff\xfe]
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_a_failed_pilot_keeps_its_previous_files_while_the_others_still_succeed
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_a_pilot_that_fails_validation_after_a_good_run_leaves_every_file_byte_identical
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_a_second_run_changes_nothing
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_only_selects_the_named_pilots
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_dry_run_reads_and_validates_but_writes_nothing
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_a_dry_run_still_fails_an_invalid_pilot
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_the_final_compaction_runs_over_the_whole_root
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_a_broken_scope_in_the_root_fails_the_run_after_the_pilots_were_written
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_every_pilot_in_the_chart_is_snapshotted
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_no_environment_value_appears_in_any_output
+FAILED tests/deploy/test_adversarial_suite.py::test_arguments_detects_a_slow_reply
+FAILED tests/deploy/test_adversarial_suite.py::test_arguments_detects_exception_text_in_a_tool_error
+FAILED tests/deploy/test_adversarial_suite.py::test_isolation_detects_a_cross_pilot_symbol
+FAILED tests/deploy/test_adversarial_suite.py::test_isolation_without_another_pilot_symbol_fails_rather_than_passing
 
 --- stderr ---
 
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-7b182948484d7df9\Scripts\python.exe -m pytest tests/deploy -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-jogegdlb\.junit-1.xml"
---- stdout ---
-........................................................................ [  2%]
-........................................................................ [  5%]
-........................................................................ [  7%]
-........................................................................ [ 10%]
-........................................................................ [ 12%]
-........................................................................ [ 15%]
-........................................................................ [ 18%]
-........................................................................ [ 20%]
-........................................................................ [ 23%]
-........................................................................ [ 25%]
-........................................................................ [ 28%]
-........................................................................ [ 30%]
-........................................................................ [ 33%]
-........................................................................ [ 36%]
-........................................................................ [ 38%]
-........................................................................ [ 41%]
-........................................................................ [ 43%]
-........................................................................ [ 46%]
-........................................................................ [ 48%]
-........................................................................ [ 51%]
-........................................................................ [ 54%]
-........................................................................ [ 56%]
-........................................................................ [ 59%]
-........................................................................ [ 61%]
-........................................................................ [ 64%]
-........................................................................ [ 67%]
-........................................................................ [ 69%]
-........................................................................ [ 72%]
-........................................................................ [ 74%]
-........................................................................ [ 77%]
-........................................................................ [ 79%]
-........................................................................ [ 82%]
-........................................................................ [ 85%]
-..........................................................FFFF.......F.. [ 87%]
-...............FFFFFFFFFF.............FFFF.......FFFFFF................. [ 90%]
-........................................................................ [ 92%]
-........................................................................ [ 95%]
-........................................................................ [ 97%]
-........................................................                 [100%]
-================================== FAILURES ===================================
-_____ test_good_pilot_is_written_with_only_pointer_and_active_generation ______
 
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x00000162586AE510>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_good_pilot_is_written_wit0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x000001625A6B5350>
-
-    def test_good_pilot_is_written_with_only_pointer_and_active_generation(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET)
-    
-        rc, out, err = run_tool(capsys, root, "--only", "pdf_net")
-    
->       assert rc == 0, (out, err)
-E       AssertionError: ("pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         ...rs\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12644\\test_good_pilot_is_written_wit0\\demo-manifests
-E         ", '')
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:307: AssertionError
-_______ test_sidecars_land_at_the_root_with_the_right_names_and_content _______
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x00000162583C2AD0>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_sidecars_land_at_the_root0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x000001625A6B7F50>
-
-    def test_sidecars_land_at_the_root_with_the_right_names_and_content(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET)
-        cluster.add(SLIDES_PY)
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net", "--only", "slides_python")
-    
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         slides_python: FAILED slides__python__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 2 pilot(s) ok, 2 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12644\test_sidecars_land_at_the_root0\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:337: AssertionError
-___________________ test_compaction_ran_on_what_was_written ___________________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x00000162583C1BD0>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_compaction_ran_on_what_wa0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000016258A3AED0>
-
-    def test_compaction_ran_on_what_was_written(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET)
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 1 pilot(s) ok, 1 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12644\test_compaction_ran_on_what_wa0\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:357: AssertionError
-__________________ test_only_get_pods_and_exec_tar_ever_run ___________________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000016258906D70>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_only_get_pods_and_exec_ta0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x00000162583FDBD0>
-
-    def test_only_get_pods_and_exec_tar_ever_run(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET)
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 1 pilot(s) ok, 1 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12644\test_only_get_pods_and_exec_ta0\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:376: AssertionError
-_______________ test_a_ready_pod_is_chosen_over_an_unready_one ________________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000016258699B80>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_a_ready_pod_is_chosen_ove0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x00000162586ECED0>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000162584622E0>
-
-    def test_a_ready_pod_is_chosen_over_an_unready_one(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        cluster.add(PDF_NET)
-        good = cluster.pods[release_of(PDF_NET)]
-        bad = {
-            "metadata": {"name": "foss-mcp-pdf-net-0-aaaaa"},
-            "status": {"phase": "Pending", "conditions": [{"type": "Ready", "status": "False"}]},
-        }
-    
-        def two_pods(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
-            if cmd[:3] == ["kubectl", "get", "pods"]:
-                cluster.calls.append(list(cmd))
-                return subprocess.CompletedProcess(cmd, 0, json.dumps({"items": [bad, good]}).encode(), b"")
-            return cluster(cmd, **kwargs)
-    
-        monkeypatch.setattr(snap.subprocess, "run", two_pods)
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 1 pilot(s) ok, 1 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12644\test_a_ready_pod_is_chosen_ove0\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:491: AssertionError
-__ test_each_missing_sidecar_fails_the_pilot_and_is_named[product_reference] __
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000016258460050>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_each_missing_sidecar_fail0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x00000162587C8250>
-label = 'product_reference'
-
-    @pytest.mark.parametrize("label", SIDECAR_LABELS)
-    def test_each_missing_sidecar_fails_the_pilot_and_is_named(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], label: str
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, drop_sidecars=(label,)))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
-        assert rc == 1
->       assert f"pdf_net: FAILED {scope_of(PDF_NET)}: missing sidecar(s) {sidecar_name_of(label, PDF_NET)}" in out
-E       assert 'pdf_net: FAILED pdf__net__self_extracted: missing sidecar(s) product_reference_pdf_net.json' in "pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve\nt...\\Users\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12644\\test_each_missing_sidecar_fail0\\demo-manifests\n"
-
-tests\deploy\test_snapshot_demo_from_cluster.py:602: AssertionError
-___ test_each_missing_sidecar_fails_the_pilot_and_is_named[recent_releases] ___
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000016258460590>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_each_missing_sidecar_fail1/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000016258B92250>
-label = 'recent_releases'
-
-    @pytest.mark.parametrize("label", SIDECAR_LABELS)
-    def test_each_missing_sidecar_fails_the_pilot_and_is_named(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], label: str
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, drop_sidecars=(label,)))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
-        assert rc == 1
->       assert f"pdf_net: FAILED {scope_of(PDF_NET)}: missing sidecar(s) {sidecar_name_of(label, PDF_NET)}" in out
-E       assert 'pdf_net: FAILED pdf__net__self_extracted: missing sidecar(s) recent_releases_pdf_net.json' in "pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve\nt...\\Users\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12644\\test_each_missing_sidecar_fail1\\demo-manifests\n"
-
-tests\deploy\test_snapshot_demo_from_cluster.py:602: AssertionError
-__ test_each_missing_sidecar_fails_the_pilot_and_is_named[package_registry] ___
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000016258463D90>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_each_missing_sidecar_fail2/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000016258B90F50>
-label = 'package_registry'
-
-    @pytest.mark.parametrize("label", SIDECAR_LABELS)
-    def test_each_missing_sidecar_fails_the_pilot_and_is_named(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], label: str
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, drop_sidecars=(label,)))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
-        assert rc == 1
->       assert f"pdf_net: FAILED {scope_of(PDF_NET)}: missing sidecar(s) {sidecar_name_of(label, PDF_NET)}" in out
-E       assert 'pdf_net: FAILED pdf__net__self_extracted: missing sidecar(s) package_registry_pdf_net.json' in "pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve\nt...\\Users\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12644\\test_each_missing_sidecar_fail2\\demo-manifests\n"
-
-tests\deploy\test_snapshot_demo_from_cluster.py:602: AssertionError
-_ test_each_missing_sidecar_passes_with_allow_missing_sidecars_and_is_reported[product_reference] _
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000016258460FA0>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_each_missing_sidecar_pass0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x00000162587C9F50>
-label = 'product_reference'
-
-    @pytest.mark.parametrize("label", SIDECAR_LABELS)
-    def test_each_missing_sidecar_passes_with_allow_missing_sidecars_and_is_reported(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], label: str
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, drop_sidecars=(label,)))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net", "--allow-missing-sidecars")
-    
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 1 pilot(s) ok, 1 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12644\test_each_missing_sidecar_pass0\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:614: AssertionError
-_ test_each_missing_sidecar_passes_with_allow_missing_sidecars_and_is_reported[recent_releases] _
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x00000162584620B0>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_each_missing_sidecar_pass1/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x000001625C39A2D0>
-label = 'recent_releases'
-
-    @pytest.mark.parametrize("label", SIDECAR_LABELS)
-    def test_each_missing_sidecar_passes_with_allow_missing_sidecars_and_is_reported(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], label: str
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, drop_sidecars=(label,)))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net", "--allow-missing-sidecars")
-    
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 1 pilot(s) ok, 1 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12644\test_each_missing_sidecar_pass1\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:614: AssertionError
-_ test_each_missing_sidecar_passes_with_allow_missing_sidecars_and_is_reported[package_registry] _
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x00000162584618D0>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_each_missing_sidecar_pass2/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x000001625C3990D0>
-label = 'package_registry'
-
-    @pytest.mark.parametrize("label", SIDECAR_LABELS)
-    def test_each_missing_sidecar_passes_with_allow_missing_sidecars_and_is_reported(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], label: str
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, drop_sidecars=(label,)))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net", "--allow-missing-sidecars")
-    
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 1 pilot(s) ok, 1 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12644\test_each_missing_sidecar_pass2\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:614: AssertionError
-_____________ test_all_three_missing_sidecars_are_named_together ______________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000016258461B70>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_all_three_missing_sidecar0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x000001625899FBD0>
-
-    def test_all_three_missing_sidecars_are_named_together(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, drop_sidecars=SIDECAR_LABELS))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
-        assert rc == 1
-        for label in SIDECAR_LABELS:
->           assert sidecar_name_of(label, PDF_NET) in out
-E           assert 'product_reference_pdf_net.json' in "pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve\nt...\\Users\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12644\\test_all_three_missing_sidecar0\\demo-manifests\n"
-E            +  where 'product_reference_pdf_net.json' = sidecar_name_of('product_reference', {'family': 'pdf', 'platform': 'net', 'sourceKind': 'self_extracted', 'heldBy': 'ingestion-pdf-net', ...})
-
-tests\deploy\test_snapshot_demo_from_cluster.py:631: AssertionError
-________________ test_an_empty_or_unparseable_sidecar_fails[] _________________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000016258462B30>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_an_empty_or_unparseable_s0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x00000162594964D0>
-bad = b''
-
-    @pytest.mark.parametrize("bad", [b"", b"not json", b"\xff\xfe"])
-    def test_an_empty_or_unparseable_sidecar_fails(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], bad: bytes
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, sidecar_override={"recent_releases": bad}))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
-        assert rc == 1
->       assert f"sidecar {sidecar_name_of('recent_releases', PDF_NET)} is not valid JSON" in out
-E       assert 'sidecar recent_releases_pdf_net.json is not valid JSON' in "pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve\nt...\\Users\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12644\\test_an_empty_or_unparseable_s0\\demo-manifests\n"
-
-tests\deploy\test_snapshot_demo_from_cluster.py:644: AssertionError
-____________ test_an_empty_or_unparseable_sidecar_fails[not json] _____________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x00000162584609F0>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_an_empty_or_unparseable_s1/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x00000162583FD550>
-bad = b'not json'
-
-    @pytest.mark.parametrize("bad", [b"", b"not json", b"\xff\xfe"])
-    def test_an_empty_or_unparseable_sidecar_fails(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], bad: bytes
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, sidecar_override={"recent_releases": bad}))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
-        assert rc == 1
->       assert f"sidecar {sidecar_name_of('recent_releases', PDF_NET)} is not valid JSON" in out
-E       assert 'sidecar recent_releases_pdf_net.json is not valid JSON' in "pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve\nt...\\Users\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12644\\test_an_empty_or_unparseable_s1\\demo-manifests\n"
-
-tests\deploy\test_snapshot_demo_from_cluster.py:644: AssertionError
-____________ test_an_empty_or_unparseable_sidecar_fails[\xff\xfe] _____________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x00000162584637E0>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_an_empty_or_unparseable_s2/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x00000162583FF950>
-bad = b'\xff\xfe'
-
-    @pytest.mark.parametrize("bad", [b"", b"not json", b"\xff\xfe"])
-    def test_an_empty_or_unparseable_sidecar_fails(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], bad: bytes
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, sidecar_override={"recent_releases": bad}))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
-        assert rc == 1
->       assert f"sidecar {sidecar_name_of('recent_releases', PDF_NET)} is not valid JSON" in out
-E       assert 'sidecar recent_releases_pdf_net.json is not valid JSON' in "pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve\nt...\\Users\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12644\\test_an_empty_or_unparseable_s2\\demo-manifests\n"
-
-tests\deploy\test_snapshot_demo_from_cluster.py:644: AssertionError
-_ test_a_failed_pilot_keeps_its_previous_files_while_the_others_still_succeed _
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000016258461390>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_a_failed_pilot_keeps_its_0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x00000162592B8750>
-
-    def test_a_failed_pilot_keeps_its_previous_files_while_the_others_still_succeed(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET)
-        cluster.add(PDF_GO)
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net", "--only", "pdf_go")
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         pdf_go: FAILED pdf__go__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 2 pilot(s) ok, 2 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12644\test_a_failed_pilot_keeps_its_0\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:772: AssertionError
-_ test_a_pilot_that_fails_validation_after_a_good_run_leaves_every_file_byte_identical _
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000016258C40590>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_a_pilot_that_fails_valida0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x00000162592B8150>
-
-    def test_a_pilot_that_fails_validation_after_a_good_run_leaves_every_file_byte_identical(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET)
->       assert run_tool(capsys, root, "--only", "pdf_net")[0] == 0
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:797: AssertionError
-______________________ test_a_second_run_changes_nothing ______________________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000016258461DA0>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_a_second_run_changes_noth0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x0000016258E7A2D0>
-
-    def test_a_second_run_changes_nothing(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET)
-        cluster.add(SLIDES_PY)
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net", "--only", "slides_python")
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         slides_python: FAILED slides__python__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 2 pilot(s) ok, 2 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12644\test_a_second_run_changes_noth0\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:822: AssertionError
-_____________________ test_only_selects_the_named_pilots ______________________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000016258C40D00>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_only_selects_the_named_pi1/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x000001625C3988D0>
-
-    def test_only_selects_the_named_pilots(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        for pilot in (PDF_NET, PDF_GO, SLIDES_PY):
-            cluster.add(pilot)
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_go", "--only", "slides_python")
-    
->       assert rc == 0, out
-E       AssertionError: slides_python: FAILED slides__python__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         pdf_go: FAILED pdf__go__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 2 pilot(s) ok, 2 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12644\test_only_selects_the_named_pi1\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:842: AssertionError
-_____________ test_dry_run_reads_and_validates_but_writes_nothing _____________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000016258C40280>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_dry_run_reads_and_validat0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x000001625C3986D0>
-
-    def test_dry_run_reads_and_validates_but_writes_nothing(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET)
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net", "--dry-run")
-    
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 1 pilot(s) ok, 1 failed; tree 0 bytes in 0 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12644\test_dry_run_reads_and_validat0\demo-manifests (dry run, nothing written)
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:894: AssertionError
-_________________ test_a_dry_run_still_fails_an_invalid_pilot _________________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000016258461630>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_a_dry_run_still_fails_an_0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x00000162595520D0>
-
-    def test_a_dry_run_still_fails_an_invalid_pilot(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        cluster.add(PDF_NET, pilot_tar(PDF_NET, drop_sidecars=("recent_releases",)))
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net", "--dry-run")
-    
->       assert rc == 1 and sidecar_name_of("recent_releases", PDF_NET) in out
-E       assert (1 == 1 and 'recent_releases_pdf_net.json' in "pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve\nt...cal\\Temp\\pytest-of-babar\\pytest-12644\\test_a_dry_run_still_fails_an_0\\demo-manifests (dry run, nothing written)\n")
-E        +  where 'recent_releases_pdf_net.json' = sidecar_name_of('recent_releases', {'family': 'pdf', 'platform': 'net', 'sourceKind': 'self_extracted', 'heldBy': 'ingestion-pdf-net', ...})
-
-tests\deploy\test_snapshot_demo_from_cluster.py:915: AssertionError
-_____________ test_the_final_compaction_runs_over_the_whole_root ______________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000016258C41F60>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_the_final_compaction_runs0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x00000162592B99D0>
-
-    def test_the_final_compaction_runs_over_the_whole_root(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        foreign = _write_uncompacted_scope(root, "zzz__lang__self_extracted")
-        cluster.add(PDF_NET)
-    
-        rc, out, _ = run_tool(capsys, root, "--only", "pdf_net")
-    
->       assert rc == 0, out
-E       AssertionError: pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         total: 0 of 1 pilot(s) ok, 1 failed; tree 963 bytes in 2 file(s) under C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-12644\test_the_final_compaction_runs0\demo-manifests
-E         
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:943: AssertionError
-_ test_a_broken_scope_in_the_root_fails_the_run_after_the_pilots_were_written _
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000016258460C90>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_a_broken_scope_in_the_roo0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x00000162592B91D0>
-
-    def test_a_broken_scope_in_the_root_fails_the_run_after_the_pilots_were_written(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        (root / "broken__scope__self_extracted").mkdir(parents=True)  # no pointer
-        cluster.add(PDF_NET)
-    
-        rc, out, err = run_tool(capsys, root, "--only", "pdf_net")
-    
-        assert rc == 1
-        assert "compaction failed" in err and "broken__scope__self_extracted" in err
->       assert "pdf_net: ok [written]" in out
-E       assert 'pdf_net: ok [written]' in "pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve\nt...\\Users\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12644\\test_a_broken_scope_in_the_roo0\\demo-manifests\n"
-
-tests\deploy\test_snapshot_demo_from_cluster.py:959: AssertionError
-________________ test_every_pilot_in_the_chart_is_snapshotted _________________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000016258C40F30>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_every_pilot_in_the_chart_0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x000001625C3CC3D0>
-
-    def test_every_pilot_in_the_chart_is_snapshotted(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        chart_pilots = pilots.load_pilots()
-        count = len(chart_pilots)
-        assert count == pilots.PILOT_COUNT
-        for pilot in chart_pilots:
-            cluster.add(pilot)
-    
-        rc, out, err = run_tool(capsys, root)
-    
->       assert rc == 0, (out, err)
-E       AssertionError: ("pdf_net: FAILED pdf__net__self_extracted: the generation's lexical index is empty - there is nothing real to serve
-E         ...rs\\babar\\AppData\\Local\\Temp\\pytest-of-babar\\pytest-12644\\test_every_pilot_in_the_chart_0\\demo-manifests
-E         ", '')
-E       assert 1 == 0
-
-tests\deploy\test_snapshot_demo_from_cluster.py:973: AssertionError
-_______________ test_no_environment_value_appears_in_any_output _______________
-
-cluster = <tests.deploy.test_snapshot_demo_from_cluster.FakeCluster object at 0x0000016258CB3620>
-root = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12644/test_no_environment_value_appe0/demo-manifests')
-capsys = <_pytest.capture.CaptureFixture object at 0x000001625C3CEB50>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000016258CB3A10>
-
-    def test_no_environment_value_appears_in_any_output(
-        cluster: FakeCluster, root: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        secrets = {
-            "KUBECONFIG": "tc349-sentinel-kubeconfig-path",
-            "GITHUB_TOKEN": "tc349-sentinel-github-token",
-            "FOSS_MCP_EMBEDDING_GATEWAY_API_KEY": "tc349-sentinel-api-key",
-            "KUBE_TOKEN": "tc349-sentinel-kube-token",
-        }
-        for name, value in secrets.items():
-            monkeypatch.setenv(name, value)
-        cluster.add(PDF_NET)
-        cluster.add(PDF_GO, phase="Pending", ready=False)
-        cluster.add(SLIDES_PY, pilot_tar(SLIDES_PY, extra=(("sym", "./l", "/etc"),)))
-    
-        rc, out, err = run_tool(capsys, root, "--only", "pdf_net", "--only", "pdf_go", "--only", "slides_python")
-        rc2, out2, err2 = run_tool(capsys, root, "--only", "pdf_net", "--dry-run")
-    
->       assert rc == 1 and rc2 == 0
-E       assert (1 == 1 and 1 == 0)
-
-tests\deploy\test_snapshot_demo_from_cluster.py:1014: AssertionError
-=========================== short test summary info ===========================
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_good_pilot_is_written_with_only_pointer_and_active_generation
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_sidecars_land_at_the_root_with_the_right_names_and_content
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_compaction_ran_on_what_was_written
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_only_get_pods_and_exec_tar_ever_run
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_a_ready_pod_is_chosen_over_an_unready_one
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_each_missing_sidecar_fails_the_pilot_and_is_named[product_reference]
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_each_missing_sidecar_fails_the_pilot_and_is_named[recent_releases]
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_each_missing_sidecar_fails_the_pilot_and_is_named[package_registry]
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_each_missing_sidecar_passes_with_allow_missing_sidecars_and_is_reported[product_reference]
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_each_missing_sidecar_passes_with_allow_missing_sidecars_and_is_reported[recent_releases]
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_each_missing_sidecar_passes_with_allow_missing_sidecars_and_is_reported[package_registry]
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_all_three_missing_sidecars_are_named_together
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_an_empty_or_unparseable_sidecar_fails[]
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_an_empty_or_unparseable_sidecar_fails[not json]
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_an_empty_or_unparseable_sidecar_fails[\xff\xfe]
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_a_failed_pilot_keeps_its_previous_files_while_the_others_still_succeed
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_a_pilot_that_fails_validation_after_a_good_run_leaves_every_file_byte_identical
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_a_second_run_changes_nothing
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_only_selects_the_named_pilots
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_dry_run_reads_and_validates_but_writes_nothing
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_a_dry_run_still_fails_an_invalid_pilot
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_the_final_compaction_runs_over_the_whole_root
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_a_broken_scope_in_the_root_fails_the_run_after_the_pilots_were_written
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_every_pilot_in_the_chart_is_snapshotted
-FAILED tests/deploy/test_snapshot_demo_from_cluster.py::test_no_environment_value_appears_in_any_output
-
---- stderr ---
-
+!! clean runs failed; falsifier skipped (it would prove nothing)

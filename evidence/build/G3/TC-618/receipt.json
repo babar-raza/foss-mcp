@@ -3,10 +3,10 @@
   "card": "TC-618",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-10-30T20:22:41Z",
-  "base_rev": "06d4bf1a119f7e75e89dedb1e04353967afa2213",
-  "head_rev": "1a98c13f5daee0339d7082a0191976bd5383d343",
-  "card_sha256": "3675bb67be438d49895d8cca252cfe6dafbc50613c27d7dbbf963e3d804ccbbe",
+  "generated_at": "2026-12-25T03:53:19Z",
+  "base_rev": "0b33b7348ccf8e2a7d4798c19e69338a91bec0e9",
+  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
+  "card_sha256": "c0a25a82624c0d97f8ab5e3cc43351ceeed8b5254d3afc991d6e3d63edb7ad64",
   "fingerprint": {
     "python": "3.13.2",
     "platform": "Windows-11-10.0.26300-SP0",
@@ -24,13 +24,9 @@
   },
   "scope": {
     "ok": true,
-    "changed_paths": [
-      "src/foss_mcp/mcp/tools/search_symbols.py",
-      "tests/mcp/tools/test_lookup_query_normalization.py",
-      "tests/mcp/tools/test_search_symbols_query_normalization.py"
-    ],
+    "changed_paths": [],
     "violations": [],
-    "evaluated": true
+    "evaluated": false
   },
   "runs": [
     {
@@ -39,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/mcp/tools/test_search_symbols_query_normalization.py tests/mcp/tools/test_lookup_query_normalization.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 2.345,
+          "duration_s": 8.242,
           "stdout_sha256": "475bcfb56b286d857c4310602373e306e2cb722ad6df6053d0e1aff939c18220",
           "tests": 23,
           "skipped": 0,
@@ -48,16 +44,12 @@
         },
         {
           "command": "{python} -m pytest tests/mcp/tools/test_search_symbols_query_normalization.py tests/mcp/tools/test_lookup_query_normalization.py tests/mcp/tools/test_search_symbols_forgiveness.py tests/mcp/tools/test_search_symbols_memberless_last.py tests/conformance/test_symbol_self_retrieval.py tests/mcp/tools/test_round3_retrieval_corpus.py -q -rfE -p no:cacheprovider",
-          "exit_code": 0,
-          "duration_s": 51.09,
-          "stdout_sha256": "3d671003f3db5e1802f451e3671e4612726d7b6764553203c7954413f7eb3403",
-          "tests": 105,
-          "skipped": 0,
-          "errors": 0,
-          "failures": 0
+          "exit_code": 124,
+          "duration_s": 301.542,
+          "stdout_sha256": "d22d32208cddd89c2552ffcba5c370ddbb3da6df2d5c43c7a414e73c7c7dbc22"
         }
       ],
-      "all_passed": true
+      "all_passed": false
     },
     {
       "run": 2,
@@ -65,7 +57,7 @@
         {
           "command": "{python} -m pytest tests/mcp/tools/test_search_symbols_query_normalization.py tests/mcp/tools/test_lookup_query_normalization.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 1.62,
+          "duration_s": 6.069,
           "stdout_sha256": "475bcfb56b286d857c4310602373e306e2cb722ad6df6053d0e1aff939c18220",
           "tests": 23,
           "skipped": 0,
@@ -74,39 +66,28 @@
         },
         {
           "command": "{python} -m pytest tests/mcp/tools/test_search_symbols_query_normalization.py tests/mcp/tools/test_lookup_query_normalization.py tests/mcp/tools/test_search_symbols_forgiveness.py tests/mcp/tools/test_search_symbols_memberless_last.py tests/conformance/test_symbol_self_retrieval.py tests/mcp/tools/test_round3_retrieval_corpus.py -q -rfE -p no:cacheprovider",
-          "exit_code": 0,
-          "duration_s": 48.653,
-          "stdout_sha256": "3d671003f3db5e1802f451e3671e4612726d7b6764553203c7954413f7eb3403",
-          "tests": 105,
-          "skipped": 0,
-          "errors": 0,
-          "failures": 0
+          "exit_code": 124,
+          "duration_s": 301.522,
+          "stdout_sha256": "d22d32208cddd89c2552ffcba5c370ddbb3da6df2d5c43c7a414e73c7c7dbc22"
         }
       ],
-      "all_passed": true
+      "all_passed": false
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib; p = pathlib.Path('src/foss_mcp/mcp/tools/search_symbols.py'); s = p.read_text(encoding='utf-8'); old = 'query = fold_query(query)'; assert s.count(old) == 1, 'fix text not found - card and source have diverged'; p.write_text(s.replace(old, old + chr(10) + '    normalize_query = lambda q, f: q  # TC-618 negative control: never normalize the query', 1), encoding='utf-8')\"\n",
-    "patch_sha256": "c80844548fbab53efd2ebd603242dfd78d9d7ef736694f7fe1a3bf2f4c052be5",
-    "applied": true,
-    "patch_applied_failed": true,
-    "exit_codes": [
-      1,
-      1
-    ],
-    "tree_changed": [
-      "M src/foss_mcp/mcp/tools/search_symbols.py",
-      "?? .junit-0.xml",
-      "?? .junit-1.xml"
-    ]
+    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "applied": false,
+    "patch_applied_failed": false,
+    "exit_codes": [],
+    "accepted_via_prior_receipt": true
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": true,
-  "reason": "all gates passed"
+  "accepted": false,
+  "reason": "checks failed: {python} -m pytest tests/mcp/tools/test_search_symbols_query_normalization.py tests/mcp/tools/test_lookup_query_normalization.py tests/mcp/tools/test_search_symbols_forgiveness.py tests/mcp/tools/test_search_symbols_memberless_last.py tests/conformance/test_symbol_self_retrieval.py tests/mcp/tools/test_round3_retrieval_corpus.py -q -rfE -p no:cacheprovider"
 }

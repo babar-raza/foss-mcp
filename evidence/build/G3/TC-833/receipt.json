@@ -3,9 +3,9 @@
   "card": "TC-833",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-11-14T09:42:01Z",
+  "generated_at": "2026-12-25T06:34:31Z",
   "base_rev": "983d6e3760ccb9008baf17ddb316ed5ea2f86e3f",
-  "head_rev": "c5752226627a4c3de3071f683978c57873087d8e",
+  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
   "card_sha256": "63e5f53d2333cab05d5b785c4882e6817ac7631196bd04b122353f623cd39464",
   "fingerprint": {
     "python": "3.13.2",
@@ -24,12 +24,9 @@
   },
   "scope": {
     "ok": true,
-    "changed_paths": [
-      "infra/hosting/nginx.conf",
-      "tests/infra/test_hosting_config.py"
-    ],
+    "changed_paths": [],
     "violations": [],
-    "evaluated": true
+    "evaluated": false
   },
   "runs": [
     {
@@ -37,53 +34,48 @@
       "checks": [
         {
           "command": "{python} -m pytest tests/infra/test_hosting_config.py tests/infra/test_helm_manifest_step.py -q -rfE -p no:cacheprovider",
-          "exit_code": 0,
-          "duration_s": 7.196,
-          "stdout_sha256": "12a9a4a8915fb8d2bb5b4227220247cde267c1a0620203589fe47280d5be4a7f",
-          "tests": 36,
+          "exit_code": 2,
+          "duration_s": 0.977,
+          "stdout_sha256": "916120a7ba70ae803f0e0fad16e5aff56566ab0d21aa22643c27a809a2af97f9",
+          "tests": 1,
           "skipped": 0,
-          "errors": 0,
+          "errors": 1,
           "failures": 0
         }
       ],
-      "all_passed": true
+      "all_passed": false
     },
     {
       "run": 2,
       "checks": [
         {
           "command": "{python} -m pytest tests/infra/test_hosting_config.py tests/infra/test_helm_manifest_step.py -q -rfE -p no:cacheprovider",
-          "exit_code": 0,
-          "duration_s": 6.333,
-          "stdout_sha256": "12a9a4a8915fb8d2bb5b4227220247cde267c1a0620203589fe47280d5be4a7f",
-          "tests": 36,
+          "exit_code": 2,
+          "duration_s": 0.922,
+          "stdout_sha256": "916120a7ba70ae803f0e0fad16e5aff56566ab0d21aa22643c27a809a2af97f9",
+          "tests": 1,
           "skipped": 0,
-          "errors": 0,
+          "errors": 1,
           "failures": 0
         }
       ],
-      "all_passed": true
+      "all_passed": false
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import subprocess; paths = ['infra/hosting/nginx.conf', 'infra/hosting/pilots.txt']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
-    "patch_sha256": "7e06203e70c815f1ea161469f8e511b0fe2809ca888756531e742c236543c660",
-    "applied": true,
-    "patch_applied_failed": true,
-    "exit_codes": [
-      1
-    ],
-    "tree_changed": [
-      "M infra/hosting/nginx.conf",
-      "?? .junit-0.xml"
-    ]
+    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "applied": false,
+    "patch_applied_failed": false,
+    "exit_codes": [],
+    "accepted_via_prior_receipt": true
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": true,
-  "reason": "all gates passed"
+  "accepted": false,
+  "reason": "checks failed: {python} -m pytest tests/infra/test_hosting_config.py tests/infra/test_helm_manifest_step.py -q -rfE -p no:cacheprovider; structural gate: {python} -m pytest tests/infra/test_hosting_config.py tests/infra/test_helm_manifest_step.py -q -rfE -p no:cacheprovider: collected 1 tests, card requires >= 30; {python} -m pytest tests/infra/test_hosting_config.py tests/infra/test_helm_manifest_step.py -q -rfE -p no:cacheprovider: 1 collection error(s)"
 }

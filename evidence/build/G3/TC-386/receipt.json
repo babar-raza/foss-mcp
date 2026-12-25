@@ -3,14 +3,14 @@
   "card": "TC-386",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-10-23T07:22:54Z",
-  "base_rev": "16659b2d4a6096ffadc96dc1b30bfe143684e096",
-  "head_rev": "16659b2d4a6096ffadc96dc1b30bfe143684e096",
+  "generated_at": "2026-12-24T11:47:35Z",
+  "base_rev": "e2fb3f72f31ed4ed06a48b403a1395f1881380a9",
+  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
   "card_sha256": "cf82cdd92b713dfaf714dfda7e9209a632e376843279f327458f559c39526315",
   "fingerprint": {
     "python": "3.13.2",
     "platform": "Windows-11-10.0.26300-SP0",
-    "lock_sha256": "7b182948484d7df9614b523f7a8180f795b6c51d55c418728525c1957f3e38ba",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
     "env": {
       "PYTHONHASHSEED": "0",
       "PYTHONUTF8": "1",
@@ -35,25 +35,21 @@
         {
           "command": "{python} -m pytest tests/mcp/test_tool_surface_truthful.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 1.758,
-          "stdout_sha256": "3a3ed778ecbb161232a9a064caf28fab082c2fe632ff7439eec160feb5317278",
-          "tests": 55,
+          "duration_s": 3.712,
+          "stdout_sha256": "5603b3bdbd979d86e8c62be43291039331c1f18d392c470cba56f4eba489b84d",
+          "tests": 57,
           "skipped": 0,
           "errors": 0,
           "failures": 0
         },
         {
           "command": "{python} -m pytest tests/mcp tests/infra/test_serve_http.py tests/infra/test_serve_manifest_sidecar.py tests/deploy/test_adversarial_suite.py -q -rfE",
-          "exit_code": 0,
-          "duration_s": 289.831,
-          "stdout_sha256": "19ba504ba795a320c32b8ea3788b8e511279f0fc8db604d51704fe75247a9309",
-          "tests": 2981,
-          "skipped": 0,
-          "errors": 0,
-          "failures": 0
+          "exit_code": 124,
+          "duration_s": 1802.14,
+          "stdout_sha256": "4b577eca1c23ded455316b652ca9fcef96799f162310cfe74406664d13174b01"
         }
       ],
-      "all_passed": true
+      "all_passed": false
     },
     {
       "run": 2,
@@ -61,48 +57,37 @@
         {
           "command": "{python} -m pytest tests/mcp/test_tool_surface_truthful.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 1.768,
-          "stdout_sha256": "3a3ed778ecbb161232a9a064caf28fab082c2fe632ff7439eec160feb5317278",
-          "tests": 55,
+          "duration_s": 3.669,
+          "stdout_sha256": "5603b3bdbd979d86e8c62be43291039331c1f18d392c470cba56f4eba489b84d",
+          "tests": 57,
           "skipped": 0,
           "errors": 0,
           "failures": 0
         },
         {
           "command": "{python} -m pytest tests/mcp tests/infra/test_serve_http.py tests/infra/test_serve_manifest_sidecar.py tests/deploy/test_adversarial_suite.py -q -rfE",
-          "exit_code": 0,
-          "duration_s": 323.13,
-          "stdout_sha256": "19ba504ba795a320c32b8ea3788b8e511279f0fc8db604d51704fe75247a9309",
-          "tests": 2981,
-          "skipped": 0,
-          "errors": 0,
-          "failures": 0
+          "exit_code": 124,
+          "duration_s": 1801.934,
+          "stdout_sha256": "4b577eca1c23ded455316b652ca9fcef96799f162310cfe74406664d13174b01"
         }
       ],
-      "all_passed": true
+      "all_passed": false
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib;p=pathlib.Path('src/foss_mcp/mcp/server.py');s=p.read_text(encoding='utf-8');old='def tool_input_schema(';assert old in s;p.write_text(s.replace(old,'def tool_input_schemaX(',1),encoding='utf-8')\"\n",
-    "patch_sha256": "56c785cf2c16a21da53522d74384632604117e9ed6168d1fad226edd1c4d7362",
-    "applied": true,
-    "patch_applied_failed": true,
-    "exit_codes": [
-      2,
-      2
-    ],
-    "tree_changed": [
-      "M src/foss_mcp/mcp/server.py",
-      "?? .junit-0.xml",
-      "?? .junit-1.xml"
-    ]
+    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "applied": false,
+    "patch_applied_failed": false,
+    "exit_codes": [],
+    "accepted_via_prior_receipt": true
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": true,
-  "reason": "all gates passed"
+  "accepted": false,
+  "reason": "checks failed: {python} -m pytest tests/mcp tests/infra/test_serve_http.py tests/infra/test_serve_manifest_sidecar.py tests/deploy/test_adversarial_suite.py -q -rfE"
 }

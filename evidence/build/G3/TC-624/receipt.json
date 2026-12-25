@@ -3,9 +3,9 @@
   "card": "TC-624",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-10-31T00:10:06Z",
-  "base_rev": "e1f1c055b9b54fde3352ccf3d54d612fa252d81d",
-  "head_rev": "71e8d88f1b30c7bd6b34230c51f5d34e5e39156d",
+  "generated_at": "2026-12-25T04:03:57Z",
+  "base_rev": "7b3828e45d070750944dbf905f2cf64f8f2e5b2a",
+  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
   "card_sha256": "23d4fdb65d90ef3505e3e3f6a1ed19e4b12cb4336d3c0be6e719476e5b1d8ef2",
   "fingerprint": {
     "python": "3.13.2",
@@ -24,12 +24,9 @@
   },
   "scope": {
     "ok": true,
-    "changed_paths": [
-      "scripts/release/source_differential.py",
-      "tests/release/test_oracle_inherited_verification.py"
-    ],
+    "changed_paths": [],
     "violations": [],
-    "evaluated": true
+    "evaluated": false
   },
   "runs": [
     {
@@ -37,75 +34,56 @@
       "checks": [
         {
           "command": "{python} -m pytest tests/release/test_oracle_inherited_verification.py -q -rfE",
-          "exit_code": 0,
-          "duration_s": 151.641,
-          "stdout_sha256": "83a1593c5b5783693fe3006d1f6597bcb4f3a5968f23b59481ee09a0477f910a",
-          "tests": 7,
-          "skipped": 0,
-          "errors": 0,
-          "failures": 0
+          "exit_code": 124,
+          "duration_s": 181.478,
+          "stdout_sha256": "65e859663a6c666ef3bb86e9b9c6dc31a5ff4585c6708edc5bb0f4b8ef2b73f9"
         },
         {
           "command": "{python} -m pytest tests/release/test_oracle_inherited_verification.py tests/release/test_oracle_shell_resolution.py tests/release/test_source_differential.py -q -rfE -p no:cacheprovider",
-          "exit_code": 0,
-          "duration_s": 262.745,
-          "stdout_sha256": "54c8351d0dc406023ffa28f1a76b6886441a7a9bcb4e80ac560696a3e0e6342e",
-          "tests": 139,
-          "skipped": 0,
-          "errors": 0,
-          "failures": 0
+          "exit_code": 124,
+          "duration_s": 301.669,
+          "stdout_sha256": "d22d32208cddd89c2552ffcba5c370ddbb3da6df2d5c43c7a414e73c7c7dbc22"
         }
       ],
-      "all_passed": true
+      "all_passed": false
     },
     {
       "run": 2,
       "checks": [
         {
           "command": "{python} -m pytest tests/release/test_oracle_inherited_verification.py -q -rfE",
-          "exit_code": 0,
-          "duration_s": 135.17,
-          "stdout_sha256": "83a1593c5b5783693fe3006d1f6597bcb4f3a5968f23b59481ee09a0477f910a",
-          "tests": 7,
+          "exit_code": 124,
+          "duration_s": 181.457,
+          "stdout_sha256": "65e859663a6c666ef3bb86e9b9c6dc31a5ff4585c6708edc5bb0f4b8ef2b73f9",
+          "tests": 8,
           "skipped": 0,
           "errors": 0,
           "failures": 0
         },
         {
           "command": "{python} -m pytest tests/release/test_oracle_inherited_verification.py tests/release/test_oracle_shell_resolution.py tests/release/test_source_differential.py -q -rfE -p no:cacheprovider",
-          "exit_code": 0,
-          "duration_s": 262.655,
-          "stdout_sha256": "54c8351d0dc406023ffa28f1a76b6886441a7a9bcb4e80ac560696a3e0e6342e",
-          "tests": 139,
-          "skipped": 0,
-          "errors": 0,
-          "failures": 0
+          "exit_code": 124,
+          "duration_s": 301.439,
+          "stdout_sha256": "d22d32208cddd89c2552ffcba5c370ddbb3da6df2d5c43c7a414e73c7c7dbc22"
         }
       ],
-      "all_passed": true
+      "all_passed": false
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib; p = pathlib.Path('scripts/release/source_differential.py'); s = p.read_text(encoding='utf-8'); old = '    oracle_by_name: dict[str, OracleSymbol] = {symbol.name: symbol for symbol in symbols}'; assert s.count(old) == 1, 'fix text not found - card and source have diverged'; new = old + chr(10) + '    oracle_by_name = {}  # TC-624 negative control: every ancestor lookup fails, reproducing pre-fix hard-extra flagging'; p.write_text(s.replace(old, new, 1), encoding='utf-8')\"\n",
-    "patch_sha256": "48eb9b0b465f7dbb647371bf1945e0bd261ffab0a5f20eee32daa2e302206a71",
-    "applied": true,
-    "patch_applied_failed": true,
-    "exit_codes": [
-      1,
-      1
-    ],
-    "tree_changed": [
-      "M scripts/release/source_differential.py",
-      "?? .junit-0.xml",
-      "?? .junit-1.xml"
-    ]
+    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "applied": false,
+    "patch_applied_failed": false,
+    "exit_codes": [],
+    "accepted_via_prior_receipt": true
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": true,
-  "reason": "all gates passed"
+  "accepted": false,
+  "reason": "checks failed: {python} -m pytest tests/release/test_oracle_inherited_verification.py -q -rfE; {python} -m pytest tests/release/test_oracle_inherited_verification.py tests/release/test_oracle_shell_resolution.py tests/release/test_source_differential.py -q -rfE -p no:cacheprovider"
 }

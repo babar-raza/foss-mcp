@@ -3,9 +3,9 @@
   "card": "TC-787",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-11-13T18:37:45Z",
+  "generated_at": "2026-12-25T06:05:12Z",
   "base_rev": "4a58f79c4cdc1b84e7609636c02f49eadc22113f",
-  "head_rev": "9a473183792f56542c4eca8c3b5cb625802a0c22",
+  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
   "card_sha256": "a5d668c82e3bc65e24b31463e8ed9304643cb43f6ecf24862ac50bb166092440",
   "fingerprint": {
     "python": "3.13.2",
@@ -24,30 +24,9 @@
   },
   "scope": {
     "ok": true,
-    "changed_paths": [
-      "infra/demo-manifests/product_reference_3d_java.json",
-      "infra/demo-manifests/product_reference_3d_net.json",
-      "infra/demo-manifests/product_reference_3d_python.json",
-      "infra/demo-manifests/product_reference_cells_go.json",
-      "infra/demo-manifests/product_reference_cells_java.json",
-      "infra/demo-manifests/product_reference_cells_net.json",
-      "infra/demo-manifests/product_reference_cells_python.json",
-      "infra/demo-manifests/product_reference_email_net.json",
-      "infra/demo-manifests/product_reference_email_python.json",
-      "infra/demo-manifests/product_reference_note_python.json",
-      "infra/demo-manifests/product_reference_page_python.json",
-      "infra/demo-manifests/product_reference_pdf_java.json",
-      "infra/demo-manifests/product_reference_pdf_net.json",
-      "infra/demo-manifests/product_reference_pdf_python.json",
-      "infra/demo-manifests/product_reference_slides_java.json",
-      "infra/demo-manifests/product_reference_slides_net.json",
-      "infra/demo-manifests/product_reference_slides_python.json",
-      "infra/demo-manifests/product_reference_words_net.json",
-      "infra/demo-manifests/product_reference_words_python.json",
-      "tests/infra/test_fetch_product_reference.py"
-    ],
+    "changed_paths": [],
     "violations": [],
-    "evaluated": true
+    "evaluated": false
   },
   "runs": [
     {
@@ -55,53 +34,48 @@
       "checks": [
         {
           "command": "{python} -m pytest tests/infra/test_fetch_product_reference.py -q -rfE -p no:cacheprovider",
-          "exit_code": 0,
-          "duration_s": 0.661,
-          "stdout_sha256": "32faef56d0289369b1ac111e68ee0bb7b2ed1bcf92d3f33b75313bd0556c3e6f",
-          "tests": 21,
+          "exit_code": 2,
+          "duration_s": 0.975,
+          "stdout_sha256": "012888006b00adeb4ec0e53a8741cfb3490fa5d4ab5876ebde9f117a4b5b151f",
+          "tests": 1,
           "skipped": 0,
-          "errors": 0,
+          "errors": 1,
           "failures": 0
         }
       ],
-      "all_passed": true
+      "all_passed": false
     },
     {
       "run": 2,
       "checks": [
         {
           "command": "{python} -m pytest tests/infra/test_fetch_product_reference.py -q -rfE -p no:cacheprovider",
-          "exit_code": 0,
-          "duration_s": 0.64,
-          "stdout_sha256": "32faef56d0289369b1ac111e68ee0bb7b2ed1bcf92d3f33b75313bd0556c3e6f",
-          "tests": 21,
+          "exit_code": 2,
+          "duration_s": 1.078,
+          "stdout_sha256": "012888006b00adeb4ec0e53a8741cfb3490fa5d4ab5876ebde9f117a4b5b151f",
+          "tests": 1,
           "skipped": 0,
-          "errors": 0,
+          "errors": 1,
           "failures": 0
         }
       ],
-      "all_passed": true
+      "all_passed": false
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import json, pathlib; p = pathlib.Path('infra/demo-manifests/product_reference_pdf_net.json'); data = json.loads(p.read_text(encoding='utf-8')); assert 'family' in data and data['family'], 'the card has not yet added a real family value to this pilot - it has not made this fix yet, or chose a different pilot to verify with'; data['family'] = None; p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + chr(10), encoding='utf-8')\"\n",
-    "patch_sha256": "da9b9b167d5ce292e6f9e2409b8e7ac2462c07f06b7aa2e04bf5de316820f42f",
-    "applied": true,
-    "patch_applied_failed": true,
-    "exit_codes": [
-      1
-    ],
-    "tree_changed": [
-      "M infra/demo-manifests/product_reference_pdf_net.json",
-      "?? .junit-0.xml"
-    ]
+    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "applied": false,
+    "patch_applied_failed": false,
+    "exit_codes": [],
+    "accepted_via_prior_receipt": true
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": true,
-  "reason": "all gates passed"
+  "accepted": false,
+  "reason": "checks failed: {python} -m pytest tests/infra/test_fetch_product_reference.py -q -rfE -p no:cacheprovider; structural gate: {python} -m pytest tests/infra/test_fetch_product_reference.py -q -rfE -p no:cacheprovider: collected 1 tests, card requires >= 17; {python} -m pytest tests/infra/test_fetch_product_reference.py -q -rfE -p no:cacheprovider: 1 collection error(s)"
 }

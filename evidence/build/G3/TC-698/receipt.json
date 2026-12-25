@@ -3,9 +3,9 @@
   "card": "TC-698",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-11-06T02:05:32Z",
+  "generated_at": "2026-12-25T04:59:04Z",
   "base_rev": "d94e6a2de19e1929edd9368fb70a98e12c7ef41b",
-  "head_rev": "816ee931e5676900e130686f4f3e6296e81a0874",
+  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
   "card_sha256": "67f41e6d052f4d2aea7acd47459fb7088b4cb39493d03fc23ac29b9e9ca8a20c",
   "fingerprint": {
     "python": "3.13.2",
@@ -24,12 +24,9 @@
   },
   "scope": {
     "ok": true,
-    "changed_paths": [
-      "src/foss_mcp/mcp/tools/get_product_reference.py",
-      "tests/conformance/test_reference_content.py"
-    ],
+    "changed_paths": [],
     "violations": [],
-    "evaluated": true
+    "evaluated": false
   },
   "runs": [
     {
@@ -37,53 +34,48 @@
       "checks": [
         {
           "command": "{python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider",
-          "exit_code": 0,
-          "duration_s": 11.469,
-          "stdout_sha256": "fe9dca0451129aaabdd76ea13e310b61a52091a146a1f9fe5b72b851eb33547f",
-          "tests": 14,
+          "exit_code": 2,
+          "duration_s": 1.257,
+          "stdout_sha256": "0c0c1f2b6dd61b2c0b4cdddb592e5672456ff1a5145a8505fb4dbccb60e97b3c",
+          "tests": 1,
           "skipped": 0,
-          "errors": 0,
+          "errors": 1,
           "failures": 0
         }
       ],
-      "all_passed": true
+      "all_passed": false
     },
     {
       "run": 2,
       "checks": [
         {
           "command": "{python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider",
-          "exit_code": 0,
-          "duration_s": 11.167,
-          "stdout_sha256": "fe9dca0451129aaabdd76ea13e310b61a52091a146a1f9fe5b72b851eb33547f",
-          "tests": 14,
+          "exit_code": 2,
+          "duration_s": 1.183,
+          "stdout_sha256": "0c0c1f2b6dd61b2c0b4cdddb592e5672456ff1a5145a8505fb4dbccb60e97b3c",
+          "tests": 1,
           "skipped": 0,
-          "errors": 0,
+          "errors": 1,
           "failures": 0
         }
       ],
-      "all_passed": true
+      "all_passed": false
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib; p = pathlib.Path('src/foss_mcp/mcp/tools/get_product_reference.py'); s = p.read_text(encoding='utf-8'); old = 'if recipe_block_count > 1:'; assert s.count(old) == 1, 'the required disclosure guard was not found verbatim as expected - if your real code differs, anchor your own mutate on your own real literal instead and note the substitution in your closeout'; s2 = s.replace(old, 'if recipe_block_count > 999999:', 1); assert s2 != s; p.write_text(s2, encoding='utf-8')\"\n",
-    "patch_sha256": "64b12dc97ec4cae0d5440769d892b9f5edc1e99e48abe1097f09c39f711fcea9",
-    "applied": true,
-    "patch_applied_failed": true,
-    "exit_codes": [
-      1
-    ],
-    "tree_changed": [
-      "M src/foss_mcp/mcp/tools/get_product_reference.py",
-      "?? .junit-0.xml"
-    ]
+    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "applied": false,
+    "patch_applied_failed": false,
+    "exit_codes": [],
+    "accepted_via_prior_receipt": true
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": true,
-  "reason": "all gates passed"
+  "accepted": false,
+  "reason": "checks failed: {python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider; structural gate: {python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider: collected 1 tests, card requires >= 2; {python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider: 1 collection error(s)"
 }

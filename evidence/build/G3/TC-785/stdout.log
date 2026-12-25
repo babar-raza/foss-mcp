@@ -1,55 +1,50 @@
 
 ===== CLEAN RUN 1 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_round3_release_tags.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-jbhsy4el\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_round3_release_tags.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-ng8tqehx\.junit-0.xml"
 --- stdout ---
-...............................................                          [100%]
+
+=================================== ERRORS ====================================
+__________ ERROR collecting tests/infra/test_round3_release_tags.py ___________
+ImportError while importing test module 'E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-ng8tqehx\tests\infra\test_round3_release_tags.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\dev-tools\foss-mcp\python313\Lib\importlib\__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\infra\test_round3_release_tags.py:20: in <module>
+    import infra.fetch_product_reference as fetch_product_reference
+infra\fetch_product_reference.py:79: in <module>
+    from verify_package_registry import served_version_or_none
+E   ModuleNotFoundError: No module named 'verify_package_registry'
+=========================== short test summary info ===========================
+ERROR tests/infra/test_round3_release_tags.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
 
 --- stderr ---
 
 
 ===== CLEAN RUN 2 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_round3_release_tags.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-jbhsy4el\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_round3_release_tags.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-ng8tqehx\.junit-0.xml"
 --- stdout ---
-...............................................                          [100%]
 
---- stderr ---
-
-
-===== NEGATIVE CONTROL (checks MUST now fail) =====
-mutated: M infra/demo-manifests/recent_releases_cells_go.json, ?? .junit-0.xml
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_round3_release_tags.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-jbhsy4el\.junit-0.xml"
---- stdout ---
-..............................................F                          [100%]
-================================== FAILURES ===================================
-____ test_the_real_committed_cells_go_sidecar_is_not_stuck_at_one_release _____
-
-    def test_the_real_committed_cells_go_sidecar_is_not_stuck_at_one_release() -> None:
-        # Same staleness class as NOTE-PY-003/TC-713, a different pilot: pad_with_older_tags/
-        # _with_ancestry is already correct and already tested against synthetic data by
-        # TC-655/TC-664; this reads the REAL file infra/serve_http.py actually bakes into the demo
-        # image, so a future re-staling of that file fails here instead of silently reproducing
-        # CELLS-GO-004 again.
-        #
-        # G3/TC-785 (amendment, 2026-11-13): this test used to also assert a `v26.7.1`-specific,
-        # source=tag entry - the exact shape TC-715 produced at its own point in time, when `v26.7.1`
-        # was the newest tag beside the single real release `v26.7.0`. That assertion was pinned to a
-        # moment, not a contract: a genuine new upstream GitHub Release (`v26.11.0`) has since shipped,
-        # and `merge_newer_tags` correctly - by its own documented contract - only merges tags strictly
-        # newer than every existing release, so `v26.7.1` (now older than `v26.11.0`) is correctly
-        # excluded; `pad_with_older_tags` does not run on this indexed-commit/ancestry path at all. That
-        # is real upstream progress, not a regression, so re-asserting a specific tag here would just
-        # make this test fail again the next time upstream ships - the actual, durable guard is that
-        # the sidecar never collapses back to a single stale entry, and that it stays ordered with the
-        # newest release first (not that any particular historical tag survives).
-        entries = json.loads(REAL_CELLS_GO_SIDECAR.read_text(encoding="utf-8"))
-    
->       assert len(entries) > 1
-E       AssertionError: assert 1 > 1
-E        +  where 1 = len([{'tag_name': 'v26.11.0', 'body': '# Aspose.Cells FOSS for Go v26.11.0\r\n\r\n**Release date:** 2026-11-12\r\n\r\nA ma...party dependencies — standard library only.\r\n', 'richness': 'detailed', 'published_at': '2026-11-12T15:35:37Z', ...}])
-
-tests\infra\test_round3_release_tags.py:681: AssertionError
+=================================== ERRORS ====================================
+__________ ERROR collecting tests/infra/test_round3_release_tags.py ___________
+ImportError while importing test module 'E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-ng8tqehx\tests\infra\test_round3_release_tags.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\dev-tools\foss-mcp\python313\Lib\importlib\__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\infra\test_round3_release_tags.py:20: in <module>
+    import infra.fetch_product_reference as fetch_product_reference
+infra\fetch_product_reference.py:79: in <module>
+    from verify_package_registry import served_version_or_none
+E   ModuleNotFoundError: No module named 'verify_package_registry'
 =========================== short test summary info ===========================
-FAILED tests/infra/test_round3_release_tags.py::test_the_real_committed_cells_go_sidecar_is_not_stuck_at_one_release
+ERROR tests/infra/test_round3_release_tags.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
 
 --- stderr ---
 
+
+!! clean runs failed; falsifier skipped (it would prove nothing)

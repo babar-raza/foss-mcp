@@ -3,14 +3,14 @@
   "card": "TC-388",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-10-11T15:19:50Z",
+  "generated_at": "2026-12-24T10:49:18Z",
   "base_rev": "2067b9ec4f9237159bea224398123cd5a690a763",
-  "head_rev": "c327ce9123e1a01055ea65f8fe8b4e64bfbf5b8d",
+  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
   "card_sha256": "49537bfeca3c970121d40bb2801add7582c23f67d97f77888ad39c76259c7cff",
   "fingerprint": {
     "python": "3.13.2",
-    "platform": "Windows-11-10.0.26200-SP0",
-    "lock_sha256": "7b182948484d7df9614b523f7a8180f795b6c51d55c418728525c1957f3e38ba",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
     "env": {
       "PYTHONHASHSEED": "0",
       "PYTHONUTF8": "1",
@@ -24,14 +24,9 @@
   },
   "scope": {
     "ok": true,
-    "changed_paths": [
-      "infra/fetch_recent_releases.py",
-      "src/foss_mcp/extraction/github_release_reader.py",
-      "src/foss_mcp/mcp/tools/list_recent_changes.py",
-      "tests/infra/test_fetch_recent_releases_failure.py"
-    ],
+    "changed_paths": [],
     "violations": [],
-    "evaluated": true
+    "evaluated": false
   },
   "runs": [
     {
@@ -40,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/infra/test_fetch_recent_releases_failure.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 6.09,
+          "duration_s": 25.379,
           "stdout_sha256": "0caf379acbcb845c31b98bf4efeffb865a66d527d27d5bb4f34018bea0099078",
           "tests": 19,
           "skipped": 0,
@@ -49,16 +44,16 @@
         },
         {
           "command": "{python} -m pytest tests/infra/test_fetch_recent_releases_failure.py tests/infra/test_fetch_recent_releases.py tests/mcp/tools/test_consumer_tools.py tests/infra/test_serve_manifest_sidecar.py tests/mcp/test_server_wiring.py -q -rfE",
-          "exit_code": 0,
-          "duration_s": 2.933,
-          "stdout_sha256": "536b5631071168404ab1dfa8025c0d2d48e59aedb94b1cf9a970b5839620dd44",
-          "tests": 134,
+          "exit_code": 2,
+          "duration_s": 3.953,
+          "stdout_sha256": "2c85409d98a6522a9b6590d8ba3d59aeabf53af0211c1b109c41fbf263b952b8",
+          "tests": 1,
           "skipped": 0,
-          "errors": 0,
+          "errors": 1,
           "failures": 0
         }
       ],
-      "all_passed": true
+      "all_passed": false
     },
     {
       "run": 2,
@@ -66,7 +61,7 @@
         {
           "command": "{python} -m pytest tests/infra/test_fetch_recent_releases_failure.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 0.843,
+          "duration_s": 1.923,
           "stdout_sha256": "0caf379acbcb845c31b98bf4efeffb865a66d527d27d5bb4f34018bea0099078",
           "tests": 19,
           "skipped": 0,
@@ -75,39 +70,32 @@
         },
         {
           "command": "{python} -m pytest tests/infra/test_fetch_recent_releases_failure.py tests/infra/test_fetch_recent_releases.py tests/mcp/tools/test_consumer_tools.py tests/infra/test_serve_manifest_sidecar.py tests/mcp/test_server_wiring.py -q -rfE",
-          "exit_code": 0,
-          "duration_s": 2.973,
-          "stdout_sha256": "536b5631071168404ab1dfa8025c0d2d48e59aedb94b1cf9a970b5839620dd44",
-          "tests": 134,
+          "exit_code": 2,
+          "duration_s": 3.403,
+          "stdout_sha256": "2c85409d98a6522a9b6590d8ba3d59aeabf53af0211c1b109c41fbf263b952b8",
+          "tests": 1,
           "skipped": 0,
-          "errors": 0,
+          "errors": 1,
           "failures": 0
         }
       ],
-      "all_passed": true
+      "all_passed": false
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib;p=pathlib.Path('infra/fetch_recent_releases.py');s=p.read_text(encoding='utf-8');old='def _fetch_failed_marker(';assert old in s;p.write_text(s.replace(old,'def _fetch_failed_markerX(',1),encoding='utf-8')\"\n",
-    "patch_sha256": "99347a039685fe519a8a94dae92d804ed62c027b479b7f0adaf8d83894d28bf3",
-    "applied": true,
-    "patch_applied_failed": true,
-    "exit_codes": [
-      1,
-      1
-    ],
-    "tree_changed": [
-      "M infra/fetch_recent_releases.py",
-      "?? .junit-0.xml",
-      "?? .junit-1.xml"
-    ]
+    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "applied": false,
+    "patch_applied_failed": false,
+    "exit_codes": [],
+    "accepted_via_prior_receipt": true
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": true,
-  "reason": "all gates passed"
+  "accepted": false,
+  "reason": "checks failed: {python} -m pytest tests/infra/test_fetch_recent_releases_failure.py tests/infra/test_fetch_recent_releases.py tests/mcp/tools/test_consumer_tools.py tests/infra/test_serve_manifest_sidecar.py tests/mcp/test_server_wiring.py -q -rfE; structural gate: {python} -m pytest tests/infra/test_fetch_recent_releases_failure.py tests/infra/test_fetch_recent_releases.py tests/mcp/tools/test_consumer_tools.py tests/infra/test_serve_manifest_sidecar.py tests/mcp/test_server_wiring.py -q -rfE: collected 1 tests, card requires >= 12; {python} -m pytest tests/infra/test_fetch_recent_releases_failure.py tests/infra/test_fetch_recent_releases.py tests/mcp/tools/test_consumer_tools.py tests/infra/test_serve_manifest_sidecar.py tests/mcp/test_server_wiring.py -q -rfE: 1 collection error(s)"
 }

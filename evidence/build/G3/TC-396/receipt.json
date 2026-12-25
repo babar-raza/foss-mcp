@@ -3,14 +3,14 @@
   "card": "TC-396",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-10-11T21:07:42Z",
+  "generated_at": "2026-12-24T12:47:32Z",
   "base_rev": "ac23022ae62aa68a51cea5277fc93236267d124d",
-  "head_rev": "fa2ded43ebad968bff55e199c3317608ff755d47",
+  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
   "card_sha256": "62315c4352107570d5aa4ce9e7873cb0c26781647702375c6a9022ff8f9205c2",
   "fingerprint": {
     "python": "3.13.2",
-    "platform": "Windows-11-10.0.26200-SP0",
-    "lock_sha256": "7b182948484d7df9614b523f7a8180f795b6c51d55c418728525c1957f3e38ba",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
     "env": {
       "PYTHONHASHSEED": "0",
       "PYTHONUTF8": "1",
@@ -24,14 +24,9 @@
   },
   "scope": {
     "ok": true,
-    "changed_paths": [
-      "src/foss_mcp/extraction/tree_sitter_engine/api_surface.py",
-      "src/foss_mcp/indexing/chunk_builder.py",
-      "tests/extraction/tree_sitter_engine/test_api_surface_csharp_signatures.py",
-      "tests/indexing/test_chunk_builder_modifiers.py"
-    ],
+    "changed_paths": [],
     "violations": [],
-    "evaluated": true
+    "evaluated": false
   },
   "runs": [
     {
@@ -40,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/extraction/tree_sitter_engine/test_api_surface_csharp_signatures.py tests/indexing/test_chunk_builder_modifiers.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 1.315,
+          "duration_s": 2.702,
           "stdout_sha256": "55c823246eb78aa7433a1726dc60eafc4b2d57bcf5526ee5a7307de2bfb3651b",
           "tests": 65,
           "skipped": 0,
@@ -49,16 +44,12 @@
         },
         {
           "command": "{python} -m pytest tests/extraction/tree_sitter_engine tests/indexing/test_chunk_builder.py tests/indexing/test_chunk_builder_honesty.py tests/indexing/test_chunk_builder_modifiers.py tests/mcp -q -rfE -k \"not live\"",
-          "exit_code": 0,
-          "duration_s": 34.322,
-          "stdout_sha256": "a3c21a6285789a5265154bf87d94f30fa163252c46b168100a28def38d8c9fc4",
-          "tests": 1393,
-          "skipped": 0,
-          "errors": 0,
-          "failures": 0
+          "exit_code": 124,
+          "duration_s": 1802.202,
+          "stdout_sha256": "4b577eca1c23ded455316b652ca9fcef96799f162310cfe74406664d13174b01"
         }
       ],
-      "all_passed": true
+      "all_passed": false
     },
     {
       "run": 2,
@@ -66,7 +57,7 @@
         {
           "command": "{python} -m pytest tests/extraction/tree_sitter_engine/test_api_surface_csharp_signatures.py tests/indexing/test_chunk_builder_modifiers.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 1.199,
+          "duration_s": 2.672,
           "stdout_sha256": "55c823246eb78aa7433a1726dc60eafc4b2d57bcf5526ee5a7307de2bfb3651b",
           "tests": 65,
           "skipped": 0,
@@ -75,39 +66,28 @@
         },
         {
           "command": "{python} -m pytest tests/extraction/tree_sitter_engine tests/indexing/test_chunk_builder.py tests/indexing/test_chunk_builder_honesty.py tests/indexing/test_chunk_builder_modifiers.py tests/mcp -q -rfE -k \"not live\"",
-          "exit_code": 0,
-          "duration_s": 31.96,
-          "stdout_sha256": "a3c21a6285789a5265154bf87d94f30fa163252c46b168100a28def38d8c9fc4",
-          "tests": 1393,
-          "skipped": 0,
-          "errors": 0,
-          "failures": 0
+          "exit_code": 124,
+          "duration_s": 1801.866,
+          "stdout_sha256": "4b577eca1c23ded455316b652ca9fcef96799f162310cfe74406664d13174b01"
         }
       ],
-      "all_passed": true
+      "all_passed": false
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib;p=pathlib.Path('src/foss_mcp/extraction/tree_sitter_engine/api_surface.py');s=p.read_text(encoding='utf-8');old='def _csharp_modifiers(';assert old in s;p.write_text(s.replace(old,'def _csharp_modifiersX(',1),encoding='utf-8')\"\n",
-    "patch_sha256": "44d5ade15be0e68a3c106eb821b98cdd4f472e44880a9486fe55594d9d06380b",
-    "applied": true,
-    "patch_applied_failed": true,
-    "exit_codes": [
-      1,
-      1
-    ],
-    "tree_changed": [
-      "M src/foss_mcp/extraction/tree_sitter_engine/api_surface.py",
-      "?? .junit-0.xml",
-      "?? .junit-1.xml"
-    ]
+    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "applied": false,
+    "patch_applied_failed": false,
+    "exit_codes": [],
+    "accepted_via_prior_receipt": true
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": true,
-  "reason": "all gates passed"
+  "accepted": false,
+  "reason": "checks failed: {python} -m pytest tests/extraction/tree_sitter_engine tests/indexing/test_chunk_builder.py tests/indexing/test_chunk_builder_honesty.py tests/indexing/test_chunk_builder_modifiers.py tests/mcp -q -rfE -k \"not live\""
 }
