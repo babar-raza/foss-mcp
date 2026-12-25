@@ -3,10 +3,10 @@
   "card": "TC-504",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-25T13:01:09Z",
+  "generated_at": "2026-12-25T15:10:59Z",
   "base_rev": "f91e896ec0caa75a3efdee9352ed1099eef3ecfd",
-  "head_rev": "a367f081d04f535915ac62ee12c5a5c33fa92487",
-  "card_sha256": "8d92c24794ef85ef0fb962ee8d912d61a2eda25c0a6458c968e6a4b9228e7a9f",
+  "head_rev": "49931393853f0cf184abd504de364d2231bf9be0",
+  "card_sha256": "672903cd270f0bb46663e2d9c79de8ddc8c6112b425e435553c8b24fea0cd339",
   "fingerprint": {
     "python": "3.13.2",
     "platform": "Windows-11-10.0.26300-SP0",
@@ -24,17 +24,9 @@
   },
   "scope": {
     "ok": true,
-    "changed_paths": [
-      "tests/e2e/test_pdf_net_live_content.py",
-      "tests/e2e/test_pdf_typescript_live_content.py",
-      "tests/e2e/test_slides_python_live_content.py",
-      "tests/mcp/tools/test_example_search_mode.py",
-      "tests/mcp/tools/test_find_examples_verified_only.py",
-      "tests/mcp/tools/test_freshness_provenance.py",
-      "tests/mcp/tools/test_lookup_miss_reason.py"
-    ],
+    "changed_paths": [],
     "violations": [],
-    "evaluated": true
+    "evaluated": false
   },
   "runs": [
     {
@@ -43,25 +35,25 @@
         {
           "command": "{python} -m pytest tests/mcp/tools/test_example_search_mode.py tests/mcp/tools/test_find_examples_verified_only.py tests/mcp/tools/test_freshness_provenance.py tests/mcp/tools/test_lookup_miss_reason.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 15.288,
-          "stdout_sha256": "6db902ca4b31a68007b0b01d76ec74f8416ab1b19c99e30176c5ff62f4c3aaaa",
-          "tests": 356,
+          "duration_s": 27.173,
+          "stdout_sha256": "e811fcad4d449eaed3caec93eae57070944f70e3b33c8854d355e1791d50794b",
+          "tests": 371,
           "skipped": 0,
           "errors": 0,
           "failures": 0
         },
         {
           "command": "{python} -m pytest tests/e2e/test_pdf_net_live_content.py tests/e2e/test_pdf_typescript_live_content.py tests/e2e/test_slides_python_live_content.py -q -rfE -p no:cacheprovider",
-          "exit_code": 1,
-          "duration_s": 488.812,
-          "stdout_sha256": "5b711c18abde847f578ef212814e059cf07afd5d42b979b2f08c91105996a68d",
+          "exit_code": 0,
+          "duration_s": 179.432,
+          "stdout_sha256": "a4ba55c7ec7daeede2ecfea3dda9a793665ee142066911215af4f033a9e8412a",
           "tests": 28,
           "skipped": 0,
-          "errors": 28,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
@@ -69,34 +61,42 @@
         {
           "command": "{python} -m pytest tests/mcp/tools/test_example_search_mode.py tests/mcp/tools/test_find_examples_verified_only.py tests/mcp/tools/test_freshness_provenance.py tests/mcp/tools/test_lookup_miss_reason.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 14.96,
-          "stdout_sha256": "6db902ca4b31a68007b0b01d76ec74f8416ab1b19c99e30176c5ff62f4c3aaaa",
-          "tests": 356,
+          "duration_s": 31.674,
+          "stdout_sha256": "e811fcad4d449eaed3caec93eae57070944f70e3b33c8854d355e1791d50794b",
+          "tests": 371,
           "skipped": 0,
           "errors": 0,
           "failures": 0
         },
         {
           "command": "{python} -m pytest tests/e2e/test_pdf_net_live_content.py tests/e2e/test_pdf_typescript_live_content.py tests/e2e/test_slides_python_live_content.py -q -rfE -p no:cacheprovider",
-          "exit_code": 1,
-          "duration_s": 196.749,
-          "stdout_sha256": "75c4dc180c1628eec9dd8d789448cc853fc0dd7b265af7980a6945bdeb7804a4",
+          "exit_code": 0,
+          "duration_s": 183.654,
+          "stdout_sha256": "a4ba55c7ec7daeede2ecfea3dda9a793665ee142066911215af4f033a9e8412a",
           "tests": 28,
           "skipped": 0,
-          "errors": 28,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
-    "patch": "python -X utf8 -c \"import pathlib;p=pathlib.Path('tests/e2e/test_pdf_net_live_content.py');s=p.read_text(encoding='utf-8');old='b7172877651413cff57a8bfe41fb8a8befb2406b';assert old in s;p.write_text(s.replace(old,'0'*40,1),encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
+    "patch": "python -X utf8 -c \"import pathlib; p = pathlib.Path('tests/mcp/tools/test_freshness_provenance.py'); s = p.read_text(encoding='utf-8'); q = chr(34); old = 'PDF_NET_COMMIT = ' + q + 'b7172877651413cff57a8bfe41fb8a8befb2406b' + q; assert old in s; new = 'PDF_NET_COMMIT = ' + q + ('0' * 40) + q; p.write_text(s.replace(old, new, 1), encoding='utf-8')\"\n",
+    "patch_sha256": "c163f819a285372dd748137756341b652ed6460cd2e90c49081ae5b77d8cc699",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1,
+      0
+    ],
+    "tree_changed": [
+      "M tests/mcp/tools/test_freshness_provenance.py",
+      "?? .junit-0.xml",
+      "?? .junit-1.xml"
+    ],
     "accepted_via_prior_receipt": false
   },
   "holdout": {
@@ -104,6 +104,6 @@
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/e2e/test_pdf_net_live_content.py tests/e2e/test_pdf_typescript_live_content.py tests/e2e/test_slides_python_live_content.py -q -rfE -p no:cacheprovider; structural gate: {python} -m pytest tests/e2e/test_pdf_net_live_content.py tests/e2e/test_pdf_typescript_live_content.py tests/e2e/test_slides_python_live_content.py -q -rfE -p no:cacheprovider: 28 collection error(s); negative-control patch did not apply"
+  "accepted": true,
+  "reason": "all gates passed"
 }
