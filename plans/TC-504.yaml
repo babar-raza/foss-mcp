@@ -92,10 +92,22 @@ requires:
 - docker
 negative_control:
   mutate: |
-    python -X utf8 -c "import pathlib;p=pathlib.Path('tests/e2e/test_pdf_net_live_content.py');s=p.read_text(encoding='utf-8');old='b7172877651413cff57a8bfe41fb8a8befb2406b';assert old in s;p.write_text(s.replace(old,'0'*40,1),encoding='utf-8')"
+    python -X utf8 -c "import pathlib;p=pathlib.Path('tests/mcp/tools/test_freshness_provenance.py');s=p.read_text(encoding='utf-8');old='PDF_NET_COMMIT = \"b7172877651413cff57a8bfe41fb8a8befb2406b\"';assert old in s;p.write_text(s.replace(old,'PDF_NET_COMMIT = \"' + '0'*40 + '\"',1),encoding='utf-8')"
   rationale: >-
-    Replaces the re-pinned pdf/net source commit with a commit the committed generation does not record, so the freshness assertion fails. A real
-    break of the card's central claim (the pins must match the committed data).
+    Corrected 2026-12-25 (supervisor): the prior mutation targeted
+    tests/e2e/test_pdf_net_live_content.py's REAL_SOURCE_COMMIT, read only by
+    test_report_index_freshness_reports_the_real_fresh_generation, a
+    @pytest.mark.live test. tests/conftest.py deselects every live-marked test unless
+    FOSS_MCP_NETWORK_TESTS=1, which this card's own check command never set - clean
+    runs, and the negative-control run alike, all printed "9 live test(s)
+    deselected..." with the mutated test never executing (found during the 2026-12-25
+    gate-exit trial; docs/DELIVERY_2026-12-31.md: "a falsifier that applies but breaks
+    nothing still fails the card"). The replacement targets PDF_NET_COMMIT in
+    tests/mcp/tools/test_freshness_provenance.py (no live marker, runs unconditionally
+    under this card's check 1), which test_real_pdf_net_generation_reports_its_one_commit
+    compares against the real, externally-anchored
+    infra/demo-manifests/pdf__net__self_extracted generation data - verified locally:
+    mutating it fails that test's commit-set assertion for real.
 evidence:
 - evidence/build/G3/TC-504/receipt.json
 closeout:
