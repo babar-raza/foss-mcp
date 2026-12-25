@@ -1,0 +1,175 @@
+id: TC-926
+gate: G3
+lane: transport-deployment
+purpose: >-
+  Close a real coverage gap found during the 2026-12-25 gate-exit trial: TC-580's negative
+  control (docker-compose.yml's pdf/net fetch_product_reference.py fallback reverted from
+  the visible-warning construct back to '|| true; }') applies cleanly but the suite still
+  passes with it applied - a falsifier that breaks nothing still fails the card
+  (docs/DELIVERY_2026-12-31.md; ops/gateverify.py's do_verify). Root cause, confirmed by
+  reading the code directly: tests/infra/test_helm_chart.py's
+  test_each_ingestion_job_runs_the_same_two_step_chain_as_docker_compose (its own docstring
+  says this is intentional) compares only segments[0]/segments[1] (build_chunks.py,
+  ingest.py) of each Job's two initContainers against docker-compose's same two steps - the
+  fetch_product_reference.py/verify_product_reference_install.py/fetch_recent_releases.py
+  chain lives in segments[2:] and runs in a separate "sidecars" container
+  (infra/helm/foss-mcp/templates/ingestion-job.yaml line 265), which this function never
+  touches. tests/infra/test_helm_pilots_match_compose.py does locate the
+  fetch_product_reference segment (_find_segment), but _segment_flags only compares
+  --repository/--platform/--manifest-path/--ref/--output; the literal string "WARNING:
+  fetch_product_reference" appears nowhere under tests/. No committed test anywhere
+  compares the fallback clause itself ('|| echo "WARNING: ...") between the real
+  Helm-rendered Job and docker-compose.yml, for any pilot, so TC-575's/TC-580's own fix can
+  silently regress in either file without any check noticing - exactly the failure class
+  AGENTS.md's "Integration and liveness" section names.
+  THE FIX: add one new test to tests/infra/test_helm_chart.py (it already renders the real
+  chart via its own `_render()` helper using the real `helm` binary -
+  tests/infra/test_helm_pilots_match_compose.py deliberately stays helm-free per its own
+  docstring, "No helm, no docker, no network", so do not add helm invocation there instead).
+  For every pilot in infra/helm/foss-mcp/values.yaml's ingestion.pilots that has a
+  manifestPath: render the chart with `_render()`; find that pilot's Job (reuse the
+  existing `_job_name` naming convention already in this file, or match by iterating
+  `_by_kind(docs, "Job")` and reading each Job's own rendered command for
+  "product_reference_<family>_<platform>.json", which is unique per pilot); within that
+  Job's spec.template.spec.containers, find the one named "sidecars" and read its
+  `args[0]` string (one shell command, `&&`-separated). Reuse, by importing them (this
+  codebase already imports across tests/ test modules, e.g.
+  tests/infra/test_ingest.py imports from tests.indexing.test_index_writers; do not
+  duplicate the logic), `_command_segments` and `_find_segment` from
+  tests.infra.test_helm_pilots_match_compose to split both the rendered sidecars
+  container's command string and docker-compose.yml's own
+  ingest-<family>-<platform> service command string into the same `&&`-separated,
+  shlex-tokenized segments, and find each one's fetch_product_reference.py segment.
+  From each of those two segments, extract everything from the `||` token (inclusive)
+  to the end of the segment (the fallback clause) and assert the two are byte-identical
+  for every manifestPath pilot. This must fail today if TC-580's own, already-committed
+  negative-control mutation (reverting pdf/net's docker-compose.yml line back to
+  '|| true; }') is applied, and pass on the current, unmutated tree - verify this
+  yourself locally before you commit (apply TC-580's own mutate script, run your new
+  test alone, confirm it fails; revert; run it again, confirm it passes).
+  Record, in one new docs/DECISION_LOG.md entry, this root cause and that TC-580's own
+  negative control (which this card does not edit - plans/** is globally denied to any
+  taskcard's write_paths) becomes meaningfully real again as a direct, mechanical
+  consequence of this new test living in the same file TC-580's own check command
+  (`{python} -m pytest tests/infra/test_helm_chart.py -q -rfE`) already runs in full -
+  no change to plans/TC-580.yaml is needed or permitted from this card.
+depends_on:
+- TC-001
+- TC-004
+- TC-177
+- TC-179
+- TC-183
+- TC-185
+- TC-195
+- TC-205
+- TC-227
+- TC-231
+- TC-235
+- TC-236
+- TC-238
+- TC-251
+- TC-327
+- TC-328
+- TC-375
+- TC-512
+- TC-530
+- TC-533
+- TC-534
+- TC-535
+- TC-550
+- TC-551
+- TC-557
+- TC-558
+- TC-559
+- TC-595
+- TC-669
+- TC-854
+- TC-855
+- TC-884
+- TC-885
+- TC-891
+- TC-893
+- TC-903
+- TC-906
+- TC-908
+- TC-909
+- TC-913
+- TC-914
+- TC-915
+- TC-916
+- TC-917
+- TC-918
+- TC-920
+- TC-921
+write_paths:
+- tests/infra/test_helm_chart.py
+- docs/DECISION_LOG.md
+satisfies:
+- REQ-G3-008
+- REQ-G3-009
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-10-17 — Round-3 independent review of the shipped image: 82 findings registered, nothing executed (operator, supervisor)'
+  sha256: c2056b11a13e5b18cda7e522027fb5eb0102edcef2f99f6c7e7ce0ee5c4b4e5b
+inputs:
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command
+  as any test/build run. No venv in the worktree: use
+  E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with
+  PYTHONPATH = worktree root, src and infra. This card needs the real `helm` binary (on
+  PATH after toolchain activation) and no network. A gate-exit trial for this same gate is
+  running concurrently on this machine and is CPU-heavy: run your own checks at -n 1
+  (serial, no pytest-xdist) and never run scripts/ci_check.sh or the full repo test suite
+  while that trial is still in its report. One commit with FOSS_MCP_WORKER=TC-926; report
+  once. Never print a credential value; this card needs none.'
+- 'READ FIRST, in full: plans/TC-580.yaml (purpose, inputs, negative_control - the exact
+  mutation your new test must catch); infra/helm/foss-mcp/templates/ingestion-job.yaml
+  lines ~259-290 (the "sidecars" container, its three `&&`-chained, brace-grouped steps,
+  and which two fall back with `|| true; }` vs which one now falls back with the visible
+  warning); tests/infra/test_helm_chart.py in full, especially `_render`, `_by_kind`,
+  `_pod_specs`, `_job_name` and
+  test_each_ingestion_job_runs_the_same_two_step_chain_as_docker_compose''s own docstring
+  (why it intentionally stops at segments[0]/[1]); tests/infra/test_helm_pilots_match_compose.py
+  in full, especially `_command_segments`, `_segment_flags`, `_find_segment`, and its own
+  module docstring''s "No helm, no docker, no network" commitment (do not violate it).'
+- 'DO NOT dispatch, accept, or integrate this card yourself, and do not merge or rebase it
+  onto main. It stays on its own branch until the supervisor integrates it, after a
+  separately-running gate-exit trial has written and committed its report - this is a
+  supervisor-level sequencing decision, not something this card''s check command
+  enforces, so just do your work on this branch and stop after your one commit and
+  report.'
+actions:
+- Add a new, real, offline test to tests/infra/test_helm_chart.py comparing the
+  Helm-rendered "sidecars" container's fetch_product_reference.py fallback clause against
+  docker-compose.yml's own, for every manifestPath pilot, and record the root cause and
+  fix in docs/DECISION_LOG.md.
+checks:
+- command: '{python} -m pytest tests/infra/test_helm_chart.py -q -rfE -n 1'
+  expect: exit 0
+  timeout_seconds: 400
+  junitxml: true
+  proves:
+  - REQ-G3-008
+  - REQ-G3-009
+min_tests: 30
+requires:
+- python
+network: false
+negative_control:
+  mutate: >-
+    python -X utf8 -c "import pathlib; p = pathlib.Path('docker-compose.yml'); s = p.read_text(encoding='utf-8'); old = 'WARNING:
+    fetch_product_reference.py failed for pdf/net'; assert old in s, 'fix text not found - card and source have diverged';
+    start = s.index(old); line_start = s.rfind(chr(10), 0, start) + 1; line_end = s.index(chr(10), start); s2 = s[:line_start]
+    + '        || true; }' + s[line_end:]; assert s2 != s; p.write_text(s2, encoding='utf-8')"
+  rationale: >-
+    The exact mutation already committed in plans/TC-580.yaml's own negative_control,
+    reused here deliberately: this is the regression TC-580 exists to catch and that its
+    own check command currently cannot. If this card's new test does not fail under this
+    exact mutation, the gap is not actually closed.
+evidence:
+- evidence/build/G3/TC-926/receipt.json
+closeout:
+- A new, real, offline test fails when docker-compose.yml's visible-warning fix is
+  reverted for any manifestPath pilot and passes on the current tree, for every
+  manifestPath pilot, not only pdf/net; the root cause and fix are recorded in
+  docs/DECISION_LOG.md.
+recovery: Re-run from a clean tree.
