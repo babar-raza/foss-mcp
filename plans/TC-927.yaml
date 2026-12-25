@@ -1,0 +1,108 @@
+id: TC-927
+gate: G3
+lane: infra
+purpose: >-
+  Fix a real, newly-found build-breaking defect: Dockerfile.ingestion's rustup-init sha256 pin
+  (TC-174's own RUST_VERSION toolchain install step, lines ~141-153) no longer matches the real
+  file served at https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init -
+  confirmed today by fetching the project's own published
+  .../rustup-init.sha256 (dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13) against
+  the Dockerfile's hardcoded value (dda7234360b7f578ca8b0ddcb80145646fa61a67c1720a5abc7051b35c9fcb71)
+  - different. rustup-init at that URL is rustup's OWN bootstrapper binary, not pinned by
+  RUST_VERSION (which only selects the Rust toolchain channel rustup installs); the bootstrapper
+  itself is updated upstream from time to time, so any hardcoded sha256 for it goes stale
+  eventually, exactly as it just did. Discovered while re-verifying TC-504 today (2026-12-25):
+  every e2e test that spins up `foss-mcp-ingestion:local` (tests/e2e/test_pdf_net_live_content.py,
+  test_pdf_typescript_live_content.py, test_slides_python_live_content.py - 28 tests total) errors
+  at setup with `sha256sum: WARNING: 1 computed checksum did NOT match`, because the image can no
+  longer build. This blocks every card whose checks include those 3 e2e files, not only TC-504.
+
+  THE FIX: update the one hardcoded sha256 in Dockerfile.ingestion to the current real value,
+  confirmed above against the upstream .sha256 file at verification time. Purely a data
+  correction - no logic, no build step, no toolchain version changes. Re-verify by actually
+  rebuilding the image and running the 3 e2e files for real (not just `docker build`), since a
+  successful build alone would not prove the installed rustup/cargo toolchain still works.
+depends_on:
+- TC-018
+- TC-064
+- TC-069
+- TC-097
+- TC-103
+- TC-172
+- TC-174
+- TC-176
+- TC-201
+- TC-203
+- TC-209
+- TC-222
+- TC-227
+- TC-231
+- TC-235
+- TC-236
+- TC-244
+- TC-275
+- TC-352
+- TC-377
+- TC-441
+- TC-456
+- TC-551
+- TC-564
+- TC-570
+write_paths:
+- Dockerfile.ingestion
+satisfies:
+- REQ-G3-009
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: >-
+    ## 2026-10-15 — Independent pre-production adversarial review of the shipped image; its findings enter the state machine as cards (operator, supervisor)
+  sha256: d2d82669b8060d5e3a3b9da00e9858e576d5d264d96e32d1aed8034e8d6d9007
+inputs:
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any
+  docker/test run (needed for docker on PATH). No venv in a worktree: use
+  E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe explicitly with
+  PYTHONPATH = worktree root, src and infra. Never print credential values. A failure outside
+  write_paths: report file + test + what it pins and stop. One commit with FOSS_MCP_WORKER=TC-927;
+  report once. Do NOT write to docs/DECISION_LOG.md - outside this card''s write_paths; the
+  supervisor records it.'
+- 'Before editing, fetch the CURRENT real value yourself:
+  `Invoke-WebRequest -Uri "https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init.sha256" -UseBasicParsing`
+  and decode its content as UTF8 text (the raw .Content is a byte array, not a string) - do not
+  trust the value quoted in this card''s purpose text as still current by the time you run; refetch
+  and use whatever the upstream file says AT THAT MOMENT, since it can change again between
+  authoring and your run.'
+- 'Change ONLY the one sha256 literal on the `echo "<hash>  /tmp/rustup-init" | sha256sum -c -`
+  line. Do not touch RUST_VERSION, the curl command, or any other line in the file.'
+actions:
+- Fetch the current real rustup-init.sha256 from static.rust-lang.org.
+- Replace the one stale hardcoded hash in Dockerfile.ingestion with it.
+- Rebuild foss-mcp-ingestion:local and run the 3 e2e live-content test files for real, confirming
+  all pass with the rebuilt image.
+checks:
+- command: '{python} -m pytest tests/e2e/test_pdf_net_live_content.py tests/e2e/test_pdf_typescript_live_content.py
+    tests/e2e/test_slides_python_live_content.py -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 1800
+  junitxml: true
+  proves:
+  - REQ-G3-009
+min_tests: 28
+requires:
+- python
+- docker
+network: true
+negative_control:
+  mutate: python -X utf8 -c "import pathlib; p = pathlib.Path('Dockerfile.ingestion'); s = p.read_text(encoding='utf-8'); lines = s.splitlines(); hit = [i for i, ln in enumerate(lines) if 'sha256sum -c -' in ln and '/tmp/rustup-init' in ln]; assert len(hit) == 1; i = hit[0]; old = lines[i]; q = chr(34); start = old.index(q) + 1; digit = old[start]; _hex = '0123456789abcdef'; new_digit = _hex[(int(digit, 16) + 1) % 16]; lines[i] = old[:start] + new_digit + old[start + 1:]; p.write_text(chr(10).join(lines) + chr(10), encoding='utf-8')"
+  rationale: Flips one hex digit of the re-pinned sha256, which must make the docker build fail
+    the same checksum-mismatch way the original stale pin did, proving the check genuinely
+    verifies the real, current hash rather than passing for an unrelated reason. Self-checked
+    end to end - the mutated hash no longer matches, the build fails at the same sha256sum -c
+    step, and reverting restores a clean build.
+evidence:
+- evidence/build/G3/TC-927/receipt.json
+closeout:
+- Dockerfile.ingestion's rustup-init sha256 matches the real, current upstream value.
+- foss-mcp-ingestion:local builds and all 28 e2e live-content tests across the 3 pdf/net,
+  pdf/typescript and slides/python test files pass for real.
+- Corrupting one hex digit of the pin fails the build again at the same step.
+recovery: Re-run from a clean tree; re-fetch the upstream hash if it has changed again.
