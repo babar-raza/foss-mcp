@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "card": "TC-927",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-12-25T14:26:08Z",
+  "base_rev": "f1e4f1e5f0d3049b131cfb3886d781b644659e1d",
+  "head_rev": "935c3b635ed78880276c4bf2667b03443288da96",
+  "card_sha256": "789e1becf3c858b9d0b88e0a70ec32f822b00771274423906004bb5fba186550",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "Dockerfile.ingestion"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/e2e/test_pdf_net_live_content.py tests/e2e/test_pdf_typescript_live_content.py tests/e2e/test_slides_python_live_content.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 715.245,
+          "stdout_sha256": "a4ba55c7ec7daeede2ecfea3dda9a793665ee142066911215af4f033a9e8412a",
+          "tests": 28,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/e2e/test_pdf_net_live_content.py tests/e2e/test_pdf_typescript_live_content.py tests/e2e/test_slides_python_live_content.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 453.446,
+          "stdout_sha256": "a4ba55c7ec7daeede2ecfea3dda9a793665ee142066911215af4f033a9e8412a",
+          "tests": 28,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import pathlib; p = pathlib.Path('Dockerfile.ingestion'); s = p.read_text(encoding='utf-8'); lines = s.splitlines(); hit = [i for i, ln in enumerate(lines) if 'sha256sum -c -' in ln and '/tmp/rustup-init' in ln]; assert len(hit) == 1; i = hit[0]; old = lines[i]; q = chr(34); start = old.index(q) + 1; digit = old[start]; _hex = '0123456789abcdef'; new_digit = _hex[(int(digit, 16) + 1) % 16]; lines[i] = old[:start] + new_digit + old[start + 1:]; p.write_text(chr(10).join(lines) + chr(10), encoding='utf-8')\"",
+    "patch_sha256": "4002e6a68aed8218c4b1d41fddbad49e4817f549c633c628fb1542b73a47b1c0",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      124
+    ],
+    "tree_changed": [
+      "M Dockerfile.ingestion",
+      "?? .junit-0.xml"
+    ],
+    "accepted_via_prior_receipt": false
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
