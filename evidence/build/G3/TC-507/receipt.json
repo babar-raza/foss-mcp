@@ -3,9 +3,9 @@
   "card": "TC-507",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-24T14:47:00Z",
-  "base_rev": "f0cef393b874237b86942067c5c9cb04202a5061",
-  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
+  "generated_at": "2026-12-25T17:21:47Z",
+  "base_rev": "f840330e14444a8490350742a174c08e0912fe23",
+  "head_rev": "33b6a20c87347596ac8e5eff0bb66b630cd4bf0e",
   "card_sha256": "c9f900749afb38d4eb33295e0668644fe312f54ea398406fc2df955ae485081a",
   "fingerprint": {
     "python": "3.13.2",
@@ -24,9 +24,20 @@
   },
   "scope": {
     "ok": true,
-    "changed_paths": [],
+    "changed_paths": [
+      "infra/serve_http.py",
+      "infra/serve_stdio.py",
+      "src/foss_mcp/mcp/server.py",
+      "src/foss_mcp/mcp/sidecar_state.py",
+      "src/foss_mcp/mcp/tools/get_product_reference.py",
+      "src/foss_mcp/mcp/tools/list_recent_changes.py",
+      "tests/infra/test_serve_sidecar_baked_identity.py",
+      "tests/infra/test_serve_sidecar_tolerance.py",
+      "tests/mcp/test_sidecar_fetch_failed_server.py",
+      "tests/mcp/tools/test_product_reference_fetch_failed.py"
+    ],
     "violations": [],
-    "evaluated": false
+    "evaluated": true
   },
   "runs": [
     {
@@ -35,21 +46,25 @@
         {
           "command": "{python} -m pytest tests/infra/test_serve_sidecar_tolerance.py tests/infra/test_serve_sidecar_baked_identity.py tests/mcp/tools/test_product_reference_fetch_failed.py tests/mcp/test_sidecar_fetch_failed_server.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 13.366,
-          "stdout_sha256": "37acbcd88d1596c57f332f606d16d3c82498bf25492e1993c15f44b36bc24bf2",
-          "tests": 145,
+          "duration_s": 7.444,
+          "stdout_sha256": "f1ebe0b1f8f2e48a79b4276300e1225e9cbc577fb3706d349f7e3baa0b47f3fc",
+          "tests": 133,
           "skipped": 0,
           "errors": 0,
           "failures": 0
         },
         {
           "command": "{python} -m pytest tests/infra/test_serve_http.py tests/infra/test_serve_manifest_sidecar.py tests/infra/test_serve_stdio_parity.py tests/infra/test_helm_manifest_step.py tests/infra/test_fetch_recent_releases.py tests/infra/test_fetch_recent_releases_failure.py tests/infra/test_fetch_product_reference.py tests/infra/test_verify_package_registry.py tests/mcp tests/deploy/test_demo_manifests_sidecars.py tests/test_unwired_modules.py -q -rfE -p no:cacheprovider",
-          "exit_code": 124,
-          "duration_s": 2401.639,
-          "stdout_sha256": "2e7eb9e254ccd6a8fde776959151212a1d5c6593852594a953e5f7479dbeb2b3"
+          "exit_code": 0,
+          "duration_s": 79.626,
+          "stdout_sha256": "8f233753ed63bf4db20b838d9347f9a5b1afa52d1f1ab0531f68ed72a48ce6f6",
+          "tests": 1807,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
@@ -57,37 +72,49 @@
         {
           "command": "{python} -m pytest tests/infra/test_serve_sidecar_tolerance.py tests/infra/test_serve_sidecar_baked_identity.py tests/mcp/tools/test_product_reference_fetch_failed.py tests/mcp/test_sidecar_fetch_failed_server.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 9.593,
-          "stdout_sha256": "37acbcd88d1596c57f332f606d16d3c82498bf25492e1993c15f44b36bc24bf2",
-          "tests": 145,
+          "duration_s": 7.393,
+          "stdout_sha256": "f1ebe0b1f8f2e48a79b4276300e1225e9cbc577fb3706d349f7e3baa0b47f3fc",
+          "tests": 133,
           "skipped": 0,
           "errors": 0,
           "failures": 0
         },
         {
           "command": "{python} -m pytest tests/infra/test_serve_http.py tests/infra/test_serve_manifest_sidecar.py tests/infra/test_serve_stdio_parity.py tests/infra/test_helm_manifest_step.py tests/infra/test_fetch_recent_releases.py tests/infra/test_fetch_recent_releases_failure.py tests/infra/test_fetch_product_reference.py tests/infra/test_verify_package_registry.py tests/mcp tests/deploy/test_demo_manifests_sidecars.py tests/test_unwired_modules.py -q -rfE -p no:cacheprovider",
-          "exit_code": 124,
-          "duration_s": 2401.835,
-          "stdout_sha256": "2e7eb9e254ccd6a8fde776959151212a1d5c6593852594a953e5f7479dbeb2b3"
+          "exit_code": 0,
+          "duration_s": 67.037,
+          "stdout_sha256": "8f233753ed63bf4db20b838d9347f9a5b1afa52d1f1ab0531f68ed72a48ce6f6",
+          "tests": 1807,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib;p=pathlib.Path('src/foss_mcp/mcp/sidecar_state.py');s=p.read_text(encoding='utf-8');old='SIDECAR_FETCH_FAILED = ' + chr(34) + 'fetch_failed' + chr(34);assert old in s;p.write_text(s.replace(old,'SIDECAR_FETCH_FAILED = ' + chr(34) + 'present' + chr(34),1),encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
-    "accepted_via_prior_receipt": true
+    "patch_sha256": "319b714626ac56f45973233f12e93bcabb92b3ed1cda2e5804fee6ece5eb2571",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1,
+      1
+    ],
+    "tree_changed": [
+      "M src/foss_mcp/mcp/sidecar_state.py",
+      "?? .junit-0.xml",
+      "?? .junit-1.xml"
+    ],
+    "accepted_via_prior_receipt": false
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/infra/test_serve_http.py tests/infra/test_serve_manifest_sidecar.py tests/infra/test_serve_stdio_parity.py tests/infra/test_helm_manifest_step.py tests/infra/test_fetch_recent_releases.py tests/infra/test_fetch_recent_releases_failure.py tests/infra/test_fetch_product_reference.py tests/infra/test_verify_package_registry.py tests/mcp tests/deploy/test_demo_manifests_sidecars.py tests/test_unwired_modules.py -q -rfE -p no:cacheprovider"
+  "accepted": true,
+  "reason": "all gates passed"
 }

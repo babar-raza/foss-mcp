@@ -3,9 +3,9 @@
   "card": "TC-515",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-24T16:00:48Z",
-  "base_rev": "68becb128a84ed6a32412662670513e250065b98",
-  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
+  "generated_at": "2026-12-25T17:39:37Z",
+  "base_rev": "065958f238ab2f820eff70852b33006f3ad74454",
+  "head_rev": "f7be6d7edfbc0910125920a9bb24b41d69d6d14b",
   "card_sha256": "06d6e588ee8ccf8e8914939d795b1620c742b48c1c7a678c6defdf36193727f3",
   "fingerprint": {
     "python": "3.13.2",
@@ -24,9 +24,20 @@
   },
   "scope": {
     "ok": true,
-    "changed_paths": [],
+    "changed_paths": [
+      "src/foss_mcp/mcp/response_budget.py",
+      "src/foss_mcp/mcp/server.py",
+      "src/foss_mcp/mcp/tools/get_symbol.py",
+      "src/foss_mcp/mcp/tools/lookup.py",
+      "src/foss_mcp/mcp/tools/search_docs.py",
+      "src/foss_mcp/mcp/tools/search_symbols.py",
+      "tests/mcp/test_response_budget.py",
+      "tests/mcp/test_response_envelope.py",
+      "tests/mcp/tools/test_lookup_miss_reason.py",
+      "tests/mcp/tools/test_miss_coverage_note.py"
+    ],
     "violations": [],
-    "evaluated": false
+    "evaluated": true
   },
   "runs": [
     {
@@ -35,9 +46,9 @@
         {
           "command": "{python} -m pytest tests/mcp/test_response_budget.py tests/mcp/tools/test_miss_coverage_note.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 40.629,
-          "stdout_sha256": "0320878a3ccdbdb6c0e65054f0588879311a880966e710e117b4b621a4efcbec",
-          "tests": 125,
+          "duration_s": 8.617,
+          "stdout_sha256": "3ca63df1dde3ba9e2d2084a8facf905367fe65246c76bc33b3d06e0024ecdfa9",
+          "tests": 140,
           "skipped": 0,
           "errors": 0,
           "failures": 0
@@ -45,9 +56,9 @@
         {
           "command": "{python} -m pytest tests/mcp tests/infra/test_serve_stdio_parity.py tests/infra/test_serve_http.py tests/test_unwired_modules.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 1934.425,
-          "stdout_sha256": "4299c469fd98e08742d737fdaf7bde49f14e9d4d41e64fbe4bff777c2c0be205",
-          "tests": 5085,
+          "duration_s": 53.573,
+          "stdout_sha256": "1c9d5dcde8110a99597abfffac9f6d613fe28932d1cebd92b03e492c76b0d4ee",
+          "tests": 1817,
           "skipped": 0,
           "errors": 0,
           "failures": 0
@@ -61,41 +72,49 @@
         {
           "command": "{python} -m pytest tests/mcp/test_response_budget.py tests/mcp/tools/test_miss_coverage_note.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 55.808,
-          "stdout_sha256": "0320878a3ccdbdb6c0e65054f0588879311a880966e710e117b4b621a4efcbec",
-          "tests": 125,
+          "duration_s": 9.82,
+          "stdout_sha256": "3ca63df1dde3ba9e2d2084a8facf905367fe65246c76bc33b3d06e0024ecdfa9",
+          "tests": 140,
           "skipped": 0,
           "errors": 0,
           "failures": 0
         },
         {
           "command": "{python} -m pytest tests/mcp tests/infra/test_serve_stdio_parity.py tests/infra/test_serve_http.py tests/test_unwired_modules.py -q -rfE -p no:cacheprovider",
-          "exit_code": 124,
-          "duration_s": 2402.589,
-          "stdout_sha256": "2e7eb9e254ccd6a8fde776959151212a1d5c6593852594a953e5f7479dbeb2b3",
-          "tests": 5085,
+          "exit_code": 0,
+          "duration_s": 65.084,
+          "stdout_sha256": "1c9d5dcde8110a99597abfffac9f6d613fe28932d1cebd92b03e492c76b0d4ee",
+          "tests": 1817,
           "skipped": 0,
           "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib;p=pathlib.Path('src/foss_mcp/mcp/response_budget.py');s=p.read_text(encoding='utf-8');old='TOTAL_CAP_BYTES = 24576';assert s.count(old)==1;p.write_text(s.replace(old,'TOTAL_CAP_BYTES = 10**9'),encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
-    "accepted_via_prior_receipt": true
+    "patch_sha256": "5107a6426bc23858f80998a8287ac1da18056bf1ad8b9489f6918b5b9f55dee8",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1,
+      1
+    ],
+    "tree_changed": [
+      "M src/foss_mcp/mcp/response_budget.py",
+      "?? .junit-0.xml",
+      "?? .junit-1.xml"
+    ],
+    "accepted_via_prior_receipt": false
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "FLAKY: the two clean runs disagreed"
+  "accepted": true,
+  "reason": "all gates passed"
 }

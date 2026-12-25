@@ -3,9 +3,9 @@
   "card": "TC-560",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-24T23:39:12Z",
-  "base_rev": "8dd45a7d2eed3e4ecfba8db0bf0c388c8d10c97e",
-  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
+  "generated_at": "2026-12-25T17:34:36Z",
+  "base_rev": "f2f12c1c3926e6885f2ae901243fbdfa8c07a96f",
+  "head_rev": "377f6f8752a14a5a0ea3457b5a7e1a34ddcf7976",
   "card_sha256": "1f87bbf759e0190224c3d284ed4b42794f81f238a1a94ce2ff970ecc99541375",
   "fingerprint": {
     "python": "3.13.2",
@@ -24,9 +24,20 @@
   },
   "scope": {
     "ok": true,
-    "changed_paths": [],
+    "changed_paths": [
+      "infra/fetch_product_reference.py",
+      "infra/fetch_recent_releases.py",
+      "src/foss_mcp/extraction/github_release_reader.py",
+      "src/foss_mcp/mcp/tools/get_product_reference.py",
+      "src/foss_mcp/mcp/tools/list_recent_changes.py",
+      "src/foss_mcp/mcp/tools/release_alignment.py",
+      "src/foss_mcp/mcp/tools/report_index_freshness.py",
+      "tests/infra/test_round3_release_tags.py",
+      "tests/mcp/tools/test_round3_drift.py",
+      "tests/test_unwired_modules.py"
+    ],
     "violations": [],
-    "evaluated": false
+    "evaluated": true
   },
   "runs": [
     {
@@ -34,68 +45,76 @@
       "checks": [
         {
           "command": "{python} -m pytest tests/mcp/tools/test_round3_drift.py tests/infra/test_round3_release_tags.py tests/mcp/tools/test_freshness_tristate.py tests/mcp/tools/test_freshness_provenance.py tests/mcp/tools/test_release_alignment.py tests/infra/test_fetch_recent_releases.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 3.399,
-          "stdout_sha256": "d888cc166acdea044079f4958af28eb7eee1dc7a0cf415cd57f6b8cb12ed85ad",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 18.686,
+          "stdout_sha256": "38ccef58aa87dcd5f2296783327683f11e8d89d9de0c19a53e8101f64f374e74",
+          "tests": 188,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         },
         {
           "command": "{python} -m pytest tests/mcp tests/infra/test_fetch_recent_releases.py -q -rfE -p no:cacheprovider -k \"not live and not github_http and not repo_native\"",
           "exit_code": 0,
-          "duration_s": 1556.535,
-          "stdout_sha256": "86ea77a2d51bc2afc22e4db6bf02ef81d6bc8cca87335d2c18752ce337676b03",
-          "tests": 5044,
+          "duration_s": 118.953,
+          "stdout_sha256": "4618ac6e71e11ef894ed1566358cab696b720f17ca98cfca827b7e41976de881",
+          "tests": 2587,
           "skipped": 0,
           "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
       "checks": [
         {
           "command": "{python} -m pytest tests/mcp/tools/test_round3_drift.py tests/infra/test_round3_release_tags.py tests/mcp/tools/test_freshness_tristate.py tests/mcp/tools/test_freshness_provenance.py tests/mcp/tools/test_release_alignment.py tests/infra/test_fetch_recent_releases.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 3.059,
-          "stdout_sha256": "d888cc166acdea044079f4958af28eb7eee1dc7a0cf415cd57f6b8cb12ed85ad",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 14.644,
+          "stdout_sha256": "38ccef58aa87dcd5f2296783327683f11e8d89d9de0c19a53e8101f64f374e74",
+          "tests": 188,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         },
         {
           "command": "{python} -m pytest tests/mcp tests/infra/test_fetch_recent_releases.py -q -rfE -p no:cacheprovider -k \"not live and not github_http and not repo_native\"",
           "exit_code": 0,
-          "duration_s": 1432.431,
-          "stdout_sha256": "86ea77a2d51bc2afc22e4db6bf02ef81d6bc8cca87335d2c18752ce337676b03",
-          "tests": 5044,
+          "duration_s": 125.135,
+          "stdout_sha256": "4618ac6e71e11ef894ed1566358cab696b720f17ca98cfca827b7e41976de881",
+          "tests": 2587,
           "skipped": 0,
           "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib;p=pathlib.Path('src/foss_mcp/mcp/tools/release_alignment.py');s=p.read_text(encoding='utf-8');old='INDEX_AHEAD = chr(34)+chr(105)';q=chr(34);old='INDEX_AHEAD = '+q+'index_ahead_of_package'+q;assert s.count(old)==1;p.write_text(s.replace(old,'INDEX_AHEAD = '+q+'index_ahead_of_pkg'+q),encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
-    "accepted_via_prior_receipt": true
+    "patch_sha256": "c2ce90adba765ab4a8cd1284bea272b39a55212cd89dd5cbd9b32be5f4362350",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1,
+      1
+    ],
+    "tree_changed": [
+      "M src/foss_mcp/mcp/tools/release_alignment.py",
+      "?? .junit-0.xml",
+      "?? .junit-1.xml"
+    ],
+    "accepted_via_prior_receipt": false
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/mcp/tools/test_round3_drift.py tests/infra/test_round3_release_tags.py tests/mcp/tools/test_freshness_tristate.py tests/mcp/tools/test_freshness_provenance.py tests/mcp/tools/test_release_alignment.py tests/infra/test_fetch_recent_releases.py -q -rfE -p no:cacheprovider; structural gate: {python} -m pytest tests/mcp/tools/test_round3_drift.py tests/infra/test_round3_release_tags.py tests/mcp/tools/test_freshness_tristate.py tests/mcp/tools/test_freshness_provenance.py tests/mcp/tools/test_release_alignment.py tests/infra/test_fetch_recent_releases.py -q -rfE -p no:cacheprovider: collected 1 tests, card requires >= 100; {python} -m pytest tests/mcp/tools/test_round3_drift.py tests/infra/test_round3_release_tags.py tests/mcp/tools/test_freshness_tristate.py tests/mcp/tools/test_freshness_provenance.py tests/mcp/tools/test_release_alignment.py tests/infra/test_fetch_recent_releases.py -q -rfE -p no:cacheprovider: 1 collection error(s)"
+  "accepted": true,
+  "reason": "all gates passed"
 }
