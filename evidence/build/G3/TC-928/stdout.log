@@ -1,0 +1,71 @@
+
+===== CLEAN RUN 1 (host) =====
+$ C:\Users\babar\foss-mcp-worktrees\TC-928\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m ruff format --check .
+--- stdout ---
+841 files already formatted
+
+--- stderr ---
+
+$ C:\Users\babar\foss-mcp-worktrees\TC-928\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_container_pins.py -q -rfE "--junitxml=C:\Users\babar\foss-mcp-worktrees\TC-928\.gatectl-worktrees\wt-io2bqhwo\.junit-1.xml"
+--- stdout ---
+......                                                                   [100%]
+
+--- stderr ---
+
+
+===== CLEAN RUN 2 (host) =====
+$ C:\Users\babar\foss-mcp-worktrees\TC-928\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m ruff format --check .
+--- stdout ---
+841 files already formatted
+
+--- stderr ---
+
+$ C:\Users\babar\foss-mcp-worktrees\TC-928\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_container_pins.py -q -rfE "--junitxml=C:\Users\babar\foss-mcp-worktrees\TC-928\.gatectl-worktrees\wt-io2bqhwo\.junit-1.xml"
+--- stdout ---
+......                                                                   [100%]
+
+--- stderr ---
+
+
+===== NEGATIVE CONTROL (checks MUST now fail) =====
+mutated: M scripts/toolchain/toolchain.lock.json, ?? .junit-1.xml
+$ C:\Users\babar\foss-mcp-worktrees\TC-928\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m ruff format --check .
+--- stdout ---
+841 files already formatted
+
+--- stderr ---
+
+$ C:\Users\babar\foss-mcp-worktrees\TC-928\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_container_pins.py -q -rfE "--junitxml=C:\Users\babar\foss-mcp-worktrees\TC-928\.gatectl-worktrees\wt-io2bqhwo\.junit-1.xml"
+--- stdout ---
+...F..                                                                   [100%]
+================================== FAILURES ===================================
+___________ test_every_curl_download_is_sha256_checked_against_lock ___________
+
+    def test_every_curl_download_is_sha256_checked_against_lock() -> None:
+        downloads = _lock()["container_pins"]["downloads"]
+        for df in DOCKERFILES:
+            for ln in _logical_lines(df):
+                if not re.search(r"\bcurl\b", ln):
+                    continue
+                matches = [
+                    (name, entry)
+                    for name, entry in downloads.items()
+                    if entry.get("url_marker") and entry["url_marker"] in ln
+                ]
+                assert len(matches) == 1, f"{df.name}: curl download matches {len(matches)} lock rows: {ln!r}"
+                name, entry = matches[0]
+                if entry.get("status") == "UNPINNED":
+                    assert entry.get("reason"), f"{name} is UNPINNED without a recorded reason"
+                    continue
+                want = entry["sha256"]
+                assert "sha256sum" in ln, f"{df.name}: {name} curl has no sha256sum check: {ln!r}"
+>               assert want in ln, f"{df.name}: {name} sha256 check does not carry the lock value"
+E               AssertionError: Dockerfile.ingestion: rustup-init sha256 check does not carry the lock value
+E               assert 'dda7234360b7f578ca8b0ddcb80145646fa61a67c1720a5abc7051b35c9fcb71' in 'RUN apt-get update  && apt-get install -y --no-install-recommends build-essential=12.12  && rm -rf /var/lib/apt/lists...ult-toolchain "${RUST_VERSION}" --no-modify-path  && rm /tmp/rustup-init  && chmod -R a+w "$RUSTUP_HOME" "$CARGO_HOME"'
+
+tests\infra\test_container_pins.py:113: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/infra/test_container_pins.py::test_every_curl_download_is_sha256_checked_against_lock
+
+--- stderr ---
+

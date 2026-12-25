@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "card": "TC-928",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-12-25T17:09:32Z",
+  "base_rev": "c9109404fe2a060661f6cd86e69e1c04226e8aa6",
+  "head_rev": "082d1111ea052e77bf1a95b24635ac8ec5244a95",
+  "card_sha256": "3fffce4d75a797fc148f7b793f8d38ac7661a926f12925b873f19d68d54c7828",
+  "fingerprint": {
+    "python": "unknown",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "scripts/toolchain/toolchain.lock.json",
+      "tests/infra/test_helm_chart.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m ruff format --check .",
+          "exit_code": 0,
+          "duration_s": 1.279,
+          "stdout_sha256": "a9743ada88028762e9aae384616d435eef5e55e06beba8f703d8e2d661d9a2cb"
+        },
+        {
+          "command": "{python} -m pytest tests/infra/test_container_pins.py -q -rfE",
+          "exit_code": 0,
+          "duration_s": 0.975,
+          "stdout_sha256": "700bc0322b00f8e8db3ce495047983b54ab27ab59ed1fedac05f3aeba47dae24",
+          "tests": 6,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m ruff format --check .",
+          "exit_code": 0,
+          "duration_s": 0.286,
+          "stdout_sha256": "a9743ada88028762e9aae384616d435eef5e55e06beba8f703d8e2d661d9a2cb"
+        },
+        {
+          "command": "{python} -m pytest tests/infra/test_container_pins.py -q -rfE",
+          "exit_code": 0,
+          "duration_s": 1.2,
+          "stdout_sha256": "700bc0322b00f8e8db3ce495047983b54ab27ab59ed1fedac05f3aeba47dae24",
+          "tests": 6,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import json, pathlib; p = pathlib.Path('scripts/toolchain/toolchain.lock.json'); d = json.loads(p.read_text(encoding='utf-8')); old = d['container_pins']['downloads']['rustup-init']['sha256']; assert old == 'dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13'; d['container_pins']['downloads']['rustup-init']['sha256'] = 'dda7234360b7f578ca8b0ddcb80145646fa61a67c1720a5abc7051b35c9fcb71'; p.write_text(json.dumps(d, indent=2) + chr(10), encoding='utf-8')\"",
+    "patch_sha256": "a47ac267398518661321aaf2ce4df65f8551947fea43fb563cf9ae62894096f3",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      0,
+      1
+    ],
+    "tree_changed": [
+      "M scripts/toolchain/toolchain.lock.json",
+      "?? .junit-1.xml"
+    ],
+    "accepted_via_prior_receipt": false
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
