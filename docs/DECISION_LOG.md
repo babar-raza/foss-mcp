@@ -7514,3 +7514,53 @@ considered. Both causes are fixed, measured with real headroom (not a bare pass 
 and verified end-to-end against the actual pushed registry image, not just the local build.
 Moving on to tonight's gate-exit trial 1 and pushing the accumulated local commits to GitHub
 through the normal pre-push hook.
+
+## 2026-12-25 — TC-926 worker: closes the fetch_product_reference fallback-visibility coverage gap found by the 2026-12-25 gate-exit trial
+
+Root cause, confirmed by reading the code directly before writing anything:
+`tests/infra/test_helm_chart.py::test_each_ingestion_job_runs_the_same_two_step_chain_as_docker_compose`
+intentionally compares only `segments[0]`/`segments[1]` (`build_chunks.py`, `ingest.py`) of each
+Job's two `initContainers` against docker-compose.yml's same two steps - its own docstring says
+this is deliberate. The `fetch_product_reference.py` / `verify_product_reference_install.py` /
+`fetch_recent_releases.py` chain that G3/TC-575 and G3/TC-580 wired the visible-warning fallback
+into lives in `segments[2:]` and runs in a separate `"sidecars"` container
+(`infra/helm/foss-mcp/templates/ingestion-job.yaml` line ~265), which that test never touches.
+`tests/infra/test_helm_pilots_match_compose.py` does locate the `fetch_product_reference.py`
+segment (`_find_segment`), but its `_segment_flags` helper only compares
+`--repository`/`--platform`/`--manifest-path`/`--ref`/`--output`; the literal fallback text
+`"WARNING: fetch_product_reference"` appeared nowhere under `tests/`. No committed test anywhere
+compared the fallback clause itself (everything from `||` to the end of the segment) between the
+real Helm-rendered Job and docker-compose.yml, for any pilot - so G3/TC-580's own negative control
+(reverting docker-compose.yml's pdf/net fallback back to a bare `|| true; }`) applied cleanly but
+the full suite still passed with it applied: a falsifier that broke nothing still "passed" the
+card, exactly the failure class AGENTS.md's "Integration and liveness" section names.
+
+THE FIX: a new test,
+`test_sidecars_fetch_product_reference_fallback_matches_docker_compose_for_every_manifest_path_pilot`,
+added to `tests/infra/test_helm_chart.py`. For every pilot in `infra/helm/foss-mcp/values.yaml`'s
+`ingestion.pilots` that has a `manifestPath` (all 32, as of this card), it renders the real chart
+with the file's own `_render()` (the real `helm` binary), finds that pilot's Job by its already-
+established `foss-mcp-pdf-net-ingest-<family>-<platform>` naming convention, reads its `"sidecars"`
+container's single `args[0]` shell command, and splits it on bare `&&` with the file's own
+pre-existing `_split_on_double_ampersand` (identical algorithm to `_command_segments`, already
+duplicated deliberately elsewhere in this codebase for a different pipeline shape, per that
+helper's own docstring). It then imports, rather than re-implements, `_command_segments` and
+`_find_segment` from `tests/infra/test_helm_pilots_match_compose.py` to obtain and locate
+docker-compose.yml's own `fetch_product_reference.py` segment for the same pilot. From each side's
+segment it extracts everything from the `||` token (inclusive) to the end of the segment - the
+fallback clause - and asserts the two are byte-identical. A second new test,
+`test_sidecars_fetch_product_reference_fallback_is_visible_in_the_rendered_chart`, independently
+asserts the visible-warning text is present in the chart's own rendered output for every
+manifestPath pilot, so the parity test's blind spot (both sides regressing together, which would
+still compare equal) stays covered too; this also brought the file's test count to 30, meeting the
+card's own `min_tests: 30`.
+
+Verified locally exactly as the card's own `inputs` required, before committing: applied G3/TC-580's
+own already-committed `negative_control.mutate` (reverting docker-compose.yml's pdf/net fallback to
+a bare `|| true; }`) and ran the new tests alone - the parity test failed for `('pdf', 'net')` with
+`At index 1 diff: 'echo' != 'true;'`, while `test_each_ingestion_job_runs_the_same_two_step_chain_as_docker_compose`
+stayed green, confirming it really is blind to this class of regression. Reverted with
+`git checkout -- docker-compose.yml` and reran: all 30 tests in `tests/infra/test_helm_chart.py`
+passed again. G3/TC-580's own negative control is now meaningfully real: the same mutation that
+previously left the full suite green now fails it, without G3/TC-580 itself being touched -
+`plans/TC-580.yaml` is globally denied to this card's `write_paths` and was not edited.

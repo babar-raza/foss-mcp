@@ -16,6 +16,7 @@ import pytest
 import yaml
 
 from tests.conformance import pilot_pins
+from tests.infra.test_helm_pilots_match_compose import _command_segments, _find_segment
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CHART = REPO_ROOT / "infra" / "helm" / "foss-mcp"
@@ -367,6 +368,81 @@ def test_each_ingestion_job_runs_the_same_two_step_chain_as_docker_compose(tmp_p
         assert ingest_container["command"] == service["entrypoint"], pilot
         assert shlex.split(build_container["args"][0]) == build_segment, pilot
         assert shlex.split(ingest_container["args"][0]) == ingest_segment, pilot
+
+
+def _sidecars_container(job: dict[str, Any]) -> dict[str, Any]:
+    containers = job["spec"]["template"]["spec"]["containers"]
+    matches = [container for container in containers if container["name"] == "sidecars"]
+    assert len(matches) == 1, job["metadata"]["name"]
+    return matches[0]
+
+
+def _fallback_clause(segment: list[str]) -> list[str]:
+    """Everything from the `||` token (inclusive) to the end of an `&&`-separated, brace-grouped
+    segment - the fallback clause G3/TC-575/TC-580 made visible for fetch_product_reference.py."""
+    index = segment.index("||")
+    return segment[index:]
+
+
+def test_sidecars_fetch_product_reference_fallback_matches_docker_compose_for_every_manifest_path_pilot() -> None:
+    # G3/TC-926: test_each_ingestion_job_runs_the_same_two_step_chain_as_docker_compose (above)
+    # intentionally stops at segments[0]/[1] (build_chunks.py, ingest.py) of each Job's two
+    # initContainers - its own docstring says so. The fetch_product_reference.py fallback-visibility
+    # construct G3/TC-575 wired into the Helm template, and G3/TC-580 mirrored into docker-compose.yml,
+    # lives in segments[2:] - inside the Job's separate "sidecars" container
+    # (infra/helm/foss-mcp/templates/ingestion-job.yaml line ~265), which no prior committed test
+    # ever compared against docker-compose.yml, for any pilot. This closes that gap for every
+    # manifestPath pilot in one sweep, so TC-580's own already-committed negative control (reverting
+    # docker-compose.yml's pdf/net fallback back to a bare '|| true; }') becomes meaningfully real
+    # again: this test must fail under that exact mutation.
+    pilots = yaml.safe_load((CHART / "values.yaml").read_text(encoding="utf-8"))["ingestion"]["pilots"]
+    manifest_pilots = [pilot for pilot in pilots if pilot.get("manifestPath")]
+    assert manifest_pilots, "expected at least one manifestPath pilot in values.yaml"
+    jobs = {job["metadata"]["name"]: job for job in _by_kind(_render(), "Job")}
+    for pilot in manifest_pilots:
+        family, platform = pilot["family"], pilot["platform"]
+        job_name = f"foss-mcp-pdf-net-ingest-{family}-{platform}"
+        assert job_name in jobs, job_name
+        sidecars = _sidecars_container(jobs[job_name])
+        rendered_segments = _split_on_double_ampersand(shlex.split(sidecars["args"][0]))
+        compose_segments = _command_segments(family, platform)
+        # The sidecars container runs only the manifestPath-conditional chain (fetch_product_reference.py,
+        # verify_product_reference_install.py, fetch_recent_releases.py) - build_chunks.py and
+        # ingest.py run earlier, in their own separate initContainers, never in this container.
+        # docker-compose.yml runs all five steps in one combined chain in a single service command.
+        assert len(rendered_segments) == 3, (family, platform, rendered_segments)
+        assert len(compose_segments) == 5, (family, platform, compose_segments)
+        rendered_fetch_segment = next(
+            (segment for segment in rendered_segments if "/app/infra/fetch_product_reference.py" in segment),
+            None,
+        )
+        assert rendered_fetch_segment is not None, job_name
+        compose_fetch_segment = _find_segment(family, platform, "fetch_product_reference.py")
+        assert compose_fetch_segment is not None, (family, platform)
+        assert _fallback_clause(rendered_fetch_segment) == _fallback_clause(compose_fetch_segment), (
+            family,
+            platform,
+        )
+
+
+def test_sidecars_fetch_product_reference_fallback_is_visible_in_the_rendered_chart() -> None:
+    """A compose-independent check that G3/TC-575's visible-warning fix is actually present in the
+    Helm-rendered chart itself, for every manifestPath pilot. The parity test above only proves the
+    chart and docker-compose.yml agree with each other - it would not catch a regression that
+    reverted BOTH sides back to a bare '|| true; }' at once, since the two would still be
+    byte-identical to each other. This test guards that blind spot directly against the chart's own
+    rendered output."""
+    pilots = yaml.safe_load((CHART / "values.yaml").read_text(encoding="utf-8"))["ingestion"]["pilots"]
+    manifest_pilots = [pilot for pilot in pilots if pilot.get("manifestPath")]
+    assert manifest_pilots, "expected at least one manifestPath pilot in values.yaml"
+    jobs = {job["metadata"]["name"]: job for job in _by_kind(_render(), "Job")}
+    for pilot in manifest_pilots:
+        family, platform = pilot["family"], pilot["platform"]
+        job_name = f"foss-mcp-pdf-net-ingest-{family}-{platform}"
+        assert job_name in jobs, job_name
+        sidecars = _sidecars_container(jobs[job_name])
+        command = sidecars["args"][0]
+        assert f"WARNING: fetch_product_reference.py failed for {family}/{platform}" in command, job_name
 
 
 def test_every_container_declares_resource_requests_and_limits() -> None:
