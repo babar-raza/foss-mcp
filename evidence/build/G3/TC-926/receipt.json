@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "card": "TC-926",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-12-25T14:38:49Z",
+  "base_rev": "981f2b43a5a3a45958d4ee439647ca9e20e7ef70",
+  "head_rev": "c896ca2a2f5ae0208b9f7499385b76ad6e7fd981",
+  "card_sha256": "4a7c70e8f7e7eb86c5791d3f80a2a4ca833bc2944dad3a190df11bcc0bc30a25",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "docs/DECISION_LOG.md",
+      "tests/infra/test_helm_chart.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/infra/test_helm_chart.py -q -rfE -n 1",
+          "exit_code": 0,
+          "duration_s": 23.546,
+          "stdout_sha256": "e83bcc91fe4642e0434a107acdb0701a86ea0e2284d21bc21ed46b90a959e5da",
+          "tests": 30,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/infra/test_helm_chart.py -q -rfE -n 1",
+          "exit_code": 0,
+          "duration_s": 23.329,
+          "stdout_sha256": "e83bcc91fe4642e0434a107acdb0701a86ea0e2284d21bc21ed46b90a959e5da",
+          "tests": 30,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import pathlib; p = pathlib.Path('docker-compose.yml'); s = p.read_text(encoding='utf-8'); old = 'WARNING: fetch_product_reference.py failed for pdf/net'; assert old in s, 'fix text not found - card and source have diverged'; start = s.index(old); line_start = s.rfind(chr(10), 0, start) + 1; line_end = s.index(chr(10), start); s2 = s[:line_start] + '        || true; }' + s[line_end:]; assert s2 != s; p.write_text(s2, encoding='utf-8')\"",
+    "patch_sha256": "687bcf54f8dbecb6fc220cfaa5a951e3d03a3ad47e94a1f2c6ba1861c63711d9",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M docker-compose.yml",
+      "?? .junit-0.xml"
+    ],
+    "accepted_via_prior_receipt": false
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
