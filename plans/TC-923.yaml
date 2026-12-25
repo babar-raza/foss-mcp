@@ -1,0 +1,179 @@
+id: TC-923
+gate: G3
+lane: storage-retrieval
+purpose: 'REFRESH THE SERVED-VERSION METADATA FOR THE 19 PILOTS NOT ALREADY CLAIMED BY
+  TC-909 OR ALREADY DONE BY TC-918, so docs/DELIVERY_2026-12-31.md''s "Fri 25: refresh
+  package versions for all 32, each recorded version matches its registry" row is true
+  for this card''s share of the 32. TC-918 already did this for real for 6 pilots
+  (pdf/java, cells/net, cells/python, pdf/net, pdf/typescript, tex/python); TC-909 (still
+  open) already claims write_paths for 3d/typescript, cells/typescript, cells/rust and
+  is creating new sidecars for slides/cpp and email/cpp, plus EVERY tests/fixtures/pilot_pins/*.json
+  file for all 32 pilots and tests/mcp/tools/test_index_lag_disclosures.py - this card
+  must not touch any of those (confirmed by reading plans/TC-909.yaml''s write_paths in
+  full before authoring this one; re-confirm with `gatectl validate` before you commit,
+  since TC-909''s own card may have changed since this card was written). The remaining
+  19 pilots, each with an existing `infra/demo-manifests/package_registry_<family>_<platform>.json`
+  sidecar (schema: ecosystem, coordinate, verified, checked_at, served_version, family,
+  platform, fetched_at, source_repository, source_ref) are: 3d/java, 3d/net, 3d/python,
+  barcode/python, cells/go, cells/java, email/net, email/python, html/python, imaging/net,
+  note/python, page/python, pdf/go, pdf/python, slides/java, slides/net, slides/python,
+  words/net, words/python.
+  For each of these 19, read its sidecar''s own already-recorded `ecosystem` and `coordinate`
+  fields (do not invent or guess them) and re-run `infra/verify_package_registry.py --family
+  <f> --platform <p> --ecosystem <eco> --coordinate <coord> --output infra/demo-manifests/package_registry_<f>_<p>.json`
+  for real, with a real network read to the real registry (PyPI/npm/NuGet/Maven/crates.io/Go
+  proxy as the sidecar''s `ecosystem` says), so `served_version`/`checked_at`/`verified`
+  reflect what the registry serves right now, not a cached or guessed value. TC-908''s
+  credential-isolation rule still applies: this reads public registry metadata only, no
+  credential and no upstream code execution - confirm this stays true for whatever you
+  run.
+  If, for any of the 19, the freshly-read `served_version` differs from what was
+  previously recorded (real drift, not just a `checked_at` bump) AND that change would make
+  a committed test or fixture OUTSIDE this card''s write_paths assert something false (for
+  example a hardcoded version string in a `tests/fixtures/pilot_pins/<pilot>.json` file,
+  which TC-909 owns and you must not touch): do NOT fix it and do NOT touch the
+  out-of-scope file. Instead leave that one pilot''s sidecar at the version you just
+  verified is real (truthful data still wins over a stale fixture), record the specific
+  conflict (pilot, old value, new value, which out-of-scope file would need a follow-up)
+  in docs/DECISION_LOG.md as a named follow-up, and continue with the rest. Only fix
+  version-string drift in files this card''s write_paths actually cover
+  (`config/known_defects/<family>__<platform>.yaml` summaries and
+  `tests/mcp/tools/test_release_index_baked.py`, mirroring exactly the class of follow-on
+  fix TC-920 already did for TC-918''s six pilots).
+  Add one new, offline, deterministic test file,
+  `tests/infra/test_package_registry_sidecars_refreshed.py`, that reads the 19 sidecars
+  this card touches (by their committed JSON only, no network) and asserts each one''s
+  `checked_at` is on or after a fixed cutoff timestamp equal to the date this card''s real
+  refresh ran (so the test proves the refresh happened and keeps proving it did, rather
+  than merely claiming it in a report) - do not assert anything about the 13 pilots this
+  card does not touch.
+  Record, in one new docs/DECISION_LOG.md entry, every one of the 19 pilots'' old and new
+  `served_version`/`checked_at`, which (if any) showed real drift, and the full text of any
+  conflict you deferred per the paragraph above.'
+depends_on: []
+write_paths:
+- infra/demo-manifests/package_registry_3d_java.json
+- infra/demo-manifests/package_registry_3d_net.json
+- infra/demo-manifests/package_registry_3d_python.json
+- infra/demo-manifests/package_registry_barcode_python.json
+- infra/demo-manifests/package_registry_cells_go.json
+- infra/demo-manifests/package_registry_cells_java.json
+- infra/demo-manifests/package_registry_email_net.json
+- infra/demo-manifests/package_registry_email_python.json
+- infra/demo-manifests/package_registry_html_python.json
+- infra/demo-manifests/package_registry_imaging_net.json
+- infra/demo-manifests/package_registry_note_python.json
+- infra/demo-manifests/package_registry_page_python.json
+- infra/demo-manifests/package_registry_pdf_go.json
+- infra/demo-manifests/package_registry_pdf_python.json
+- infra/demo-manifests/package_registry_slides_java.json
+- infra/demo-manifests/package_registry_slides_net.json
+- infra/demo-manifests/package_registry_slides_python.json
+- infra/demo-manifests/package_registry_words_net.json
+- infra/demo-manifests/package_registry_words_python.json
+- tests/infra/test_package_registry_sidecars_refreshed.py
+- config/known_defects/3d__java.yaml
+- config/known_defects/3d__net.yaml
+- config/known_defects/3d__python.yaml
+- config/known_defects/barcode__python.yaml
+- config/known_defects/cells__go.yaml
+- config/known_defects/cells__java.yaml
+- config/known_defects/email__net.yaml
+- config/known_defects/email__python.yaml
+- config/known_defects/html__python.yaml
+- config/known_defects/imaging__net.yaml
+- config/known_defects/note__python.yaml
+- config/known_defects/page__python.yaml
+- config/known_defects/pdf__go.yaml
+- config/known_defects/pdf__python.yaml
+- config/known_defects/slides__java.yaml
+- config/known_defects/slides__net.yaml
+- config/known_defects/slides__python.yaml
+- config/known_defects/words__net.yaml
+- config/known_defects/words__python.yaml
+- tests/mcp/tools/test_release_index_baked.py
+- docs/DECISION_LOG.md
+satisfies:
+- REQ-G3-013
+- REQ-G3-015
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: '## 2026-12-24 — OQ-032 resolved: the full cycle on a new image (TC-921+TC-922) passes with real'
+  sha256: ab9f6408e86af8d5e6ca8d2c1ee27d164bbc7764331b321063fc38907303c6e0
+inputs:
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command
+  as any test/build run. No venv in the worktree: use
+  E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe with
+  PYTHONPATH = worktree root, src and infra. This card needs real network access to real
+  package registries (read-only metadata, nothing executed, nothing published). A
+  gate-exit trial for this same gate is running concurrently on this machine and is
+  CPU-heavy (its own pytest workers use up to -n 12): run your own checks at -n 1
+  (serial, no pytest-xdist) and never run scripts/ci_check.sh or the full repo test
+  suite while that trial is still in its report. One commit with
+  FOSS_MCP_WORKER=TC-923; report once. Never print a credential value; this card''s
+  registry reads need none.'
+- 'READ FIRST, in full: plans/TC-909.yaml''s write_paths (to independently reconfirm
+  this card''s 19-pilot list and excluded files still do not overlap - re-run `gatectl
+  validate` yourself before committing and stop if it reports an overlap); the six
+  already-regenerated sidecars from docs/DECISION_LOG.md''s "TC-913/917/918/920" entries
+  as the pattern for what a genuine registry refresh and its DECISION_LOG record look
+  like; `infra/verify_package_registry.py` in full (CLI flags, `_LATEST_VERSION`/`served_version_or_none`,
+  the 24h `_sidecar_is_fresh` cache - pass whatever flag is needed to force a real
+  re-check rather than silently reusing the cache); each of the 19 sidecars listed in
+  write_paths for its current `ecosystem`/`coordinate`.'
+- 'DO NOT dispatch, accept, or integrate this card yourself, and do not merge or rebase
+  it onto main. It stays on its own branch until the supervisor integrates it, after a
+  separately-running gate-exit trial has written and committed its report - this is a
+  supervisor-level sequencing decision, not something this card''s check command
+  enforces, so just do your work on this branch and stop after your one commit and
+  report.'
+actions:
+- Re-verify each of the 19 pilots'' package-registry sidecar against the real registry,
+  record genuine drift (or its absence) and any out-of-scope conflicts it would create,
+  add the freshness-proof test, and write the DECISION_LOG entry.
+checks:
+- command: '{python} -m pytest tests/infra/test_package_registry_sidecars_refreshed.py
+    tests/mcp/tools/test_release_index_baked.py tests/infra/test_demo_manifests.py -v -rfE
+    -p no:cacheprovider -n 1'
+  expect: exit 0
+  timeout_seconds: 900
+  junitxml: true
+  proves:
+  - REQ-G3-013
+  - REQ-G3-015
+min_tests: 42
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''infra/demo-manifests/package_registry_3d_java.json'',
+    ''infra/demo-manifests/package_registry_3d_net.json'', ''infra/demo-manifests/package_registry_3d_python.json'',
+    ''infra/demo-manifests/package_registry_barcode_python.json'', ''infra/demo-manifests/package_registry_cells_go.json'',
+    ''infra/demo-manifests/package_registry_cells_java.json'', ''infra/demo-manifests/package_registry_email_net.json'',
+    ''infra/demo-manifests/package_registry_email_python.json'', ''infra/demo-manifests/package_registry_html_python.json'',
+    ''infra/demo-manifests/package_registry_imaging_net.json'', ''infra/demo-manifests/package_registry_note_python.json'',
+    ''infra/demo-manifests/package_registry_page_python.json'', ''infra/demo-manifests/package_registry_pdf_go.json'',
+    ''infra/demo-manifests/package_registry_pdf_python.json'', ''infra/demo-manifests/package_registry_slides_java.json'',
+    ''infra/demo-manifests/package_registry_slides_net.json'', ''infra/demo-manifests/package_registry_slides_python.json'',
+    ''infra/demo-manifests/package_registry_words_net.json'', ''infra/demo-manifests/package_registry_words_python.json'',
+    ''tests/infra/test_package_registry_sidecars_refreshed.py'']; patch = subprocess.run([''git'',
+    ''diff'', ''4bb7157c412054b9670f0d94333d46e4f9b07f4c'', ''HEAD'', ''--''] + paths,
+    capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit
+    changes none of the 19 sidecars or the new freshness test - the refresh is missing'';
+    subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch,
+    check=True)"
+
+    '
+  rationale: Reverses the 19 re-checked sidecars (their checked_at/served_version fields
+    go back to whatever they were before this card ran) and the new freshness test. The
+    new test reads only the committed sidecar JSON, offline, so with the sidecars
+    reverted to their pre-refresh checked_at it must fail the freshness-cutoff assertion -
+    there is no path by which an unrelated change could make this mutation pass.
+evidence:
+- evidence/build/G3/TC-923/receipt.json
+closeout:
+- Every one of the 19 pilots has a real, freshly-verified served_version/checked_at,
+  proven by a committed, offline test; every genuine conflict with an out-of-scope file
+  is named in docs/DECISION_LOG.md rather than silently left unrecorded or fixed out of
+  scope.
+recovery: Re-run from a clean tree.
