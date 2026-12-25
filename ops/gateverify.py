@@ -115,6 +115,16 @@ def run_checks(card, wt: Path, py: Path, log_lines, runner: str = "host"):
     env["PATH"] = str(py.parent) + os.pathsep + os.environ.get("PATH", "")
     env["GATECTL_PYTHON"] = str(py)
     env["VIRTUAL_ENV"] = str(py.parent.parent)
+    # Every taskcard's own `inputs` field documents this same PYTHONPATH convention for a
+    # human running the check by hand (repo root, src, infra); a subprocess here must not
+    # depend on whatever the launching shell happened to export (found via 32 ModuleNotFoundError
+    # failures - infra/fetch_product_reference.py's bare `from verify_package_registry import ...` -
+    # during the 2026-12-25 gate-exit trial).
+    existing_pp = os.environ.get("PYTHONPATH", "")
+    pp_roots = [str(wt), str(wt / "src"), str(wt / "infra")]
+    if existing_pp:
+        pp_roots.append(existing_pp)
+    env["PYTHONPATH"] = os.pathsep.join(pp_roots)
     if not card.get("network", False):
         # Blunt but effective offline signal: proxies pointed at a dead port. NO_PROXY must exclude
         # loopback, or urllib (which honours HTTP_PROXY/HTTPS_PROXY even for 127.0.0.1 by default)
@@ -123,6 +133,12 @@ def run_checks(card, wt: Path, py: Path, log_lines, runner: str = "host"):
         env["HTTP_PROXY"] = env["HTTPS_PROXY"] = "http://127.0.0.1:9"
         env["NO_PROXY"] = env["no_proxy"] = "127.0.0.1,localhost,::1"
         env["GATECTL_OFFLINE"] = "1"
+    else:
+        # TC-914's `live` pytest marker (tests/conftest.py's NETWORK_OPT_IN_ENV) deselects
+        # by default; a network-enabled card's own checks need it opted back in, or their
+        # collected-test count silently drops below min_tests (TC-805, TC-538 - found
+        # during the same trial).
+        env["FOSS_MCP_NETWORK_TESTS"] = "1"
 
     results, all_passed = [], True
     for idx, chk in enumerate(card["checks"]):

@@ -55,7 +55,17 @@ def test_an_offline_container_sees_no_proxy_and_no_host_path():
     assert env["GATECTL_OFFLINE"] == "1"
     assert "HTTP_PROXY" not in env and "HTTPS_PROXY" not in env
     assert "PATH" not in env, "the image's own PATH is used, never the host's"
-    assert env["PYTHONPATH"] == "/work/src"
+    assert env["PYTHONPATH"] == "/work:/work/src:/work/infra"
+    assert "FOSS_MCP_NETWORK_TESTS" not in env
+
+
+def test_a_network_card_gets_the_live_test_opt_in_in_the_container_too():
+    # Same gap as the host runner (ops/gateverify.py's run_checks): TC-914's `live`
+    # pytest marker deselects by default, found during the 2026-12-25 gate-exit trial.
+    env = CR.container_env(False, {"PYTHONUTF8": "1", "TZ": "UTC"})
+    assert "GATECTL_OFFLINE" not in env
+    assert env["FOSS_MCP_NETWORK_TESTS"] == "1"
+    assert env["PYTHONPATH"] == "/work:/work/src:/work/infra"
 
 
 def test_an_offline_card_gets_no_network_at_the_docker_boundary():

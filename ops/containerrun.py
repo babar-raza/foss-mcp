@@ -61,10 +61,18 @@ def container_command(command: str, junit_name: str | None) -> str:
 def container_env(offline: bool, canonical: dict) -> dict:
     """The only environment a container check sees. Nothing from the host PATH."""
     env = dict(canonical)
-    env["PYTHONPATH"] = f"{MOUNT_WORK}/src"
+    # Same convention the host runner uses (ops/gateverify.py's run_checks): repo root,
+    # src and infra, since e.g. infra/fetch_product_reference.py imports a sibling infra
+    # module directly (found during the 2026-12-25 gate-exit trial - the host runner had
+    # the identical gap, missing infra and the repo root).
+    env["PYTHONPATH"] = f"{MOUNT_WORK}:{MOUNT_WORK}/src:{MOUNT_WORK}/infra"
     env["HOME"] = "/tmp"
     if offline:
         env["GATECTL_OFFLINE"] = "1"
+    else:
+        # TC-914's `live` pytest marker deselects by default; a network-enabled card's
+        # own checks need it opted back in (same gap as the host runner, TC-805/TC-538).
+        env["FOSS_MCP_NETWORK_TESTS"] = "1"
     return env
 
 
