@@ -106,7 +106,7 @@ requires:
 - python
 negative_control:
   mutate: |
-    python -X utf8 -c "import pathlib;p=pathlib.Path('tests/deploy/test_verified_examples_coverage.py');s=p.read_text(encoding='utf-8');old='    return True\n';assert s.count(old)==1;p.write_text(s.replace(old,'    return False\n',1),encoding='utf-8')"
+    python -X utf8 -c "import pathlib; p = pathlib.Path('tests/deploy/test_verified_examples_coverage.py'); s = p.read_text(encoding='utf-8'); nl = chr(10); old = '    return True' + nl; assert s.count(old) == 1; p.write_text(s.replace(old, '    return False' + nl, 1), encoding='utf-8')"
   rationale: >-
     Corrected 2026-12-25 (supervisor): the prior mutation targeted the literal string
     "MIN_VERIFIED_EXAMPLES = 2", which survived only inside this file's module docstring
@@ -117,6 +117,11 @@ negative_control:
     `return True` to `return False`, so count_verified_examples returns 0 for every
     pilot's real documents and every synthetic counting fixture, failing
     test_pilot_meets_its_own_floor for all 32 pilots plus the test_counting_*/
+
+    Corrected again 2026-12-25 (supervisor): the mutate string's Python source used a
+    literal "\n" escape, a backslash character that trips cardlint's own L1 check
+    (negative_control.mutate must never contain a backslash). Rebuilt with chr(10),
+    no backslash anywhere; behavior unchanged, re-verified end-to-end.
     test_tc565_* synthetic tests - a real, unmissable break of the card's central claim.
 evidence:
 - evidence/build/G3/TC-440/receipt.json
