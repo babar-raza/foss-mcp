@@ -1,0 +1,36 @@
+
+===== CLEAN RUN 1 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m ruff format --check .
+--- stdout ---
+840 files already formatted
+
+--- stderr ---
+
+
+===== CLEAN RUN 2 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m ruff format --check .
+--- stdout ---
+840 files already formatted
+
+--- stderr ---
+
+
+===== NEGATIVE CONTROL (checks MUST now fail) =====
+mutated: M src/foss_mcp/indexing/known_defects.py
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m ruff format --check .
+--- stdout ---
+unformatted: File would be reformatted
+   --> src\foss_mcp\indexing\known_defects.py:455:17
+    |
+454 |     stat = path.stat()
+    -     return list(
+    -         _load_known_defects_cached(str(path.resolve()), stat.st_mtime_ns, stat.st_size, pilot)
+    -     )
+455 +     return list(_load_known_defects_cached(str(path.resolve()), stat.st_mtime_ns, stat.st_size, pilot))
+456 |
+    |
+
+1 file would be reformatted, 839 files already formatted
+
+--- stderr ---
+

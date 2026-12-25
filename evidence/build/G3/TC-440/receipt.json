@@ -3,9 +3,9 @@
   "card": "TC-440",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-24T12:09:12Z",
-  "base_rev": "5163e58ccd2e999232b7249158dd89e264bb023d",
-  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
+  "generated_at": "2026-12-25T12:47:32Z",
+  "base_rev": "5f2dcf16426a7391a4d6a532311c25f6997f0fda",
+  "head_rev": "442d9e66e96caeb7e475b6982d3c0ab536e7ff67",
   "card_sha256": "ee124dd51ef3dddf48890e2a088c7528d32d38d875cab80a5d7e7d069b9799c5",
   "fingerprint": {
     "python": "3.13.2",
@@ -24,9 +24,13 @@
   },
   "scope": {
     "ok": true,
-    "changed_paths": [],
+    "changed_paths": [
+      "docs/RELEASE.md",
+      "docs/REVIEW_LEDGER.md",
+      "tests/deploy/test_verified_examples_coverage.py"
+    ],
     "violations": [],
-    "evaluated": false
+    "evaluated": true
   },
   "runs": [
     {
@@ -35,9 +39,9 @@
         {
           "command": "{python} -m pytest tests/deploy/test_verified_examples_coverage.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 6.736,
-          "stdout_sha256": "427be7867cc0c0978db9c62df8e4713718848535e82a055439c3f41da4134c43",
-          "tests": 224,
+          "duration_s": 2.3,
+          "stdout_sha256": "91dcb8076ccd39d3b7c026c953d5a5e2a9df3a2cebbe5c2c4aab69bb5eb45838",
+          "tests": 143,
           "skipped": 0,
           "errors": 0,
           "failures": 0
@@ -45,9 +49,9 @@
         {
           "command": "{python} -m pytest tests/deploy -q -rfE -k \"verified_examples or demo_manifests\"",
           "exit_code": 0,
-          "duration_s": 92.498,
-          "stdout_sha256": "7fd322923eeb61f9f81b7c00ce9097731801efed38cd1592d22eadcf18cd5087",
-          "tests": 413,
+          "duration_s": 11.789,
+          "stdout_sha256": "0086f1ae2ec6d042100848bd6041a24feb217dd4d3d89035a5996a371a2c71e2",
+          "tests": 326,
           "skipped": 0,
           "errors": 0,
           "failures": 0
@@ -61,9 +65,9 @@
         {
           "command": "{python} -m pytest tests/deploy/test_verified_examples_coverage.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 8.154,
-          "stdout_sha256": "427be7867cc0c0978db9c62df8e4713718848535e82a055439c3f41da4134c43",
-          "tests": 224,
+          "duration_s": 2.083,
+          "stdout_sha256": "91dcb8076ccd39d3b7c026c953d5a5e2a9df3a2cebbe5c2c4aab69bb5eb45838",
+          "tests": 143,
           "skipped": 0,
           "errors": 0,
           "failures": 0
@@ -71,9 +75,9 @@
         {
           "command": "{python} -m pytest tests/deploy -q -rfE -k \"verified_examples or demo_manifests\"",
           "exit_code": 0,
-          "duration_s": 37.428,
-          "stdout_sha256": "7fd322923eeb61f9f81b7c00ce9097731801efed38cd1592d22eadcf18cd5087",
-          "tests": 413,
+          "duration_s": 10.092,
+          "stdout_sha256": "0086f1ae2ec6d042100848bd6041a24feb217dd4d3d89035a5996a371a2c71e2",
+          "tests": 326,
           "skipped": 0,
           "errors": 0,
           "failures": 0
@@ -87,10 +91,10 @@
     "patch": "python -X utf8 -c \"import pathlib;p=pathlib.Path('tests/deploy/test_verified_examples_coverage.py');s=p.read_text(encoding='utf-8');old='MIN_VERIFIED_EXAMPLES = 2';assert old in s;p.write_text(s.replace(old,'MIN_VERIFIED_EXAMPLES = 200',1),encoding='utf-8')\"\n",
     "patch_sha256": "b1a9c2e3784f34dfca37f9d579ec30358172dfca4c0936f6f4e8557eafcf6261",
     "applied": true,
-    "patch_applied_failed": false,
+    "patch_applied_failed": true,
     "exit_codes": [
-      0,
-      0
+      1,
+      1
     ],
     "tree_changed": [
       "M tests/deploy/test_verified_examples_coverage.py",
@@ -104,6 +108,6 @@
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "VACUOUS CHECKS: the suite still passed with the falsifier applied"
+  "accepted": true,
+  "reason": "all gates passed"
 }

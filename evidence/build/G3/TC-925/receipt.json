@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "card": "TC-925",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-12-25T12:43:49Z",
+  "base_rev": "0bbeb27ea5e2458cf24aba36f1650538d57d9e8a",
+  "head_rev": "86cc1f23748e29d6542cb3b4b0344ae53ac3bdc5",
+  "card_sha256": "43d5c620d451bf13e89b4d7bb698164740931b4af12f762fb518723632eae13b",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "src/foss_mcp/indexing/known_defects.py",
+      "tests/deploy/test_round2_closure.py",
+      "tests/deploy/test_verified_examples_coverage.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m ruff format --check .",
+          "exit_code": 0,
+          "duration_s": 0.893,
+          "stdout_sha256": "0312c8561aeefebdd9b05b2007db1dd43ae7c64a6a7600f554f052f750a0e312"
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m ruff format --check .",
+          "exit_code": 0,
+          "duration_s": 0.243,
+          "stdout_sha256": "0312c8561aeefebdd9b05b2007db1dd43ae7c64a6a7600f554f052f750a0e312"
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import pathlib; p = pathlib.Path('src/foss_mcp/indexing/known_defects.py'); s = p.read_text(encoding='utf-8'); old = '    return list(_load_known_defects_cached(str(path.resolve()), stat.st_mtime_ns, stat.st_size, pilot))'; new = chr(10).join(['    return list(', '        _load_known_defects_cached(str(path.resolve()), stat.st_mtime_ns, stat.st_size, pilot)', '    )']); assert old in s; s = s.replace(old, new); p.write_text(s, encoding='utf-8')\"",
+    "patch_sha256": "a280a7f4b539de55e0718860055341b37c456dc1da4a25925de5af09c00c0528",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M src/foss_mcp/indexing/known_defects.py"
+    ],
+    "accepted_via_prior_receipt": false
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
