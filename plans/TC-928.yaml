@@ -1,0 +1,131 @@
+id: TC-928
+gate: G3
+lane: verification
+purpose: >-
+  Fix 2 real defects `scripts/ci_check.sh` found tonight running against the real
+  current tree, ahead of the 5+ hour full-pre-push-hook push to GitHub (2026-12-25):
+  (1) `ruff format --check .` fails on `tests/infra/test_helm_chart.py` - one of
+  G3/TC-926's two new test function signatures is a few characters over the line
+  length ruff wraps at, so the committed file is not canonically formatted; (2)
+  `tests/infra/test_container_pins.py::test_every_curl_download_is_sha256_checked_against_lock`
+  fails because G3/TC-927 re-pinned `Dockerfile.ingestion`'s rustup-init sha256 to
+  the real current upstream value but never updated the matching entry in
+  `scripts/toolchain/toolchain.lock.json`'s `container_pins.downloads.rustup-init`,
+  which that test cross-checks the Dockerfile against - the two files are now
+  inconsistent with each other, a real gap in TC-927's own write_paths, not a new
+  defect introduced here. Purely mechanical: a whitespace/line-wrap reformat in
+  (1), and copying the one new sha256 hex string TC-927 already fetched live from
+  `https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init.sha256`
+  into (2) so both files agree - no new network fetch, no behavior change.
+depends_on:
+- TC-174
+- TC-177
+- TC-179
+- TC-183
+- TC-185
+- TC-186
+- TC-195
+- TC-205
+- TC-224
+- TC-227
+- TC-231
+- TC-235
+- TC-236
+- TC-238
+- TC-251
+- TC-327
+- TC-328
+- TC-375
+- TC-512
+- TC-533
+- TC-534
+- TC-535
+- TC-550
+- TC-551
+- TC-557
+- TC-558
+- TC-559
+- TC-669
+- TC-891
+- TC-893
+- TC-903
+- TC-908
+- TC-909
+- TC-926
+- TC-927
+write_paths:
+- tests/infra/test_helm_chart.py
+- scripts/toolchain/toolchain.lock.json
+satisfies:
+- REQ-G3-009
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: >-
+    ## 2026-10-15 — Independent pre-production adversarial review of the shipped image; its findings enter the state machine as cards (operator, supervisor)
+  sha256: d2d82669b8060d5e3a3b9da00e9858e576d5d264d96e32d1aed8034e8d6d9007
+inputs:
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command
+  as any test run. No venv in a worktree: use
+  E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe explicitly
+  with PYTHONPATH = worktree root, src and infra. Never print credential values. A
+  failure outside write_paths: report file + test + what it pins and stop. One commit
+  with FOSS_MCP_WORKER=TC-928; report once. Do NOT write to docs/DECISION_LOG.md -
+  outside this card''s write_paths; the supervisor records it.'
+- 'CONFIRMED today by running `{python} -m ruff format --check .` and
+  `{python} -m pytest tests/infra/test_container_pins.py -q -rfE` against the real
+  current tree: exactly these two findings. Fix (1) via
+  `{python} -m ruff format tests/infra/test_helm_chart.py` only - do not run a bare
+  `ruff format .` across the whole repo, since another concurrently-dispatched card
+  may be mid-edit elsewhere. Fix (2) by editing ONLY the
+  `container_pins.downloads.rustup-init.sha256` value in
+  `scripts/toolchain/toolchain.lock.json` to
+  `dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13` - the same value
+  G3/TC-927 already fetched live and put into `Dockerfile.ingestion`; do not fetch
+  it again, do not touch any other field or tool entry in the lock file.'
+- 'Diff `tests/infra/test_helm_chart.py` after formatting and confirm the change is
+  whitespace/line-wrapping only - nothing else. Diff `toolchain.lock.json` and
+  confirm the only change is the one sha256 hex string. Then run
+  `{python} -m pytest tests/infra/test_helm_chart.py -q -rfE` (all 30 tests, per
+  G3/TC-926) and `{python} -m pytest tests/infra/test_container_pins.py -q -rfE`
+  (all 6 tests) and confirm every test passes.'
+actions:
+- Run `{python} -m ruff format` on exactly `tests/infra/test_helm_chart.py`.
+- Edit `scripts/toolchain/toolchain.lock.json`'s one `rustup-init.sha256` value to
+  match `Dockerfile.ingestion`'s current pin.
+- Run `{python} -m ruff format --check .` again and confirm zero issues across the
+  whole repository.
+- Run both affected files' own tests and confirm every test passes, with no
+  behavior change beyond what the two fixes require.
+checks:
+- command: '{python} -m ruff format --check .'
+  expect: exit 0
+  timeout_seconds: 120
+  junitxml: false
+  proves:
+  - REQ-G3-009
+- command: '{python} -m pytest tests/infra/test_container_pins.py -q -rfE'
+  expect: exit 0
+  timeout_seconds: 120
+  junitxml: true
+  proves:
+  - REQ-G3-009
+min_tests: 6
+network: false
+negative_control:
+  mutate: python -X utf8 -c "import json, pathlib; p = pathlib.Path('scripts/toolchain/toolchain.lock.json'); d = json.loads(p.read_text(encoding='utf-8')); old = d['container_pins']['downloads']['rustup-init']['sha256']; assert old == 'dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13'; d['container_pins']['downloads']['rustup-init']['sha256'] = 'dda7234360b7f578ca8b0ddcb80145646fa61a67c1720a5abc7051b35c9fcb71'; p.write_text(json.dumps(d, indent=2) + chr(10), encoding='utf-8')"
+  rationale: Reverting toolchain.lock.json's rustup-init sha256 back to the stale
+    value it had before this card must make
+    test_every_curl_download_is_sha256_checked_against_lock fail again, proving the
+    check genuinely cross-checks the lock against the Dockerfile's real current pin
+    rather than passing for an unrelated reason. Self-checked end-to-end against the
+    exact current file text before being persisted; contains no backslash (AGENTS.md
+    falsifier rule).
+evidence:
+- evidence/build/G3/TC-928/receipt.json
+closeout:
+- The whole repository is ruff-format-clean.
+- scripts/toolchain/toolchain.lock.json's rustup-init sha256 matches
+  Dockerfile.ingestion's current pin.
+- No test behavior changed beyond the two fixes.
+- Reverting the lock's sha256 fails test_container_pins.py again.
+recovery: Re-run from a clean tree; the card is idempotent from committed content.
