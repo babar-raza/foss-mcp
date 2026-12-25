@@ -40,7 +40,9 @@ def test_pythonpath_covers_repo_root_src_and_infra_of_the_verified_worktree(
     # verification), not the module's own REPO - a different card can be verified
     # in a different worktree in the same process.
     for expected_root in (str(wt), str(wt / "src"), str(wt / "infra")):
-        assert expected_root in env["PYTHONPATH"], f"{expected_root!r} missing from PYTHONPATH {env['PYTHONPATH']!r}"
+        assert expected_root in env["PYTHONPATH"], (
+            f"{expected_root!r} missing from PYTHONPATH {env['PYTHONPATH']!r}"
+        )
 
 
 def test_offline_card_gets_no_network_opt_in(monkeypatch: pytest.MonkeyPatch) -> None:
