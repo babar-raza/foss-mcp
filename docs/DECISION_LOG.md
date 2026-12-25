@@ -7564,3 +7564,118 @@ stayed green, confirming it really is blind to this class of regression. Reverte
 passed again. G3/TC-580's own negative control is now meaningfully real: the same mutation that
 previously left the full suite green now fails it, without G3/TC-580 itself being touched -
 `plans/TC-580.yaml` is globally denied to this card's `write_paths` and was not edited.
+
+## 2026-12-25 — TC-923 worker: real package-registry refresh for its 22 pilots; one genuine drift (words/net), no out-of-scope conflicts
+
+TC-909 (which would have claimed 3d/typescript, cells/typescript, cells/rust, slides/cpp and
+email/cpp) is CLOSED/FAILED_INTERNAL per its own `inputs` entry, so this card's 22-pilot list
+absorbed the first three of those (3d/typescript, cells/typescript, cells/rust) alongside its
+original 19, exactly as `plans/TC-923.yaml`'s own purpose field records. TC-918 already covers a
+disjoint six pilots (pdf/java, cells/net, cells/python, pdf/net, pdf/typescript, tex/python); this
+card never touches those.
+
+For each of the 22, read the committed sidecar's own `ecosystem`/`coordinate` (never re-guessed),
+then ran `infra/verify_package_registry.py`'s real CLI with `--output` pointed at a scratch path
+outside `infra/demo-manifests/` (a real network read against PyPI/npm/NuGet/Maven/crates.io/Go
+proxy, per the sidecar's own ecosystem) and merged only the four fields a real registry check can
+change (`verified`, `checked_at`, `served_version`, `fetched_at`) back into the real, committed
+sidecar - deliberately NOT overwriting the file outright, since the CLI's own `main()` writes just
+8 keys (`ecosystem`, `coordinate`, `verified`, `checked_at`, `served_version`, `family`,
+`platform`, `fetched_at`) and would have silently dropped the sidecar's own `source_repository`/
+`source_ref` provenance fields, which the CLI does not know about. A scratch output path was
+required rather than the real file in place: the real file's filesystem mtime is this worktree's
+own checkout time (today), so `verify_package_registry.py`'s 24h `_sidecar_is_fresh` cache would
+have read it as "fresh" from mtime alone and skipped the live check entirely, silently leaving
+the committed `checked_at` stale despite reporting success - this is the cache gap the card's own
+`inputs` field named and asked to be forced past. No credential was read or used; every endpoint
+hit is the same unauthenticated public read `infra/verify_package_registry.py` already documents.
+
+Old -> new `served_version`/`checked_at` for all 22 (UTC; every `checked_at` moved to
+2026-12-25T09:02-09:03, today's real refresh run; `fetched_at` moves identically in each case and
+is omitted below):
+
+- 3d/java (maven, org.aspose:aspose-3d-foss): 26.5.0 -> 26.5.0 (unchanged). checked_at
+  2026-11-09T13:44:47Z -> 2026-12-25T09:02:15Z.
+- 3d/net (nuget, Aspose.3D.FOSS): 26.1.0 -> 26.1.0 (unchanged). checked_at 2026-11-09T13:43:32Z ->
+  2026-12-25T09:02:18Z.
+- 3d/python (pypi, aspose-3d-foss): 26.1.0 -> 26.1.0 (unchanged). checked_at 2026-11-09T13:42:59Z
+  -> 2026-12-25T09:02:21Z.
+- 3d/typescript (npm, @aspose/3d): null -> null, verified stays false (not published to npm).
+  checked_at 2026-11-11T06:01:39Z -> 2026-12-25T09:02:23Z.
+- barcode/python (pypi, aspose-barcode-foss): null -> null, verified stays false. checked_at
+  2026-11-09T13:41:50Z -> 2026-12-25T09:02:25Z.
+- cells/go (go, github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26): v26.12.0 -> v26.12.0
+  (unchanged). checked_at 2026-12-22T17:34:52Z -> 2026-12-25T09:02:28Z.
+- cells/java (maven, org.aspose:aspose-cells-foss): 26.7.0 -> 26.7.0 (unchanged). checked_at
+  2026-11-11T05:13:59Z -> 2026-12-25T09:02:30Z.
+- cells/rust (cargo, aspose-cells-foss-rust): null -> null, verified stays false (not published to
+  crates.io). checked_at 2026-11-11T15:36:39Z -> 2026-12-25T09:02:33Z.
+- cells/typescript (npm, excel-cells): null -> null, verified stays false. checked_at
+  2026-11-11T15:38:33Z -> 2026-12-25T09:02:34Z.
+- email/net (nuget, Aspose.Email.Foss): 26.7.0 -> 26.7.0 (unchanged). checked_at
+  2026-11-11T15:43:07Z -> 2026-12-25T09:02:36Z.
+- email/python (pypi, aspose-email-foss): 26.3 -> 26.3 (unchanged). checked_at
+  2026-11-11T05:38:56Z -> 2026-12-25T09:02:39Z.
+- html/python (pypi, aspose-html-foss): null -> null, verified stays false. checked_at
+  2026-11-09T13:42:04Z -> 2026-12-25T09:02:40Z.
+- imaging/net (nuget, Aspose.Imaging.Foss): null -> null, verified stays false. checked_at
+  2026-10-23T09:47:19Z -> 2026-12-25T09:02:42Z.
+- note/python (pypi, aspose-note-foss): 26.9.0 -> 26.9.0 (unchanged). checked_at
+  2026-11-09T15:05:40Z -> 2026-12-25T09:02:43Z.
+- page/python (pypi, aspose-page-foss): 26.9.0 -> 26.9.0 (unchanged). checked_at
+  2026-11-09T13:44:59Z -> 2026-12-25T09:02:45Z.
+- pdf/go (go, github.com/aspose-pdf-foss/aspose-pdf-foss-for-go): v0.20.3 -> v0.20.3 (unchanged).
+  checked_at 2026-12-22T17:34:49Z -> 2026-12-25T09:02:48Z.
+- pdf/python (pypi, aspose-pdf-foss-for-python): 0.1.0 -> 0.1.0 (unchanged). checked_at
+  2026-11-11T15:41:59Z -> 2026-12-25T09:02:50Z.
+- slides/java (maven, org.aspose:aspose-slides-foss): 26.7.0 -> 26.7.0 (unchanged). checked_at
+  2026-11-11T05:23:08Z -> 2026-12-25T09:02:52Z.
+- slides/net (nuget, Aspose.Slides.FOSS): 26.9.0 -> 26.9.0 (unchanged). checked_at
+  2026-11-09T13:41:37Z -> 2026-12-25T09:02:55Z.
+- slides/python (pypi, aspose-slides-foss): 26.8.0 -> 26.8.0 (unchanged). checked_at
+  2026-11-11T15:30:59Z -> 2026-12-25T09:02:57Z.
+- **words/net (nuget, Aspose.Words.FOSS): 26.3.0 -> 26.4.0 - REAL DRIFT.** NuGet now serves a newer
+  release than this sidecar had recorded since 2026-11-11. checked_at 2026-11-11T15:59:05Z ->
+  2026-12-25T09:02:59Z.
+- words/python (pypi, aspose-words-foss): 26.7.0 -> 26.7.0 (unchanged). checked_at
+  2026-11-09T13:37:18Z -> 2026-12-25T09:03:02Z.
+
+Only one of the 22 shows real drift: **words/net, 26.3.0 -> 26.4.0**. Checked this specific value
+for an out-of-scope conflict before committing, the same way TC-918's pdf/java drift was found to
+conflict with `tests/mcp/tools/test_index_lag_disclosures.py` and `config/known_defects/pdf__java.yaml`:
+grepped the whole repository (excluding `evidence/`) for `26.3.0` and `26.4.0` in a words/net
+context. The matches are all either (a) `config/known_defects/words__net.yaml`'s WORDS-NET-001/
+WORDS-NET-005 entries, which cite "26.3.0" as the real, *currently-pinned/installed* coordinate
+version their own repro ran against (the manifest's static install pin, `config/products/words/net.yaml`
+- unrelated to what the registry's `served_version` reports as latest) - these stay correct and
+unchanged, since the pin itself did not move; or (b) `tests/fixtures/pilot_pins/words_net.json`
+and the various `served_version`-named test files (`tests/infra/test_serve_registry_served_version.py`,
+`tests/mcp/test_server_registry_served_version_wiring.py`, `tests/mcp/tools/test_freshness_registry_version.py`,
+`tests/mcp/tools/test_registry_drift_notice_round2.py`), none of which name words/net or hardcode
+26.3.0/26.4.0 at all - they exercise the merge/serving mechanism with synthetic fixtures, not this
+pilot's real data. `tests/mcp/tools/test_release_index_baked.py` was re-read in full: its own
+`_inputs()`/`_freshness()` helpers load `product_reference_<family>_<platform>.json` directly
+(never `package_registry_<family>_<platform>.json`), and words/net has no pilot-specific pinned
+assertion in that file at all (only `test_every_baked_pilot_aligns_without_raising`'s generic,
+value-set assertions, parametrized over all 32 pilots, which this drift cannot break). **No
+out-of-scope conflict was found for the words/net drift**; no file outside this card's
+`write_paths` needed a follow-up, and neither `config/known_defects/words__net.yaml` nor
+`tests/mcp/tools/test_release_index_baked.py` needed a content change - both files stayed
+unmodified after the refresh, confirmed by re-running the card's own check command (113 passed, 0
+failed) with no edits to either.
+
+The four cpp pilots named in `plans/TC-923.yaml`'s own purpose field - **pdf/cpp, cells/cpp,
+slides/cpp, email/cpp** - are named here explicitly rather than left unmentioned: none of the four
+has, or has ever had, a `package_registry_<family>_cpp.json` sidecar, and none can, because
+`src/foss_mcp/mcp/tools/get_product_reference.py`'s own `_REGISTRY_ECOSYSTEM_BY_PLATFORM` table
+has no `cpp` entry at all - cpp has no package-manager install command and no registry coordinate
+to verify, uniformly across every cpp family, confirmed architectural rather than a per-pilot gap.
+All four are satisfied **vacuously**: there is no registry for any of them to drift from, and this
+card adds no sidecar and no test assertion for any of them.
+
+Added `tests/infra/test_package_registry_sidecars_refreshed.py` (offline, no network): asserts,
+for exactly these 22 pilots and none other, that each sidecar's `checked_at`/`fetched_at` clears a
+fixed 2026-12-25T00:00:00Z cutoff (today's real refresh), that `source_repository`/`source_ref`
+survived the merge, and that the 22-pilot set stays disjoint from TC-918's six and the four cpp
+pilots. The card's own check command (`test_package_registry_sidecars_refreshed.py` +
+`test_release_index_baked.py` + `test_demo_manifests.py`, `-n 1`): 113 passed, 0 failed.
