@@ -191,3 +191,30 @@ def test_a_check_may_name_a_new_directory_the_card_creates_files_in(tmp_path):
     )
     problems, _ = P.preflight(c, repo, count_of(0))
     assert problems == []
+
+
+def test_venv_collect_count_sets_the_live_test_opt_in_for_a_network_card(tmp_path):
+    """TC-927: without FOSS_MCP_NETWORK_TESTS=1, conftest deselects @pytest.mark.live tests even
+    during --collect-only, undercounting a network-enabled card's real total and failing its
+    min_tests preflight check for a count that was never real."""
+    captured: dict = {}
+
+    def fake_run(cmd, cwd=None, env=None, timeout=None, text=True):
+        captured["env"] = env
+        return 0, "1 test(s) collected", ""
+
+    count = P.venv_collect_count(tmp_path, "python", fake_run, network=True)
+    count(["tests/x.py"], [])
+    assert captured["env"] == {"FOSS_MCP_NETWORK_TESTS": "1"}
+
+
+def test_venv_collect_count_sets_no_opt_in_for_an_offline_card(tmp_path):
+    captured: dict = {}
+
+    def fake_run(cmd, cwd=None, env=None, timeout=None, text=True):
+        captured["env"] = env
+        return 0, "1 test(s) collected", ""
+
+    count = P.venv_collect_count(tmp_path, "python", fake_run, network=False)
+    count(["tests/x.py"], [])
+    assert captured["env"] is None
