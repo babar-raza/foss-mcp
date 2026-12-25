@@ -157,14 +157,23 @@ def preflight(
 
 
 def venv_collect_count(
-    repo: Path, python: str, run: Callable[..., tuple[int, str, str]]
+    repo: Path, python: str, run: Callable[..., tuple[int, str, str]], network: bool = False
 ) -> Callable[[list[str], list[str]], int | None]:
-    """A `collect_count` that runs `pytest --collect-only -q` with the project's venv python (pytest 9 prints `path: N`)."""
+    """A `collect_count` that runs `pytest --collect-only -q` with the project's venv python (pytest 9 prints `path: N`).
+
+    network must match the card's own `network:` declaration: without FOSS_MCP_NETWORK_TESTS=1,
+    tests/conftest.py deselects every @pytest.mark.live test even during collection, undercounting
+    a network-enabled card's real test total (found authoring TC-927, the same gap TC-924 already
+    fixed in gateverify.run_checks's real check execution - preflight's own collection path never
+    got it, so a network card could fail preflight's min_tests check for a count that was never real).
+    """
 
     def count(paths: list[str], collect_args: list[str]) -> int | None:
+        env = {"FOSS_MCP_NETWORK_TESTS": "1"} if network else None
         rc, out, _ = run(
             [python, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider", *paths, *collect_args],
             timeout=900,
+            env=env,
         )
         if rc not in (0, 5):
             return None

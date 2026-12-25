@@ -691,7 +691,9 @@ def cmd_worker_tick(args) -> int:
 def _preflight_card(card_id: str) -> tuple[list[str], list[str]]:
     """Run the card preflight (ops/cardpreflight.py) for one card against the working tree."""
     card = G.all_cards()[card_id]
-    count = PF.venv_collect_count(G.REPO, str(G.venv_python()), G.run)
+    count = PF.venv_collect_count(
+        G.REPO, str(G.venv_python()), G.run, network=bool(card.get("network", False))
+    )
     return PF.preflight(card, G.REPO, count)
 
 
