@@ -452,9 +452,7 @@ def load_known_defects(
     if not path.exists():
         return []
     stat = path.stat()
-    return list(
-        _load_known_defects_cached(str(path.resolve()), stat.st_mtime_ns, stat.st_size, pilot)
-    )
+    return list(_load_known_defects_cached(str(path.resolve()), stat.st_mtime_ns, stat.st_size, pilot))
 
 
 # G3/TC-906 (REQ-G3-015): how bad an entry is, read from its own summary. This is the order the reference

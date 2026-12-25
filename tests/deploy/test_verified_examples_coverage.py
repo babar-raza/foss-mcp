@@ -190,7 +190,9 @@ def test_a_floor_below_plan_minimum_carries_a_reason_and_limitation_id(key: str)
     reason = entry.get("reason")
     limitation_id = entry.get("limitation_id")
     assert reason, f"{key}'s floor {floor} is below its plan minimum {minimum} but names no reason"
-    assert limitation_id, f"{key}'s floor {floor} is below its plan minimum {minimum} but names no limitation id"
+    assert limitation_id, (
+        f"{key}'s floor {floor} is below its plan minimum {minimum} but names no limitation id"
+    )
     assert _LIMITATION_ID.match(limitation_id), f"{key}'s limitation_id {limitation_id!r} is not an L-NNN id"
 
 
@@ -202,7 +204,9 @@ def test_a_floor_at_or_above_plan_minimum_names_no_reason(key: str) -> None:
     if int(entry["floor"]) < int(entry["plan_minimum"]):
         return
     assert entry.get("reason") is None, f"{key} clears its plan minimum but still names a reason"
-    assert entry.get("limitation_id") is None, f"{key} clears its plan minimum but still names a limitation_id"
+    assert entry.get("limitation_id") is None, (
+        f"{key} clears its plan minimum but still names a limitation_id"
+    )
 
 
 @pytest.mark.parametrize("key", PILOT_KEYS)

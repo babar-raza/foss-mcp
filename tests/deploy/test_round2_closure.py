@@ -143,7 +143,9 @@ def test_open_table_row_names_a_row_still_open_in_the_register(rd2_id: str) -> N
 @pytest.mark.parametrize("rd2_id", sorted(_open_table_rows().keys(), key=lambda s: int(s.split("-")[1])))
 def test_open_table_row_has_three_well_formed_cells(rd2_id: str) -> None:
     row = _open_table_rows()[rd2_id]
-    assert len(row) == 3, f"{rd2_id}'s section-6 row has {len(row)} cells, expected 3 (Id, Reason, Next action)"
+    assert len(row) == 3, (
+        f"{rd2_id}'s section-6 row has {len(row)} cells, expected 3 (Id, Reason, Next action)"
+    )
     _id, reason, next_action = row
     assert len(reason) >= 20, f"{rd2_id}'s open-table reason is too short to be a real reason: {reason!r}"
     assert len(next_action) >= 10, f"{rd2_id}'s open-table next action is too short: {next_action!r}"
