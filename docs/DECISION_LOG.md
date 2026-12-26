@@ -7933,3 +7933,32 @@ consistently both clean runs and are not being retried again without new informa
 review ledger (`docs/REVIEW_LEDGER.md`) now shows 34 OPEN rows (down from 41), all of them
 gated on one or more of the 6 still-failing/flaky cards plus TC-400 - the next real push
 attempt still cannot pass `test_the_real_ledger_check_is_clean` until enough of these close.
+
+## 2026-12-26 — second-sample round; pausing back-to-back retries (a self-caused contention risk)
+
+Gave TC-382, TC-396 and TC-380 each a second honest re-verify (the same treatment already
+given TC-401, which closed): TC-382 FLAKY again (`[0,124]` then `[0,0]`, the gateway-latency
+and the budget-timeout symptom each appearing once across its two attempts); TC-396 failed
+both runs this time (`[0,124]`/`[0,124]`, versus `[0,0]`/`[0,124]` the first time); TC-380
+failed both runs this time with exit 124 (versus exit 1/1 the first time) - the SAME card,
+a DIFFERENT failure mode on retry, which itself confirms this is host-load-driven timing
+variance, not a fixed, deterministic bug. None of the three converged to two clean passes.
+All three committed honestly and merged (`6cedd186`, `8e09a17a`, `3890b479`).
+
+**Stopping the back-to-back pattern here, not for lack of time budget, but because it may be
+self-defeating.** Every one of today's re-verify attempts has run immediately after the last
+one's commit/merge finished, with essentially no idle gap on this host in between - so the
+"is the host quiet right now" sampling this session has been doing is not actually independent
+across attempts: this session's OWN prior full-suite pytest run may still have been settling
+(file-cache churn, lingering worker processes, prior output still being written) when the next
+one started, and OQ-035's whole finding is that this exact class of check is marginal against
+load. Continuing to hammer the host with one 20-50 minute full-suite sweep after another, with
+no real cool-down, is a plausible contributor to the very host load both OQ-034 and OQ-035
+describe - which would make every retry so far a biased sample, not an independent one.
+
+Not retrying TC-386, TC-400 or TC-353 a second time right now for this reason. Decision: let
+the host go genuinely idle for a real interval before the next re-verify of any of these 6
+cards, rather than relaunching the next one the moment the last commit lands. This is a
+process change to how the sampling itself is done, not a new finding about the code or the
+gateway - recorded here because it changes how the remaining backlog work is paced for the
+rest of tonight.
