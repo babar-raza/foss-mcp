@@ -3,9 +3,9 @@
   "card": "TC-809",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-25T06:19:04Z",
+  "generated_at": "2026-12-26T23:06:55Z",
   "base_rev": "be24cc15b18515bc5384e32769c966748c420b7f",
-  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
+  "head_rev": "e1e88bd8e3e925026c745521b9c3e2d72bc93cb8",
   "card_sha256": "db4d5f705e11a3964e8f737540cd51653740e7d86aeff12e847601c3473b5631",
   "fingerprint": {
     "python": "3.13.2",
@@ -34,42 +34,42 @@
       "checks": [
         {
           "command": "{python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 1.142,
-          "stdout_sha256": "7dce30f61af64e716b176e3f5b67de5d6ab64b97a826a8d1739c9e1ed98e6d70",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 6.508,
+          "stdout_sha256": "fe9dca0451129aaabdd76ea13e310b61a52091a146a1f9fe5b72b851eb33547f",
+          "tests": 14,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
       "checks": [
         {
           "command": "{python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 1.21,
-          "stdout_sha256": "7dce30f61af64e716b176e3f5b67de5d6ab64b97a826a8d1739c9e1ed98e6d70",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 5.6,
+          "stdout_sha256": "fe9dca0451129aaabdd76ea13e310b61a52091a146a1f9fe5b72b851eb33547f",
+          "tests": 14,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import subprocess; paths = ['tests/conformance/test_reference_content.py', 'tests/fixtures/conformance/baseline_reference_content.json']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "patch_sha256": "6ab63a6240b0f9c4de30f401eac3d7a063467164a83efaa28cf9d6e8d4c94c8b",
     "applied": false,
     "patch_applied_failed": false,
     "exit_codes": [],
-    "accepted_via_prior_receipt": true
+    "accepted_via_prior_receipt": false
   },
   "holdout": {
     "ran": false,
@@ -77,5 +77,5 @@
     "detail": "no holdout for this card"
   },
   "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider; structural gate: {python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider: collected 1 tests, card requires >= 14; {python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider: 1 collection error(s)"
+  "reason": "negative-control patch did not apply"
 }

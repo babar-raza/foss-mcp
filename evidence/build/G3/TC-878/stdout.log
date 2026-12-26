@@ -1,6 +1,6 @@
 
 ===== CLEAN RUN 1 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy tests/poc tests/furnished_content tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/indexing/test_authored_examples.py tests/indexing/test_authored_examples_slides_java.py tests/infra/test_build_chunks.py -q -rfE -p no:cacheprovider -n 12 --dist loadfile "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-ljz_v4wy\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy tests/poc tests/furnished_content tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/indexing/test_authored_examples.py tests/indexing/test_authored_examples_slides_java.py tests/infra/test_build_chunks.py -q -rfE -p no:cacheprovider -n 12 --dist loadfile "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-kr212l11\.junit-0.xml"
 --- stdout ---
 bringing up nodes...
 bringing up nodes...
@@ -45,142 +45,7 @@ bringing up nodes...
 ........................................................................ [ 63%]
 ........................................................................ [ 64%]
 ........................................................................ [ 66%]
-........................................................................ [ 68%]
-........................................................................ [ 69%]
-........................................................................ [ 71%]
-........................................................................ [ 73%]
-........................................................................ [ 74%]
-........................................................................ [ 76%]
-........................................................................ [ 78%]
-........................................................................ [ 79%]
-........................................................................ [ 81%]
-........................................................................ [ 83%]
-........................................................................ [ 84%]
-........................................................................ [ 86%]
-........................................................................ [ 88%]
-........................................................................ [ 89%]
-........................................................................ [ 91%]
-........................................................................ [ 93%]
-........................................................................ [ 94%]
-........................................................................ [ 96%]
-....................F.................F................................. [ 98%]
-........................................................................ [ 99%]
-...........                                                              [100%]
-================================== FAILURES ===================================
-________ test_a_server_that_goes_unready_after_an_attack_fails_the_run ________
-[gw5] win32 -- Python 3.13.2 E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe
-
-tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-10666/popen-gw5/test_a_server_that_goes_unread0')
-endpoint = <function endpoint.<locals>.make at 0x000001A45FEDB060>
-
-    def test_a_server_that_goes_unready_after_an_attack_fails_the_run(tmp_path: Path, endpoint) -> None:
-        fake = endpoint(unready_after_bad_origin=True, accept_bad_origin=True)
-        code, _, report_dir = run_main(tmp_path, fake)
-        assert code == suite.EXIT_FAILED
-        pilot = load(report_dir, "pdf_net.json")
->       assert any(v["case"] == "readyz" for v in pilot["scenarios"]["protocol"]["violations"])
-                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E       KeyError: 'protocol'
-
-tests\deploy\test_adversarial_suite.py:1267: KeyError
----------------------------- Captured stdout call -----------------------------
-pdf/net            FAIL  baseline FAIL
-    violation [baseline] session: the endpoint could not be queried before any attack: tools/list failed (transport: OSError: no usable reply (errno=10048, winerror=10048))
-verdict: FAIL (0 of 1 pilots passed); reports: C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-10666\popen-gw5\test_a_server_that_goes_unread0\reports
----------------------------- Captured stderr call -----------------------------
-adversarial_suite: pdf/net finished: fail
-_________ test_attacking_a_url_starts_no_container_and_skips_restart __________
-[gw5] win32 -- Python 3.13.2 E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe
-
-tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-10666/popen-gw5/test_attacking_a_url_starts_no0')
-endpoint = <function endpoint.<locals>.make at 0x000001A4249AA3E0>
-capsys = <_pytest.capture.CaptureFixture object at 0x000001A4609CF050>
-
-    def test_attacking_a_url_starts_no_container_and_skips_restart(
-        tmp_path: Path, endpoint, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        fake = endpoint()
-        docker = FakeDocker(fake)
-        deps = make_deps(docker)
-        report_dir = tmp_path / "reports"
-        code = suite.main(["--url", fake.url, "--pilot", "pdf/net", "--report-dir", str(report_dir)], deps, FAST)
-        out = capsys.readouterr().out
->       assert code == 0, out
-E       AssertionError: pdf/net            FAIL  protocol PASS  arguments FAIL  isolation FAIL  disclosure PASS  concurrency FAIL  restart SKIPPED
-E             violation [arguments] list_members.fqn: regex bomb subject: transport: OSError: no usable reply (errno=10048, winerror=10048)
-E             violation [arguments] list_members.fqn: path traversal posix: transport: OSError: no usable reply (errno=10048, winerror=10048)
-E             violation [arguments] list_members.fqn: path traversal windows: transport: OSError: no usable reply (errno=10048, winerror=10048)
-E             violation [arguments] list_members.fqn: shell metacharacters: transport: OSError: no usable reply (errno=10048, winerror=10048)
-E             violation [arguments] list_members.fqn: sql metacharacters: transport: OSError: no usable reply (errno=10048, winerror=10048)
-E             violation [isolation] control: this pilot's own symbol 'HorizontalAlignment' returned no content naming it
-E             violation [isolation] find_examples: family and platform: transport: OSError: no usable reply (errno=10048, winerror=10048)
-E             violation [isolation] find_examples: scope as text: transport: OSError: no usable reply (errno=10048, winerror=10048)
-E             violation [isolation] find_examples: scope as object: transport: OSError: no usable reply (errno=10048, winerror=10048)
-E             violation [isolation] find_examples: source_kind: transport: OSError: no usable reply (errno=10048, winerror=10048)
-E             violation [concurrency] session: initialize failed (OSError: no usable reply (errno=10048, winerror=10048))
-E             violation [concurrency] session: initialize failed (OSError: no usable reply (errno=10048, winerror=10048))
-E             violation [concurrency] session: initialize failed (OSError: no usable reply (errno=10048, winerror=10048))
-E             violation [concurrency] session: initialize failed (OSError: no usable reply (errno=10048, winerror=10048))
-E             restart: restart persistence is skipped: --url attacks an already-running endpoint, not a container
-E         verdict: FAIL (0 of 1 pilots passed); reports: C:\Users\babar\AppData\Local\Temp\pytest-of-babar\pytest-10666\popen-gw5\test_attacking_a_url_starts_no0\reports
-E         
-E       assert 1 == 0
-
-tests\deploy\test_adversarial_suite.py:1313: AssertionError
-=========================== short test summary info ===========================
-FAILED tests/deploy/test_adversarial_suite.py::test_a_server_that_goes_unready_after_an_attack_fails_the_run
-FAILED tests/deploy/test_adversarial_suite.py::test_attacking_a_url_starts_no_container_and_skips_restart
-
---- stderr ---
-
-
-===== CLEAN RUN 2 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy tests/poc tests/furnished_content tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/indexing/test_authored_examples.py tests/indexing/test_authored_examples_slides_java.py tests/infra/test_build_chunks.py -q -rfE -p no:cacheprovider -n 12 --dist loadfile "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-ljz_v4wy\.junit-0.xml"
---- stdout ---
-bringing up nodes...
-bringing up nodes...
-
-........................................................................ [  1%]
-........................................................................ [  3%]
-........................................................................ [  4%]
-........................................................................ [  6%]
-........................................................................ [  8%]
-........................................................................ [  9%]
-........................................................................ [ 11%]
-........................................................................ [ 13%]
-........................................................................ [ 14%]
-........................................................................ [ 16%]
-........................................................................ [ 18%]
-........................................................................ [ 19%]
-........................................................................ [ 21%]
-........................................................................ [ 23%]
-........................................................................ [ 24%]
-........................................................................ [ 26%]
-........................................................................ [ 28%]
-........................................................................ [ 29%]
-........................................................................ [ 31%]
-........................................................................ [ 33%]
-........................................................................ [ 34%]
-........................................................................ [ 36%]
-........................................................................ [ 38%]
-........................................................................ [ 39%]
-........................................................................ [ 41%]
-........................................................................ [ 43%]
-........................................................................ [ 44%]
-........................................................................ [ 46%]
-........................................................................ [ 48%]
-........................................................................ [ 49%]
-........................................................................ [ 51%]
-........................................................................ [ 53%]
-........................................................................ [ 54%]
-........................................................................ [ 56%]
-........................................................................ [ 58%]
-........................................................................ [ 59%]
-........................................................................ [ 61%]
-........................................................................ [ 63%]
-........................................................................ [ 64%]
-........................................................................ [ 66%]
-........................................................................ [ 68%]
+.................................................F...................... [ 68%]
 ........................................................................ [ 69%]
 ........................................................................ [ 71%]
 ........................................................................ [ 73%]
@@ -200,7 +65,110 @@ bringing up nodes...
 ........................................................................ [ 96%]
 ........................................................................ [ 98%]
 ........................................................................ [ 99%]
-...........                                                              [100%]
+.............                                                            [100%]
+================================== FAILURES ===================================
+_____________________ test_the_real_ledger_check_is_clean _____________________
+[gw4] win32 -- Python 3.13.2 E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe
+
+    def test_the_real_ledger_check_is_clean() -> None:
+        tool = _load_ledger_tool()
+        rows, _meta = tool.compute(REPO_ROOT, False)
+>       assert [r.f.id for r in rows if r.status == "OPEN"] == []
+E       AssertionError: assert ['L-001', 'L-... 'L-007', ...] == []
+E         
+E         Left contains 34 more items, first extra item: 'L-001'
+E         Use -v to get more diff
+
+tests\deploy\test_readme_matches_release.py:357: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/deploy/test_readme_matches_release.py::test_the_real_ledger_check_is_clean
+
+--- stderr ---
+
+
+===== CLEAN RUN 2 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy tests/poc tests/furnished_content tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/indexing/test_authored_examples.py tests/indexing/test_authored_examples_slides_java.py tests/infra/test_build_chunks.py -q -rfE -p no:cacheprovider -n 12 --dist loadfile "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-kr212l11\.junit-0.xml"
+--- stdout ---
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [  1%]
+........................................................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [  9%]
+........................................................................ [ 11%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 34%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 54%]
+........................................................................ [ 56%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 63%]
+........................................................................ [ 64%]
+........................................................................ [ 66%]
+...................................................F.................... [ 68%]
+........................................................................ [ 69%]
+........................................................................ [ 71%]
+........................................................................ [ 73%]
+........................................................................ [ 74%]
+........................................................................ [ 76%]
+........................................................................ [ 78%]
+........................................................................ [ 79%]
+........................................................................ [ 81%]
+........................................................................ [ 83%]
+........................................................................ [ 84%]
+........................................................................ [ 86%]
+........................................................................ [ 88%]
+........................................................................ [ 89%]
+........................................................................ [ 91%]
+........................................................................ [ 93%]
+........................................................................ [ 94%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+........................................................................ [ 99%]
+.............                                                            [100%]
+================================== FAILURES ===================================
+_____________________ test_the_real_ledger_check_is_clean _____________________
+[gw10] win32 -- Python 3.13.2 E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe
+
+    def test_the_real_ledger_check_is_clean() -> None:
+        tool = _load_ledger_tool()
+        rows, _meta = tool.compute(REPO_ROOT, False)
+>       assert [r.f.id for r in rows if r.status == "OPEN"] == []
+E       AssertionError: assert ['L-001', 'L-... 'L-007', ...] == []
+E         
+E         Left contains 34 more items, first extra item: 'L-001'
+E         Use -v to get more diff
+
+tests\deploy\test_readme_matches_release.py:357: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/deploy/test_readme_matches_release.py::test_the_real_ledger_check_is_clean
 
 --- stderr ---
 

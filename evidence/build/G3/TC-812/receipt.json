@@ -3,9 +3,9 @@
   "card": "TC-812",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-25T06:20:02Z",
+  "generated_at": "2026-12-26T22:54:56Z",
   "base_rev": "6725d8e46aaa64ac8d124c78a3cf971b968e0c3d",
-  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
+  "head_rev": "e1e88bd8e3e925026c745521b9c3e2d72bc93cb8",
   "card_sha256": "c735af26ea3155c336640a0453d9203bae7e9f9fadbbabc47f5248e3c5fae606",
   "fingerprint": {
     "python": "3.13.2",
@@ -34,42 +34,42 @@
       "checks": [
         {
           "command": "{python} -m pytest tests/mcp/tools/test_agent_guidance_stale_negative_claims.py tests/mcp/tools/test_get_product_reference_agent_imperative_neutralization.py tests/mcp/test_server_wiring.py tests/mcp/tools/test_get_product_reference_platforms.py tests/mcp/tools/test_product_reference_baked_contract.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 3.184,
-          "stdout_sha256": "21d4cd9599ba769b1a3ee4bc988befdceffd0920e3491844d61c7f99a6a31e81",
-          "tests": 2,
+          "exit_code": 0,
+          "duration_s": 10.699,
+          "stdout_sha256": "9a08532bb1f9c2b603bcb1b5dfd711194f3b52be777c01121a40afb7720bca20",
+          "tests": 306,
           "skipped": 0,
-          "errors": 2,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
       "checks": [
         {
           "command": "{python} -m pytest tests/mcp/tools/test_agent_guidance_stale_negative_claims.py tests/mcp/tools/test_get_product_reference_agent_imperative_neutralization.py tests/mcp/test_server_wiring.py tests/mcp/tools/test_get_product_reference_platforms.py tests/mcp/tools/test_product_reference_baked_contract.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 2.94,
-          "stdout_sha256": "21d4cd9599ba769b1a3ee4bc988befdceffd0920e3491844d61c7f99a6a31e81",
-          "tests": 2,
+          "exit_code": 0,
+          "duration_s": 7.823,
+          "stdout_sha256": "9a08532bb1f9c2b603bcb1b5dfd711194f3b52be777c01121a40afb7720bca20",
+          "tests": 306,
           "skipped": 0,
-          "errors": 2,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import subprocess; paths = ['src/foss_mcp/mcp/tools/get_product_reference.py', 'src/foss_mcp/mcp/server.py']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "patch_sha256": "f0f68f85f031565cb031796cc7cb5dcf0237e2f0800d901c5be88bf1304244f9",
     "applied": false,
     "patch_applied_failed": false,
     "exit_codes": [],
-    "accepted_via_prior_receipt": true
+    "accepted_via_prior_receipt": false
   },
   "holdout": {
     "ran": false,
@@ -77,5 +77,5 @@
     "detail": "no holdout for this card"
   },
   "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/mcp/tools/test_agent_guidance_stale_negative_claims.py tests/mcp/tools/test_get_product_reference_agent_imperative_neutralization.py tests/mcp/test_server_wiring.py tests/mcp/tools/test_get_product_reference_platforms.py tests/mcp/tools/test_product_reference_baked_contract.py -q -rfE -p no:cacheprovider; structural gate: {python} -m pytest tests/mcp/tools/test_agent_guidance_stale_negative_claims.py tests/mcp/tools/test_get_product_reference_agent_imperative_neutralization.py tests/mcp/test_server_wiring.py tests/mcp/tools/test_get_product_reference_platforms.py tests/mcp/tools/test_product_reference_baked_contract.py -q -rfE -p no:cacheprovider: collected 2 tests, card requires >= 250; {python} -m pytest tests/mcp/tools/test_agent_guidance_stale_negative_claims.py tests/mcp/tools/test_get_product_reference_agent_imperative_neutralization.py tests/mcp/test_server_wiring.py tests/mcp/tools/test_get_product_reference_platforms.py tests/mcp/tools/test_product_reference_baked_contract.py -q -rfE -p no:cacheprovider: 2 collection error(s)"
+  "reason": "negative-control patch did not apply"
 }

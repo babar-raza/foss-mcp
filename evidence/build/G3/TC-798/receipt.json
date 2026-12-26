@@ -3,9 +3,9 @@
   "card": "TC-798",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-25T06:10:31Z",
+  "generated_at": "2026-12-26T22:55:27Z",
   "base_rev": "c670598091a4de38aa0c3f3424e9e2f7f9958c1a",
-  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
+  "head_rev": "e1e88bd8e3e925026c745521b9c3e2d72bc93cb8",
   "card_sha256": "3100582687b0d6262f69d6475c5cd722c9a133a512872ecd860f5bec94cf3486",
   "fingerprint": {
     "python": "3.13.2",
@@ -34,42 +34,42 @@
       "checks": [
         {
           "command": "{python} -m pytest tests/mcp/tools/test_get_product_reference_formats_projection.py tests/mcp/tools/test_get_product_reference_format_claim_reconciliation.py tests/mcp/tools/test_product_reference_readme_content.py tests/mcp/tools/test_readme_sections.py tests/mcp/tools/test_product_reference_baked_contract.py tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 2.886,
-          "stdout_sha256": "e253b0411c385879304c23c6441a9ab995062336023c8cd43648af8b88c8d31a",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 12.702,
+          "stdout_sha256": "0d04db08250a43201e2eb718ee105244f561080dfa630f21d2d72f800e293511",
+          "tests": 484,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
       "checks": [
         {
           "command": "{python} -m pytest tests/mcp/tools/test_get_product_reference_formats_projection.py tests/mcp/tools/test_get_product_reference_format_claim_reconciliation.py tests/mcp/tools/test_product_reference_readme_content.py tests/mcp/tools/test_readme_sections.py tests/mcp/tools/test_product_reference_baked_contract.py tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 2.687,
-          "stdout_sha256": "e253b0411c385879304c23c6441a9ab995062336023c8cd43648af8b88c8d31a",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 11.934,
+          "stdout_sha256": "0d04db08250a43201e2eb718ee105244f561080dfa630f21d2d72f800e293511",
+          "tests": 484,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import subprocess; paths = ['src/foss_mcp/mcp/tools/get_product_reference.py', 'src/foss_mcp/mcp/tools/readme_sections.py']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "patch_sha256": "873cfdc4ab009ec488f663abeee641694354aca5eaccf4212237fc28ea2f77d5",
     "applied": false,
     "patch_applied_failed": false,
     "exit_codes": [],
-    "accepted_via_prior_receipt": true
+    "accepted_via_prior_receipt": false
   },
   "holdout": {
     "ran": false,
@@ -77,5 +77,5 @@
     "detail": "no holdout for this card"
   },
   "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/mcp/tools/test_get_product_reference_formats_projection.py tests/mcp/tools/test_get_product_reference_format_claim_reconciliation.py tests/mcp/tools/test_product_reference_readme_content.py tests/mcp/tools/test_readme_sections.py tests/mcp/tools/test_product_reference_baked_contract.py tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider; structural gate: {python} -m pytest tests/mcp/tools/test_get_product_reference_formats_projection.py tests/mcp/tools/test_get_product_reference_format_claim_reconciliation.py tests/mcp/tools/test_product_reference_readme_content.py tests/mcp/tools/test_readme_sections.py tests/mcp/tools/test_product_reference_baked_contract.py tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider: collected 1 tests, card requires >= 400; {python} -m pytest tests/mcp/tools/test_get_product_reference_formats_projection.py tests/mcp/tools/test_get_product_reference_format_claim_reconciliation.py tests/mcp/tools/test_product_reference_readme_content.py tests/mcp/tools/test_readme_sections.py tests/mcp/tools/test_product_reference_baked_contract.py tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider: 1 collection error(s)"
+  "reason": "negative-control patch did not apply"
 }

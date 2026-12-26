@@ -1,50 +1,23 @@
 
 ===== CLEAN RUN 1 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-dk3mnmw2\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-olrbninj\.junit-0.xml"
 --- stdout ---
-
-=================================== ERRORS ====================================
-________ ERROR collecting tests/conformance/test_reference_content.py _________
-ImportError while importing test module 'E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-dk3mnmw2\tests\conformance\test_reference_content.py'.
-Hint: make sure your test modules/packages have valid Python names.
-Traceback:
-C:\dev-tools\foss-mcp\python313\Lib\importlib\__init__.py:88: in import_module
-    return _bootstrap._gcd_import(name[level:], package, level)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-tests\conformance\test_reference_content.py:65: in <module>
-    import infra.fetch_product_reference as fetch_product_reference
-infra\fetch_product_reference.py:79: in <module>
-    from verify_package_registry import served_version_or_none
-E   ModuleNotFoundError: No module named 'verify_package_registry'
-=========================== short test summary info ===========================
-ERROR tests/conformance/test_reference_content.py
-!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+..............                                                           [100%]
 
 --- stderr ---
 
 
 ===== CLEAN RUN 2 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-dk3mnmw2\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-olrbninj\.junit-0.xml"
 --- stdout ---
-
-=================================== ERRORS ====================================
-________ ERROR collecting tests/conformance/test_reference_content.py _________
-ImportError while importing test module 'E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-dk3mnmw2\tests\conformance\test_reference_content.py'.
-Hint: make sure your test modules/packages have valid Python names.
-Traceback:
-C:\dev-tools\foss-mcp\python313\Lib\importlib\__init__.py:88: in import_module
-    return _bootstrap._gcd_import(name[level:], package, level)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-tests\conformance\test_reference_content.py:65: in <module>
-    import infra.fetch_product_reference as fetch_product_reference
-infra\fetch_product_reference.py:79: in <module>
-    from verify_package_registry import served_version_or_none
-E   ModuleNotFoundError: No module named 'verify_package_registry'
-=========================== short test summary info ===========================
-ERROR tests/conformance/test_reference_content.py
-!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+..............                                                           [100%]
 
 --- stderr ---
 
 
-!! clean runs failed; falsifier skipped (it would prove nothing)
+!! falsifier did not apply (mutate): Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import subprocess; paths = ['tests/conformance/test_reference_content.py', 'tests/fixtures/conformance/baseline_reference_content.json']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)
+                                                                                                                                                                                                                                                                         ~~~~~~~~~~~^^
+AssertionError: the worker commit changes none of the production paths - the fix is missing
+
