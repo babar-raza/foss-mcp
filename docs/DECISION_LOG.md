@@ -7915,4 +7915,21 @@ runs - sampling that variance for real, not re-running an unchanged guess, satis
   TC-389's real re-verify now that the diagnostic proves the command can complete well inside
   budget on this host.
 
-Not yet checked: TC-396, TC-401.
+- **TC-396**: FLAKY, exit codes `[0, 0]` then `[0, 124]` - exposed to both OQ-034 (sweeps bare
+  `tests/mcp`) and OQ-035's marginal-1800s-budget class on the same check at once. Receipt
+  committed (`f0488007`).
+- **TC-401**: passed cleanly - two clean runs `[0, 0]`, negative control genuinely applied and
+  failed as required. Restored to ACCEPTED (`76db2016`), the fifth of the 12-card OQ-033
+  backlog closed (after TC-387/388/427/471).
+
+All 8 of OQ-034/OQ-035's originally-exposed cards have now been directly measured at least
+once (TC-353, TC-380, TC-382, TC-386, TC-389, TC-396, TC-400, TC-401); none remain unknown.
+Current state of the full 12-card OQ-033 backlog: 5 ACCEPTED (TC-387, TC-388, TC-401, TC-427,
+TC-471), 6 honestly FAILED on the real external-dependency/timeout classes (TC-353, TC-380,
+TC-386, TC-389, TC-396, TC-400), 1 FLAKY (TC-382) - 2 of these FLAKY results show the condition
+genuinely varies run to run (TC-382, TC-396), so a further honest retry of those two
+specifically is sampling real variance, not repeating an unchanged guess; the other 4 failed
+consistently both clean runs and are not being retried again without new information. The
+review ledger (`docs/REVIEW_LEDGER.md`) now shows 34 OPEN rows (down from 41), all of them
+gated on one or more of the 6 still-failing/flaky cards plus TC-400 - the next real push
+attempt still cannot pass `test_the_real_ledger_check_is_clean` until enough of these close.
