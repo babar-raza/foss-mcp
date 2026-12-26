@@ -7818,3 +7818,53 @@ fixed schedule - confirmed real-world variance (20s one reading, 2-5s another, w
 means a later retry is not guesswork repeated, it is sampling a condition that genuinely changes.
 Moving on now to step 4 (docs/DELIVERY_2026-12-31.md): the gate-exit speed changes due before the night
 of Mon 28 Dec, independent of this external dependency.
+
+## 2026-12-26 — step 4 (gate-exit speed changes) done; now retrying step 2 (push main)
+
+Implemented all four pieces of `docs/gate_exit_speedup_design_2026-12-25.md`, as a dedicated
+`ops/**` edit (never dispatched, since `ops/**` is `GLOBAL_DENY`), committed `36fcc189` on
+`supervisor/gate-exit-speedup-2026-12-26` and fast-forward merged to `main`:
+
+- `FOSS_MCP_GATE_EXIT_CARDS` (gatecli.py): how many cards `gate-exit` verifies at once, default
+  unchanged at 4.
+- `FOSS_MCP_GATE_TOTAL_WORKERS` (gateparallel.py): a ceiling on total pytest-worker processes
+  across every concurrently running card, dividing `gateparallel`'s per-check worker count by
+  `concurrent_cards` so N big cards can never together oversubscribe the host the way the
+  2026-12-25 trial did (48 workers on 32 logical cores, the measured cause of 12 timeouts, 6
+  flaky results and 1 socket-exhaustion failure). `concurrent_cards` defaults to 1 at every
+  pre-existing call site, so today's single-card behaviour is unchanged bit-for-bit.
+- `--resume` (gatecli.py): a card whose own stored receipt already proves it at this exact head
+  commit AND fingerprint (python/platform/lock hash) is reused instead of re-verified; default
+  off, so a plain `gatectl gate-exit` still re-verifies everything from scratch as its own
+  docstring says.
+- `--card` (repeatable): restricts a run to the named cards, for checking a fix quickly. A
+  subset run never writes a gate-exit report or manifest and never concludes a MET/NOT_MET
+  verdict - enforced structurally (an early return before any of that code), not by convention.
+
+Also extends the single-check `tests/e2e` exclusivity rule across concurrently-running DIFFERENT
+cards (two e2e-touching cards never start containers at the same time regardless of which two
+cards they are), and schedules the longest-running cards first by stored `duration_s` history.
+
+Added `ops/tests/test_gate_exit_speedup.py` (24 new tests covering every new function and the
+CLI wiring) and fixed a real regression the full `ops/tests` sweep caught on the first run:
+`test_containerrun.py::test_the_check_runner_is_wired_into_do_verify_before_any_check` hardcoded
+the old one-line `run_checks(...)` call, which `concurrent_cards` pushed onto several lines once
+`ruff format` ran. Rewrote the assertion to the same ordering invariant without depending on
+exact formatting - not a weakening, the same real property is still checked. `ruff
+format`/`check`, `mypy ops/gatecli.py ops/gateverify.py ops/gateparallel.py`, the full
+`ops/tests` sweep, and `gatectl validate` (849 cards) all passed clean before and after the
+merge.
+
+With this done well ahead of the Mon 28 Dec night deadline, resuming step 2: `main` is 81 commits
+ahead of `origin/main` (still at `ffc4529b`). `gatectl validate` is clean. The 8 OQ-033 cards
+still exposed to OQ-034's real external-gateway timing variance are NOT blockers for this push:
+`scripts/ci_check.sh` (what the pre-push hook actually runs) is `ruff check`, `ruff format
+--check`, `mypy ops`, `pytest -q` over the whole repo, and `gatectl validate` - it does not read
+per-card receipts or the review ledger at all, so those 8 cards' stale/honest-failure
+bookkeeping cannot itself fail the hook. The one real risk the push shares with those 8 cards is
+`ci_check.sh`'s own full `pytest -q`, which includes the same vector-gateway test OQ-034
+describes; if the push attempt fails there, that is the same already-root-caused external
+timing issue, not a new defect, and will be logged as such rather than investigated from
+scratch. Attempting `git push origin main` now, through the full hook, no `--no-verify`, no
+force, per the operator's explicit step 2 instruction; budgeting at least 5 hours and running
+nothing heavy alongside it.
