@@ -7723,3 +7723,61 @@ attempts prohibit a third equivalent attempt": its prior two failures are read i
 third attempt, so the third attempt changes the evidence, not just the guess. If this backlog's
 real size turns out to threaten the Sun 27 Dec 20:00 image-input freeze or the Mon 28 Dec
 gate-exit, that will be written down the moment it's known, per the same instruction.
+
+## 2026-12-26 — OQ-034: tonight's host load trips the vector-fallback gateway's 2.0s deadline, not a code regression
+
+Investigating TC-400 (OQ-033) led first to a dead end, then to a real, separately important finding.
+TC-400's own narrow deliverable (`tests/extraction/test_central_classes_dotnet.py`) already passed
+against current main. Cherry-picking `worker/TC-400`'s remaining commits onto main conflicted hard -
+tracing it down, TC-400's actual work landed back on 2026-10-14 as `e0638f7c` (confirmed an ancestor
+of HEAD), then was superseded by three later, independent re-extraction cards (TC-530, TC-551 which
+removed jmap entirely, TC-558/559). The `worker/TC-400` branch's trailing commits are stale leftovers
+from before those cards landed; cherry-picking them now would revert newer, correct fixture content
+and resurrect a pilot TC-551 deliberately removed. That cherry-pick was aborted and discarded; nothing
+from it was integrated.
+
+Re-verifying TC-400's own check command directly against the current main tip (no cherry-pick,
+`evaluate_scope=False`) still failed, consistently, twice: not in its own test file, but in the wider
+sweep the card's second check also runs, on exactly one test -
+`tests/mcp/tools/test_search_docs_vector_fallback.py::
+test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway` - which calls the
+REAL embedding gateway (`GPT_OSS_ENDPOINT`/`GPT_OSS_API_KEY`, present as this operator's own
+persistent Windows user-level env vars, so available to every shell on this PC, host-run checks
+included). Confirmed via `git log` that this exact test passed cleanly during tonight's real second
+push attempt (`bj94uma80.output`'s FAILED list names only the ledger test) - so this is new since then,
+not a standing gap.
+
+Traced to the real, confirmed cause: `src/foss_mcp/mcp/tools/vector_guard.py`'s
+`VectorFallbackGuard` gives the live embedding call a hard `FOSS_MCP_VECTOR_DEADLINE_SECONDS` deadline
+(default **2.0s**) before counting it a failure and, by design, folding it into an ordinary lexical
+`Miss` (`search_docs.py`'s own docstring: "Fully exception-safe end to end ... falls straight through
+to its existing `Miss` return") - so a slow gateway call is indistinguishable at the test's surface
+from a genuine low-similarity miss. Reran the single test with `FOSS_MCP_VECTOR_DEADLINE_SECONDS=20`
+(an ad-hoc env override for this one diagnostic run only - nothing committed, nothing changed in the
+guard's real 2.0s default): it passed immediately. This is conclusive, not circumstantial - the one
+variable that changed was the deadline, and the result flipped. Tonight's host (trial 1 plus this
+session's own several-hours-long chain of worktree builds, Docker pulls, and now a 3rd concurrent
+`pytest` sweep) is almost certainly why the real gateway call, ordinarily well inside 2.0s, is not
+landing in time right now. Not a code regression, not a caching bug (TC-921/TC-922, both checked and
+ruled out: the failure reproduces in a single, fully isolated, fresh-process run, which a
+cross-test cache-pollution theory could not explain either), not external gateway/model drift, and not
+anything to "fix" by raising the guard's production deadline - `FOSS_MCP_VECTOR_DEADLINE_SECONDS=2.0`
+is TC-508's own deliberate interactive-latency budget, and loosening it to paper over tonight's host
+load would be changing product behavior to make a symptom disappear, not fixing anything.
+
+Of the 12 OQ-033 backlog cards, 8 share this exact exposure through a bare `tests/mcp` or
+`tests/mcp/tools` sweep in their own check commands (TC-353, TC-380, TC-382, TC-386, TC-389, TC-396,
+TC-400, TC-401); the other 4 (TC-387, TC-388, TC-427, TC-471) name only specific files, never the
+whole `tests/mcp/tools` directory or this test by name, so they do not. Critically, **the real push
+itself is equally exposed**:
+`scripts/ci_check.sh`'s pytest step is a plain `pytest -q` with no exclusion, and the same persistent
+credential is present in that same user's shell, so a third real push attempt run while the host stays
+this loaded risks failing on this exact test for a reason that has nothing to do with the ledger
+backlog or anything this session has touched.
+
+Recorded as `ops/open_questions.jsonl` OQ-034, `PROVISIONAL_ACCEPT`: treat this as the same class of
+problem as step 3's TC-349/TC-583 - a real check whose fixed timeout budget does not hold under
+tonight's host load, to be re-proved on a quiet PC, not fixed in code. Work continues now on the 4
+backlog cards this exposure does not touch (TC-388 first, Major severity, the highest of the four);
+the other 8, TC-400 included, and the next real push attempt are deferred to a quieter window rather
+than re-run repeatedly against a load condition retrying cannot fix.
