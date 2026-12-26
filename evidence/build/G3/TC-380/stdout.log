@@ -1,6 +1,6 @@
 
 ===== CLEAN RUN 1 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_generation_manifest_containment.py tests/mcp/test_tool_input_hardening.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-h6bo3vys\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_generation_manifest_containment.py tests/mcp/test_tool_input_hardening.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-tpb7nxba\.junit-0.xml"
 --- stdout ---
 ........................................................................ [ 52%]
 ................................................................         [100%]
@@ -13,14 +13,199 @@ $ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72
 
 --- stderr ---
 
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_generation_manifest.py tests/indexing/test_publisher.py tests/infra/test_rollback.py tests/infra/test_ingest.py tests/infra/test_serve_http.py tests/mcp/test_health.py tests/mcp/test_server_wiring.py tests/mcp/tools tests/deploy/test_adversarial_suite.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-h6bo3vys\.junit-1.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_generation_manifest.py tests/indexing/test_publisher.py tests/infra/test_rollback.py tests/infra/test_ingest.py tests/infra/test_serve_http.py tests/mcp/test_health.py tests/mcp/test_server_wiring.py tests/mcp/tools tests/deploy/test_adversarial_suite.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-tpb7nxba\.junit-1.xml"
 --- stdout ---
+........................................................................ [  1%]
+........................................................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  7%]
+........................................................................ [  9%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 15%]
+........................................................................ [ 17%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 42%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 52%]
+........................................................................ [ 54%]
+........................................................................ [ 56%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+........................................................................ [ 63%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+........................................................................ [ 68%]
+........................................................................ [ 70%]
+........................................................................ [ 71%]
+........................................................................ [ 73%]
+........................................................................ [ 74%]
+........................................................................ [ 76%]
+.....................................................F.................. [ 77%]
+........................................................................ [ 79%]
+........................................................................ [ 80%]
+........................................................................ [ 82%]
+........................................................................ [ 84%]
+........................................................................ [ 85%]
+........................................................................ [ 87%]
+........................................................................ [ 88%]
+..............................................................F......... [ 90%]
+........................................................................ [ 91%]
+........................................................................ [ 93%]
+........................................................................ [ 94%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+........................................................................ [ 99%]
+....................                                                     [100%]
+================================== FAILURES ===================================
+_ test_the_full_ratchet_bundle_test_still_passes_in_process_with_the_new_timeout_budget _
+
+    def test_the_full_ratchet_bundle_test_still_passes_in_process_with_the_new_timeout_budget() -> None:
+        """Direct proof the new, raised timeout did not break anything: re-invokes the real, slow
+        ratchet-bundle re-run test in-process via ``pytest.main`` against the real, current source tree.
+        This is expected to take several minutes (it re-runs an 8-file ratchet bundle as a nested
+        subprocess) - that is by design, not a bug, and must not be shrunk."""
+        exit_code = pytest.main(["-q", "-p", "no:cacheprovider", TARGET_NODEID])
+>       assert exit_code == 0, (
+            f"the real ratchet-bundle re-run test failed or errored under the new timeout budget "
+            f"(pytest exit code {exit_code}) - the TC-671 fix must not have broken the call site"
+        )
+E       AssertionError: the real ratchet-bundle re-run test failed or errored under the new timeout budget (pytest exit code 1) - the TC-671 fix must not have broken the call site
+E       assert <ExitCode.TESTS_FAILED: 1> == 0
+
+tests\mcp\tools\test_relevance_doc_scope_weights_timeout_budget.py:76: AssertionError
+---------------------------- Captured stdout call -----------------------------
+F                                                                        [100%]
+================================== FAILURES ===================================
+_ test_the_full_ratchet_bundle_passes_completely_through_the_real_wired_search_docs_and_lookup _
+
+    def test_the_full_ratchet_bundle_passes_completely_through_the_real_wired_search_docs_and_lookup() -> None:
+        """A LIVE re-run (not a restatement) of the exact bundle named in this card's own second check
+        command, against the real, current, committed source tree where ``search_docs._rule_for`` and
+        ``lookup._limitation_docs`` are both genuinely wired to ``doc_scope_term_weights``. Must exit 0
+        with zero failures and zero errors - the end-state confirmation of the isolated, by-call-site
+        measurements this worker performed by hand before committing (see module docstring)."""
+        # TC-671: 1200s (20 min) replaces the prior 300s budget, which was too tight on this host -
+        # the supervisor measured 464s for a subset and 736s for the full bundle, both passing cleanly.
+        result = _run_pytest(list(RATCHET_BUNDLE), timeout=1200)
+>       assert result.returncode == 0, (
+            f"the ratchet bundle regressed with doc-scope weights wired into search_docs/lookup "
+            f"(exit {result.returncode}):\n{result.stdout[-4000:]}\n{result.stderr[-2000:]}"
+        )
+E       AssertionError: the ratchet bundle regressed with doc-scope weights wired into search_docs/lookup (exit 3221225477):
+E         .................
+E         Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_callers.py", line 121 in _multicall
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_manager.py", line 120 in _hookexec
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_hooks.py", line 512 in __call__
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\main.py", line 384 in _main
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\main.py", line 330 in wrap_session
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\main.py", line 377 in pytest_cmdline_main
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_callers.py", line 121 in _multicall
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_manager.py", line 120 in _hookexec
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_hooks.py", line 512 in __call__
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\config\__init__.py", line 229 in _main
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\config\__init__.py", line 253 in _console_main
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pytest\__main__.py", line 9 in <module>
+E           File "<frozen runpy>", line 88 in _run_code
+E           File "<frozen runpy>", line 198 in _run_module_as_main
+E         
+E       assert 3221225477 == 0
+E        +  where 3221225477 = CompletedProcess(args=['E:\\Users\\prora\\OneDrive\\Documents\\GitHub\\foss-mcp\\.gatectl-worktrees\\venv-5c72e798a73c...n <module>\n  File "<frozen runpy>", line 88 in _run_code\n  File "<frozen runpy>", line 198 in _run_module_as_main\n').returncode
+
+tests\mcp\tools\test_relevance_doc_scope_weights_enabled.py:129: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/mcp/tools/test_relevance_doc_scope_weights_enabled.py::test_the_full_ratchet_bundle_passes_completely_through_the_real_wired_search_docs_and_lookup
+_ test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway _
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12338/test_a_real_longq_001_style_qu0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000022E1B84A580>
+
+    @pytest.mark.skipif(
+        not _REAL_CREDS_PRESENT,
+        reason="GPT_OSS_ENDPOINT/GPT_OSS_API_KEY not set in this environment - real-gateway proof skipped",
+    )
+    def test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The literal LONGQ-001 query against a generation built from pdf/net's REAL, committed doc
+        chunks (``infra/demo-manifests``), with a REAL ``vector_index_docs`` payload built via
+        ``publish_generation`` and the REAL ``GatewayEmbeddingProvider`` (TC-632's own test pattern) - not
+        a hand-picked fake vector. This worker's own fresh measurement (closeout report) found this exact
+        query's own real "Installation, Dependencies, and Quick Start" chunk scores 0.7075 and a
+        topically-adjacent chunk scores 0.7125 - both comfortably above ``DOC_VECTOR_SIMILARITY_THRESHOLD``
+        (0.55), so this must return a real, non-``MATCH_EXACT`` vector match.
+        """
+        monkeypatch.setenv(_ENDPOINT_ENV, os.environ[_GPT_OSS_ENDPOINT])
+        monkeypatch.setenv(_API_KEY_ENV, os.environ[_GPT_OSS_API_KEY])
+    
+        corpus_root = tmp_path / "corpus"
+        corpus = load_demo_manifests_corpus(corpus_root)
+        pilot = corpus.pilots[LONGQ_001_PILOT]
+        real_doc_chunks = pilot.doc_chunks()
+        assert real_doc_chunks, "the real pdf/net pilot must carry at least one real documentation chunk"
+    
+        chunks = [_doc_chunk(f"real-doc-{i}", document["text"]) for i, document in enumerate(real_doc_chunks)]
+    
+        store = GenerationManifestStore(tmp_path / "manifests")
+        generation_id = _publish_docs(store, PDF_NET_SCOPE, chunks, RealGatewayEmbeddingProvider())
+    
+        manifest = store.read_generation(scope_key(PDF_NET_SCOPE, SOURCE_KIND), generation_id)
+        lexical_payload = manifest.payload["lexical_index"]
+        documents = lexical_payload["documents"]
+        rule = _rule_for(LONGQ_001_QUERY, PDF_NET_SCOPE.family, lexical_payload, platform=PDF_NET_SCOPE.platform)
+        assert rule is not None
+        assert len(rule.terms) >= PARTIAL_LONG_QUERY_MIN_TERMS, sorted(rule.terms)
+        # Confirms, directly, that this is a genuine lexical miss on BOTH tiers before the real vector
+        # stage is ever asked to do anything - never merely assumed.
+        assert _relevant_coverage(documents, documents.keys(), rule) == {}
+        assert _partial_coverage(documents, documents.keys(), rule) == {}
+    
+        result = search_docs(store, PDF_NET_SCOPE, LONGQ_001_QUERY)
+    
+>       assert isinstance(result, list) and result, f"expected a real vector match, got {result!r}"
+E       AssertionError: expected a real vector match, got Miss(scope=Scope(family='pdf', platform='net', source_kind='self_extracted'), query='how do I install and reference the Aspose.PDF FOSS library in my .NET project so I can start converting files', content_type='all', reason="no documents match 'how do I install and reference the Aspose.PDF FOSS library in my .NET project so I can start converting files'", other_content_types=(), hint=None, content_type_counts={'getting_started': 1, 'developer_guide': 23, 'troubleshooting': 1, 'faq': 0})
+E       assert (False)
+E        +  where False = isinstance(Miss(scope=Scope(family='pdf', platform='net', source_kind='self_extracted'), query='how do I install and reference th...types=(), hint=None, content_type_counts={'getting_started': 1, 'developer_guide': 23, 'troubleshooting': 1, 'faq': 0}), list)
+
+tests\mcp\tools\test_search_docs_vector_fallback.py:501: AssertionError
+============================== warnings summary ===============================
+..\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53
+  E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/mcp/tools/test_relevance_doc_scope_weights_timeout_budget.py::test_the_full_ratchet_bundle_test_still_passes_in_process_with_the_new_timeout_budget
+FAILED tests/mcp/tools/test_search_docs_vector_fallback.py::test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway
 
 --- stderr ---
-TIMEOUT after 1800s
+
 
 ===== CLEAN RUN 2 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_generation_manifest_containment.py tests/mcp/test_tool_input_hardening.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-h6bo3vys\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_generation_manifest_containment.py tests/mcp/test_tool_input_hardening.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-tpb7nxba\.junit-0.xml"
 --- stdout ---
 ........................................................................ [ 52%]
 ................................................................         [100%]
@@ -33,10 +218,137 @@ $ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72
 
 --- stderr ---
 
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_generation_manifest.py tests/indexing/test_publisher.py tests/infra/test_rollback.py tests/infra/test_ingest.py tests/infra/test_serve_http.py tests/mcp/test_health.py tests/mcp/test_server_wiring.py tests/mcp/tools tests/deploy/test_adversarial_suite.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-h6bo3vys\.junit-1.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_generation_manifest.py tests/indexing/test_publisher.py tests/infra/test_rollback.py tests/infra/test_ingest.py tests/infra/test_serve_http.py tests/mcp/test_health.py tests/mcp/test_server_wiring.py tests/mcp/tools tests/deploy/test_adversarial_suite.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-tpb7nxba\.junit-1.xml"
 --- stdout ---
+........................................................................ [  1%]
+........................................................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  7%]
+........................................................................ [  9%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 15%]
+........................................................................ [ 17%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 42%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 52%]
+........................................................................ [ 54%]
+........................................................................ [ 56%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+........................................................................ [ 63%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+........................................................................ [ 68%]
+........................................................................ [ 70%]
+........................................................................ [ 71%]
+........................................................................ [ 73%]
+........................................................................ [ 74%]
+........................................................................ [ 76%]
+........................................................................ [ 77%]
+........................................................................ [ 79%]
+........................................................................ [ 80%]
+........................................................................ [ 82%]
+........................................................................ [ 84%]
+........................................................................ [ 85%]
+........................................................................ [ 87%]
+........................................................................ [ 88%]
+..............................................................F......... [ 90%]
+........................................................................ [ 91%]
+........................................................................ [ 93%]
+........................................................................ [ 94%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+........................................................................ [ 99%]
+....................                                                     [100%]
+================================== FAILURES ===================================
+_ test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway _
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12343/test_a_real_longq_001_style_qu0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002AC777958D0>
+
+    @pytest.mark.skipif(
+        not _REAL_CREDS_PRESENT,
+        reason="GPT_OSS_ENDPOINT/GPT_OSS_API_KEY not set in this environment - real-gateway proof skipped",
+    )
+    def test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The literal LONGQ-001 query against a generation built from pdf/net's REAL, committed doc
+        chunks (``infra/demo-manifests``), with a REAL ``vector_index_docs`` payload built via
+        ``publish_generation`` and the REAL ``GatewayEmbeddingProvider`` (TC-632's own test pattern) - not
+        a hand-picked fake vector. This worker's own fresh measurement (closeout report) found this exact
+        query's own real "Installation, Dependencies, and Quick Start" chunk scores 0.7075 and a
+        topically-adjacent chunk scores 0.7125 - both comfortably above ``DOC_VECTOR_SIMILARITY_THRESHOLD``
+        (0.55), so this must return a real, non-``MATCH_EXACT`` vector match.
+        """
+        monkeypatch.setenv(_ENDPOINT_ENV, os.environ[_GPT_OSS_ENDPOINT])
+        monkeypatch.setenv(_API_KEY_ENV, os.environ[_GPT_OSS_API_KEY])
+    
+        corpus_root = tmp_path / "corpus"
+        corpus = load_demo_manifests_corpus(corpus_root)
+        pilot = corpus.pilots[LONGQ_001_PILOT]
+        real_doc_chunks = pilot.doc_chunks()
+        assert real_doc_chunks, "the real pdf/net pilot must carry at least one real documentation chunk"
+    
+        chunks = [_doc_chunk(f"real-doc-{i}", document["text"]) for i, document in enumerate(real_doc_chunks)]
+    
+        store = GenerationManifestStore(tmp_path / "manifests")
+        generation_id = _publish_docs(store, PDF_NET_SCOPE, chunks, RealGatewayEmbeddingProvider())
+    
+        manifest = store.read_generation(scope_key(PDF_NET_SCOPE, SOURCE_KIND), generation_id)
+        lexical_payload = manifest.payload["lexical_index"]
+        documents = lexical_payload["documents"]
+        rule = _rule_for(LONGQ_001_QUERY, PDF_NET_SCOPE.family, lexical_payload, platform=PDF_NET_SCOPE.platform)
+        assert rule is not None
+        assert len(rule.terms) >= PARTIAL_LONG_QUERY_MIN_TERMS, sorted(rule.terms)
+        # Confirms, directly, that this is a genuine lexical miss on BOTH tiers before the real vector
+        # stage is ever asked to do anything - never merely assumed.
+        assert _relevant_coverage(documents, documents.keys(), rule) == {}
+        assert _partial_coverage(documents, documents.keys(), rule) == {}
+    
+        result = search_docs(store, PDF_NET_SCOPE, LONGQ_001_QUERY)
+    
+>       assert isinstance(result, list) and result, f"expected a real vector match, got {result!r}"
+E       AssertionError: expected a real vector match, got Miss(scope=Scope(family='pdf', platform='net', source_kind='self_extracted'), query='how do I install and reference the Aspose.PDF FOSS library in my .NET project so I can start converting files', content_type='all', reason="no documents match 'how do I install and reference the Aspose.PDF FOSS library in my .NET project so I can start converting files'", other_content_types=(), hint=None, content_type_counts={'getting_started': 1, 'developer_guide': 23, 'troubleshooting': 1, 'faq': 0})
+E       assert (False)
+E        +  where False = isinstance(Miss(scope=Scope(family='pdf', platform='net', source_kind='self_extracted'), query='how do I install and reference th...types=(), hint=None, content_type_counts={'getting_started': 1, 'developer_guide': 23, 'troubleshooting': 1, 'faq': 0}), list)
+
+tests\mcp\tools\test_search_docs_vector_fallback.py:501: AssertionError
+============================== warnings summary ===============================
+..\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53
+  E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/mcp/tools/test_search_docs_vector_fallback.py::test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway
 
 --- stderr ---
-TIMEOUT after 1800s
+
 
 !! clean runs failed; falsifier skipped (it would prove nothing)
