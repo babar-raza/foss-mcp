@@ -3,9 +3,9 @@
   "card": "TC-382",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-24T11:38:14Z",
-  "base_rev": "e78992b12660b6b638c48071cdb4551bb552db13",
-  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
+  "generated_at": "2026-12-26T06:59:36Z",
+  "base_rev": "f60e446ae1e7a4f229ff05cd135df1c5d15ffb40",
+  "head_rev": "5fa76206b3969c9968e577190a5d3bb036e23703",
   "card_sha256": "c0ad5b84b8ca7be59ab6e6a09bcc7b511935d01ef2f0eac81714415203b85e5c",
   "fingerprint": {
     "python": "3.13.2",
@@ -35,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/indexing/test_chunk_builder_honesty.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 3.355,
+          "duration_s": 1.865,
           "stdout_sha256": "5cba8a0d336f6301764b9e7cb54d2168880bd1238a4afa7c45b0666fad715409",
           "tests": 32,
           "skipped": 0,
@@ -44,9 +44,13 @@
         },
         {
           "command": "{python} -m pytest tests/indexing/test_chunk_builder_honesty.py tests/indexing/test_chunk_builder.py tests/indexing/test_publisher.py tests/mcp tests/infra/test_build_chunks.py tests/poc -q -rfE -k \"not live and not docker\"",
-          "exit_code": 124,
-          "duration_s": 1804.864,
-          "stdout_sha256": "4b577eca1c23ded455316b652ca9fcef96799f162310cfe74406664d13174b01"
+          "exit_code": 1,
+          "duration_s": 1259.618,
+          "stdout_sha256": "e313d6dfdfa702c3db642d082d31676ec7d6829b7206581faab4d7b7d2b0e296",
+          "tests": 5154,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 1
         }
       ],
       "all_passed": false
@@ -57,7 +61,7 @@
         {
           "command": "{python} -m pytest tests/indexing/test_chunk_builder_honesty.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 4.335,
+          "duration_s": 2.11,
           "stdout_sha256": "5cba8a0d336f6301764b9e7cb54d2168880bd1238a4afa7c45b0666fad715409",
           "tests": 32,
           "skipped": 0,
@@ -66,12 +70,16 @@
         },
         {
           "command": "{python} -m pytest tests/indexing/test_chunk_builder_honesty.py tests/indexing/test_chunk_builder.py tests/indexing/test_publisher.py tests/mcp tests/infra/test_build_chunks.py tests/poc -q -rfE -k \"not live and not docker\"",
-          "exit_code": 124,
-          "duration_s": 1801.846,
-          "stdout_sha256": "4b577eca1c23ded455316b652ca9fcef96799f162310cfe74406664d13174b01"
+          "exit_code": 0,
+          "duration_s": 1291.279,
+          "stdout_sha256": "bd99f31a4c780270c8dae13f1857512142dcd838a108c799328134145b9d7546",
+          "tests": 5154,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
@@ -81,7 +89,7 @@
     "applied": false,
     "patch_applied_failed": false,
     "exit_codes": [],
-    "accepted_via_prior_receipt": true
+    "accepted_via_prior_receipt": false
   },
   "holdout": {
     "ran": false,
@@ -89,5 +97,5 @@
     "detail": "no holdout for this card"
   },
   "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/indexing/test_chunk_builder_honesty.py tests/indexing/test_chunk_builder.py tests/indexing/test_publisher.py tests/mcp tests/infra/test_build_chunks.py tests/poc -q -rfE -k \"not live and not docker\""
+  "reason": "FLAKY: the two clean runs disagreed; negative-control patch did not apply"
 }
