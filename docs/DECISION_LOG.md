@@ -7679,3 +7679,47 @@ fixed 2026-12-25T00:00:00Z cutoff (today's real refresh), that `source_repositor
 survived the merge, and that the 22-pilot set stays disjoint from TC-918's six and the four cpp
 pilots. The card's own check command (`test_package_registry_sidecars_refreshed.py` +
 `test_release_index_baked.py` + `test_demo_manifests.py`, `-n 1`): 113 passed, 0 failed.
+
+## 2026-12-26 — OQ-033: the real pre-push hook surfaces a 50-row OPEN review-ledger backlog, unrelated to trial 1
+
+Per the operator's order to push `main` to GitHub through the full pre-push hook (no
+`--no-verify`, no force), two local pushes were attempted tonight. The first failed on
+`ruff format` (TC-926's one over-width line in `tests/infra/test_helm_chart.py`) and on 10 cards
+whose receipts were stale `checks failed`/`FLAKY` labels left by the PYTHONPATH/network-opt-in bug
+TC-924 already fixed earlier tonight (TC-506, 507, 508, 509, 515, 530, 532, 560, 562, 571 — the
+last a genuine but transient `tree_sitter_language_pack` download timeout, confirmed by a clean
+retry) plus `test_container_pins.py`'s lock/Dockerfile sha256 mismatch (TC-927 updated the
+Dockerfile but not `scripts/toolchain/toolchain.lock.json`'s sibling entry). TC-928 (format fix +
+lock-file fix) and the 10 receipt restorations closed every one of those; `gatectl validate`
+stayed clean at 849 cards throughout; nothing was bypassed or hand-edited.
+
+The second push attempt got all the way through lint/format/typecheck/gatectl and nearly all of
+pytest, leaving exactly one failure: `tests/deploy/test_readme_matches_release.py::
+test_the_real_ledger_check_is_clean`, which calls `scripts/release/build_review_ledger.py`'s
+`compute()` and asserts zero rows have `status == "OPEN"`. Running `--check` directly shows `total
+133: FIXED 42, ACCEPTED 41, OPEN 50`. Every one of the 50 OPEN rows (L-001, 002, 003, 005-011,
+023-031, 034-041, 046-047, 056-057, 059-062, 065-070, 073-074, 077-078, 080, 091, 093, 096, 102,
+122) names one or more of exactly 12 distinct cards, and every one of those 12 is still
+`IN_PROGRESS` in `project/state.yaml`: **TC-353, TC-380, TC-382, TC-386, TC-387, TC-388, TC-389,
+TC-396, TC-400, TC-401, TC-427, TC-471**. Eleven are `attempt: 1, blocker: null` — genuinely never
+dispatched. TC-400 alone is `FAILED_INTERNAL, attempt: 3`. All 12 already have authored plans
+under `plans/`.
+
+This is not a regression from tonight's work and not part of the 63-card "trial 1" set the
+operator's step 1 scoped. `git merge-base --is-ancestor 55da74bc ffc4529b` confirms TC-546 (which
+introduced this exact ledger/README test, accepted 2026-10-16) is an ancestor of `ffc4529b` —
+GitHub's main as of this morning — so this 50-row OPEN backlog has stood, unexercised by a real
+full pre-push run, since well before tonight. The operator named only TC-349 and TC-583 as known
+flaky cards for step 3; this 12-card/50-row backlog was not named and was not anticipated by the
+six-step order.
+
+Per AGENTS.md's "Decisions: you decide, you never ask" and the operator's own instruction to write
+down anything that can't fit before the freeze, and why, as soon as it's known: recorded as
+`ops/open_questions.jsonl` OQ-033, `PROVISIONAL_ACCEPT`: work this backlog now, in severity order
+(Blocker first), as a direct extension of step 2 (push cannot complete honestly without it), since
+AGENTS.md forbids bypassing the pre-push hook and the operator's step 2 explicitly requires a
+genuine, non-bypassed push. TC-400 is handled first and separately, respecting "two failed
+attempts prohibit a third equivalent attempt": its prior two failures are read in full before any
+third attempt, so the third attempt changes the evidence, not just the guess. If this backlog's
+real size turns out to threaten the Sun 27 Dec 20:00 image-input freeze or the Mon 28 Dec
+gate-exit, that will be written down the moment it's known, per the same instruction.
