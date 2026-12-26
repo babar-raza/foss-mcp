@@ -1,12 +1,12 @@
 
 ===== CLEAN RUN 1 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/extraction/test_central_classes_dotnet.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-bpyuk1b9\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/extraction/test_central_classes_dotnet.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-wy0dk22e\.junit-0.xml"
 --- stdout ---
 ..........................                                               [100%]
 
 --- stderr ---
 
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/extraction tests/indexing/test_chunk_builder.py tests/indexing/test_chunk_builder_honesty.py tests/infra/test_ingest_symbol_survival.py tests/mcp -q -rfE -k "not live and not github_http and not repo_native" "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-bpyuk1b9\.junit-1.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/extraction tests/indexing/test_chunk_builder.py tests/indexing/test_chunk_builder_honesty.py tests/infra/test_ingest_symbol_survival.py tests/mcp -q -rfE -k "not live and not github_http and not repo_native" "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-wy0dk22e\.junit-1.xml"
 --- stdout ---
 ........................................................................ [  1%]
 ........................................................................ [  2%]
@@ -101,86 +101,30 @@ $ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72
 ........................................................................ [ 92%]
 ........................................................................ [ 93%]
 ........................................................................ [ 94%]
-..................................F..................................... [ 95%]
+........................................................................ [ 95%]
 ........................................................................ [ 96%]
 ........................................................................ [ 97%]
 ........................................................................ [ 98%]
 ........................................................................ [ 99%]
 ................................................                         [100%]
-================================== FAILURES ===================================
-_ test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway _
-
-tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12100/test_a_real_longq_001_style_qu0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001B2B02CAC10>
-
-    @pytest.mark.skipif(
-        not _REAL_CREDS_PRESENT,
-        reason="GPT_OSS_ENDPOINT/GPT_OSS_API_KEY not set in this environment - real-gateway proof skipped",
-    )
-    def test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway(
-        tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """The literal LONGQ-001 query against a generation built from pdf/net's REAL, committed doc
-        chunks (``infra/demo-manifests``), with a REAL ``vector_index_docs`` payload built via
-        ``publish_generation`` and the REAL ``GatewayEmbeddingProvider`` (TC-632's own test pattern) - not
-        a hand-picked fake vector. This worker's own fresh measurement (closeout report) found this exact
-        query's own real "Installation, Dependencies, and Quick Start" chunk scores 0.7075 and a
-        topically-adjacent chunk scores 0.7125 - both comfortably above ``DOC_VECTOR_SIMILARITY_THRESHOLD``
-        (0.55), so this must return a real, non-``MATCH_EXACT`` vector match.
-        """
-        monkeypatch.setenv(_ENDPOINT_ENV, os.environ[_GPT_OSS_ENDPOINT])
-        monkeypatch.setenv(_API_KEY_ENV, os.environ[_GPT_OSS_API_KEY])
-    
-        corpus_root = tmp_path / "corpus"
-        corpus = load_demo_manifests_corpus(corpus_root)
-        pilot = corpus.pilots[LONGQ_001_PILOT]
-        real_doc_chunks = pilot.doc_chunks()
-        assert real_doc_chunks, "the real pdf/net pilot must carry at least one real documentation chunk"
-    
-        chunks = [_doc_chunk(f"real-doc-{i}", document["text"]) for i, document in enumerate(real_doc_chunks)]
-    
-        store = GenerationManifestStore(tmp_path / "manifests")
-        generation_id = _publish_docs(store, PDF_NET_SCOPE, chunks, RealGatewayEmbeddingProvider())
-    
-        manifest = store.read_generation(scope_key(PDF_NET_SCOPE, SOURCE_KIND), generation_id)
-        lexical_payload = manifest.payload["lexical_index"]
-        documents = lexical_payload["documents"]
-        rule = _rule_for(LONGQ_001_QUERY, PDF_NET_SCOPE.family, lexical_payload, platform=PDF_NET_SCOPE.platform)
-        assert rule is not None
-        assert len(rule.terms) >= PARTIAL_LONG_QUERY_MIN_TERMS, sorted(rule.terms)
-        # Confirms, directly, that this is a genuine lexical miss on BOTH tiers before the real vector
-        # stage is ever asked to do anything - never merely assumed.
-        assert _relevant_coverage(documents, documents.keys(), rule) == {}
-        assert _partial_coverage(documents, documents.keys(), rule) == {}
-    
-        result = search_docs(store, PDF_NET_SCOPE, LONGQ_001_QUERY)
-    
->       assert isinstance(result, list) and result, f"expected a real vector match, got {result!r}"
-E       AssertionError: expected a real vector match, got Miss(scope=Scope(family='pdf', platform='net', source_kind='self_extracted'), query='how do I install and reference the Aspose.PDF FOSS library in my .NET project so I can start converting files', content_type='all', reason="no documents match 'how do I install and reference the Aspose.PDF FOSS library in my .NET project so I can start converting files'", other_content_types=(), hint=None, content_type_counts={'getting_started': 1, 'developer_guide': 23, 'troubleshooting': 1, 'faq': 0})
-E       assert (False)
-E        +  where False = isinstance(Miss(scope=Scope(family='pdf', platform='net', source_kind='self_extracted'), query='how do I install and reference th...types=(), hint=None, content_type_counts={'getting_started': 1, 'developer_guide': 23, 'troubleshooting': 1, 'faq': 0}), list)
-
-tests\mcp\tools\test_search_docs_vector_fallback.py:501: AssertionError
 ============================== warnings summary ===============================
 ..\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53
   E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
     _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-=========================== short test summary info ===========================
-FAILED tests/mcp/tools/test_search_docs_vector_fallback.py::test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway
 
 --- stderr ---
 
 
 ===== CLEAN RUN 2 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/extraction/test_central_classes_dotnet.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-bpyuk1b9\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/extraction/test_central_classes_dotnet.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-wy0dk22e\.junit-0.xml"
 --- stdout ---
 ..........................                                               [100%]
 
 --- stderr ---
 
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/extraction tests/indexing/test_chunk_builder.py tests/indexing/test_chunk_builder_honesty.py tests/infra/test_ingest_symbol_survival.py tests/mcp -q -rfE -k "not live and not github_http and not repo_native" "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-bpyuk1b9\.junit-1.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/extraction tests/indexing/test_chunk_builder.py tests/indexing/test_chunk_builder_honesty.py tests/infra/test_ingest_symbol_survival.py tests/mcp -q -rfE -k "not live and not github_http and not repo_native" "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-wy0dk22e\.junit-1.xml"
 --- stdout ---
 ........................................................................ [  1%]
 ........................................................................ [  2%]
@@ -275,66 +219,194 @@ $ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72
 ........................................................................ [ 92%]
 ........................................................................ [ 93%]
 ........................................................................ [ 94%]
-..................................F..................................... [ 95%]
+........................................................................ [ 95%]
+........................................................................ [ 96%]
+........................................................................ [ 97%]
+........................................................................ [ 98%]
+........................................................................ [ 99%]
+................................................                         [100%]
+============================== warnings summary ===============================
+..\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53
+  E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+--- stderr ---
+
+
+===== NEGATIVE CONTROL (checks MUST now fail) =====
+mutated: M tests/fixtures/3d_net/api_surface.json, ?? .junit-0.xml, ?? .junit-1.xml
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/extraction/test_central_classes_dotnet.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-wy0dk22e\.junit-0.xml"
+--- stdout ---
+.F........................                                               [100%]
+================================== FAILURES ===================================
+_________ test_the_fixture_is_extracted_at_the_pinned_commit[3d_net] __________
+
+pilot = '3d_net'
+
+    @pytest.mark.parametrize("pilot", PILOTS)
+    def test_the_fixture_is_extracted_at_the_pinned_commit(pilot: str) -> None:
+        pinned = _pinned_commit(pilot)
+        assert re.fullmatch(r"[0-9a-f]{40}", pinned), pinned
+>       assert _fixture(pilot)["source_commit"] == pinned
+E       AssertionError: assert '000000000000...0000000000000' == '52b0f00ebf28...170685ec2c502'
+E         
+E         - 52b0f00ebf28a0b4173921725ff170685ec2c502
+E         + 0000000000000000000000000000000000000000
+
+tests\extraction\test_central_classes_dotnet.py:104: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/extraction/test_central_classes_dotnet.py::test_the_fixture_is_extracted_at_the_pinned_commit[3d_net]
+
+--- stderr ---
+
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/extraction tests/indexing/test_chunk_builder.py tests/indexing/test_chunk_builder_honesty.py tests/infra/test_ingest_symbol_survival.py tests/mcp -q -rfE -k "not live and not github_http and not repo_native" "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-wy0dk22e\.junit-1.xml"
+--- stdout ---
+........................................................................ [  1%]
+..........................F............................................. [  2%]
+........................................................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  5%]
+........................................................................ [  6%]
+...................................................................F.... [  7%]
+.........F.............................................................. [  8%]
+........................................................................ [  9%]
+........................................................................ [ 10%]
+........................................................................ [ 11%]
+........................................................................ [ 12%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 15%]
+........................................................................ [ 16%]
+........................................................................ [ 17%]
+........................................................................ [ 18%]
+........................................................................ [ 19%]
+........................................................................ [ 20%]
+........................................................................ [ 21%]
+........................................................................ [ 22%]
+........................................................................ [ 23%]
+........................................................................ [ 24%]
+........................................................................ [ 25%]
+........................................................................ [ 26%]
+........................................................................ [ 27%]
+........................................................................ [ 28%]
+........................................................................ [ 29%]
+........................................................................ [ 30%]
+........................................................................ [ 31%]
+........................................................................ [ 32%]
+........................................................................ [ 33%]
+........................................................................ [ 34%]
+........................................................................ [ 35%]
+........................................................................ [ 36%]
+........................................................................ [ 37%]
+........................................................................ [ 38%]
+........................................................................ [ 39%]
+........................................................................ [ 40%]
+........................................................................ [ 41%]
+........................................................................ [ 42%]
+........................................................................ [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 45%]
+........................................................................ [ 46%]
+........................................................................ [ 47%]
+........................................................................ [ 48%]
+........................................................................ [ 49%]
+........................................................................ [ 50%]
+........................................................................ [ 51%]
+........................................................................ [ 52%]
+........................................................................ [ 53%]
+........................................................................ [ 54%]
+........................................................................ [ 55%]
+........................................................................ [ 56%]
+........................................................................ [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 60%]
+........................................................................ [ 61%]
+........................................................................ [ 62%]
+........................................................................ [ 63%]
+........................................................................ [ 64%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+........................................................................ [ 67%]
+........................................................................ [ 68%]
+........................................................................ [ 69%]
+........................................................................ [ 70%]
+........................................................................ [ 71%]
+........................................................................ [ 72%]
+........................................................................ [ 73%]
+........................................................................ [ 75%]
+........................................................................ [ 76%]
+........................................................................ [ 77%]
+........................................................................ [ 78%]
+........................................................................ [ 79%]
+........................................................................ [ 80%]
+........................................................................ [ 81%]
+........................................................................ [ 82%]
+........................................................................ [ 83%]
+........................................................................ [ 84%]
+........................................................................ [ 85%]
+........................................................................ [ 86%]
+........................................................................ [ 87%]
+........................................................................ [ 88%]
+........................................................................ [ 89%]
+........................................................................ [ 90%]
+........................................................................ [ 91%]
+........................................................................ [ 92%]
+........................................................................ [ 93%]
+........................................................................ [ 94%]
+........................................................................ [ 95%]
 ........................................................................ [ 96%]
 ........................................................................ [ 97%]
 ........................................................................ [ 98%]
 ........................................................................ [ 99%]
 ................................................                         [100%]
 ================================== FAILURES ===================================
-_ test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway _
+_________ test_the_fixture_is_extracted_at_the_pinned_commit[3d_net] __________
 
-tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12116/test_a_real_longq_001_style_qu0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001B4E7D98130>
+pilot = '3d_net'
 
-    @pytest.mark.skipif(
-        not _REAL_CREDS_PRESENT,
-        reason="GPT_OSS_ENDPOINT/GPT_OSS_API_KEY not set in this environment - real-gateway proof skipped",
-    )
-    def test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway(
-        tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """The literal LONGQ-001 query against a generation built from pdf/net's REAL, committed doc
-        chunks (``infra/demo-manifests``), with a REAL ``vector_index_docs`` payload built via
-        ``publish_generation`` and the REAL ``GatewayEmbeddingProvider`` (TC-632's own test pattern) - not
-        a hand-picked fake vector. This worker's own fresh measurement (closeout report) found this exact
-        query's own real "Installation, Dependencies, and Quick Start" chunk scores 0.7075 and a
-        topically-adjacent chunk scores 0.7125 - both comfortably above ``DOC_VECTOR_SIMILARITY_THRESHOLD``
-        (0.55), so this must return a real, non-``MATCH_EXACT`` vector match.
-        """
-        monkeypatch.setenv(_ENDPOINT_ENV, os.environ[_GPT_OSS_ENDPOINT])
-        monkeypatch.setenv(_API_KEY_ENV, os.environ[_GPT_OSS_API_KEY])
-    
-        corpus_root = tmp_path / "corpus"
-        corpus = load_demo_manifests_corpus(corpus_root)
-        pilot = corpus.pilots[LONGQ_001_PILOT]
-        real_doc_chunks = pilot.doc_chunks()
-        assert real_doc_chunks, "the real pdf/net pilot must carry at least one real documentation chunk"
-    
-        chunks = [_doc_chunk(f"real-doc-{i}", document["text"]) for i, document in enumerate(real_doc_chunks)]
-    
-        store = GenerationManifestStore(tmp_path / "manifests")
-        generation_id = _publish_docs(store, PDF_NET_SCOPE, chunks, RealGatewayEmbeddingProvider())
-    
-        manifest = store.read_generation(scope_key(PDF_NET_SCOPE, SOURCE_KIND), generation_id)
-        lexical_payload = manifest.payload["lexical_index"]
-        documents = lexical_payload["documents"]
-        rule = _rule_for(LONGQ_001_QUERY, PDF_NET_SCOPE.family, lexical_payload, platform=PDF_NET_SCOPE.platform)
-        assert rule is not None
-        assert len(rule.terms) >= PARTIAL_LONG_QUERY_MIN_TERMS, sorted(rule.terms)
-        # Confirms, directly, that this is a genuine lexical miss on BOTH tiers before the real vector
-        # stage is ever asked to do anything - never merely assumed.
-        assert _relevant_coverage(documents, documents.keys(), rule) == {}
-        assert _partial_coverage(documents, documents.keys(), rule) == {}
-    
-        result = search_docs(store, PDF_NET_SCOPE, LONGQ_001_QUERY)
-    
->       assert isinstance(result, list) and result, f"expected a real vector match, got {result!r}"
-E       AssertionError: expected a real vector match, got Miss(scope=Scope(family='pdf', platform='net', source_kind='self_extracted'), query='how do I install and reference the Aspose.PDF FOSS library in my .NET project so I can start converting files', content_type='all', reason="no documents match 'how do I install and reference the Aspose.PDF FOSS library in my .NET project so I can start converting files'", other_content_types=(), hint=None, content_type_counts={'getting_started': 1, 'developer_guide': 23, 'troubleshooting': 1, 'faq': 0})
-E       assert (False)
-E        +  where False = isinstance(Miss(scope=Scope(family='pdf', platform='net', source_kind='self_extracted'), query='how do I install and reference th...types=(), hint=None, content_type_counts={'getting_started': 1, 'developer_guide': 23, 'troubleshooting': 1, 'faq': 0}), list)
+    @pytest.mark.parametrize("pilot", PILOTS)
+    def test_the_fixture_is_extracted_at_the_pinned_commit(pilot: str) -> None:
+        pinned = _pinned_commit(pilot)
+        assert re.fullmatch(r"[0-9a-f]{40}", pinned), pinned
+>       assert _fixture(pilot)["source_commit"] == pinned
+E       AssertionError: assert '000000000000...0000000000000' == '52b0f00ebf28...170685ec2c502'
+E         
+E         - 52b0f00ebf28a0b4173921725ff170685ec2c502
+E         + 0000000000000000000000000000000000000000
 
-tests\mcp\tools\test_search_docs_vector_fallback.py:501: AssertionError
+tests\extraction\test_central_classes_dotnet.py:104: AssertionError
+_____________ test_fixture_is_extracted_at_the_chart_pin[3d_net] ______________
+
+key = '3d_net'
+
+    @pytest.mark.parametrize("key", PILOTS)
+    def test_fixture_is_extracted_at_the_chart_pin(key: str) -> None:
+        commit = rc.load_fixture(key)["source_commit"]
+>       assert commit == rc.pinned_commit(key)
+E       AssertionError: assert '000000000000...0000000000000' == '52b0f00ebf28...170685ec2c502'
+E         
+E         - 52b0f00ebf28a0b4173921725ff170685ec2c502
+E         + 0000000000000000000000000000000000000000
+
+tests\extraction\test_reextracted_dotnet.py:106: AssertionError
+___________________ test_fixture_is_canonical_json[3d_net] ____________________
+
+key = '3d_net'
+
+    @pytest.mark.parametrize("key", PILOTS)
+    def test_fixture_is_canonical_json(key: str) -> None:
+        text = rc.fixture_text(key)
+>       assert text == json.dumps(json.loads(text), indent=2, sort_keys=True) + chr(10)
+E       assert '{"counts": {...: "public"}]}' == '{\n  "counts...  }\n  ]\n}\n'
+E         
+E         + {"counts": {"functions": 0, "methods": 1747, "types": 297}, "extractor_version": 5, "language": "csharp", "parse_failures": {"engine": "tree-sitter", "examples": [], "failed": 0, "total": 283}, "reduced_type_count": 297, "source_commit": "0000000000000000000000000000000000000000", "source_repository": "aspose-3d-foss/Aspose.3D-FOSS-for-.NET", "symbol_counts": {"functions": 0, "types": 297}, "truncated": false, "type_count": 297, "types": [{"bases": [], "canonical_namespace": "Aspose.ThreeD.Formats.GLTF.StructuralMetadata", "class_import": "Aspose.ThreeD.Formats.GLTF.S...
+E         
+E         ...Full output truncated (57925 lines hidden), use '-vv' to show
+
+tests\extraction\test_reextracted_dotnet.py:128: AssertionError
 ============================== warnings summary ===============================
 ..\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53
   E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
@@ -342,9 +414,9 @@ tests\mcp\tools\test_search_docs_vector_fallback.py:501: AssertionError
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 =========================== short test summary info ===========================
-FAILED tests/mcp/tools/test_search_docs_vector_fallback.py::test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway
+FAILED tests/extraction/test_central_classes_dotnet.py::test_the_fixture_is_extracted_at_the_pinned_commit[3d_net]
+FAILED tests/extraction/test_reextracted_dotnet.py::test_fixture_is_extracted_at_the_chart_pin[3d_net]
+FAILED tests/extraction/test_reextracted_dotnet.py::test_fixture_is_canonical_json[3d_net]
 
 --- stderr ---
 
-
-!! clean runs failed; falsifier skipped (it would prove nothing)

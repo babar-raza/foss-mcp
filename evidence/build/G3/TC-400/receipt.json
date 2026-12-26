@@ -3,9 +3,9 @@
   "card": "TC-400",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-26T01:45:05Z",
-  "base_rev": "2be0e493341e288ebd756b6f35395dd56d06229c",
-  "head_rev": "d59e7d44da2f49a563a6228a5fb4cc769479aa68",
+  "generated_at": "2026-12-26T20:11:38Z",
+  "base_rev": "ed20e4b3ffc31f2f2db2e242cb9acc1831f410ac",
+  "head_rev": "fefefdb44fb370180acbfac74a25eec61e082939",
   "card_sha256": "5919d2e3ba3f07dc4beb0b623a028436b912cadc175653f541104bfe6516dae6",
   "fingerprint": {
     "python": "3.13.2",
@@ -35,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/extraction/test_central_classes_dotnet.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 2.573,
+          "duration_s": 2.456,
           "stdout_sha256": "64576d99c4cef913eb9b9bd4e5a096807fe2289f77eb08a67c7de2e43fc6349d",
           "tests": 26,
           "skipped": 0,
@@ -44,16 +44,16 @@
         },
         {
           "command": "{python} -m pytest tests/extraction tests/indexing/test_chunk_builder.py tests/indexing/test_chunk_builder_honesty.py tests/infra/test_ingest_symbol_survival.py tests/mcp -q -rfE -k \"not live and not github_http and not repo_native\"",
-          "exit_code": 1,
-          "duration_s": 2109.675,
-          "stdout_sha256": "d95a2e174077985f0f00866c85b3337bbc54c2c461d17964b1c0560591755065",
+          "exit_code": 0,
+          "duration_s": 1695.15,
+          "stdout_sha256": "da4a561078d9c822175784f403d065508d8b1849749d861c3302a25ee6b0e244",
           "tests": 7104,
           "skipped": 0,
           "errors": 0,
-          "failures": 1
+          "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
@@ -61,7 +61,7 @@
         {
           "command": "{python} -m pytest tests/extraction/test_central_classes_dotnet.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 2.448,
+          "duration_s": 1.666,
           "stdout_sha256": "64576d99c4cef913eb9b9bd4e5a096807fe2289f77eb08a67c7de2e43fc6349d",
           "tests": 26,
           "skipped": 0,
@@ -70,25 +70,33 @@
         },
         {
           "command": "{python} -m pytest tests/extraction tests/indexing/test_chunk_builder.py tests/indexing/test_chunk_builder_honesty.py tests/infra/test_ingest_symbol_survival.py tests/mcp -q -rfE -k \"not live and not github_http and not repo_native\"",
-          "exit_code": 1,
-          "duration_s": 1742.824,
-          "stdout_sha256": "ec6bb7bea50e563670dc398673c5541fe93fc6c75c10b876cc7a20668055ed95",
+          "exit_code": 0,
+          "duration_s": 1749.421,
+          "stdout_sha256": "da4a561078d9c822175784f403d065508d8b1849749d861c3302a25ee6b0e244",
           "tests": 7104,
           "skipped": 0,
           "errors": 0,
-          "failures": 1
+          "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import json,pathlib;p=pathlib.Path('tests/fixtures/3d_net/api_surface.json');d=json.loads(p.read_text(encoding='utf-8'));d['source_commit']='0'*40;p.write_text(json.dumps(d),encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
+    "patch_sha256": "747d995e04c72bd196e989b78452c72e574c3e13a83e7a20f382c06ae6e1e78b",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1,
+      1
+    ],
+    "tree_changed": [
+      "M tests/fixtures/3d_net/api_surface.json",
+      "?? .junit-0.xml",
+      "?? .junit-1.xml"
+    ],
     "accepted_via_prior_receipt": false
   },
   "holdout": {
@@ -96,6 +104,6 @@
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/extraction tests/indexing/test_chunk_builder.py tests/indexing/test_chunk_builder_honesty.py tests/infra/test_ingest_symbol_survival.py tests/mcp -q -rfE -k \"not live and not github_http and not repo_native\"; negative-control patch did not apply"
+  "accepted": true,
+  "reason": "all gates passed"
 }
