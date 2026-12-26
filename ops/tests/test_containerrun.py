@@ -116,10 +116,13 @@ def test_the_check_runner_is_wired_into_do_verify_before_any_check():
     src = Path(V.__file__).read_text(encoding="utf-8")
     start = src.index("def do_verify(")
     body = src[start : src.index("\ndef ", start + 1)]
-    assert body.index("runner_used = ") < body.index(
-        "run_checks(card, wt, py, log_lines, runner=runner_used)"
-    )
-    assert "runner=runner_used" in body
+    assign_at = body.index("runner_used = ")
+    # 2026-12-26: run_checks also takes concurrent_cards now (gate-exit's own card
+    # concurrency), which pushed this call onto several lines - the literal one-line
+    # call is gone, but the ordering invariant this test exists for is not.
+    call_at = body.index("run_checks(", assign_at)
+    assert assign_at < call_at
+    assert "runner=runner_used" in body[call_at : call_at + 150]
 
 
 def test_the_runner_is_recorded_in_the_receipt_fingerprint():

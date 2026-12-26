@@ -98,11 +98,14 @@ def _run_checks_in_container(card, wt: Path, log_lines):
     return results, all_passed
 
 
-def run_checks(card, wt: Path, py: Path, log_lines, runner: str = "host"):
+def run_checks(card, wt: Path, py: Path, log_lines, runner: str = "host", concurrent_cards: int = 1):
     """Execute the card's declared checks once. Returns (checks[], all_passed).
 
     `runner` is decided once per card in do_verify, never per check, so a card's
-    receipt describes one environment, not a mixture of two.
+    receipt describes one environment, not a mixture of two. `concurrent_cards` is gate-exit's
+    own card concurrency (default 1, meaning unchanged behaviour): PAR.parallelize_command
+    divides the total pytest-worker ceiling across it, so N cards verified at once can never
+    together oversubscribe the host (docs/gate_exit_speedup_design_2026-12-25.md).
     """
     import os
 
@@ -143,7 +146,10 @@ def run_checks(card, wt: Path, py: Path, log_lines, runner: str = "host"):
     results, all_passed = [], True
     for idx, chk in enumerate(card["checks"]):
         cmd = PAR.parallelize_command(
-            chk["command"].replace("{python}", str(py)), py, min_tests=card.get("min_tests")
+            chk["command"].replace("{python}", str(py)),
+            py,
+            min_tests=card.get("min_tests"),
+            concurrent_cards=concurrent_cards,
         )
         junit = None
         if chk.get("junitxml"):
@@ -237,6 +243,7 @@ def do_verify(
     evaluate_scope: bool = True,
     persist: str = "always",
     falsifier_fallback: bool = False,
+    concurrent_cards: int = 1,
 ):
     """Run a card's checks for real and write the receipt.
 
@@ -261,6 +268,12 @@ def do_verify(
     twice here, for real, at the current commit; only the falsifier step is skipped. A
     falsifier that applies but proves vacuous still fails the card regardless of this
     flag - this only forgives "cannot apply", never "applied and proved nothing".
+
+    concurrent_cards (gate-exit only, docs/gate_exit_speedup_design_2026-12-25.md): how many
+    other cards' own checks may be running their pytest workers at the same moment this card's
+    are. Passed straight through to run_checks/PAR so a check's own worker count divides the
+    total process ceiling across however many cards gate-exit is actually running concurrently,
+    never changing the single-card default (1).
     """
     if persist not in ("always", "on_fail"):
         raise ValueError(f"persist must be 'always' or 'on_fail', got {persist!r}")
@@ -315,7 +328,9 @@ def do_verify(
     try:
         for i in (1, 2):
             log_lines.append(f"\n===== CLEAN RUN {i} ({runner_used}) =====\n")
-            checks, passed = run_checks(card, wt, py, log_lines, runner=runner_used)
+            checks, passed = run_checks(
+                card, wt, py, log_lines, runner=runner_used, concurrent_cards=concurrent_cards
+            )
             runs.append({"run": i, "checks": checks, "all_passed": passed})
         structural = structural_gate(card, runs[0]["checks"])
         holdout_ran, holdout_passed, holdout_detail = run_holdout(card_id, wt, py, log_lines)
@@ -364,7 +379,9 @@ def do_verify(
                 negctl["applied"] = True
                 log_lines.append("\n===== NEGATIVE CONTROL (checks MUST now fail) =====\n")
                 log_lines.append("mutated: " + ", ".join(negctl.get("tree_changed", [])) + "\n")
-                nchecks, npassed = run_checks(card, wt, py, log_lines, runner=runner_used)
+                nchecks, npassed = run_checks(
+                    card, wt, py, log_lines, runner=runner_used, concurrent_cards=concurrent_cards
+                )
                 negctl["exit_codes"] = [c["exit_code"] for c in nchecks]
                 negctl["patch_applied_failed"] = not npassed
             else:

@@ -8,6 +8,7 @@ whether a card passed.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -1285,6 +1286,66 @@ def _live_smoke():
     return ("PASS" if rc == 0 else "FAIL"), tail[0][:200]
 
 
+# 2026-12-26 (docs/gate_exit_speedup_design_2026-12-25.md, "a setting for how many cards run at
+# once"): gate-exit's card-level concurrency was hardcoded at 4. Unchanged as the default; now
+# env-configurable so a quieter or busier host can be given a different ceiling without editing
+# this file.
+GATE_EXIT_CARD_CONCURRENCY_ENV = "FOSS_MCP_GATE_EXIT_CARDS"
+DEFAULT_GATE_EXIT_CARD_CONCURRENCY = 4
+
+
+def _gate_exit_card_concurrency(environ: dict[str, str] | None = None) -> int:
+    """How many cards gate-exit verifies at once; an unset or unparsable value is today's
+    unchanged default, never zero (a concurrency of zero would verify nothing)."""
+    raw = (os.environ if environ is None else environ).get(GATE_EXIT_CARD_CONCURRENCY_ENV, "")
+    try:
+        value = int(raw)
+    except ValueError:
+        return DEFAULT_GATE_EXIT_CARD_CONCURRENCY
+    return max(value, 1)
+
+
+def _card_touches_e2e(card: dict) -> bool:
+    """Whether any of this card's own check commands matches ``PAR.SERIAL_ONLY_HINTS``. Those
+    checks start containers under fixed compose project names and ports: two such checks running
+    at once collide, whether they are two copies of the same check (already handled inside one
+    check) or, as found during the 2026-12-25 trial design review, two DIFFERENT cards that both
+    happen to touch tests/e2e and gate-exit scheduled concurrently."""
+    return any(hint in chk["command"] for chk in card["checks"] for hint in PAR.SERIAL_ONLY_HINTS)
+
+
+def _prior_check_duration(cid: str, gate: str) -> float:
+    """The summed duration of this card's own first clean run, from its last stored receipt (0.0
+    if never verified). Used only to order gate-exit's dispatch queue, longest first, so one huge
+    check is not left running alone after every shorter one has already finished - never to skip,
+    shorten or otherwise change what any check does."""
+    r = V.load_receipt(gate, cid)
+    if not r or not r.get("runs"):
+        return 0.0
+    return sum(c.get("duration_s") or 0.0 for c in r["runs"][0]["checks"])
+
+
+def _resumable_result(cid: str, gate: str, head: str) -> dict | None:
+    """A gate-exit resume-cache hit for ``cid``: its own stored receipt, reused only when it is
+    for this EXACT head commit, was itself accepted, and carries the same fingerprint (python
+    version, platform, lock hash) ``gatectl verify`` already records in every receipt - never a
+    receipt from a different commit or a different machine/toolchain state. A cached receipt is
+    real prior work (its two clean runs and its falsifier already ran for real when it was
+    written); this reuses that proof, it does not skip proving anything."""
+    r = V.load_receipt(gate, cid)
+    if not r or not r.get("accepted") or r.get("head_rev") != head:
+        return None
+    fp = G.fingerprint()
+    rfp = r.get("fingerprint") or {}
+    if (rfp.get("python"), rfp.get("platform"), rfp.get("lock_sha256")) != (
+        fp["python"],
+        fp["platform"],
+        fp["lock_sha256"],
+    ):
+        return None
+    return r
+
+
 def cmd_gate_exit(args) -> int:
     """Re-verify EVERY card in the gate from scratch, ignoring stored receipts.
 
@@ -1297,10 +1358,26 @@ def cmd_gate_exit(args) -> int:
     It also catches cross-card damage that per-card verification cannot: a later
     card breaking an earlier card's checks looks green card-by-card and red
     here. That happened for real in G0.
+
+    ``--resume`` (2026-12-26, docs/gate_exit_speedup_design_2026-12-25.md) is the one declared
+    exception to "ignoring stored receipts": an interrupted run can skip a card whose own receipt
+    already proves it, for real, at this exact commit and fingerprint (see
+    ``_resumable_result``) - default off, so a plain ``gatectl gate-exit`` still means what its
+    own docstring says.
+
+    ``--card`` (repeatable) restricts the run to the named cards, for checking a fix quickly. A
+    subset run never writes a gate-exit report or a manifest and never prints a MET/NOT_MET
+    verdict - only a run over every live card in the gate may conclude that.
     """
     cards = {k: v for k, v in G.all_cards().items() if v["gate"] == args.gate}
     if not cards:
         G.die(f"no cards in gate {args.gate}")
+
+    card_subset = sorted(set(args.card)) if getattr(args, "card", None) else None
+    if card_subset:
+        unknown = [cid for cid in card_subset if cid not in cards]
+        if unknown:
+            G.die(f"--card named card(s) not in gate {args.gate}: {unknown}")
 
     questions = V.read_jsonl(G.QUESTIONS_JSONL)
     open_q = [
@@ -1323,12 +1400,12 @@ def cmd_gate_exit(args) -> int:
     # tempfile.mkdtemp, so paths never collide) and writes only to its own evidence/build/<gate>/<cid>/
     # directory, so cards are independent and safe to verify concurrently - nothing here changes WHAT
     # is checked, only that waiting on one card's subprocesses no longer blocks starting the next.
-    # Bounded at 4, matching this project's own stated concurrency limit for per-card worktree work
-    # (execution_limits.workers_in_flight). Found necessary live: a fully serial re-verification of
-    # G3's 201 cards ran past 14 hours (most of it idle wall-clock waiting on one subprocess at a
-    # time), which is not "a handful of gates, so the cost is small" any more at this scale.
+    # Concurrency is env-configurable (_gate_exit_card_concurrency), default unchanged at 4. Found
+    # necessary live: a fully serial re-verification of G3's 201 cards ran past 14 hours (most of it
+    # idle wall-clock waiting on one subprocess at a time), which is not "a handful of gates, so the
+    # cost is small" any more at this scale.
     todo: list[tuple[str, str, str]] = []
-    for cid in sorted(cards):
+    for cid in sorted(card_subset or cards):
         if cid in superseded:
             continue
         base = _dispatch_rev_for(cid)
@@ -1338,8 +1415,31 @@ def cmd_gate_exit(args) -> int:
         issue = _last_rev_touching(f"plans/{cid}.yaml") or head
         todo.append((cid, base, issue))
 
+    # Longest-running cards first (2026-12-25 design): submission order otherwise can leave one
+    # huge check running alone at the end while every other worker slot sits idle, inflating the
+    # pool's total wall clock well past its busiest single card.
+    todo.sort(key=lambda item: -_prior_check_duration(item[0], args.gate))
+
+    # --resume (default off): a card whose own receipt already proves it at this EXACT commit and
+    # fingerprint is reused instead of re-run. Never changes WHAT is checked - a reused receipt's
+    # two clean runs and falsifier already ran for real when it was written.
+    resumed: list[str] = []
+    if getattr(args, "resume", False):
+        remaining = []
+        for cid, base, issue in todo:
+            cached = _resumable_result(cid, args.gate, head)
+            if cached is not None:
+                results[cid] = cached
+                resumed.append(cid)
+            else:
+                remaining.append((cid, base, issue))
+        todo = remaining
+        resumed.sort()
+
     V.ensure_shared_venv()  # pre-warm once; avoids every worker racing to create it on first use
     print_lock = threading.Lock()
+    e2e_lock = threading.Lock()
+    concurrency = _gate_exit_card_concurrency()
 
     def verify_one(cid: str, base: str, issue: str):
         with print_lock:
@@ -1350,11 +1450,23 @@ def cmd_gate_exit(args) -> int:
         # falsifier_fallback=True: docs/DELIVERY_2026-12-31.md's operator-approved rule - a
         # falsifier that cannot apply at this commit is forgiven only if an earlier accepted
         # receipt already proved it; the clean runs still run for real either way.
-        return cid, V.do_verify(
-            cid, base, head, issue, evaluate_scope=False, persist="on_fail", falsifier_fallback=True
-        )
+        # Extends the single-check tests/e2e exclusivity rule across DIFFERENT concurrently
+        # running cards (2026-12-25 design): two e2e-touching cards never start their containers
+        # at the same time, whichever two cards they are.
+        lock = e2e_lock if _card_touches_e2e(cards[cid]) else contextlib.nullcontext()
+        with lock:
+            return cid, V.do_verify(
+                cid,
+                base,
+                head,
+                issue,
+                evaluate_scope=False,
+                persist="on_fail",
+                falsifier_fallback=True,
+                concurrent_cards=concurrency,
+            )
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=concurrency) as pool:
         futures = [pool.submit(verify_one, cid, base, issue) for cid, base, issue in todo]
         for future in as_completed(futures):
             cid, r = future.result()
@@ -1365,6 +1477,25 @@ def cmd_gate_exit(args) -> int:
                 failures.append(f"{cid}: {r['reason']}")
     blocked.sort()
     failures.sort()
+
+    if card_subset:
+        # A --card subset is for checking a fix quickly (design doc, item 4): never writes a
+        # gate-exit report or manifest, never rebuilds project/state.yaml for a verdict, never
+        # prints a MET/NOT_MET gate verdict - only a run over every live card in the gate may
+        # conclude that. Skips the repo-wide CI-equivalent and the live-content smoke test too:
+        # both are GATE properties, not properties of the named cards.
+        print()
+        print(f"=== GATE {args.gate} SUBSET ({len(card_subset)} card(s) named) - not a gate verdict ===")
+        for cid in sorted(results):
+            r = results[cid]
+            mark = "BLOCKED_ENV" if r.get("blocked_env") else ("PASS" if r["accepted"] else "FAIL")
+            tag = " (resumed from cache)" if cid in resumed else ""
+            print(f"  [{mark}] {cid}{tag}")
+        for f in failures:
+            print(f"  ! {f}")
+        for b in blocked:
+            print(f"  ~ BLOCKED_ENV: {b}")
+        return G.EXIT_OK if not failures and not blocked else G.EXIT_FAIL
 
     # Repo-wide CI is a GATE property, not a card property. Card checks are
     # scoped to what each card touched, so lint, format and typecheck drifted
@@ -1440,6 +1571,7 @@ def cmd_gate_exit(args) -> int:
         r = results[cid]
         mark = "BLOCKED_ENV" if r.get("blocked_env") else ("PASS" if r["accepted"] else "FAIL")
         tag = " (falsifier fallback: prior receipt trusted)" if cid in falsifier_fallback_cards else ""
+        tag += " (resumed from cache)" if cid in resumed else ""
         print(f"  [{mark}] {cid}{tag}")
     print(f"  [live-content smoke] {live_status}")
     for f in failures + gate_level:
@@ -1891,6 +2023,16 @@ def build_parser():
 
     sp = sub.add_parser("gate-exit", help="re-verify every card in a gate from scratch")
     sp.add_argument("gate")
+    sp.add_argument(
+        "--card",
+        action="append",
+        help="restrict the run to this card; repeatable. A subset run never concludes MET.",
+    )
+    sp.add_argument(
+        "--resume",
+        action="store_true",
+        help="reuse a card's own receipt when it already proves it at this exact commit and fingerprint",
+    )
 
     sp = sub.add_parser("review", help="verify then accept - the supervisor's whole per-card action")
     sp.add_argument("card")
