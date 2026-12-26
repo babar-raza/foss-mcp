@@ -7781,3 +7781,40 @@ tonight's host load, to be re-proved on a quiet PC, not fixed in code. Work cont
 backlog cards this exposure does not touch (TC-388 first, Major severity, the highest of the four);
 the other 8, TC-400 included, and the next real push attempt are deferred to a quieter window rather
 than re-run repeatedly against a load condition retrying cannot fix.
+
+## 2026-12-26 — OQ-033 closes 4 of 12: all four were already integrated, stale receipts only
+
+Confirmed the suspicion the TC-400 investigation raised: every one of the 4 OQ-033 cards not exposed
+to OQ-034's timing issue (TC-387, TC-388, TC-427, TC-471) was already integrated, long ago, under a
+different commit than its own stale `worker/TC-*` branch - `git log --all --grep` found each one's
+real `fix(...)...(G3/TC-*)` commit already on main (`274f43bf`/`f1e2def6`/`6e1ac756`/`bd7da86b`), each
+followed by its own `chore(evidence): record ... acceptance receipt` commit from whenever it was first
+accepted. Their CURRENT on-disk receipts, though, all carry the identical stale signature
+`accepted: false, head_rev: 4bb7157c41` - the same single 2026-12-24 mass re-verify sweep that produced
+OQ-033's whole 12-card list, almost certainly the same TC-924 PYTHONPATH/network-opt-in bug class
+already fixed and already used tonight to restore 10 other cards (TC-506 etc.). Re-verified each
+directly against the current main tip (`evaluate_scope=False`, no cherry-pick - the `worker/TC-*`
+branches were never touched or integrated): all four passed clean, twice, with a genuine negative
+control, and are now `ACCEPTED` for real (merged: `28f422a1`, `8f002d95`, `a177d4a3`, `f8ebf869`).
+
+Attempted the same restore for TC-353 (Blocker severity, the highest remaining) to test whether OQ-034's
+exposure had cleared. It had not: `tests/mcp` still fails on the same `test_a_real_longq_001...`
+real-gateway test, consistently, across a fresh full verify and five quick isolated re-probes over the
+next few minutes. Measured more precisely this time: at the default 2.0s deadline it fails every time;
+at 5.0s it passed once; three probes back at 2.0s all failed again. This narrows OQ-034's cause: the
+real call's current round-trip is sitting somewhere around 2-5s, not wildly over (the 20s-needed
+reading from the TC-400 investigation was evidently a worse moment) - closer to "this specific external
+call is marginal against a tight budget right now" than "the whole host is pegged" (CPU sampled at only
+24-26% during these probes, lower than during the TC-400 investigation). Did not override
+`FOSS_MCP_VECTOR_DEADLINE_SECONDS` to force TC-353 through: doing so would only close this card's own
+stale-receipt bookkeeping, not de-risk the real push, which runs `ci_check.sh` with no such override and
+would face the identical real-world latency either way - an honest receipt that reflects what the real
+push would actually see is worth more here than a faster-looking but non-predictive one. TC-353's
+on-disk receipt is left recording this real, current failure (committed as-is, not hand-edited).
+
+The remaining 8 OQ-033 cards (TC-353, TC-380, TC-382, TC-386, TC-389, TC-396, TC-400, TC-401) and the
+next real push attempt stay deferred per OQ-034, to be retried as conditions permit rather than on a
+fixed schedule - confirmed real-world variance (20s one reading, 2-5s another, within the same session)
+means a later retry is not guesswork repeated, it is sampling a condition that genuinely changes.
+Moving on now to step 4 (docs/DELIVERY_2026-12-31.md): the gate-exit speed changes due before the night
+of Mon 28 Dec, independent of this external dependency.
