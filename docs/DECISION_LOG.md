@@ -7962,3 +7962,68 @@ cards, rather than relaunching the next one the moment the last commit lands. Th
 process change to how the sampling itself is done, not a new finding about the code or the
 gateway - recorded here because it changes how the remaining backlog work is paced for the
 rest of tonight.
+
+## 2026-12-27 — TC-400 converges on retry; TC-349/TC-583 found to be a different class of block, not OQ-033/034/035; the 2026-12-24 stale-receipt bug found far wider than the original 12-card backlog
+
+**TC-400, re-verified after the cool-down above, now passes both clean runs cleanly
+(`[0,0]`/`[0,0]`), negative control applied and failed as required: ACCEPTED.** The cool-down
+hypothesis is not disproven by this one result either way (TC-386's retry after the same cool-down
+still failed), but this is one more real data point toward "marginal, not deterministic."
+
+**Investigating TC-580 for the Sun 27 Dec 20:00 image-input freeze (today) turned up a much larger
+problem than the 12-card OQ-033 ledger backlog.** TC-580 showed `IN_PROGRESS, attempt: 1` in
+`project/state.yaml`, which looked like unstarted work, but `git log --all --grep` showed it was
+already fully dispatched, implemented and accepted (`f1ad0bd7`, confirmed an ancestor of HEAD) -
+only its on-disk receipt carried the exact 2026-12-24 mass-re-verify stale signature
+(`head_rev: "4bb7157c41..."`, the same bug already fixed in `gateverify.py`'s PYTHONPATH/network-opt-in
+handling). A systematic scan of all 42 currently-open G3 cards for that exact `head_rev` found
+**35 carry it**, not 12: TC-349, TC-505, TC-538, TC-580, TC-583, TC-613, TC-618, TC-624, TC-626,
+TC-664, TC-666, TC-678, TC-680, TC-681, TC-683, TC-713, TC-714, TC-715, TC-718, TC-783, TC-785,
+TC-786, TC-787, TC-788, TC-798, TC-805, TC-809, TC-812, TC-833, TC-867, TC-877, TC-878, TC-895,
+TC-909, TC-911. Of these, 34 (all but TC-909, which has no "record acceptance receipt" commit at
+all and was already deliberately left `FAILED_INTERNAL` at the Sat 26 cutoff - not touched) have a
+real acceptance-receipt commit that is an ancestor of HEAD: the underlying work is already on
+main regardless of what any receipt says, since receipts are bookkeeping and image/CI builds read
+the tracked tree, not a receipt file.
+
+**TC-349 and TC-583 are in that 35-card list - the exact two cards step 3 names - so both were
+re-verified for real next, ahead of the push, to see whether step 3 might already be resolved.**
+Both real re-verify attempts were first run without the toolchain activated (a plain Bash
+invocation of the venv's python.exe), which produced two false failures: TC-349 showed "129
+collection errors" because `helm` was not on PATH (one of its tests needs it, per TC-575); TC-583
+showed a `test_removed_family_absent.py` assertion failure that could not be reproduced when the
+same two files were run directly on the real main checkout (27/27 green) - a worktree/environment
+artifact, not a real defect. Both false results were discarded, never committed, and both cards
+were re-verified again through the established PowerShell + `scripts/toolchain/activate.ps1`
+path, which is what every other re-verify this session has used successfully.
+
+**TC-349's real result: still not accepted, but not independently flaky either.** Both clean
+runs fail identically, and only, on `tests/deploy/test_readme_matches_release.py::test_the_real_ledger_check_is_clean`
+- the same review-ledger check already blocking the real push. One of TC-349's own check commands
+sweeps the whole `tests/deploy` directory, which includes that ledger test, so TC-349 is
+structurally gated on the same OQ-033 backlog (TC-353/380/386/389/396) rather than being its own
+separate timing problem. It will clear on its own once that backlog closes; no action needed on
+TC-349 itself. Committed the honest evidence (`116057ac`).
+
+**TC-583's real result: its own two files genuinely pass, twice, with a working negative
+control - but the card's structural gate (`min_tests: 46`) is now stale.** The file
+`tests/mcp/tools/test_product_reference_known_hazards.py` (TC-583's own `write_paths`) has been
+legitimately touched and consolidated by 13 later accepted cards since TC-583 was authored
+(TC-582, TC-650, TC-653, TC-784, TC-796, TC-815, TC-824, TC-832, TC-884, TC-891, TC-895, TC-902,
+TC-906) and now collects 22 tests there, not the ~41 implied by the original 46-test floor
+(22 + 5 in the other file = 27). Did not lower `min_tests` myself: none of those 13 later cards'
+own `min_tests` values (7 to 1000) are comparable, since their own checks sweep far broader test
+sets than TC-583's narrow 2-file check, so there is no clean number to substitute without a real
+justification. Committed the honest, still-not-accepted evidence (`03431c84`) and opened
+**OQ-036** rather than guess - leaving TC-583 as-is costs nothing on the critical path, since it
+does not appear in the review ledger's OPEN rows and its `write_paths` are test files, not image
+inputs for the Sun 27 Dec freeze.
+
+**Not yet acted on**: the other 33 of the 35 stale-receipt cards (34 minus TC-580, TC-349, TC-583,
+which are now each individually resolved one way or another). Most touch `src/foss_mcp/mcp/tools/*`,
+`infra/demo-manifests/*`, or `config/*` - runtime code and data already on main regardless of
+receipt staleness, so restoring them does not change what the Sun 27 Dec freeze or the Mon 28
+build will actually contain. Restoring them is still worth doing, both for `gatectl next`'s
+dispatch queue accuracy and to avoid Monday's full gate-exit re-discovering the same staleness
+under time pressure, but it is not gating the freeze or the push, so it continues at normal
+priority rather than being treated as urgent tonight.
