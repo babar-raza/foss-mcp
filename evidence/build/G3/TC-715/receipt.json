@@ -3,10 +3,10 @@
   "card": "TC-715",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-25T05:14:37Z",
+  "generated_at": "2026-12-26T22:52:41Z",
   "base_rev": "833c971b2e0a96733578b8a0049d62cf9dd56a7f",
-  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
-  "card_sha256": "0463367571f08b912d2b9e4e5c69ae5b7e6b9044d4b7df0644ec8177f0f0c9d3",
+  "head_rev": "e1e88bd8e3e925026c745521b9c3e2d72bc93cb8",
+  "card_sha256": "a8494ed05055715c07fe76e5245ca3b4a3076c1176dc7ebe95eaae9febe59bcb",
   "fingerprint": {
     "python": "3.13.2",
     "platform": "Windows-11-10.0.26300-SP0",
@@ -34,18 +34,18 @@
       "checks": [
         {
           "command": "{python} -m pytest tests/infra/test_round3_release_tags.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 0.841,
-          "stdout_sha256": "321ce53dfc814b0d6441891e2e94e896d023f71c918dcc2e2c21a260ba5fde54",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 5.626,
+          "stdout_sha256": "325b7cf7b0d6ead544ebb7e833a08009fa10cf90ce29b8f9021e2ede461488f5",
+          "tests": 47,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         },
         {
           "command": "{python} -m pytest tests/mcp/tools/test_release_index_baked.py tests/mcp/tools/test_round3_drift.py tests/mcp/test_empty_release_note.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 16.404,
+          "duration_s": 11.734,
           "stdout_sha256": "4d23f7b2ccdb158ce92d66f7d94e2c5474e021483f72ddb1bc5310dc592e66eb",
           "tests": 109,
           "skipped": 0,
@@ -53,25 +53,25 @@
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
       "checks": [
         {
           "command": "{python} -m pytest tests/infra/test_round3_release_tags.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 0.899,
-          "stdout_sha256": "321ce53dfc814b0d6441891e2e94e896d023f71c918dcc2e2c21a260ba5fde54",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 5.0,
+          "stdout_sha256": "325b7cf7b0d6ead544ebb7e833a08009fa10cf90ce29b8f9021e2ede461488f5",
+          "tests": 47,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         },
         {
           "command": "{python} -m pytest tests/mcp/tools/test_release_index_baked.py tests/mcp/tools/test_round3_drift.py tests/mcp/test_empty_release_note.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 14.938,
+          "duration_s": 9.972,
           "stdout_sha256": "4d23f7b2ccdb158ce92d66f7d94e2c5474e021483f72ddb1bc5310dc592e66eb",
           "tests": 109,
           "skipped": 0,
@@ -79,23 +79,31 @@
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import json, pathlib; p = pathlib.Path('infra/demo-manifests/recent_releases_cells_go.json'); d = json.loads(p.read_text(encoding='utf-8')); assert len(d) > 1, 'the real post-fix entry count was not greater than 1 as expected - if your real regeneration produced a different shape, anchor your own mutate on your own real observed count instead and note the substitution in your closeout'; p.write_text(json.dumps(d[:1]), encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
-    "accepted_via_prior_receipt": true
+    "patch_sha256": "708c76ef12fb6412811caa7e6722dcb0da1f1072f5be265bde797e7999e9c7ef",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1,
+      0
+    ],
+    "tree_changed": [
+      "M infra/demo-manifests/recent_releases_cells_go.json",
+      "?? .junit-0.xml",
+      "?? .junit-1.xml"
+    ],
+    "accepted_via_prior_receipt": false
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/infra/test_round3_release_tags.py -q -rfE -p no:cacheprovider; structural gate: {python} -m pytest tests/infra/test_round3_release_tags.py -q -rfE -p no:cacheprovider: collected 1 tests, card requires >= 45; {python} -m pytest tests/infra/test_round3_release_tags.py -q -rfE -p no:cacheprovider: 1 collection error(s)"
+  "accepted": true,
+  "reason": "all gates passed"
 }

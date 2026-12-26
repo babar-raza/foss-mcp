@@ -3,9 +3,9 @@
   "card": "TC-580",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-25T02:27:52Z",
+  "generated_at": "2026-12-26T22:47:21Z",
   "base_rev": "f11ae73a7332c5ca54cbc90bb69988db9752212c",
-  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
+  "head_rev": "e1e88bd8e3e925026c745521b9c3e2d72bc93cb8",
   "card_sha256": "52aacf33f5ed31bec780b45e169142243d1773e736bac749991fb6d8bd07c485",
   "fingerprint": {
     "python": "3.13.2",
@@ -35,9 +35,9 @@
         {
           "command": "{python} -m pytest tests/infra/test_helm_chart.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 14.944,
-          "stdout_sha256": "a4ba55c7ec7daeede2ecfea3dda9a793665ee142066911215af4f033a9e8412a",
-          "tests": 28,
+          "duration_s": 14.577,
+          "stdout_sha256": "a2a3c4b68aa70416fb312e4aaae8e14c352c367fc692b27c4622eb9644d825cf",
+          "tests": 30,
           "skipped": 0,
           "errors": 0,
           "failures": 0
@@ -45,9 +45,9 @@
         {
           "command": "{python} -m pytest tests/infra/test_helm_chart.py tests/infra/test_helm_pilots_match_compose.py tests/infra/test_docker_compose_multi_instance.py tests/infra/test_ingest_publish_safety.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 31.29,
-          "stdout_sha256": "9f987b2f573532331f033712a27a7be4d492a4b8a13083c20e6f76e9846f40b3",
-          "tests": 121,
+          "duration_s": 26.946,
+          "stdout_sha256": "cc04481442ecdbeb5d5ed7d893dfdab1c99c1a42b8937094a2927f3a5c979f0b",
+          "tests": 123,
           "skipped": 0,
           "errors": 0,
           "failures": 0
@@ -61,9 +61,9 @@
         {
           "command": "{python} -m pytest tests/infra/test_helm_chart.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 14.274,
-          "stdout_sha256": "a4ba55c7ec7daeede2ecfea3dda9a793665ee142066911215af4f033a9e8412a",
-          "tests": 28,
+          "duration_s": 12.328,
+          "stdout_sha256": "a2a3c4b68aa70416fb312e4aaae8e14c352c367fc692b27c4622eb9644d825cf",
+          "tests": 30,
           "skipped": 0,
           "errors": 0,
           "failures": 0
@@ -71,9 +71,9 @@
         {
           "command": "{python} -m pytest tests/infra/test_helm_chart.py tests/infra/test_helm_pilots_match_compose.py tests/infra/test_docker_compose_multi_instance.py tests/infra/test_ingest_publish_safety.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 31.035,
-          "stdout_sha256": "9f987b2f573532331f033712a27a7be4d492a4b8a13083c20e6f76e9846f40b3",
-          "tests": 121,
+          "duration_s": 24.019,
+          "stdout_sha256": "cc04481442ecdbeb5d5ed7d893dfdab1c99c1a42b8937094a2927f3a5c979f0b",
+          "tests": 123,
           "skipped": 0,
           "errors": 0,
           "failures": 0
@@ -87,10 +87,10 @@
     "patch": "python -X utf8 -c \"import pathlib; p = pathlib.Path('docker-compose.yml'); s = p.read_text(encoding='utf-8'); old = 'WARNING: fetch_product_reference.py failed for pdf/net'; assert old in s, 'fix text not found - card and source have diverged'; start = s.index(old); line_start = s.rfind(chr(10), 0, start) + 1; line_end = s.index(chr(10), start); s2 = s[:line_start] + '        || true; }' + s[line_end:]; assert s2 != s; p.write_text(s2, encoding='utf-8')\"",
     "patch_sha256": "687bcf54f8dbecb6fc220cfaa5a951e3d03a3ad47e94a1f2c6ba1861c63711d9",
     "applied": true,
-    "patch_applied_failed": false,
+    "patch_applied_failed": true,
     "exit_codes": [
-      0,
-      0
+      1,
+      1
     ],
     "tree_changed": [
       "M docker-compose.yml",
@@ -104,6 +104,6 @@
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "VACUOUS CHECKS: the suite still passed with the falsifier applied"
+  "accepted": true,
+  "reason": "all gates passed"
 }

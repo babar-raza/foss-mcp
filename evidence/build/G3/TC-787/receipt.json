@@ -3,10 +3,10 @@
   "card": "TC-787",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-25T06:05:12Z",
+  "generated_at": "2026-12-26T23:07:41Z",
   "base_rev": "4a58f79c4cdc1b84e7609636c02f49eadc22113f",
-  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
-  "card_sha256": "a5d668c82e3bc65e24b31463e8ed9304643cb43f6ecf24862ac50bb166092440",
+  "head_rev": "e1e88bd8e3e925026c745521b9c3e2d72bc93cb8",
+  "card_sha256": "271b297e4f089e9de28e03e3cb41550856082df69d3dc3850685be8230fe11ce",
   "fingerprint": {
     "python": "3.13.2",
     "platform": "Windows-11-10.0.26300-SP0",
@@ -34,48 +34,54 @@
       "checks": [
         {
           "command": "{python} -m pytest tests/infra/test_fetch_product_reference.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 0.975,
-          "stdout_sha256": "012888006b00adeb4ec0e53a8741cfb3490fa5d4ab5876ebde9f117a4b5b151f",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 0.796,
+          "stdout_sha256": "12784721e0280443291002b595b03384e8588476665647b621a862f07297e08f",
+          "tests": 24,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
       "checks": [
         {
           "command": "{python} -m pytest tests/infra/test_fetch_product_reference.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 1.078,
-          "stdout_sha256": "012888006b00adeb4ec0e53a8741cfb3490fa5d4ab5876ebde9f117a4b5b151f",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 0.872,
+          "stdout_sha256": "12784721e0280443291002b595b03384e8588476665647b621a862f07297e08f",
+          "tests": 24,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import json, pathlib; p = pathlib.Path('infra/demo-manifests/product_reference_pdf_net.json'); data = json.loads(p.read_text(encoding='utf-8')); assert 'family' in data and data['family'], 'the card has not yet added a real family value to this pilot - it has not made this fix yet, or chose a different pilot to verify with'; data['family'] = None; p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + chr(10), encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
-    "accepted_via_prior_receipt": true
+    "patch_sha256": "da9b9b167d5ce292e6f9e2409b8e7ac2462c07f06b7aa2e04bf5de316820f42f",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M infra/demo-manifests/product_reference_pdf_net.json",
+      "?? .junit-0.xml"
+    ],
+    "accepted_via_prior_receipt": false
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/infra/test_fetch_product_reference.py -q -rfE -p no:cacheprovider; structural gate: {python} -m pytest tests/infra/test_fetch_product_reference.py -q -rfE -p no:cacheprovider: collected 1 tests, card requires >= 17; {python} -m pytest tests/infra/test_fetch_product_reference.py -q -rfE -p no:cacheprovider: 1 collection error(s)"
+  "accepted": true,
+  "reason": "all gates passed"
 }

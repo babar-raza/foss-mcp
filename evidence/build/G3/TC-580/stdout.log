@@ -1,46 +1,154 @@
 
 ===== CLEAN RUN 1 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_helm_chart.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-rar4yo3p\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_helm_chart.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-oipgeauy\.junit-0.xml"
 --- stdout ---
-............................                                             [100%]
+..............................                                           [100%]
 
 --- stderr ---
 
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_helm_chart.py tests/infra/test_helm_pilots_match_compose.py tests/infra/test_docker_compose_multi_instance.py tests/infra/test_ingest_publish_safety.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-rar4yo3p\.junit-1.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_helm_chart.py tests/infra/test_helm_pilots_match_compose.py tests/infra/test_docker_compose_multi_instance.py tests/infra/test_ingest_publish_safety.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-oipgeauy\.junit-1.xml"
 --- stdout ---
-........................................................................ [ 59%]
-.................................................                        [100%]
+........................................................................ [ 58%]
+...................................................                      [100%]
 
 --- stderr ---
 
 
 ===== CLEAN RUN 2 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_helm_chart.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-rar4yo3p\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_helm_chart.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-oipgeauy\.junit-0.xml"
 --- stdout ---
-............................                                             [100%]
+..............................                                           [100%]
 
 --- stderr ---
 
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_helm_chart.py tests/infra/test_helm_pilots_match_compose.py tests/infra/test_docker_compose_multi_instance.py tests/infra/test_ingest_publish_safety.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-rar4yo3p\.junit-1.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_helm_chart.py tests/infra/test_helm_pilots_match_compose.py tests/infra/test_docker_compose_multi_instance.py tests/infra/test_ingest_publish_safety.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-oipgeauy\.junit-1.xml"
 --- stdout ---
-........................................................................ [ 59%]
-.................................................                        [100%]
+........................................................................ [ 58%]
+...................................................                      [100%]
 
 --- stderr ---
 
 
 ===== NEGATIVE CONTROL (checks MUST now fail) =====
 mutated: M docker-compose.yml, ?? .junit-0.xml, ?? .junit-1.xml
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_helm_chart.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-rar4yo3p\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_helm_chart.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-oipgeauy\.junit-0.xml"
 --- stdout ---
-............................                                             [100%]
+.............F................                                           [100%]
+================================== FAILURES ===================================
+_ test_sidecars_fetch_product_reference_fallback_matches_docker_compose_for_every_manifest_path_pilot _
+
+    def test_sidecars_fetch_product_reference_fallback_matches_docker_compose_for_every_manifest_path_pilot() -> (
+        None
+    ):
+        # G3/TC-926: test_each_ingestion_job_runs_the_same_two_step_chain_as_docker_compose (above)
+        # intentionally stops at segments[0]/[1] (build_chunks.py, ingest.py) of each Job's two
+        # initContainers - its own docstring says so. The fetch_product_reference.py fallback-visibility
+        # construct G3/TC-575 wired into the Helm template, and G3/TC-580 mirrored into docker-compose.yml,
+        # lives in segments[2:] - inside the Job's separate "sidecars" container
+        # (infra/helm/foss-mcp/templates/ingestion-job.yaml line ~265), which no prior committed test
+        # ever compared against docker-compose.yml, for any pilot. This closes that gap for every
+        # manifestPath pilot in one sweep, so TC-580's own already-committed negative control (reverting
+        # docker-compose.yml's pdf/net fallback back to a bare '|| true; }') becomes meaningfully real
+        # again: this test must fail under that exact mutation.
+        pilots = yaml.safe_load((CHART / "values.yaml").read_text(encoding="utf-8"))["ingestion"]["pilots"]
+        manifest_pilots = [pilot for pilot in pilots if pilot.get("manifestPath")]
+        assert manifest_pilots, "expected at least one manifestPath pilot in values.yaml"
+        jobs = {job["metadata"]["name"]: job for job in _by_kind(_render(), "Job")}
+        for pilot in manifest_pilots:
+            family, platform = pilot["family"], pilot["platform"]
+            job_name = f"foss-mcp-pdf-net-ingest-{family}-{platform}"
+            assert job_name in jobs, job_name
+            sidecars = _sidecars_container(jobs[job_name])
+            rendered_segments = _split_on_double_ampersand(shlex.split(sidecars["args"][0]))
+            compose_segments = _command_segments(family, platform)
+            # The sidecars container runs only the manifestPath-conditional chain (fetch_product_reference.py,
+            # verify_product_reference_install.py, fetch_recent_releases.py) - build_chunks.py and
+            # ingest.py run earlier, in their own separate initContainers, never in this container.
+            # docker-compose.yml runs all five steps in one combined chain in a single service command.
+            assert len(rendered_segments) == 3, (family, platform, rendered_segments)
+            assert len(compose_segments) == 5, (family, platform, compose_segments)
+            rendered_fetch_segment = next(
+                (segment for segment in rendered_segments if "/app/infra/fetch_product_reference.py" in segment),
+                None,
+            )
+            assert rendered_fetch_segment is not None, job_name
+            compose_fetch_segment = _find_segment(family, platform, "fetch_product_reference.py")
+            assert compose_fetch_segment is not None, (family, platform)
+>           assert _fallback_clause(rendered_fetch_segment) == _fallback_clause(compose_fetch_segment), (
+                family,
+                platform,
+            )
+E           AssertionError: ('pdf', 'net')
+E           assert ['||', 'echo'...it $?);', '}'] == ['||', 'true;', '}']
+E             
+E             At index 1 diff: 'echo' != 'true;'
+E             Left contains one more item: '}'
+E             Use -v to get more diff
+
+tests\infra\test_helm_chart.py:424: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/infra/test_helm_chart.py::test_sidecars_fetch_product_reference_fallback_matches_docker_compose_for_every_manifest_path_pilot
 
 --- stderr ---
 
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_helm_chart.py tests/infra/test_helm_pilots_match_compose.py tests/infra/test_docker_compose_multi_instance.py tests/infra/test_ingest_publish_safety.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-rar4yo3p\.junit-1.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_helm_chart.py tests/infra/test_helm_pilots_match_compose.py tests/infra/test_docker_compose_multi_instance.py tests/infra/test_ingest_publish_safety.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-oipgeauy\.junit-1.xml"
 --- stdout ---
-........................................................................ [ 59%]
-.................................................                        [100%]
+.............F.......................................................... [ 58%]
+...................................................                      [100%]
+================================== FAILURES ===================================
+_ test_sidecars_fetch_product_reference_fallback_matches_docker_compose_for_every_manifest_path_pilot _
+
+    def test_sidecars_fetch_product_reference_fallback_matches_docker_compose_for_every_manifest_path_pilot() -> (
+        None
+    ):
+        # G3/TC-926: test_each_ingestion_job_runs_the_same_two_step_chain_as_docker_compose (above)
+        # intentionally stops at segments[0]/[1] (build_chunks.py, ingest.py) of each Job's two
+        # initContainers - its own docstring says so. The fetch_product_reference.py fallback-visibility
+        # construct G3/TC-575 wired into the Helm template, and G3/TC-580 mirrored into docker-compose.yml,
+        # lives in segments[2:] - inside the Job's separate "sidecars" container
+        # (infra/helm/foss-mcp/templates/ingestion-job.yaml line ~265), which no prior committed test
+        # ever compared against docker-compose.yml, for any pilot. This closes that gap for every
+        # manifestPath pilot in one sweep, so TC-580's own already-committed negative control (reverting
+        # docker-compose.yml's pdf/net fallback back to a bare '|| true; }') becomes meaningfully real
+        # again: this test must fail under that exact mutation.
+        pilots = yaml.safe_load((CHART / "values.yaml").read_text(encoding="utf-8"))["ingestion"]["pilots"]
+        manifest_pilots = [pilot for pilot in pilots if pilot.get("manifestPath")]
+        assert manifest_pilots, "expected at least one manifestPath pilot in values.yaml"
+        jobs = {job["metadata"]["name"]: job for job in _by_kind(_render(), "Job")}
+        for pilot in manifest_pilots:
+            family, platform = pilot["family"], pilot["platform"]
+            job_name = f"foss-mcp-pdf-net-ingest-{family}-{platform}"
+            assert job_name in jobs, job_name
+            sidecars = _sidecars_container(jobs[job_name])
+            rendered_segments = _split_on_double_ampersand(shlex.split(sidecars["args"][0]))
+            compose_segments = _command_segments(family, platform)
+            # The sidecars container runs only the manifestPath-conditional chain (fetch_product_reference.py,
+            # verify_product_reference_install.py, fetch_recent_releases.py) - build_chunks.py and
+            # ingest.py run earlier, in their own separate initContainers, never in this container.
+            # docker-compose.yml runs all five steps in one combined chain in a single service command.
+            assert len(rendered_segments) == 3, (family, platform, rendered_segments)
+            assert len(compose_segments) == 5, (family, platform, compose_segments)
+            rendered_fetch_segment = next(
+                (segment for segment in rendered_segments if "/app/infra/fetch_product_reference.py" in segment),
+                None,
+            )
+            assert rendered_fetch_segment is not None, job_name
+            compose_fetch_segment = _find_segment(family, platform, "fetch_product_reference.py")
+            assert compose_fetch_segment is not None, (family, platform)
+>           assert _fallback_clause(rendered_fetch_segment) == _fallback_clause(compose_fetch_segment), (
+                family,
+                platform,
+            )
+E           AssertionError: ('pdf', 'net')
+E           assert ['||', 'echo'...it $?);', '}'] == ['||', 'true;', '}']
+E             
+E             At index 1 diff: 'echo' != 'true;'
+E             Left contains one more item: '}'
+E             Use -v to get more diff
+
+tests\infra\test_helm_chart.py:424: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/infra/test_helm_chart.py::test_sidecars_fetch_product_reference_fallback_matches_docker_compose_for_every_manifest_path_pilot
 
 --- stderr ---
 

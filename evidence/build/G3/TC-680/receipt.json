@@ -3,9 +3,9 @@
   "card": "TC-680",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-25T04:43:11Z",
+  "generated_at": "2026-12-26T22:55:53Z",
   "base_rev": "f39097561698383b61027a66827a4b3a499cc48e",
-  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
+  "head_rev": "e1e88bd8e3e925026c745521b9c3e2d72bc93cb8",
   "card_sha256": "00f5a26d3445a8b8fb229e6d79dba4f871187e40658caa73439b89ee886baa37",
   "fingerprint": {
     "python": "3.13.2",
@@ -35,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/mcp/tools/test_get_product_reference_format_claim_reconciliation.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 1.324,
+          "duration_s": 0.758,
           "stdout_sha256": "fe9dca0451129aaabdd76ea13e310b61a52091a146a1f9fe5b72b851eb33547f",
           "tests": 14,
           "skipped": 0,
@@ -44,16 +44,16 @@
         },
         {
           "command": "{python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 1.485,
-          "stdout_sha256": "bf76c6f8f54a27587b90ecde40f57faa1f27a826c250bb02399bdb1ff11a55b0",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 6.255,
+          "stdout_sha256": "fe9dca0451129aaabdd76ea13e310b61a52091a146a1f9fe5b72b851eb33547f",
+          "tests": 14,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
@@ -61,7 +61,7 @@
         {
           "command": "{python} -m pytest tests/mcp/tools/test_get_product_reference_format_claim_reconciliation.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 1.436,
+          "duration_s": 0.671,
           "stdout_sha256": "fe9dca0451129aaabdd76ea13e310b61a52091a146a1f9fe5b72b851eb33547f",
           "tests": 14,
           "skipped": 0,
@@ -70,32 +70,40 @@
         },
         {
           "command": "{python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 1.584,
-          "stdout_sha256": "bf76c6f8f54a27587b90ecde40f57faa1f27a826c250bb02399bdb1ff11a55b0",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 5.865,
+          "stdout_sha256": "fe9dca0451129aaabdd76ea13e310b61a52091a146a1f9fe5b72b851eb33547f",
+          "tests": 14,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib; p = pathlib.Path('src/foss_mcp/mcp/tools/get_product_reference.py'); s = p.read_text(encoding='utf-8'); old = 'def reconcile_format_claims'; assert s.count(old) == 1, 'the required function definition was not found as expected - if your real code names this differently, anchor your own mutate on your own real literal instead and note the substitution in your closeout'; new = 'def reconcile_format_claims_renamed_by_negative_control'; s2 = s.replace(old, new, 1); assert s2 != s; p.write_text(s2, encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
-    "accepted_via_prior_receipt": true
+    "patch_sha256": "b8afad8b9d3df4bf428283b453bc3ab4920870e55af79eec3a309ebe207f8ec7",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      2,
+      1
+    ],
+    "tree_changed": [
+      "M src/foss_mcp/mcp/tools/get_product_reference.py",
+      "?? .junit-0.xml",
+      "?? .junit-1.xml"
+    ],
+    "accepted_via_prior_receipt": false
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider; structural gate: {python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider: collected 1 tests, card requires >= 5; {python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider: 1 collection error(s)"
+  "accepted": true,
+  "reason": "all gates passed"
 }

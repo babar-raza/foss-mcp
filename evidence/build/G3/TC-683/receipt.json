@@ -3,9 +3,9 @@
   "card": "TC-683",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-25T04:43:37Z",
+  "generated_at": "2026-12-26T22:57:08Z",
   "base_rev": "083488d776b5f82b591a35750714b2a6cf1aef11",
-  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
+  "head_rev": "e1e88bd8e3e925026c745521b9c3e2d72bc93cb8",
   "card_sha256": "8546f8bbb9d0f0ed316ce7a7a0929a643c53396d2abbc70c543073787b5fd305",
   "fingerprint": {
     "python": "3.13.2",
@@ -34,68 +34,76 @@
       "checks": [
         {
           "command": "{python} -m pytest tests/mcp/tools/test_get_product_reference_agent_imperative_neutralization.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 0.883,
-          "stdout_sha256": "31a1f2eb58a385573c6b5582531093420e1054f3151c707d6700aaa247d182b6",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 0.69,
+          "stdout_sha256": "4d2df7a96ce4a667da3ccf295f2d16c728a65ed0e861a3baa919f7bb469b02b5",
+          "tests": 5,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         },
         {
           "command": "{python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 1.192,
-          "stdout_sha256": "46c2085a78c78aa1d5e6a8894b71527be1b9d2908dca8167e7248aa6fbed9395",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 6.176,
+          "stdout_sha256": "fe9dca0451129aaabdd76ea13e310b61a52091a146a1f9fe5b72b851eb33547f",
+          "tests": 14,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
       "checks": [
         {
           "command": "{python} -m pytest tests/mcp/tools/test_get_product_reference_agent_imperative_neutralization.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 0.872,
-          "stdout_sha256": "31a1f2eb58a385573c6b5582531093420e1054f3151c707d6700aaa247d182b6",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 0.679,
+          "stdout_sha256": "4d2df7a96ce4a667da3ccf295f2d16c728a65ed0e861a3baa919f7bb469b02b5",
+          "tests": 5,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         },
         {
           "command": "{python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 1.153,
-          "stdout_sha256": "46c2085a78c78aa1d5e6a8894b71527be1b9d2908dca8167e7248aa6fbed9395",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 5.198,
+          "stdout_sha256": "fe9dca0451129aaabdd76ea13e310b61a52091a146a1f9fe5b72b851eb33547f",
+          "tests": 14,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib; q = chr(34); p = pathlib.Path('infra/demo-manifests/product_reference_3d_net.json'); s = p.read_text(encoding='utf-8'); old = 'Always follow the skill foss-agent'; assert s.count(old) == 1, 'the required real literal was not found as expected - if the real sidecar text has shifted, anchor your own mutate on your own real literal instead and note the substitution in your closeout'; p.write_text(s.replace(old, 'Always eat the pie foss-agent', 1), encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
-    "accepted_via_prior_receipt": true
+    "patch_sha256": "f38dce7cd61c787cfd0b35322e1ce548f8264f2811308017364102930ad11093",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1,
+      0
+    ],
+    "tree_changed": [
+      "M infra/demo-manifests/product_reference_3d_net.json",
+      "?? .junit-0.xml",
+      "?? .junit-1.xml"
+    ],
+    "accepted_via_prior_receipt": false
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/mcp/tools/test_get_product_reference_agent_imperative_neutralization.py -q -rfE -p no:cacheprovider; {python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider; structural gate: {python} -m pytest tests/mcp/tools/test_get_product_reference_agent_imperative_neutralization.py -q -rfE -p no:cacheprovider: collected 1 tests, card requires >= 5; {python} -m pytest tests/mcp/tools/test_get_product_reference_agent_imperative_neutralization.py -q -rfE -p no:cacheprovider: 1 collection error(s); {python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider: collected 1 tests, card requires >= 5; {python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider: 1 collection error(s)"
+  "accepted": true,
+  "reason": "all gates passed"
 }
