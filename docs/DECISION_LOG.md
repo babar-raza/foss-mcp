@@ -7883,3 +7883,36 @@ TC-387/388/427/471's did) can close cleanly regardless of the gateway's mood, on
 `tests/mcp`/`tests/mcp/tools` may or may not, depending on the gateway's response time at the moment it
 runs - sampling that variance for real, not re-running an unchanged guess, satisfies the
 "two equivalent attempts" rule because each card's own evidence changes with every genuine re-verify.
+
+## 2026-12-26 — results of the 6-card re-verify; OQ-035 opened (a second, unrelated timeout class)
+
+- **TC-380**: fails both clean runs, exit codes `[0, 1]`. Its check sweeps `tests/mcp/tools`,
+  which carries OQ-034's real vector-gateway test. Receipt committed honestly (`5fa76206`).
+- **TC-382**: direct, live evidence of OQ-034's variance - the two clean runs DISAGREED
+  (`[0, 1]` then `[0, 0]`), the same external call failing then passing between two invocations
+  seconds apart. Correctly marked FLAKY, not accepted. Receipt committed (`9cbf0219`).
+- **TC-386**: fails both clean runs, exit codes `[0, 1]`, same `tests/mcp` exposure. Receipt
+  committed (`4c3c9745`).
+- **TC-389**: failed differently - both clean runs hit exit code **124** (a real 1800s
+  subprocess timeout), not the usual exit 1. Did NOT assume this was OQ-034 again (the standing
+  rule against guessing a timeout's cause from a prior pattern): hypothesized first that
+  `VectorFallbackGuard`'s own deadline enforcement might leak a hung background thread
+  (`future.cancel()` on an already-RUNNING `Future` is a no-op in `concurrent.futures`, so a
+  stalled real HTTP call's worker thread would keep running past the 2.0s deadline it reports
+  skipping), then tested that hypothesis directly instead of acting on it: ran the exact same
+  check command standalone with `--durations=0`. It completed cleanly, exit 0, zero failures.
+  The three slowest individual tests were 455.93s, 341.55s and 168.42s
+  (`test_relevance_doc_scope_weights_enabled.py`,
+  `test_relevance_doc_scope_weights_timeout_budget.py`,
+  `test_post_regen_retrieval_ratchets.py` setup) - none of which reference
+  `GPT_OSS_ENDPOINT`/the real gateway at all, which rules out the thread-leak hypothesis
+  directly. This is a **second, separate** timeout-marginality class from OQ-034: the combined
+  check's own total runtime (several genuinely expensive, CPU-bound "full ratchet bundle"
+  relevance tests) is itself comparable to its 1800s budget, so it can tip over under host load
+  with no external dependency involved - conceptually the same category step 3
+  (TC-349/TC-583) already exists for, but a different mechanism, so opened as its own question
+  (**OQ-035**, `ops/open_questions.jsonl`) rather than folded into OQ-034. Re-attempting
+  TC-389's real re-verify now that the diagnostic proves the command can complete well inside
+  budget on this host.
+
+Not yet checked: TC-396, TC-401.
