@@ -3,9 +3,9 @@
   "card": "TC-387",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-24T10:48:33Z",
-  "base_rev": "2067b9ec4f9237159bea224398123cd5a690a763",
-  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
+  "generated_at": "2026-12-26T02:42:29Z",
+  "base_rev": "eaa65f90c6c3986dea3e2aba38dcd2448e812f3f",
+  "head_rev": "28f422a192c054eafd39a9d5a3ef047769145ef0",
   "card_sha256": "3ac75185d4777272defc9cfbe708f5c29ba96c60fc45d3bc9d5cd3306b2b93e5",
   "fingerprint": {
     "python": "3.13.2",
@@ -35,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/mcp/tools/test_product_reference_truthful.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 1.529,
+          "duration_s": 1.034,
           "stdout_sha256": "a4ba55c7ec7daeede2ecfea3dda9a793665ee142066911215af4f033a9e8412a",
           "tests": 28,
           "skipped": 0,
@@ -44,16 +44,16 @@
         },
         {
           "command": "{python} -m pytest tests/mcp/tools/test_product_reference_truthful.py tests/mcp/tools/test_get_product_reference_platforms.py tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_consumer_tools.py tests/infra/test_serve_manifest_sidecar.py -q -rfE",
-          "exit_code": 2,
-          "duration_s": 2.174,
-          "stdout_sha256": "27e7d951c98e2d6621e0247a9ce459d6c88f259d43f56818f75eaf811ecc5f90",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 15.135,
+          "stdout_sha256": "50d311a14aa9997f6554fa75c24d607047174ea3bcea99fe19aa538524a8c7f3",
+          "tests": 159,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
@@ -61,7 +61,7 @@
         {
           "command": "{python} -m pytest tests/mcp/tools/test_product_reference_truthful.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 1.079,
+          "duration_s": 0.958,
           "stdout_sha256": "a4ba55c7ec7daeede2ecfea3dda9a793665ee142066911215af4f033a9e8412a",
           "tests": 28,
           "skipped": 0,
@@ -70,32 +70,40 @@
         },
         {
           "command": "{python} -m pytest tests/mcp/tools/test_product_reference_truthful.py tests/mcp/tools/test_get_product_reference_platforms.py tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_consumer_tools.py tests/infra/test_serve_manifest_sidecar.py -q -rfE",
-          "exit_code": 2,
-          "duration_s": 1.543,
-          "stdout_sha256": "27e7d951c98e2d6621e0247a9ce459d6c88f259d43f56818f75eaf811ecc5f90",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 5.567,
+          "stdout_sha256": "50d311a14aa9997f6554fa75c24d607047174ea3bcea99fe19aa538524a8c7f3",
+          "tests": 159,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib;p=pathlib.Path('src/foss_mcp/mcp/tools/get_product_reference.py');s=p.read_text(encoding='utf-8');old='def _java_license(';assert old in s;p.write_text(s.replace(old,'def _java_licenseX(',1),encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
-    "accepted_via_prior_receipt": true
+    "patch_sha256": "79644207f686a9ac3b9b52b9c83a030b3ac96158d9fd413a61554f0df9028121",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      2,
+      2
+    ],
+    "tree_changed": [
+      "M src/foss_mcp/mcp/tools/get_product_reference.py",
+      "?? .junit-0.xml",
+      "?? .junit-1.xml"
+    ],
+    "accepted_via_prior_receipt": false
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/mcp/tools/test_product_reference_truthful.py tests/mcp/tools/test_get_product_reference_platforms.py tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_consumer_tools.py tests/infra/test_serve_manifest_sidecar.py -q -rfE; structural gate: {python} -m pytest tests/mcp/tools/test_product_reference_truthful.py tests/mcp/tools/test_get_product_reference_platforms.py tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_consumer_tools.py tests/infra/test_serve_manifest_sidecar.py -q -rfE: collected 1 tests, card requires >= 14; {python} -m pytest tests/mcp/tools/test_product_reference_truthful.py tests/mcp/tools/test_get_product_reference_platforms.py tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_consumer_tools.py tests/infra/test_serve_manifest_sidecar.py -q -rfE: 1 collection error(s)"
+  "accepted": true,
+  "reason": "all gates passed"
 }
