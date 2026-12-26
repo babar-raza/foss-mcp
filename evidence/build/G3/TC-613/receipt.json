@@ -3,9 +3,9 @@
   "card": "TC-613",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-25T03:35:31Z",
+  "generated_at": "2026-12-26T20:53:26Z",
   "base_rev": "3ac4ea7475f22c3c707eedbd210df08496808ec8",
-  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
+  "head_rev": "1859877bc37bffde17d763169418cf49f88f8aef",
   "card_sha256": "fa68f543a507ddd0050dd251a3a273ecf2558536a12b8ac13c072cba1c7bf45c",
   "fingerprint": {
     "python": "3.13.2",
@@ -35,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/infra/test_fetch_recent_releases_commit_resolution.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 1.058,
+          "duration_s": 0.949,
           "stdout_sha256": "4d2df7a96ce4a667da3ccf295f2d16c728a65ed0e861a3baa919f7bb469b02b5",
           "tests": 5,
           "skipped": 0,
@@ -44,16 +44,16 @@
         },
         {
           "command": "{python} -m pytest tests/infra/test_fetch_recent_releases_commit_resolution.py tests/infra/test_round3_release_tags.py tests/infra/test_fetch_recent_releases.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 1.172,
-          "stdout_sha256": "fcbd7ab34654e1e8db1eb390ab1169ebea5a91a7729175d9c2547f802c105ef6",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 65.86,
+          "stdout_sha256": "6e88d7552c7d0f69ef9dd94f2f03455134c26c337f91efc46162eecf0ee3a909",
+          "tests": 64,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
@@ -61,7 +61,7 @@
         {
           "command": "{python} -m pytest tests/infra/test_fetch_recent_releases_commit_resolution.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 0.937,
+          "duration_s": 0.869,
           "stdout_sha256": "4d2df7a96ce4a667da3ccf295f2d16c728a65ed0e861a3baa919f7bb469b02b5",
           "tests": 5,
           "skipped": 0,
@@ -70,32 +70,40 @@
         },
         {
           "command": "{python} -m pytest tests/infra/test_fetch_recent_releases_commit_resolution.py tests/infra/test_round3_release_tags.py tests/infra/test_fetch_recent_releases.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 1.345,
-          "stdout_sha256": "fcbd7ab34654e1e8db1eb390ab1169ebea5a91a7729175d9c2547f802c105ef6",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 67.898,
+          "stdout_sha256": "6e88d7552c7d0f69ef9dd94f2f03455134c26c337f91efc46162eecf0ee3a909",
+          "tests": 64,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib; p = pathlib.Path('infra/fetch_recent_releases.py'); s = p.read_text(encoding='utf-8'); old = 'A failed tags read leaves the list as it was.' + chr(34) * 3; assert s.count(old) == 1, 'fix text not found - card and source have diverged'; lines = s.splitlines(); i = next(idx for idx, line in enumerate(lines) if old in line); lines.insert(i + 1, '    resolve_tag_commit = lambda *a, **k: None  # TC-613 negative control: never resolve a release commit'); p.write_text(chr(10).join(lines) + chr(10), encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
-    "accepted_via_prior_receipt": true
+    "patch_sha256": "edfad4666716b525ceeccec6abcccbe6786ff6261afa2af3587d0d5e37ed3c6e",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1,
+      1
+    ],
+    "tree_changed": [
+      "M infra/fetch_recent_releases.py",
+      "?? .junit-0.xml",
+      "?? .junit-1.xml"
+    ],
+    "accepted_via_prior_receipt": false
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/infra/test_fetch_recent_releases_commit_resolution.py tests/infra/test_round3_release_tags.py tests/infra/test_fetch_recent_releases.py -q -rfE -p no:cacheprovider; structural gate: {python} -m pytest tests/infra/test_fetch_recent_releases_commit_resolution.py tests/infra/test_round3_release_tags.py tests/infra/test_fetch_recent_releases.py -q -rfE -p no:cacheprovider: collected 1 tests, card requires >= 4; {python} -m pytest tests/infra/test_fetch_recent_releases_commit_resolution.py tests/infra/test_round3_release_tags.py tests/infra/test_fetch_recent_releases.py -q -rfE -p no:cacheprovider: 1 collection error(s)"
+  "accepted": true,
+  "reason": "all gates passed"
 }

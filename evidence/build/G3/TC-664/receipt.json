@@ -3,9 +3,9 @@
   "card": "TC-664",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-25T04:31:29Z",
+  "generated_at": "2026-12-26T20:53:59Z",
   "base_rev": "93b179585f3438255ce7d7eb08fe5139ec691c49",
-  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
+  "head_rev": "1859877bc37bffde17d763169418cf49f88f8aef",
   "card_sha256": "e3df08de1ff7dda508d61be5f3592edd38a33cc7fffc915e0b32bb70d51643c7",
   "fingerprint": {
     "python": "3.13.2",
@@ -34,48 +34,54 @@
       "checks": [
         {
           "command": "{python} -m pytest tests/infra/test_round3_release_tags.py tests/infra/test_serve_manifest_sidecar.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 0.926,
-          "stdout_sha256": "ce86304e89256978931321927830fca52eb13e7fdf6f34091ab2cf22c89546dc",
-          "tests": 2,
+          "exit_code": 0,
+          "duration_s": 8.887,
+          "stdout_sha256": "a5bad37fc2190bed21c8f7befa636dc4fbe8b2f6206048cff2d3378a016c4864",
+          "tests": 56,
           "skipped": 0,
-          "errors": 2,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
       "checks": [
         {
           "command": "{python} -m pytest tests/infra/test_round3_release_tags.py tests/infra/test_serve_manifest_sidecar.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 1.0,
-          "stdout_sha256": "ce86304e89256978931321927830fca52eb13e7fdf6f34091ab2cf22c89546dc",
-          "tests": 2,
+          "exit_code": 0,
+          "duration_s": 7.915,
+          "stdout_sha256": "a5bad37fc2190bed21c8f7befa636dc4fbe8b2f6206048cff2d3378a016c4864",
+          "tests": 56,
           "skipped": 0,
-          "errors": 2,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib; q = chr(34); p = pathlib.Path('tests/infra/test_round3_release_tags.py'); s = p.read_text(encoding='utf-8'); old = 'assert calls[' + q + 'tags' + q + '] == 1 and http.urls == []'; n = s.count(old); assert n == 1, 'expected exactly one occurrence of the failed-reference-marker tags==1 assertion, found ' + str(n) + ' - the real fix may have reshaped this assertion differently; if so anchor your own mutate on the real literal instead and note the substitution in your closeout'; new = 'assert calls[' + q + 'tags' + q + '] == 999 and http.urls == []'; p.write_text(s.replace(old, new), encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
-    "accepted_via_prior_receipt": true
+    "patch_sha256": "de7de8aad4afa9487c525167f2acc96322dc98923a8aa38c9864b095735dbec9",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M tests/infra/test_round3_release_tags.py",
+      "?? .junit-0.xml"
+    ],
+    "accepted_via_prior_receipt": false
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/infra/test_round3_release_tags.py tests/infra/test_serve_manifest_sidecar.py -q -rfE -p no:cacheprovider; structural gate: {python} -m pytest tests/infra/test_round3_release_tags.py tests/infra/test_serve_manifest_sidecar.py -q -rfE -p no:cacheprovider: collected 2 tests, card requires >= 20; {python} -m pytest tests/infra/test_round3_release_tags.py tests/infra/test_serve_manifest_sidecar.py -q -rfE -p no:cacheprovider: 2 collection error(s)"
+  "accepted": true,
+  "reason": "all gates passed"
 }

@@ -3,9 +3,9 @@
   "card": "TC-505",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-24T13:26:23Z",
+  "generated_at": "2026-12-26T21:43:50Z",
   "base_rev": "3b6500fd3abb7a8a73ddbc9089dd6eba3a42a31d",
-  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
+  "head_rev": "1859877bc37bffde17d763169418cf49f88f8aef",
   "card_sha256": "c291571db9218ab8c78b6cbf5c6daa985fe985a7cce12f590cdc5b3e412b034e",
   "fingerprint": {
     "python": "3.13.2",
@@ -35,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/mcp/tools/test_relevance_query_terms.py tests/mcp/tools/test_relevance_floor.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 5.649,
+          "duration_s": 9.059,
           "stdout_sha256": "e8ca89320215100aa98af0253237bf6f46c62048fbacd0ca2bf547d0f2ee2c58",
           "tests": 67,
           "skipped": 0,
@@ -44,16 +44,16 @@
         },
         {
           "command": "{python} -m pytest tests/mcp/tools tests/mcp/test_server_wiring.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 14.728,
-          "stdout_sha256": "88c5ab1d00d18d33ee43599d5cc7618dde98b9a8c907f0af4e1123f4f36b1f91",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 1290.125,
+          "stdout_sha256": "0c20ca9eb1411f731516def002e51d39aff60305ffbc638912842bbcbe9a7405",
+          "tests": 4465,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
@@ -61,7 +61,7 @@
         {
           "command": "{python} -m pytest tests/mcp/tools/test_relevance_query_terms.py tests/mcp/tools/test_relevance_floor.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 4.564,
+          "duration_s": 6.346,
           "stdout_sha256": "e8ca89320215100aa98af0253237bf6f46c62048fbacd0ca2bf547d0f2ee2c58",
           "tests": 67,
           "skipped": 0,
@@ -70,32 +70,40 @@
         },
         {
           "command": "{python} -m pytest tests/mcp/tools tests/mcp/test_server_wiring.py -q -rfE -p no:cacheprovider",
-          "exit_code": 2,
-          "duration_s": 12.794,
-          "stdout_sha256": "88c5ab1d00d18d33ee43599d5cc7618dde98b9a8c907f0af4e1123f4f36b1f91",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 1079.09,
+          "stdout_sha256": "0c20ca9eb1411f731516def002e51d39aff60305ffbc638912842bbcbe9a7405",
+          "tests": 4465,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib;p=pathlib.Path('src/foss_mcp/mcp/tools/relevance.py');s=p.read_text(encoding='utf-8');old='return remaining if remaining else stemmed';assert old in s;p.write_text(s.replace(old,'return stemmed',1),encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
-    "accepted_via_prior_receipt": true
+    "patch_sha256": "33fdab7bfaaf3892b59dac19459fcff166451d6e670c847f6b888c86655c138b",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1,
+      1
+    ],
+    "tree_changed": [
+      "M src/foss_mcp/mcp/tools/relevance.py",
+      "?? .junit-0.xml",
+      "?? .junit-1.xml"
+    ],
+    "accepted_via_prior_receipt": false
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/mcp/tools tests/mcp/test_server_wiring.py -q -rfE -p no:cacheprovider; structural gate: {python} -m pytest tests/mcp/tools tests/mcp/test_server_wiring.py -q -rfE -p no:cacheprovider: collected 1 tests, card requires >= 8; {python} -m pytest tests/mcp/tools tests/mcp/test_server_wiring.py -q -rfE -p no:cacheprovider: 1 collection error(s)"
+  "accepted": true,
+  "reason": "all gates passed"
 }
