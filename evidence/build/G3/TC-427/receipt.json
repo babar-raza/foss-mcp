@@ -3,9 +3,9 @@
   "card": "TC-427",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-24T12:03:21Z",
-  "base_rev": "4aab420306fe8f84d7bd67c97e324dc6e925fee3",
-  "head_rev": "4bb7157c412054b9670f0d94333d46e4f9b07f4c",
+  "generated_at": "2026-12-26T02:46:44Z",
+  "base_rev": "28f422a192c054eafd39a9d5a3ef047769145ef0",
+  "head_rev": "8f002d9518b3aacbba6844957c4fb616bd0e1ae3",
   "card_sha256": "2ffeb307af27631e6e633f26cde18de16a5b8a58d5516101a2b90f370e8f3939",
   "fingerprint": {
     "python": "3.13.2",
@@ -34,68 +34,76 @@
       "checks": [
         {
           "command": "{python} -m pytest tests/mcp/tools/test_product_reference_license_support.py -q -rfE",
-          "exit_code": 2,
-          "duration_s": 1.865,
-          "stdout_sha256": "859ebfec376a918ba6dbe2981d8a8b812722c1c9a867a1d5b6b56ed2a34ddcdc",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 1.227,
+          "stdout_sha256": "302c481d0476715670506a6664542c2cdca3bcb6f6be63ec67b5ba0dde493cf4",
+          "tests": 71,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         },
         {
           "command": "{python} -m pytest tests/mcp/tools/test_product_reference_license_support.py tests/infra/test_fetch_product_reference.py tests/mcp/tools/test_product_reference_truthful.py tests/mcp/tools/test_get_product_reference_platforms.py tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_consumer_tools.py tests/infra/test_serve_manifest_sidecar.py -q -rfE",
-          "exit_code": 2,
-          "duration_s": 3.331,
-          "stdout_sha256": "1b6c75924bab499090b5ef066f3b6ab513208a5865adf06bae8057d96b3a221a",
-          "tests": 3,
+          "exit_code": 0,
+          "duration_s": 16.858,
+          "stdout_sha256": "61800049e3767cbfe10d57054fbcec188ea2b89ea87dbb0c3cd033e6af66efb2",
+          "tests": 254,
           "skipped": 0,
-          "errors": 3,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
       "checks": [
         {
           "command": "{python} -m pytest tests/mcp/tools/test_product_reference_license_support.py -q -rfE",
-          "exit_code": 2,
-          "duration_s": 1.738,
-          "stdout_sha256": "859ebfec376a918ba6dbe2981d8a8b812722c1c9a867a1d5b6b56ed2a34ddcdc",
-          "tests": 1,
+          "exit_code": 0,
+          "duration_s": 1.156,
+          "stdout_sha256": "302c481d0476715670506a6664542c2cdca3bcb6f6be63ec67b5ba0dde493cf4",
+          "tests": 71,
           "skipped": 0,
-          "errors": 1,
+          "errors": 0,
           "failures": 0
         },
         {
           "command": "{python} -m pytest tests/mcp/tools/test_product_reference_license_support.py tests/infra/test_fetch_product_reference.py tests/mcp/tools/test_product_reference_truthful.py tests/mcp/tools/test_get_product_reference_platforms.py tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_consumer_tools.py tests/infra/test_serve_manifest_sidecar.py -q -rfE",
-          "exit_code": 2,
-          "duration_s": 3.007,
-          "stdout_sha256": "1b6c75924bab499090b5ef066f3b6ab513208a5865adf06bae8057d96b3a221a",
-          "tests": 3,
+          "exit_code": 0,
+          "duration_s": 10.476,
+          "stdout_sha256": "61800049e3767cbfe10d57054fbcec188ea2b89ea87dbb0c3cd033e6af66efb2",
+          "tests": 254,
           "skipped": 0,
-          "errors": 3,
+          "errors": 0,
           "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib;p=pathlib.Path('src/foss_mcp/mcp/tools/get_product_reference.py');s=p.read_text(encoding='utf-8');old='def _spdx_from_license_text(';assert old in s;p.write_text(s.replace(old,'def _spdx_from_license_textX(',1),encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
-    "accepted_via_prior_receipt": true
+    "patch_sha256": "304e8c6854619b5b765168695f8177f15e4a18216802482f2e27f712b429b7e7",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      2,
+      2
+    ],
+    "tree_changed": [
+      "M src/foss_mcp/mcp/tools/get_product_reference.py",
+      "?? .junit-0.xml",
+      "?? .junit-1.xml"
+    ],
+    "accepted_via_prior_receipt": false
   },
   "holdout": {
     "ran": false,
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/mcp/tools/test_product_reference_license_support.py -q -rfE; {python} -m pytest tests/mcp/tools/test_product_reference_license_support.py tests/infra/test_fetch_product_reference.py tests/mcp/tools/test_product_reference_truthful.py tests/mcp/tools/test_get_product_reference_platforms.py tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_consumer_tools.py tests/infra/test_serve_manifest_sidecar.py -q -rfE; structural gate: {python} -m pytest tests/mcp/tools/test_product_reference_license_support.py -q -rfE: collected 1 tests, card requires >= 20; {python} -m pytest tests/mcp/tools/test_product_reference_license_support.py -q -rfE: 1 collection error(s); {python} -m pytest tests/mcp/tools/test_product_reference_license_support.py tests/infra/test_fetch_product_reference.py tests/mcp/tools/test_product_reference_truthful.py tests/mcp/tools/test_get_product_reference_platforms.py tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_consumer_tools.py tests/infra/test_serve_manifest_sidecar.py -q -rfE: collected 3 tests, card requires >= 20; {python} -m pytest tests/mcp/tools/test_product_reference_license_support.py tests/infra/test_fetch_product_reference.py tests/mcp/tools/test_product_reference_truthful.py tests/mcp/tools/test_get_product_reference_platforms.py tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_consumer_tools.py tests/infra/test_serve_manifest_sidecar.py -q -rfE: 3 collection error(s)"
+  "accepted": true,
+  "reason": "all gates passed"
 }
