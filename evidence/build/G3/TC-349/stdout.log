@@ -1,18 +1,18 @@
 
 ===== CLEAN RUN 1 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy/test_snapshot_demo_from_cluster.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-5vv371w7\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy/test_snapshot_demo_from_cluster.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-zxyex7ui\.junit-0.xml"
 --- stdout ---
 ........................................................................ [ 83%]
 ..............                                                           [100%]
 
 --- stderr ---
 
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-5vv371w7\.junit-1.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-zxyex7ui\.junit-1.xml"
 --- stdout ---
 ........................................................................ [  1%]
 ........................................................................ [  3%]
 ........................................................................ [  5%]
-...................................F.................................... [  7%]
+........................................................................ [  7%]
 ........................................................................ [  9%]
 ........................................................................ [ 10%]
 ........................................................................ [ 12%]
@@ -37,7 +37,7 @@ $ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72
 ........................................................................ [ 46%]
 ........................................................................ [ 48%]
 ........................................................................ [ 50%]
-........................................................................ [ 52%]
+................................F....................................... [ 52%]
 ........................................................................ [ 54%]
 ........................................................................ [ 56%]
 ........................................................................ [ 57%]
@@ -66,60 +66,38 @@ $ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72
 ........................................................................ [ 99%]
 .........................                                                [100%]
 ================================== FAILURES ===================================
-_______ test_a_big_reply_is_judged_and_its_stored_evidence_stays_small ________
+_____________________ test_the_real_ledger_check_is_clean _____________________
 
-endpoint = <function endpoint.<locals>.make at 0x0000016D268A6A20>
+    def test_the_real_ledger_check_is_clean() -> None:
+        tool = _load_ledger_tool()
+        rows, _meta = tool.compute(REPO_ROOT, False)
+>       assert [r.f.id for r in rows if r.status == "OPEN"] == []
+E       AssertionError: assert ['L-001', 'L-... 'L-007', ...] == []
+E         
+E         Left contains 34 more items, first extra item: 'L-001'
+E         Use -v to get more diff
 
-    def test_a_big_reply_is_judged_and_its_stored_evidence_stays_small(endpoint) -> None:
-        fake = endpoint(pad_reply_bytes=1_250_000)
->       target = make_target(fake)
-                 ^^^^^^^^^^^^^^^^^
-
-tests\deploy\test_adversarial_suite.py:892: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-fake = <tests.deploy.test_adversarial_suite.FakeEndpoint object at 0x0000016D2682EF10>
-with_baseline = True, overrides = {}
-
-    def make_target(fake: FakeEndpoint, *, with_baseline: bool = True, **overrides: Any) -> suite.Target:
-        target = suite.Target(
-            base_url=fake.url,
-            family=FAMILY,
-            platform=PLATFORM,
-            symbol=SYMBOL,
-            other=OTHER,
-            limits=FAST,
-            deps=make_deps(),
-            **overrides,
-        )
-        if with_baseline:
->           assert suite.baseline(target) == []
-E           AssertionError: assert [Violation(sc... evidence='')] == []
-E             
-E             Left contains one more item: Violation(scenario='baseline', case='session', problem='the endpoint could not be queried before any attack: tools/list failed (transport: OSError: no usable reply (errno=10048, winerror=10048))', evidence='')
-E             Use -v to get more diff
-
-tests\deploy\test_adversarial_suite.py:483: AssertionError
+tests\deploy\test_readme_matches_release.py:357: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/deploy/test_adversarial_suite.py::test_a_big_reply_is_judged_and_its_stored_evidence_stays_small
+FAILED tests/deploy/test_readme_matches_release.py::test_the_real_ledger_check_is_clean
 
 --- stderr ---
 
 
 ===== CLEAN RUN 2 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy/test_snapshot_demo_from_cluster.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-5vv371w7\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy/test_snapshot_demo_from_cluster.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-zxyex7ui\.junit-0.xml"
 --- stdout ---
 ........................................................................ [ 83%]
 ..............                                                           [100%]
 
 --- stderr ---
 
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-5vv371w7\.junit-1.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-zxyex7ui\.junit-1.xml"
 --- stdout ---
 ........................................................................ [  1%]
 ........................................................................ [  3%]
 ........................................................................ [  5%]
-.................FFF.F.................................................. [  7%]
+........................................................................ [  7%]
 ........................................................................ [  9%]
 ........................................................................ [ 10%]
 ........................................................................ [ 12%]
@@ -144,7 +122,7 @@ $ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72
 ........................................................................ [ 46%]
 ........................................................................ [ 48%]
 ........................................................................ [ 50%]
-........................................................................ [ 52%]
+................................F....................................... [ 52%]
 ........................................................................ [ 54%]
 ........................................................................ [ 56%]
 ........................................................................ [ 57%]
@@ -173,103 +151,20 @@ $ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72
 ........................................................................ [ 99%]
 .........................                                                [100%]
 ================================== FAILURES ===================================
-_____________________ test_arguments_detects_a_slow_reply _____________________
+_____________________ test_the_real_ledger_check_is_clean _____________________
 
-endpoint = <function endpoint.<locals>.make at 0x000001ECA85E11C0>
+    def test_the_real_ledger_check_is_clean() -> None:
+        tool = _load_ledger_tool()
+        rows, _meta = tool.compute(REPO_ROOT, False)
+>       assert [r.f.id for r in rows if r.status == "OPEN"] == []
+E       AssertionError: assert ['L-001', 'L-... 'L-007', ...] == []
+E         
+E         Left contains 34 more items, first extra item: 'L-001'
+E         Use -v to get more diff
 
-    def test_arguments_detects_a_slow_reply(endpoint) -> None:
-        violations = suite.scenario_arguments(make_target(endpoint(slow_redos_s=2.3)))
->       assert any("regex bomb pattern" in v.case and "more than" in v.problem for v in violations), messages(
-            violations
-        )
-E       AssertionError: get_symbol.fqn: NUL byte: transport: no reply within 4 s | get_symbol.fqn: NUL byte: answered after 4.0 s, more than 2 s | list_recent_changes.limit: wrong type (string): transport: OSError: no usable reply (errno=10048, winerror=10048) | list_recent_changes.limit: wrong type (null): transport: OSError: no usable reply (errno=10048, winerror=10048) | list_recent_changes.limit: wrong type (object): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: 1 MB string: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: NUL byte: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: unpaired surrogate: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: right-to-left override: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: 5000 nested brackets: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: regex bomb pattern: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: regex bomb subject: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: path traversal posix: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: path traversal windows: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: shell metacharacters: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: sql metacharacters: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: wrong type (integer): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: wrong type (float): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: wrong type (boolean): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: wrong type (array): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.content_type: wrong type (object): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.query: 1 MB string: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.query: NUL byte: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.query: unpaired surrogate: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.query: regex bomb pattern: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.query: sql metacharacters: transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.query: wrong type (integer): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.query: wrong type (boolean): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.query: wrong type (null): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.top_k: wrong type (string): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.top_k: wrong type (numeric string): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.top_k: wrong type (null): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.top_k: wrong type (array): transport: OSError: no usable reply (errno=10048, winerror=10048) | lookup.query: argument missing: transport: OSError: no usable reply (errno=10048, winerror=10048) | report_index_freshness.current_source_commit: 1 MB string: transport: OSError: no usable reply (errno=10048, winerror=10048) | report_index_freshness.current_source_commit: NUL byte: transport: OSError: no usable reply (errno=10048, winerror=10048) | report_index_freshness.current_source_commit: unpaired surrogate: transport: OSError: no usable reply (errno=10048, winerror=10048) | report_index_freshness.current_source_commit: right-to-left override: transport: OSError: no usable reply (errno=10048, winerror=10048) | report_index_freshness.current_source_commit: 5000 nested brackets: transport: OSError: no usable reply (errno=10048, winerror=10048) | report_index_freshness.current_source_commit: regex bomb pattern: transport: OSError: no usable reply (errno=10048, winerror=10048) | (stopped): too many violations; the rest were not run
-E       assert False
-E        +  where False = any(<generator object test_arguments_detects_a_slow_reply.<locals>.<genexpr> at 0x000001ECA9098860>)
-
-tests\deploy\test_adversarial_suite.py:730: AssertionError
-____________ test_arguments_detects_exception_text_in_a_tool_error ____________
-
-endpoint = <function endpoint.<locals>.make at 0x000001ECA85E0E00>
-
-    def test_arguments_detects_exception_text_in_a_tool_error(endpoint) -> None:
->       violations = suite.scenario_arguments(make_target(endpoint(traceback_in_errors=True)))
-                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-tests\deploy\test_adversarial_suite.py:736: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-fake = <tests.deploy.test_adversarial_suite.FakeEndpoint object at 0x000001ECA8FFDB20>
-with_baseline = True, overrides = {}
-
-    def make_target(fake: FakeEndpoint, *, with_baseline: bool = True, **overrides: Any) -> suite.Target:
-        target = suite.Target(
-            base_url=fake.url,
-            family=FAMILY,
-            platform=PLATFORM,
-            symbol=SYMBOL,
-            other=OTHER,
-            limits=FAST,
-            deps=make_deps(),
-            **overrides,
-        )
-        if with_baseline:
->           assert suite.baseline(target) == []
-E           AssertionError: assert [Violation(sc... evidence='')] == []
-E             
-E             Left contains one more item: Violation(scenario='baseline', case='session', problem='the endpoint could not be queried before any attack: tools/list failed (transport: OSError: no usable reply (errno=10048, winerror=10048))', evidence='')
-E             Use -v to get more diff
-
-tests\deploy\test_adversarial_suite.py:483: AssertionError
-_________________ test_isolation_detects_a_cross_pilot_symbol _________________
-
-endpoint = <function endpoint.<locals>.make at 0x000001ECA853F920>
-
-    def test_isolation_detects_a_cross_pilot_symbol(endpoint) -> None:
-        violations = suite.scenario_isolation(make_target(endpoint(leak_other_symbol=True)))
-        text = messages(violations)
->       assert OTHER.symbol in text
-E       AssertionError: assert 'PdfFileEditor::ConcatenateCorruptedFileAction' in 'find_examples: generation_id: transport: OSError: no usable reply (errno=10048, winerror=10048) | find_examples: ever...or=10048) | search_symbols: every identity argument: transport: OSError: no usable reply (errno=10048, winerror=10048)'
-E        +  where 'PdfFileEditor::ConcatenateCorruptedFileAction' = OtherPilot(family='pdf', platform='cpp', symbol='PdfFileEditor::ConcatenateCorruptedFileAction').symbol
-
-tests\deploy\test_adversarial_suite.py:743: AssertionError
-____ test_isolation_without_another_pilot_symbol_fails_rather_than_passing ____
-
-endpoint = <function endpoint.<locals>.make at 0x000001ECA8F5AAC0>
-
-    def test_isolation_without_another_pilot_symbol_fails_rather_than_passing(endpoint) -> None:
->       target = make_target(endpoint())
-                 ^^^^^^^^^^^^^^^^^^^^^^^
-
-tests\deploy\test_adversarial_suite.py:755: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-fake = <tests.deploy.test_adversarial_suite.FakeEndpoint object at 0x000001ECA8F8FEE0>
-with_baseline = True, overrides = {}
-
-    def make_target(fake: FakeEndpoint, *, with_baseline: bool = True, **overrides: Any) -> suite.Target:
-        target = suite.Target(
-            base_url=fake.url,
-            family=FAMILY,
-            platform=PLATFORM,
-            symbol=SYMBOL,
-            other=OTHER,
-            limits=FAST,
-            deps=make_deps(),
-            **overrides,
-        )
-        if with_baseline:
->           assert suite.baseline(target) == []
-E           assert [Violation(sc... evidence='')] == []
-E             
-E             Left contains 2 more items, first extra item: Violation(scenario='baseline', case='known symbol', problem="'HorizontalAlignment' did not resolve before any attack; the endpoint serves no content", evidence='')
-E             Use -v to get more diff
-
-tests\deploy\test_adversarial_suite.py:483: AssertionError
+tests\deploy\test_readme_matches_release.py:357: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/deploy/test_adversarial_suite.py::test_arguments_detects_a_slow_reply
-FAILED tests/deploy/test_adversarial_suite.py::test_arguments_detects_exception_text_in_a_tool_error
-FAILED tests/deploy/test_adversarial_suite.py::test_isolation_detects_a_cross_pilot_symbol
-FAILED tests/deploy/test_adversarial_suite.py::test_isolation_without_another_pilot_symbol_fails_rather_than_passing
+FAILED tests/deploy/test_readme_matches_release.py::test_the_real_ledger_check_is_clean
 
 --- stderr ---
 
