@@ -87,12 +87,14 @@ requires:
 network: true
 negative_control:
   mutate: |
-    python -X utf8 -c "import subprocess; paths = ['src/foss_mcp/mcp/tools/get_product_reference.py', 'src/foss_mcp/mcp/server.py']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)"
+    python -X utf8 -c "import pathlib; p = pathlib.Path('src/foss_mcp/mcp/tools/get_product_reference.py'); s = p.read_text(encoding='utf-8'); old = 'if not known_symbols:' + chr(10) + '        return None'; assert s.count(old) == 1, 'anchor not found or not unique - if _stale_negative_claims_note has moved or been rewritten, anchor on your own real post-fix guard line instead, in the same literal style, and note the substitution in your closeout'; new = 'if True:  # TC-812 negative control: disable the correction note' + chr(10) + '        return None'; p.write_text(s.replace(old, new, 1), encoding='utf-8')"
   rationale: >-
-    Reverse-applies the worker's own commit restricted to this card's production (non-test) paths,
-    i.e. removes the fix itself while keeping the card's new tests; the suite must then fail.
-    Anchored on the real committed diff, so it cannot be vacuous or literal-fragile. The worker must
-    therefore commit exactly ONE commit for this card.
+    Forces _stale_negative_claims_note to always return None, disabling the correction-note feature
+    entirely while leaving every other production line (and all tests) untouched; the suite must
+    then fail. Anchored on a literal, durable source line rather than a reverse-applied git diff, so
+    it keeps working once HEAD moves past this card's own commit (2026-12-27: the prior git-show-HEAD
+    style went permanently inert the moment HEAD advanced - see OQ-037). Dry-run confirmed this
+    mutation fails 5 of this card's real tests (test_agent_guidance_stale_negative_claims.py).
 evidence:
   - evidence/build/G3/TC-812/receipt.json
 closeout:
