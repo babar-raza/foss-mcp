@@ -8180,3 +8180,31 @@ must be integrated before then") is satisfied as of this check, well ahead of th
 numbered taskcard in `plans/`; its PYTHONPATH/network-opt-in fix to `gateverify.py` already landed
 directly on `main` via supervisor commits `cfa26f6d`/`32b4a92a`, so there is no outstanding
 image-input change pending integration. The freeze holds.
+
+## 2026-12-27: TC-353/TC-380/TC-389 converge - the real cause was a shared, busy machine
+
+While waiting on TC-389's re-verify, a `Get-CimInstance Win32_Process` sweep found this PC running
+substantial unrelated heavy work at the same time: a long-lived `pytest` process unconnected to
+this repo (`tests/runner`, `tests/referee` - not a path that exists in `foss-mcp`) with 1495s of
+accumulated CPU already by the time it was noticed, several `python -m http.server` instances
+serving unrelated scratch sites, and - starting around 12:15-12:38 the same day - another session's
+`tools/plan-checks/run_required_checks.py --pre-push-stdin`, `tests/skills/...` and
+`check_record_origins.py` runs, clearly a different project's own pre-push hook firing in real
+time. None of this PC's "quiet host" retries this session were actually on an idle machine.
+
+That is a better-supported explanation than either prior hypothesis (the generation_manifest
+file-race theory from the earlier entry above, or plain OQ-034/035 CPU-cost marginality): real,
+measured contention from completely unrelated work on a shared machine, at the exact times these
+three cards were being retried.
+
+Re-verified TC-353, TC-380 and TC-389 through `gatectl`'s own controlled `do_verify` flow
+(`persist="always"`, the same mechanism used for every other card this session) at the current
+`main` HEAD (`9576170b`). All three converged cleanly: two clean runs (`[0,0]`/`[0,0]` each) and a
+passing negative control. TC-389's run took roughly 45 minutes with no subprocess visible for long
+stretches - slow, not hung, consistent with heavy contention rather than a hang. Committed as
+`ad5d87b6`; `project/state.yaml` rebuilt and `gatectl validate` confirmed clean.
+
+The review ledger (`docs/REVIEW_LEDGER.md`) now reads **0 OPEN of 133** - the entire backlog this
+session worked through (41 OPEN rows at the start) is closed. Proceeding to retry the real
+`git push origin main` through the full pre-push hook now that the one check blocking it has a
+real chance of passing.
