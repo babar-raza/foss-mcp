@@ -3,9 +3,9 @@
   "card": "TC-396",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-26T15:22:29Z",
-  "base_rev": "c8b62ad71242c49f56026bf13fe9a5d98822a39e",
-  "head_rev": "6cedd186a603e41d980e7b2953adfabfe4d9030f",
+  "generated_at": "2026-12-27T03:11:57Z",
+  "base_rev": "f3594e43efd80ffc683e8f84e849b0b7d4bd3c30",
+  "head_rev": "be30f1d454231f75fa1056144fda071ae2021b95",
   "card_sha256": "62315c4352107570d5aa4ce9e7873cb0c26781647702375c6a9022ff8f9205c2",
   "fingerprint": {
     "python": "3.13.2",
@@ -35,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/extraction/tree_sitter_engine/test_api_surface_csharp_signatures.py tests/indexing/test_chunk_builder_modifiers.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 32.328,
+          "duration_s": 6.554,
           "stdout_sha256": "55c823246eb78aa7433a1726dc60eafc4b2d57bcf5526ee5a7307de2bfb3651b",
           "tests": 65,
           "skipped": 0,
@@ -44,12 +44,16 @@
         },
         {
           "command": "{python} -m pytest tests/extraction/tree_sitter_engine tests/indexing/test_chunk_builder.py tests/indexing/test_chunk_builder_honesty.py tests/indexing/test_chunk_builder_modifiers.py tests/mcp -q -rfE -k \"not live\"",
-          "exit_code": 124,
-          "duration_s": 1802.132,
-          "stdout_sha256": "4b577eca1c23ded455316b652ca9fcef96799f162310cfe74406664d13174b01"
+          "exit_code": 0,
+          "duration_s": 1571.327,
+          "stdout_sha256": "0d80dafc835792504e61dbd9c85ede9041325460bb6e371d0f15bd6f086f20cd",
+          "tests": 5694,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
@@ -57,7 +61,7 @@
         {
           "command": "{python} -m pytest tests/extraction/tree_sitter_engine/test_api_surface_csharp_signatures.py tests/indexing/test_chunk_builder_modifiers.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 4.553,
+          "duration_s": 15.34,
           "stdout_sha256": "55c823246eb78aa7433a1726dc60eafc4b2d57bcf5526ee5a7307de2bfb3651b",
           "tests": 65,
           "skipped": 0,
@@ -66,21 +70,33 @@
         },
         {
           "command": "{python} -m pytest tests/extraction/tree_sitter_engine tests/indexing/test_chunk_builder.py tests/indexing/test_chunk_builder_honesty.py tests/indexing/test_chunk_builder_modifiers.py tests/mcp -q -rfE -k \"not live\"",
-          "exit_code": 124,
-          "duration_s": 1801.782,
-          "stdout_sha256": "4b577eca1c23ded455316b652ca9fcef96799f162310cfe74406664d13174b01"
+          "exit_code": 0,
+          "duration_s": 1702.494,
+          "stdout_sha256": "0d80dafc835792504e61dbd9c85ede9041325460bb6e371d0f15bd6f086f20cd",
+          "tests": 5694,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib;p=pathlib.Path('src/foss_mcp/extraction/tree_sitter_engine/api_surface.py');s=p.read_text(encoding='utf-8');old='def _csharp_modifiers(';assert old in s;p.write_text(s.replace(old,'def _csharp_modifiersX(',1),encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
+    "patch_sha256": "44d5ade15be0e68a3c106eb821b98cdd4f472e44880a9486fe55594d9d06380b",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1,
+      1
+    ],
+    "tree_changed": [
+      "M src/foss_mcp/extraction/tree_sitter_engine/api_surface.py",
+      "?? .junit-0.xml",
+      "?? .junit-1.xml"
+    ],
     "accepted_via_prior_receipt": false
   },
   "holdout": {
@@ -88,6 +104,6 @@
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/extraction/tree_sitter_engine tests/indexing/test_chunk_builder.py tests/indexing/test_chunk_builder_honesty.py tests/indexing/test_chunk_builder_modifiers.py tests/mcp -q -rfE -k \"not live\"; negative-control patch did not apply"
+  "accepted": true,
+  "reason": "all gates passed"
 }

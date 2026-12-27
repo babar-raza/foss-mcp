@@ -1,6 +1,6 @@
 
 ===== CLEAN RUN 1 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_get_product_reference_platforms.py tests/infra/test_fetch_product_reference.py tests/infra/test_serve_http.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-x_fdvqaf\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_get_product_reference_platforms.py tests/infra/test_fetch_product_reference.py tests/infra/test_serve_http.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-gvd9h28p\.junit-0.xml"
 --- stdout ---
 ........................................................................ [ 46%]
 ........................................................................ [ 92%]
@@ -14,7 +14,7 @@ $ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72
 
 --- stderr ---
 
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/mcp tests/infra/test_verify_product_reference_install.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-x_fdvqaf\.junit-1.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/mcp tests/infra/test_verify_product_reference_install.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-gvd9h28p\.junit-1.xml"
 --- stdout ---
 ........................................................................ [  1%]
 ........................................................................ [  2%]
@@ -72,7 +72,7 @@ $ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72
 ........................................................................ [ 76%]
 ........................................................................ [ 78%]
 ........................................................................ [ 79%]
-........................................................................ [ 81%]
+...................................................F.................... [ 81%]
 ........................................................................ [ 82%]
 ........................................................................ [ 83%]
 ........................................................................ [ 85%]
@@ -80,7 +80,7 @@ $ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72
 ........................................................................ [ 88%]
 ........................................................................ [ 89%]
 ........................................................................ [ 91%]
-...................................................................F.... [ 92%]
+........................................................................ [ 92%]
 ........................................................................ [ 93%]
 ........................................................................ [ 95%]
 ........................................................................ [ 96%]
@@ -88,59 +88,42 @@ $ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72
 ........................................................................ [ 99%]
 .......................                                                  [100%]
 ================================== FAILURES ===================================
-_ test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway _
+_ test_the_full_ratchet_bundle_passes_completely_through_the_real_wired_search_docs_and_lookup _
 
-tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12210/test_a_real_longq_001_style_qu0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000243AF60B230>
+    def test_the_full_ratchet_bundle_passes_completely_through_the_real_wired_search_docs_and_lookup() -> None:
+        """A LIVE re-run (not a restatement) of the exact bundle named in this card's own second check
+        command, against the real, current, committed source tree where ``search_docs._rule_for`` and
+        ``lookup._limitation_docs`` are both genuinely wired to ``doc_scope_term_weights``. Must exit 0
+        with zero failures and zero errors - the end-state confirmation of the isolated, by-call-site
+        measurements this worker performed by hand before committing (see module docstring)."""
+        # TC-671: 1200s (20 min) replaces the prior 300s budget, which was too tight on this host -
+        # the supervisor measured 464s for a subset and 736s for the full bundle, both passing cleanly.
+        result = _run_pytest(list(RATCHET_BUNDLE), timeout=1200)
+>       assert result.returncode == 0, (
+            f"the ratchet bundle regressed with doc-scope weights wired into search_docs/lookup "
+            f"(exit {result.returncode}):\n{result.stdout[-4000:]}\n{result.stderr[-2000:]}"
+        )
+E       AssertionError: the ratchet bundle regressed with doc-scope weights wired into search_docs/lookup (exit 3221225477):
+E         .................
+E         Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_callers.py", line 121 in _multicall
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_manager.py", line 120 in _hookexec
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_hooks.py", line 512 in __call__
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\main.py", line 384 in _main
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\main.py", line 330 in wrap_session
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\main.py", line 377 in pytest_cmdline_main
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_callers.py", line 121 in _multicall
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_manager.py", line 120 in _hookexec
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_hooks.py", line 512 in __call__
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\config\__init__.py", line 229 in _main
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\config\__init__.py", line 253 in _console_main
+E           File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pytest\__main__.py", line 9 in <module>
+E           File "<frozen runpy>", line 88 in _run_code
+E           File "<frozen runpy>", line 198 in _run_module_as_main
+E         
+E       assert 3221225477 == 0
+E        +  where 3221225477 = CompletedProcess(args=['E:\\Users\\prora\\OneDrive\\Documents\\GitHub\\foss-mcp\\.gatectl-worktrees\\venv-5c72e798a73c...n <module>\n  File "<frozen runpy>", line 88 in _run_code\n  File "<frozen runpy>", line 198 in _run_module_as_main\n').returncode
 
-    @pytest.mark.skipif(
-        not _REAL_CREDS_PRESENT,
-        reason="GPT_OSS_ENDPOINT/GPT_OSS_API_KEY not set in this environment - real-gateway proof skipped",
-    )
-    def test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway(
-        tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """The literal LONGQ-001 query against a generation built from pdf/net's REAL, committed doc
-        chunks (``infra/demo-manifests``), with a REAL ``vector_index_docs`` payload built via
-        ``publish_generation`` and the REAL ``GatewayEmbeddingProvider`` (TC-632's own test pattern) - not
-        a hand-picked fake vector. This worker's own fresh measurement (closeout report) found this exact
-        query's own real "Installation, Dependencies, and Quick Start" chunk scores 0.7075 and a
-        topically-adjacent chunk scores 0.7125 - both comfortably above ``DOC_VECTOR_SIMILARITY_THRESHOLD``
-        (0.55), so this must return a real, non-``MATCH_EXACT`` vector match.
-        """
-        monkeypatch.setenv(_ENDPOINT_ENV, os.environ[_GPT_OSS_ENDPOINT])
-        monkeypatch.setenv(_API_KEY_ENV, os.environ[_GPT_OSS_API_KEY])
-    
-        corpus_root = tmp_path / "corpus"
-        corpus = load_demo_manifests_corpus(corpus_root)
-        pilot = corpus.pilots[LONGQ_001_PILOT]
-        real_doc_chunks = pilot.doc_chunks()
-        assert real_doc_chunks, "the real pdf/net pilot must carry at least one real documentation chunk"
-    
-        chunks = [_doc_chunk(f"real-doc-{i}", document["text"]) for i, document in enumerate(real_doc_chunks)]
-    
-        store = GenerationManifestStore(tmp_path / "manifests")
-        generation_id = _publish_docs(store, PDF_NET_SCOPE, chunks, RealGatewayEmbeddingProvider())
-    
-        manifest = store.read_generation(scope_key(PDF_NET_SCOPE, SOURCE_KIND), generation_id)
-        lexical_payload = manifest.payload["lexical_index"]
-        documents = lexical_payload["documents"]
-        rule = _rule_for(LONGQ_001_QUERY, PDF_NET_SCOPE.family, lexical_payload, platform=PDF_NET_SCOPE.platform)
-        assert rule is not None
-        assert len(rule.terms) >= PARTIAL_LONG_QUERY_MIN_TERMS, sorted(rule.terms)
-        # Confirms, directly, that this is a genuine lexical miss on BOTH tiers before the real vector
-        # stage is ever asked to do anything - never merely assumed.
-        assert _relevant_coverage(documents, documents.keys(), rule) == {}
-        assert _partial_coverage(documents, documents.keys(), rule) == {}
-    
-        result = search_docs(store, PDF_NET_SCOPE, LONGQ_001_QUERY)
-    
->       assert isinstance(result, list) and result, f"expected a real vector match, got {result!r}"
-E       AssertionError: expected a real vector match, got Miss(scope=Scope(family='pdf', platform='net', source_kind='self_extracted'), query='how do I install and reference the Aspose.PDF FOSS library in my .NET project so I can start converting files', content_type='all', reason="no documents match 'how do I install and reference the Aspose.PDF FOSS library in my .NET project so I can start converting files'", other_content_types=(), hint=None, content_type_counts={'getting_started': 1, 'developer_guide': 23, 'troubleshooting': 1, 'faq': 0})
-E       assert (False)
-E        +  where False = isinstance(Miss(scope=Scope(family='pdf', platform='net', source_kind='self_extracted'), query='how do I install and reference th...types=(), hint=None, content_type_counts={'getting_started': 1, 'developer_guide': 23, 'troubleshooting': 1, 'faq': 0}), list)
-
-tests\mcp\tools\test_search_docs_vector_fallback.py:501: AssertionError
+tests\mcp\tools\test_relevance_doc_scope_weights_enabled.py:129: AssertionError
 ============================== warnings summary ===============================
 ..\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53
   E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
@@ -148,13 +131,13 @@ tests\mcp\tools\test_search_docs_vector_fallback.py:501: AssertionError
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 =========================== short test summary info ===========================
-FAILED tests/mcp/tools/test_search_docs_vector_fallback.py::test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway
+FAILED tests/mcp/tools/test_relevance_doc_scope_weights_enabled.py::test_the_full_ratchet_bundle_passes_completely_through_the_real_wired_search_docs_and_lookup
 
 --- stderr ---
 
 
 ===== CLEAN RUN 2 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_get_product_reference_platforms.py tests/infra/test_fetch_product_reference.py tests/infra/test_serve_http.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-x_fdvqaf\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_get_product_reference_platforms.py tests/infra/test_fetch_product_reference.py tests/infra/test_serve_http.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-gvd9h28p\.junit-0.xml"
 --- stdout ---
 ........................................................................ [ 46%]
 ........................................................................ [ 92%]
@@ -168,7 +151,7 @@ $ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72
 
 --- stderr ---
 
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/mcp tests/infra/test_verify_product_reference_install.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-x_fdvqaf\.junit-1.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/mcp tests/infra/test_verify_product_reference_install.py -q -rfE "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-gvd9h28p\.junit-1.xml"
 --- stdout ---
 ........................................................................ [  1%]
 ........................................................................ [  2%]
@@ -211,100 +194,63 @@ $ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72
 ........................................................................ [ 55%]
 ........................................................................ [ 56%]
 ........................................................................ [ 58%]
-........................................................................ [ 59%]
-........................................................................ [ 61%]
-........................................................................ [ 62%]
-........................................................................ [ 63%]
-........................................................................ [ 65%]
-........................................................................ [ 66%]
-........................................................................ [ 68%]
-........................................................................ [ 69%]
-........................................................................ [ 71%]
-........................................................................ [ 72%]
-........................................................................ [ 73%]
-........................................................................ [ 75%]
-........................................................................ [ 76%]
-........................................................................ [ 78%]
-........................................................................ [ 79%]
-........................................................................ [ 81%]
-........................................................................ [ 82%]
-........................................................................ [ 83%]
-........................................................................ [ 85%]
-........................................................................ [ 86%]
-........................................................................ [ 88%]
-........................................................................ [ 89%]
-........................................................................ [ 91%]
-...................................................................F.... [ 92%]
-........................................................................ [ 93%]
-........................................................................ [ 95%]
-........................................................................ [ 96%]
-........................................................................ [ 98%]
-........................................................................ [ 99%]
-.......................                                                  [100%]
-================================== FAILURES ===================================
-_ test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway _
-
-tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-12228/test_a_real_longq_001_style_qu0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002CF5B9B72A0>
-
-    @pytest.mark.skipif(
-        not _REAL_CREDS_PRESENT,
-        reason="GPT_OSS_ENDPOINT/GPT_OSS_API_KEY not set in this environment - real-gateway proof skipped",
-    )
-    def test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway(
-        tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """The literal LONGQ-001 query against a generation built from pdf/net's REAL, committed doc
-        chunks (``infra/demo-manifests``), with a REAL ``vector_index_docs`` payload built via
-        ``publish_generation`` and the REAL ``GatewayEmbeddingProvider`` (TC-632's own test pattern) - not
-        a hand-picked fake vector. This worker's own fresh measurement (closeout report) found this exact
-        query's own real "Installation, Dependencies, and Quick Start" chunk scores 0.7075 and a
-        topically-adjacent chunk scores 0.7125 - both comfortably above ``DOC_VECTOR_SIMILARITY_THRESHOLD``
-        (0.55), so this must return a real, non-``MATCH_EXACT`` vector match.
-        """
-        monkeypatch.setenv(_ENDPOINT_ENV, os.environ[_GPT_OSS_ENDPOINT])
-        monkeypatch.setenv(_API_KEY_ENV, os.environ[_GPT_OSS_API_KEY])
-    
-        corpus_root = tmp_path / "corpus"
-        corpus = load_demo_manifests_corpus(corpus_root)
-        pilot = corpus.pilots[LONGQ_001_PILOT]
-        real_doc_chunks = pilot.doc_chunks()
-        assert real_doc_chunks, "the real pdf/net pilot must carry at least one real documentation chunk"
-    
-        chunks = [_doc_chunk(f"real-doc-{i}", document["text"]) for i, document in enumerate(real_doc_chunks)]
-    
-        store = GenerationManifestStore(tmp_path / "manifests")
-        generation_id = _publish_docs(store, PDF_NET_SCOPE, chunks, RealGatewayEmbeddingProvider())
-    
-        manifest = store.read_generation(scope_key(PDF_NET_SCOPE, SOURCE_KIND), generation_id)
-        lexical_payload = manifest.payload["lexical_index"]
-        documents = lexical_payload["documents"]
-        rule = _rule_for(LONGQ_001_QUERY, PDF_NET_SCOPE.family, lexical_payload, platform=PDF_NET_SCOPE.platform)
-        assert rule is not None
-        assert len(rule.terms) >= PARTIAL_LONG_QUERY_MIN_TERMS, sorted(rule.terms)
-        # Confirms, directly, that this is a genuine lexical miss on BOTH tiers before the real vector
-        # stage is ever asked to do anything - never merely assumed.
-        assert _relevant_coverage(documents, documents.keys(), rule) == {}
-        assert _partial_coverage(documents, documents.keys(), rule) == {}
-    
-        result = search_docs(store, PDF_NET_SCOPE, LONGQ_001_QUERY)
-    
->       assert isinstance(result, list) and result, f"expected a real vector match, got {result!r}"
-E       AssertionError: expected a real vector match, got Miss(scope=Scope(family='pdf', platform='net', source_kind='self_extracted'), query='how do I install and reference the Aspose.PDF FOSS library in my .NET project so I can start converting files', content_type='all', reason="no documents match 'how do I install and reference the Aspose.PDF FOSS library in my .NET project so I can start converting files'", other_content_types=(), hint=None, content_type_counts={'getting_started': 1, 'developer_guide': 23, 'troubleshooting': 1, 'faq': 0})
-E       assert (False)
-E        +  where False = isinstance(Miss(scope=Scope(family='pdf', platform='net', source_kind='self_extracted'), query='how do I install and reference th...types=(), hint=None, content_type_counts={'getting_started': 1, 'developer_guide': 23, 'troubleshooting': 1, 'faq': 0}), list)
-
-tests\mcp\tools\test_search_docs_vector_fallback.py:501: AssertionError
-============================== warnings summary ===============================
-..\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53
-  E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
-    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
-
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-=========================== short test summary info ===========================
-FAILED tests/mcp/tools/test_search_docs_vector_fallback.py::test_a_real_longq_001_style_query_gets_a_real_vector_match_against_the_real_gateway
-
+........................................................
 --- stderr ---
+Windows fatal exception: access violation
+
+Thread 0x0000f47c (most recent call first):
+  File "C:\dev-tools\foss-mcp\python313\Lib\concurrent\futures\thread.py", line 90 in _worker
+  File "C:\dev-tools\foss-mcp\python313\Lib\threading.py", line 992 in run
+  File "C:\dev-tools\foss-mcp\python313\Lib\threading.py", line 1041 in _bootstrap_inner
+  File "C:\dev-tools\foss-mcp\python313\Lib\threading.py", line 1012 in _bootstrap
+
+Current thread 0x000126d4 (most recent call first):
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-gvd9h28p\src\foss_mcp\indexing\lexical_index_writer.py", line 207 in tokenize
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-gvd9h28p\src\foss_mcp\mcp\tools\lookup.py", line 535 in _limitation_coverage
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-gvd9h28p\src\foss_mcp\mcp\tools\lookup.py", line 637 in _limitation_docs
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-gvd9h28p\src\foss_mcp\mcp\tools\lookup.py", line 784 in _compose_from_docs
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-gvd9h28p\src\foss_mcp\mcp\tools\lookup.py", line 844 in lookup
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-gvd9h28p\tests\mcp\tools\test_round3_retrieval_corpus.py", line 287 in run_case
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-gvd9h28p\tests\mcp\tools\test_round3_retrieval_corpus.py", line 372 in run_corpus
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-gvd9h28p\tests\mcp\tools\test_post_regen_retrieval_ratchets.py", line 323 in cases
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\fixtures.py", line 1005 in call_fixture_func
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\fixtures.py", line 1328 in pytest_fixture_setup
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_callers.py", line 121 in _multicall
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_manager.py", line 120 in _hookexec
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_hooks.py", line 512 in __call__
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\fixtures.py", line 1232 in execute
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\fixtures.py", line 726 in _get_active_fixturedef
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\fixtures.py", line 630 in getfixturevalue
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\fixtures.py", line 806 in _fillfixtures
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\python.py", line 1710 in setup
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\runner.py", line 536 in setup
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\runner.py", line 170 in pytest_runtest_setup
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_callers.py", line 121 in _multicall
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_manager.py", line 120 in _hookexec
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_hooks.py", line 512 in __call__
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\runner.py", line 250 in <lambda>
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\runner.py", line 361 in from_call
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\runner.py", line 249 in call_and_report
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\runner.py", line 132 in runtestprotocol
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\runner.py", line 118 in pytest_runtest_protocol
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_callers.py", line 121 in _multicall
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_manager.py", line 120 in _hookexec
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_hooks.py", line 512 in __call__
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\main.py", line 408 in pytest_runtestloop
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_callers.py", line 121 in _multicall
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_manager.py", line 120 in _hookexec
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_hooks.py", line 512 in __call__
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\main.py", line 384 in _main
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\main.py", line 330 in wrap_session
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\main.py", line 377 in pytest_cmdline_main
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_callers.py", line 121 in _multicall
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_manager.py", line 120 in _hookexec
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pluggy\_hooks.py", line 512 in __call__
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\config\__init__.py", line 229 in _main
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\_pytest\config\__init__.py", line 253 in _console_main
+  File "E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Lib\site-packages\pytest\__main__.py", line 9 in <module>
+  File "<frozen runpy>", line 88 in _run_code
+  File "<frozen runpy>", line 198 in _run_module_as_main
 
 
 !! clean runs failed; falsifier skipped (it would prove nothing)
