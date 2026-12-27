@@ -3,10 +3,10 @@
   "card": "TC-867",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-26T22:50:31Z",
-  "base_rev": "12e098620fb073dc949e2a8eab370b1e89a54497",
-  "head_rev": "e1e88bd8e3e925026c745521b9c3e2d72bc93cb8",
-  "card_sha256": "64c9ea50e95f7234b980bd9825fe8fb5f5acde3c63879bb93b445cf39ed273e8",
+  "generated_at": "2026-12-27T19:51:37Z",
+  "base_rev": "133e00fd1c5462670811cf335826f03040e7cdf9",
+  "head_rev": "688b661c613a13bcd466b2b31841208beba03094",
+  "card_sha256": "76ea2d05d90ad74bec726bf6dde58cba32ca2d002cf233d607ec2f542df3f6d1",
   "fingerprint": {
     "python": "3.13.2",
     "platform": "Windows-11-10.0.26300-SP0",
@@ -35,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/indexing/test_dotnet_native_assets.py tests/indexing/test_dotnet_verifier_assembly.py tests/indexing/test_dotnet_doc_generation_off.py tests/indexing/test_published_program_is_verified_program.py tests/indexing/test_round3_example_runtime_truth.py tests/indexing/test_example_verifier.py tests/indexing/test_example_verifier_classification.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 313.34,
+          "duration_s": 506.404,
           "stdout_sha256": "ad30a00f8e10de426029e7b777444922aa8c00dfb89d922021fd074dadde5396",
           "tests": 185,
           "skipped": 0,
@@ -51,7 +51,7 @@
         {
           "command": "{python} -m pytest tests/indexing/test_dotnet_native_assets.py tests/indexing/test_dotnet_verifier_assembly.py tests/indexing/test_dotnet_doc_generation_off.py tests/indexing/test_published_program_is_verified_program.py tests/indexing/test_round3_example_runtime_truth.py tests/indexing/test_example_verifier.py tests/indexing/test_example_verifier_classification.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 209.348,
+          "duration_s": 404.959,
           "stdout_sha256": "ad30a00f8e10de426029e7b777444922aa8c00dfb89d922021fd074dadde5396",
           "tests": 185,
           "skipped": 0,
@@ -64,11 +64,17 @@
   ],
   "negative_control": {
     "kind": "mutate",
-    "patch": "python -X utf8 -c \"import subprocess; paths = ['src/foss_mcp/indexing/example_verifier.py']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
-    "patch_sha256": "42a75c1f920bfbee06e8a89aa0cc1d3dfc522dcbc0cca7d8e21015069faef2f9",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
+    "patch": "python -X utf8 -c \"import pathlib; p = pathlib.Path('src/foss_mcp/indexing/example_verifier.py'); s = p.read_text(encoding='utf-8'); old = 'skiasharp_version = _library_skiasharp_version(library_csproj)'; assert s.count(old) == 1, 'anchor not found or not unique - if this assignment has moved or been rewritten, anchor on your own real post-fix detection line instead, in the same literal style, and note the substitution in your closeout'; new = old + chr(10) + '    skiasharp_version = None  # TC-867 negative control: disable native-asset detection'; p.write_text(s.replace(old, new, 1), encoding='utf-8')\"\n",
+    "patch_sha256": "b2ab8539c24e3e324f23b6a8660df8992da8a15a9f9c0760eda6f25554c6e3c7",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M src/foss_mcp/indexing/example_verifier.py",
+      "?? .junit-0.xml"
+    ],
     "accepted_via_prior_receipt": false
   },
   "holdout": {
@@ -76,6 +82,6 @@
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "negative-control patch did not apply"
+  "accepted": true,
+  "reason": "all gates passed"
 }
