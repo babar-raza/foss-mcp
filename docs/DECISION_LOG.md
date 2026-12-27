@@ -8089,3 +8089,43 @@ ACCEPTED (TC-349's and TC-583's own underlying work also confirmed sound, via di
 above), 1 FLAKY (TC-626), 3 ledger-gated pending the OQ-033 backlog (TC-349, TC-877, TC-878), 1
 stale ratchet pending OQ-036 (TC-583), 7 pending OQ-037 (TC-798/805/809/812/833/867/895), 1
 deliberately untouched (TC-909).
+
+## 2026-12-27: TC-353/TC-380 crashes look like a shared-file race, not plain timeout cost
+
+The 2026-12-27 fully-serial, quiet-host retry of the last 6 OQ-033 cards converged 3 of 6
+(TC-382/386/396, see `4aa767c0`). TC-353 and TC-380 both failed again, but not with the plain
+assertion/timeout signatures seen on earlier attempts: both runs crashed the test process outright
+with Windows `STATUS_ACCESS_VIOLATION` (`exit 3221225477` / `0xC0000005`) - the same signature
+already seen once before on TC-626 (now recorded FLAKY, `e1e88bd8`). TC-380 crashed on *both*
+clean runs this time, which is itself new: its earlier failure (recorded under the OQ-033 backlog)
+was a plain `[0,1]`-type assertion mismatch, not a crash.
+
+TC-380's stdout.log was read in full. The crash traceback shows the fault inside CPython's own C
+JSON decoder (`json/decoder.py: raw_decode`), reached via
+`generation_manifest.py: _read_json -> _cached_read_json -> _cached_generation_document ->
+read_generation`, called transitively from `search_docs.py:849 -> lookup.py:756/844`, during the
+`corpus_flips` fixture in `test_exact_label_synonym_only.py`. That is: the crash happens while
+reading a *cached* generation-manifest file from disk, not while doing CPU-bound work. A live
+process check at crash time (`Get-Process` filtered for the project venv / toolchain pytest/python
+processes) found nothing still running - so there is no currently-alive orphan holding the file
+open, though that does not rule out a transient read/write race that started and ended inside the
+crash itself.
+
+This is a more specific hypothesis than, and may supersede or sit alongside, the existing
+OQ-034 (external vector-gateway latency) and OQ-035 (CPU-bound test cost) theories, which both
+assume ordinary marginal slowness rather than a native-level crash. A JSON-decoder access
+violation while reading a shared cache file is consistent with one process truncating/rewriting
+`generation_manifest`'s cache while another reads it - a file-level race, not a timing margin.
+
+Per the "two equivalent attempts" rule, TC-353/TC-380/TC-389 have each now had two genuinely
+different real attempts (concurrent-batch, then fully-serial-quiet-host) without converging; a
+third blind retry is not warranted without new code-level evidence. This finding is recorded here
+so the next investigation starts from the shared-cache-race hypothesis instead of re-trying the
+same conditions a third time. Not yet opened as its own formal open question - TC-353/380/389
+remain tracked under the existing OQ-033/034/035 entries in `ops/open_questions.jsonl` pending a
+real code-level look at `generation_manifest.py`'s cache read/write locking (or absence of it).
+
+Given this, and with the review ledger down from 41 to 12 OPEN rows (all 12 gated exclusively on
+these same 3 cards), proceeding to the user's step 2: attempt the real `git push origin main`
+through the full pre-push hook now, rather than continue retrying these 3 cards without new
+evidence.
