@@ -123,13 +123,13 @@ actions:
 checks:
   - command: '{python} -m pytest tests/mcp/tools/test_relevance_doc_scope_weights_enabled.py tests/mcp/tools/test_relevance_doc_scope_weights.py tests/test_unwired_modules.py -q -rfE -p no:cacheprovider'
     expect: 'exit 0'
-    timeout_seconds: 360
+    timeout_seconds: 650
     junitxml: true
     proves:
       - REQ-G3-011
   - command: '{python} -m pytest tests/mcp/tools/test_relevance_doc_scope_weights_enabled.py tests/mcp/tools/test_relevance_doc_scope_weights.py tests/test_unwired_modules.py tests/mcp/tools/test_round3_retrieval_corpus.py tests/mcp/tools/test_forgiveness_acceptance.py tests/mcp/tools/test_nonsense_queries_miss.py tests/mcp/tools/test_find_examples_title_anchor.py tests/mcp/tools/test_relevance_idf_synonyms.py tests/mcp/tools/test_lookup_forgiveness.py tests/mcp/tools/test_lookup_miss_reason.py tests/conformance/test_sentence_wrapped_retrieval.py -q -rfE -p no:cacheprovider'
     expect: 'exit 0'
-    timeout_seconds: 420
+    timeout_seconds: 840
     junitxml: true
     proves:
       - REQ-G3-011
@@ -166,6 +166,16 @@ closeout:
     genuinely takes ~194s on its own, spawning a separate pytest subprocess that re-runs this
     card's own check-2 bundle internally - slow, redundant with check 2, but a real, valid
     additional confirmation, not a defect; no code/test change needed for this round.)
+    (Attempt 5, 2026-12-27, supervisor-only: both checks were timing out again (exit 124) under
+    do_verify's own clean runs. Re-measured fresh via `-v --durations=0` with no kill: check 1's
+    full run is now 456.56s real (the nested-subprocess test alone grew 194s -> 443.99s as check
+    2's own bundle it re-runs has grown to 386 collected items); check 2's full run is 631.88s
+    real. All 19 and all 386 tests genuinely pass - this is suite growth outrunning a static
+    timeout, not a code or test defect, and not contention (measured under a moderately busy but
+    not overloaded machine, ~23 python.exe processes). Raised timeout_seconds 360 -> 650 (check 1)
+    and 420 -> 840 (check 2), each with headroom over the measured real time; no assertion in
+    either check changed. If this recurs, the nested-subprocess redundancy noted in Attempt 4 is
+    the next thing to remove, not the timeout to raise again.)
 recovery: >-
   If your OWN fresh measurement of the full ratchet bundle finds a regression the supervisor's
   pre-measurement did not catch (in search_docs or lookup specifically, not find_examples, which is
