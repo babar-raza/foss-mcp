@@ -95,12 +95,16 @@ requires:
 network: true
 negative_control:
   mutate: |
-    python -X utf8 -c "import subprocess; paths = ['src/foss_mcp/indexing/example_runtime.py', 'src/foss_mcp/indexing/example_verifier.py', 'infra/build_chunks.py']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)"
+    python -X utf8 -c "import pathlib; p = pathlib.Path('src/foss_mcp/indexing/example_verifier.py'); s = p.read_text(encoding='utf-8'); old = 'RUNNABLE_PLATFORMS = frozenset({' + chr(34) + 'java' + chr(34) + ', ' + chr(34) + 'dotnet' + chr(34) + ', ' + chr(34) + 'go' + chr(34) + ', ' + chr(34) + 'rust' + chr(34) + ', ' + chr(34) + 'typescript' + chr(34) + '})'; assert s.count(old) == 1, 'anchor not found or not unique - if RUNNABLE_PLATFORMS has moved or been rewritten, anchor on your own real post-fix line instead, in the same literal style, and note the substitution in your closeout'; new = 'RUNNABLE_PLATFORMS = frozenset({' + chr(34) + 'java' + chr(34) + ', ' + chr(34) + 'dotnet' + chr(34) + ', ' + chr(34) + 'rust' + chr(34) + ', ' + chr(34) + 'typescript' + chr(34) + '})'; p.write_text(s.replace(old, new, 1), encoding='utf-8')"
   rationale: >-
-    Reverse-applies the worker's own commit restricted to this card's production (non-test) paths,
-    i.e. removes the fix itself while keeping the card's new tests; the suite must then fail.
-    Anchored on the real committed diff, so it cannot be vacuous or literal-fragile. The worker must
-    therefore commit exactly ONE commit for this card.
+    Drops 'go' from RUNNABLE_PLATFORMS, a literal, single-entry edit to the real committed source
+    rather than a reverse-applied git diff, so the run step this card adds is never reached for Go
+    again. Durable once HEAD moves past this card's own commit, unlike the prior git-show-HEAD style
+    (2026-12-27: that style went permanently inert - see OQ-037). Dry-run confirmed against the real
+    source: this mutation fails exactly
+    test_the_real_go_verifier_is_registered_as_runnable_in_the_production_entrypoint and
+    test_every_other_platform_stays_unrun in tests/indexing/test_example_run_step_go.py, and
+    reverts cleanly.
 evidence:
   - evidence/build/G3/TC-805/receipt.json
 closeout:
