@@ -3,9 +3,9 @@
   "card": "TC-349",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-26T20:01:58Z",
-  "base_rev": "ed20e4b3ffc31f2f2db2e242cb9acc1831f410ac",
-  "head_rev": "fefefdb44fb370180acbfac74a25eec61e082939",
+  "generated_at": "2026-12-27T16:20:46Z",
+  "base_rev": "48f30f13c41d7c8087110cfd3d21fed5429c6986",
+  "head_rev": "a8d08d9d3eeaac0174a40edcc835dc912e514827",
   "card_sha256": "ed1c9065ac7554a8298a8a30e84e9f00bd94a2c2d7d14fcfca6196ac7740f74d",
   "fingerprint": {
     "python": "3.13.2",
@@ -35,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/deploy/test_snapshot_demo_from_cluster.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 8.354,
+          "duration_s": 31.391,
           "stdout_sha256": "b7dee23c5b0bdea31c1d8ae048f013874efa279f477dccaba3f25c872d457efb",
           "tests": 86,
           "skipped": 0,
@@ -44,16 +44,16 @@
         },
         {
           "command": "{python} -m pytest tests/deploy -q -rfE",
-          "exit_code": 1,
-          "duration_s": 436.727,
-          "stdout_sha256": "07f78566fe81ae526af7d63df10fb15986deb8f4c2664b61c5bd82aa36604bbd",
+          "exit_code": 0,
+          "duration_s": 671.474,
+          "stdout_sha256": "02b5869feaeac57b2066df3b52376a6a207ec87893f115d2a10eb5c6f93e4a53",
           "tests": 3985,
           "skipped": 0,
           "errors": 0,
-          "failures": 1
+          "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
@@ -61,7 +61,7 @@
         {
           "command": "{python} -m pytest tests/deploy/test_snapshot_demo_from_cluster.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 11.402,
+          "duration_s": 21.025,
           "stdout_sha256": "b7dee23c5b0bdea31c1d8ae048f013874efa279f477dccaba3f25c872d457efb",
           "tests": 86,
           "skipped": 0,
@@ -70,25 +70,33 @@
         },
         {
           "command": "{python} -m pytest tests/deploy -q -rfE",
-          "exit_code": 1,
-          "duration_s": 446.671,
-          "stdout_sha256": "07f78566fe81ae526af7d63df10fb15986deb8f4c2664b61c5bd82aa36604bbd",
+          "exit_code": 0,
+          "duration_s": 818.216,
+          "stdout_sha256": "02b5869feaeac57b2066df3b52376a6a207ec87893f115d2a10eb5c6f93e4a53",
           "tests": 3985,
           "skipped": 0,
           "errors": 0,
-          "failures": 1
+          "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib;p=pathlib.Path('scripts/release/snapshot_demo_from_cluster.py');s=p.read_text(encoding='utf-8');old='documents';assert old in s;i=s.rindex(old);p.write_text(s[:i]+'documentsX'+s[i+len(old):],encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
+    "patch_sha256": "cbe8fe0e4e89d6373e9ab3294383e92c3ff1dce2b2ed4884e64f1455e402d12f",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1,
+      1
+    ],
+    "tree_changed": [
+      "M scripts/release/snapshot_demo_from_cluster.py",
+      "?? .junit-0.xml",
+      "?? .junit-1.xml"
+    ],
     "accepted_via_prior_receipt": false
   },
   "holdout": {
@@ -96,6 +104,6 @@
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/deploy -q -rfE; negative-control patch did not apply"
+  "accepted": true,
+  "reason": "all gates passed"
 }
