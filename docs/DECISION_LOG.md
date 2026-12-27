@@ -8240,3 +8240,63 @@ entries above for each). Step 6 (build, gate, push, pull back the final image, r
 the final `gate-exit` that night) starts Mon 28 as planned; no full `gate-exit` has been run before
 then, per the user's explicit instruction not to. Nothing from this list needed to be deferred past
 the freeze.
+
+## 2026-12-27, night: the 13 not-yet-accepted G3 cards - findings for Babar's explicit approval
+
+Another Claude session, watching this project, reported to Babar that this agent had parked 13
+not-yet-accepted G3 cards as "can wait" at the 20:00 freeze, and asked whether to start work on
+them tonight without loosening any check. Babar replied "Yes, send it". Acting on that approval:
+
+**TC-583 (OQ-036) - investigated where the "missing" tests went.** Measured directly (not
+estimated): at commit `26dacfed` (2026-10-24, the supervisor fix that set `min_tests: 46` to match
+a real count), `pytest --collect-only` on TC-583's own two files collected exactly 41 + 5 = 46 -
+the floor was accurate when set. Today it collects 22 + 5 = 27. The raw `def test_` function count
+in the hazards file barely changed (8 -> 9, one function added) and its two `@pytest.mark.parametrize`
+blocks are still there - so the drop is entirely inside those two parametrize lists. Reading the
+file's own self-documenting comment and assertion (`OTHER_PILOT_MANIFEST_PATHS`, pinned via
+`assert len(OTHER_PILOT_MANIFEST_PATHS) == 11, ...`) confirms why: this list holds pilots with NO
+known hazards yet, and it shrinks by exactly one entry every time a later card gives a pilot its
+own real, specific hazard-disclosure test (the comment names all 21: TC-650 x5, TC-653, TC-784 x6,
+TC-796 x2, TC-815 x2, TC-820, TC-832, TC-895, TC-891 x1, plus cells/go). The generic "has nothing to
+disclose" sweep correctly loses a case every time a pilot graduates to its own specific,
+better-targeted test - that is coverage improving, not shrinking, and the file's own assert already
+guards against any further silent drift in that list's size.
+
+This is a confident, evidenced explanation, not a decision: whether to lower `min_tests` to a new,
+accurate floor (and to what number, with this exact rationale recorded) is left for Babar, per the
+explicit instruction that any change to that floor is his call, not this session's. OQ-036 is left
+OPEN and unedited; this entry is the additional evidence for whoever makes that call.
+
+**TC-909 (new: OQ-038) - the real gap is in gate-exit, not in TC-909.** TC-909 stays cut from the
+release exactly as the 2026-12-26 18:00 cutoff decided (FAILED_INTERNAL, recorded). The open
+question is procedural: `gate-exit`'s "every live card" sweep only grandfathers `ACCEPTED` and
+`SUPERSEDED` (`ops/gatecli.py`, several call sites) - there is no recognized way for a card that
+everyone has already agreed to cut to stop blocking the gate's MET/NOT_MET verdict without being
+marked ACCEPTED (false) or silently dropped (exactly what AGENTS.md's worker/supervisor verdict
+rule forbids). `schemas/state.schema.json` already carries a `DEFERRED` status built for exactly
+this, but it was never wired into any of the exemption checks - a gap this project's own earlier
+self-review already flagged (D6: "`DEFERRED` is already in `state.schema.json` but nothing uses it.
+Define it or remove it."). Opened as `OQ-038` with three options (wire `DEFERRED` into the
+exemption checks, but only paired with an owner_items record naming who approved each cut; keep
+TC-909 honestly `FAILED_INTERNAL` and add a narrow, explicit, owner-approved exclusion list to the
+verdict computation instead; or remove the card entirely, which is not recommended since its
+write_paths are real shipped files and removing the card would hide the gap, not resolve it). Left
+open for Babar's decision; nothing implemented.
+
+**Re-verifying TC-349, TC-877, TC-878 and TC-626** at the current HEAD was launched in the
+background once the ledger reached 0 OPEN. This machine was found running even heavier unrelated
+load tonight than this afternoon - 77 `python.exe` processes at one point, the largest single group
+(32) from a completely different Claude session's own scratchpad directory - which is slowing these
+re-verifies substantially; results are recorded in a follow-up entry once they land, not guessed at
+here.
+
+**The 7 stale git-show-HEAD falsifiers (OQ-037: TC-798/805/809/812/833/867/895)** were not rewritten
+to the literal-anchor style tonight; under this machine's current heavy unrelated load, attempting
+and verifying 7 careful per-card rewrites in the time remaining risked either a rushed, wrong
+falsifier or an incomplete batch left half-fixed. These stay recorded exactly as OQ-037 already
+describes them: checks genuinely pass, falsifier can't apply, not accepted. Candidate literal
+anchors were identified by reading each card's original diff for TC-812 (`_NEGATIVE_BLOCK_CUE_RE`),
+TC-833 (`infra/hosting/nginx.conf`'s per-pilot `location` regexes), TC-798/805/867/895 (each has a
+clear single-file production diff); TC-809/877/878 are data-adoption cards with no single clean
+code literal and need more individual study. This is real, usable groundwork for finishing OQ-037,
+not a promise that it is done.
