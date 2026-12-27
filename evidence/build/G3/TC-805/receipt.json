@@ -3,10 +3,10 @@
   "card": "TC-805",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-26T22:57:33Z",
-  "base_rev": "788d3289a8d15f85aaacdc96faee86ea12345855",
-  "head_rev": "e1e88bd8e3e925026c745521b9c3e2d72bc93cb8",
-  "card_sha256": "9ac53955175909067c73af9a5006ea6959ab484cb4845b54e9d6701c4a8bddac",
+  "generated_at": "2026-12-27T19:17:31Z",
+  "base_rev": "4b22e7713a2ca967b87de84b8910f082500e15a4",
+  "head_rev": "1542bc5f736797ec59a0bb6c43b04c2247ea5199",
+  "card_sha256": "3f6075841216a3d268ae57cdae2de583358e8eb2338f00887965421553188bfd",
   "fingerprint": {
     "python": "3.13.2",
     "platform": "Windows-11-10.0.26300-SP0",
@@ -35,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/indexing/test_example_run_step_go.py tests/indexing/test_go_verifier_assembly.py tests/indexing/test_go_verifier_major_version.py tests/indexing/test_go_vet_verdict.py tests/indexing/test_example_verifier.py tests/indexing/test_example_verifier_classification.py tests/infra/test_build_chunks_platforms.py tests/infra/test_build_chunks_candidate_chains.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 211.695,
+          "duration_s": 513.693,
           "stdout_sha256": "f9d496c26bac98c384d561c0ed5a26951c5825fcea9dcd4340f7a3fbad6ea900",
           "tests": 154,
           "skipped": 0,
@@ -51,7 +51,7 @@
         {
           "command": "{python} -m pytest tests/indexing/test_example_run_step_go.py tests/indexing/test_go_verifier_assembly.py tests/indexing/test_go_verifier_major_version.py tests/indexing/test_go_vet_verdict.py tests/indexing/test_example_verifier.py tests/indexing/test_example_verifier_classification.py tests/infra/test_build_chunks_platforms.py tests/infra/test_build_chunks_candidate_chains.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 394.694,
+          "duration_s": 390.601,
           "stdout_sha256": "f9d496c26bac98c384d561c0ed5a26951c5825fcea9dcd4340f7a3fbad6ea900",
           "tests": 154,
           "skipped": 0,
@@ -64,11 +64,17 @@
   ],
   "negative_control": {
     "kind": "mutate",
-    "patch": "python -X utf8 -c \"import subprocess; paths = ['src/foss_mcp/indexing/example_runtime.py', 'src/foss_mcp/indexing/example_verifier.py', 'infra/build_chunks.py']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
-    "patch_sha256": "78648a323be236ba3431c92200d08e108d2ab82ebd45758471f478911ac63d57",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
+    "patch": "python -X utf8 -c \"import pathlib; p = pathlib.Path('src/foss_mcp/indexing/example_verifier.py'); s = p.read_text(encoding='utf-8'); old = 'RUNNABLE_PLATFORMS = frozenset({' + chr(34) + 'java' + chr(34) + ', ' + chr(34) + 'dotnet' + chr(34) + ', ' + chr(34) + 'go' + chr(34) + ', ' + chr(34) + 'rust' + chr(34) + ', ' + chr(34) + 'typescript' + chr(34) + '})'; assert s.count(old) == 1, 'anchor not found or not unique - if RUNNABLE_PLATFORMS has moved or been rewritten, anchor on your own real post-fix line instead, in the same literal style, and note the substitution in your closeout'; new = 'RUNNABLE_PLATFORMS = frozenset({' + chr(34) + 'java' + chr(34) + ', ' + chr(34) + 'dotnet' + chr(34) + ', ' + chr(34) + 'rust' + chr(34) + ', ' + chr(34) + 'typescript' + chr(34) + '})'; p.write_text(s.replace(old, new, 1), encoding='utf-8')\"\n",
+    "patch_sha256": "1a51a872888a0d6c153e37aa325accb23fb7e37340755a6b7ba9d13605fd90f2",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M src/foss_mcp/indexing/example_verifier.py",
+      "?? .junit-0.xml"
+    ],
     "accepted_via_prior_receipt": false
   },
   "holdout": {
@@ -76,6 +82,6 @@
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "negative-control patch did not apply"
+  "accepted": true,
+  "reason": "all gates passed"
 }

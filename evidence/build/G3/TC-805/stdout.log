@@ -1,6 +1,6 @@
 
 ===== CLEAN RUN 1 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_example_run_step_go.py tests/indexing/test_go_verifier_assembly.py tests/indexing/test_go_verifier_major_version.py tests/indexing/test_go_vet_verdict.py tests/indexing/test_example_verifier.py tests/indexing/test_example_verifier_classification.py tests/infra/test_build_chunks_platforms.py tests/infra/test_build_chunks_candidate_chains.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-sv6egztz\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_example_run_step_go.py tests/indexing/test_go_verifier_assembly.py tests/indexing/test_go_verifier_major_version.py tests/indexing/test_go_vet_verdict.py tests/indexing/test_example_verifier.py tests/indexing/test_example_verifier_classification.py tests/infra/test_build_chunks_platforms.py tests/infra/test_build_chunks_candidate_chains.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-j8gz0trm\.junit-0.xml"
 --- stdout ---
 ........................................................................ [ 46%]
 ........................................................................ [ 93%]
@@ -10,7 +10,7 @@ $ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72
 
 
 ===== CLEAN RUN 2 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_example_run_step_go.py tests/indexing/test_go_verifier_assembly.py tests/indexing/test_go_verifier_major_version.py tests/indexing/test_go_vet_verdict.py tests/indexing/test_example_verifier.py tests/indexing/test_example_verifier_classification.py tests/infra/test_build_chunks_platforms.py tests/infra/test_build_chunks_candidate_chains.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-sv6egztz\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_example_run_step_go.py tests/indexing/test_go_verifier_assembly.py tests/indexing/test_go_verifier_major_version.py tests/indexing/test_go_vet_verdict.py tests/indexing/test_example_verifier.py tests/indexing/test_example_verifier_classification.py tests/infra/test_build_chunks_platforms.py tests/infra/test_build_chunks_candidate_chains.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-j8gz0trm\.junit-0.xml"
 --- stdout ---
 ........................................................................ [ 46%]
 ........................................................................ [ 93%]
@@ -19,9 +19,38 @@ $ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72
 --- stderr ---
 
 
-!! falsifier did not apply (mutate): Traceback (most recent call last):
-  File "<string>", line 1, in <module>
-    import subprocess; paths = ['src/foss_mcp/indexing/example_runtime.py', 'src/foss_mcp/indexing/example_verifier.py', 'infra/build_chunks.py']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)
-                                                                                                                                                                                                                                                                              ~~~~~~~~~~~^^
-AssertionError: the worker commit changes none of the production paths - the fix is missing
+===== NEGATIVE CONTROL (checks MUST now fail) =====
+mutated: M src/foss_mcp/indexing/example_verifier.py, ?? .junit-0.xml
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_example_run_step_go.py tests/indexing/test_go_verifier_assembly.py tests/indexing/test_go_verifier_major_version.py tests/indexing/test_go_vet_verdict.py tests/indexing/test_example_verifier.py tests/indexing/test_example_verifier_classification.py tests/infra/test_build_chunks_platforms.py tests/infra/test_build_chunks_candidate_chains.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-j8gz0trm\.junit-0.xml"
+--- stdout ---
+..................F..F.................................................. [ 46%]
+........................................................................ [ 93%]
+..........                                                               [100%]
+================================== FAILURES ===================================
+_ test_the_real_go_verifier_is_registered_as_runnable_in_the_production_entrypoint _
+
+    def test_the_real_go_verifier_is_registered_as_runnable_in_the_production_entrypoint() -> None:
+>       assert "go" in ev.RUNNABLE_PLATFORMS
+E       AssertionError: assert 'go' in frozenset({'dotnet', 'java', 'rust', 'typescript'})
+E        +  where frozenset({'dotnet', 'java', 'rust', 'typescript'}) = ev.RUNNABLE_PLATFORMS
+
+tests\indexing\test_example_run_step_go.py:398: AssertionError
+____________________ test_every_other_platform_stays_unrun ____________________
+
+    def test_every_other_platform_stays_unrun() -> None:
+        for platform in set(build_chunks._PLATFORM_DISPATCH) - ev.RUNNABLE_PLATFORMS:
+>           assert ev.runtime_command(platform, candidate(), workdir=Path("w"), library=Path("l")) is None
+E           assert ['w\\candidate_project\\candidate_run.exe'] is None
+E            +  where ['w\\candidate_project\\candidate_run.exe'] = <function runtime_command at 0x000002948E6BC4A0>('go', CandidateExample(title='Self check', description='d', language='go', code='package main\n\nimport (\n\t"log"\n)\n\nfunc main() {\n\tif 1+1 != 2 {\n\t\tlog.Fatalf("self-check failed")\n\t}\n}\n'), workdir=WindowsPath('w'), library=WindowsPath('l'))
+E            +    where <function runtime_command at 0x000002948E6BC4A0> = ev.runtime_command
+E            +    and   CandidateExample(title='Self check', description='d', language='go', code='package main\n\nimport (\n\t"log"\n)\n\nfunc main() {\n\tif 1+1 != 2 {\n\t\tlog.Fatalf("self-check failed")\n\t}\n}\n') = candidate()
+E            +    and   WindowsPath('w') = Path('w')
+E            +    and   WindowsPath('l') = Path('l')
+
+tests\indexing\test_example_run_step_go.py:430: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/indexing/test_example_run_step_go.py::test_the_real_go_verifier_is_registered_as_runnable_in_the_production_entrypoint
+FAILED tests/indexing/test_example_run_step_go.py::test_every_other_platform_stays_unrun
+
+--- stderr ---
 
