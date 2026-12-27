@@ -68,12 +68,15 @@ requires:
 network: false
 negative_control:
   mutate: |
-    python -X utf8 -c "import subprocess; paths = ['infra/hosting/nginx.conf', 'infra/hosting/pilots.txt']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)"
+    python -X utf8 -c "import pathlib; p = pathlib.Path('infra/hosting/nginx.conf'); s = p.read_text(encoding='utf-8'); old = '^/3d/java(?:'; assert s.count(old) == 1, 'anchor not found or not unique - if the 3d/java two-segment location has moved or been rewritten, anchor on your own real post-fix line for any one pilot instead, in the same literal style, and note the substitution in your closeout'; p.write_text(s.replace(old, '^/3d/zzzz(?:', 1), encoding='utf-8')"
   rationale: >-
-    Reverse-applies the worker's own commit restricted to this card's production (non-test) paths,
-    i.e. removes the fix itself while keeping the card's new tests; the suite must then fail.
-    Anchored on the real committed diff, so it cannot be vacuous or literal-fragile. The worker must
-    therefore commit exactly ONE commit for this card.
+    Renames the 3d/java two-segment location's matched path to 3d/zzzz (a literal, single-pilot
+    edit to the real committed config, not a reverse-applied git diff), so the suite must then fail:
+    test_every_pilot_has_both_location_forms reports 3d/java missing, test_both_forms_resolve_to_
+    the_same_upstream and test_two_segment_form_cannot_shadow_another_pilot also fail. Durable once
+    HEAD moves past this card's own commit, unlike the prior git-show-HEAD style (2026-12-27: that
+    style went permanently inert - see OQ-037). Dry-run confirmed against the real file: this
+    mutation fails exactly these 3 tests in tests/infra/test_hosting_config.py and reverts cleanly.
 evidence:
   - evidence/build/G3/TC-833/receipt.json
 closeout:
