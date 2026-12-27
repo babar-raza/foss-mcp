@@ -3,9 +3,9 @@
   "card": "TC-878",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-26T22:45:12Z",
-  "base_rev": "ff7963ce32145d843a083ea98adc394abfaf1c91",
-  "head_rev": "e1e88bd8e3e925026c745521b9c3e2d72bc93cb8",
+  "generated_at": "2026-12-27T16:09:23Z",
+  "base_rev": "48f30f13c41d7c8087110cfd3d21fed5429c6986",
+  "head_rev": "a8d08d9d3eeaac0174a40edcc835dc912e514827",
   "card_sha256": "d37b740440aae1125950d524dd1a562c2d416a80199b86779b888374124a39d7",
   "fingerprint": {
     "python": "3.13.2",
@@ -34,38 +34,38 @@
       "checks": [
         {
           "command": "{python} -m pytest tests/deploy tests/poc tests/furnished_content tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/indexing/test_authored_examples.py tests/indexing/test_authored_examples_slides_java.py tests/infra/test_build_chunks.py -q -rfE -p no:cacheprovider",
-          "exit_code": 1,
-          "duration_s": 296.085,
-          "stdout_sha256": "493c4e9115245edeaa2747083539ee98ab3f6121e3b9478516bcf051cb1ad29c",
+          "exit_code": 0,
+          "duration_s": 552.305,
+          "stdout_sha256": "432515e41520b0049ecc017a530585c2726963487b65626b701b1a543bcf82e9",
           "tests": 4333,
           "skipped": 0,
           "errors": 0,
-          "failures": 1
+          "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
       "checks": [
         {
           "command": "{python} -m pytest tests/deploy tests/poc tests/furnished_content tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/indexing/test_authored_examples.py tests/indexing/test_authored_examples_slides_java.py tests/infra/test_build_chunks.py -q -rfE -p no:cacheprovider",
-          "exit_code": 1,
-          "duration_s": 246.681,
-          "stdout_sha256": "63c15ffc5fa6f493ff42322127c2a7248edf520fbb1bc01f76ab20943415c50b",
+          "exit_code": 0,
+          "duration_s": 593.11,
+          "stdout_sha256": "432515e41520b0049ecc017a530585c2726963487b65626b701b1a543bcf82e9",
           "tests": 4333,
           "skipped": 0,
           "errors": 0,
-          "failures": 1
+          "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import subprocess; paths = ['infra/demo-manifests', 'tests/fixtures/verified_examples', 'infra/demo-inputs']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "patch_sha256": "9b90507dff01754371e3eafd104cccf5302888e66c31456381c2367e6d2e58cf",
     "applied": false,
     "patch_applied_failed": false,
     "exit_codes": [],
@@ -77,5 +77,5 @@
     "detail": "no holdout for this card"
   },
   "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/deploy tests/poc tests/furnished_content tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/indexing/test_authored_examples.py tests/indexing/test_authored_examples_slides_java.py tests/infra/test_build_chunks.py -q -rfE -p no:cacheprovider; negative-control patch did not apply"
+  "reason": "negative-control patch did not apply"
 }

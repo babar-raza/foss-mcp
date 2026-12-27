@@ -1,6 +1,6 @@
 
 ===== CLEAN RUN 1 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy tests/poc tests/furnished_content tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/indexing/test_authored_examples.py tests/indexing/test_authored_examples_slides_java.py tests/infra/test_build_chunks.py -q -rfE -p no:cacheprovider -n 12 --dist loadfile "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-kr212l11\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy tests/poc tests/furnished_content tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/indexing/test_authored_examples.py tests/indexing/test_authored_examples_slides_java.py tests/infra/test_build_chunks.py -q -rfE -p no:cacheprovider -n 12 --dist loadfile "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-8tln_5g8\.junit-0.xml"
 --- stdout ---
 bringing up nodes...
 bringing up nodes...
@@ -45,7 +45,7 @@ bringing up nodes...
 ........................................................................ [ 63%]
 ........................................................................ [ 64%]
 ........................................................................ [ 66%]
-.................................................F...................... [ 68%]
+........................................................................ [ 68%]
 ........................................................................ [ 69%]
 ........................................................................ [ 71%]
 ........................................................................ [ 73%]
@@ -66,28 +66,12 @@ bringing up nodes...
 ........................................................................ [ 98%]
 ........................................................................ [ 99%]
 .............                                                            [100%]
-================================== FAILURES ===================================
-_____________________ test_the_real_ledger_check_is_clean _____________________
-[gw4] win32 -- Python 3.13.2 E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe
-
-    def test_the_real_ledger_check_is_clean() -> None:
-        tool = _load_ledger_tool()
-        rows, _meta = tool.compute(REPO_ROOT, False)
->       assert [r.f.id for r in rows if r.status == "OPEN"] == []
-E       AssertionError: assert ['L-001', 'L-... 'L-007', ...] == []
-E         
-E         Left contains 34 more items, first extra item: 'L-001'
-E         Use -v to get more diff
-
-tests\deploy\test_readme_matches_release.py:357: AssertionError
-=========================== short test summary info ===========================
-FAILED tests/deploy/test_readme_matches_release.py::test_the_real_ledger_check_is_clean
 
 --- stderr ---
 
 
 ===== CLEAN RUN 2 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy tests/poc tests/furnished_content tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/indexing/test_authored_examples.py tests/indexing/test_authored_examples_slides_java.py tests/infra/test_build_chunks.py -q -rfE -p no:cacheprovider -n 12 --dist loadfile "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-kr212l11\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy tests/poc tests/furnished_content tests/mcp/tools/test_post_regen_retrieval_ratchets.py tests/indexing/test_authored_examples.py tests/indexing/test_authored_examples_slides_java.py tests/infra/test_build_chunks.py -q -rfE -p no:cacheprovider -n 12 --dist loadfile "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-8tln_5g8\.junit-0.xml"
 --- stdout ---
 bringing up nodes...
 bringing up nodes...
@@ -132,7 +116,7 @@ bringing up nodes...
 ........................................................................ [ 63%]
 ........................................................................ [ 64%]
 ........................................................................ [ 66%]
-...................................................F.................... [ 68%]
+........................................................................ [ 68%]
 ........................................................................ [ 69%]
 ........................................................................ [ 71%]
 ........................................................................ [ 73%]
@@ -153,24 +137,13 @@ bringing up nodes...
 ........................................................................ [ 98%]
 ........................................................................ [ 99%]
 .............                                                            [100%]
-================================== FAILURES ===================================
-_____________________ test_the_real_ledger_check_is_clean _____________________
-[gw10] win32 -- Python 3.13.2 E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe
-
-    def test_the_real_ledger_check_is_clean() -> None:
-        tool = _load_ledger_tool()
-        rows, _meta = tool.compute(REPO_ROOT, False)
->       assert [r.f.id for r in rows if r.status == "OPEN"] == []
-E       AssertionError: assert ['L-001', 'L-... 'L-007', ...] == []
-E         
-E         Left contains 34 more items, first extra item: 'L-001'
-E         Use -v to get more diff
-
-tests\deploy\test_readme_matches_release.py:357: AssertionError
-=========================== short test summary info ===========================
-FAILED tests/deploy/test_readme_matches_release.py::test_the_real_ledger_check_is_clean
 
 --- stderr ---
 
 
-!! clean runs failed; falsifier skipped (it would prove nothing)
+!! falsifier did not apply (mutate): Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import subprocess; paths = ['infra/demo-manifests', 'tests/fixtures/verified_examples', 'infra/demo-inputs']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)
+                                                                                                                                                                                                                                             ~~~~~~~~~~~^^
+AssertionError: the worker commit changes none of the production paths - the fix is missing
+
