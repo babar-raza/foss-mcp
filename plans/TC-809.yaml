@@ -84,12 +84,17 @@ requires:
 network: true
 negative_control:
   mutate: |
-    python -X utf8 -c "import subprocess; paths = ['tests/conformance/test_reference_content.py', 'tests/fixtures/conformance/baseline_reference_content.json']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)"
+    python -X utf8 -c "import pathlib; p = pathlib.Path('tests/conformance/test_reference_content.py'); s = p.read_text(encoding='utf-8'); old = 'assert oracle_count >= 1, (pilot_name, oracle_count, ' + chr(34) + 'an install answer with no recipe block at all' + chr(34) + ')'; assert s.count(old) == 1, 'anchor not found or not unique - if this assertion has moved or been rewritten, anchor on your own real post-fix assertion line instead, in the same literal style, and note the substitution in your closeout'; new = 'assert oracle_count == 1, (pilot_name, oracle_count, ' + chr(34) + 'an install answer with no recipe block at all' + chr(34) + ')'; p.write_text(s.replace(old, new, 1), encoding='utf-8')"
   rationale: >-
-    Reverse-applies the worker's own commit restricted to this card's production (non-test) paths,
-    i.e. removes the fix itself while keeping the card's new tests; the suite must then fail.
-    Anchored on the real committed diff, so it cannot be vacuous or literal-fragile. The worker must
-    therefore commit exactly ONE commit for this card.
+    This card touches only test files (it corrects stale test assertions against already-fixed
+    production behavior, not production code itself), so the real reverse-applied-diff falsifier
+    went permanently inert the moment HEAD moved past this card's own commit (2026-12-27 - see
+    OQ-037) with nothing to re-anchor on except a literal test line. Reinstates the exact stale pin
+    this card replaced (cells/cpp's install answer carries exactly 1 recipe block), a literal,
+    single-assertion edit to the real committed test, not a reverse-applied git diff. Dry-run
+    confirmed against the real corpus: cells/cpp's install answer genuinely has 3 recipe blocks
+    today, so this mutation fails exactly
+    test_cpp_install_answer_discloses_its_route_count_whenever_it_exceeds_one, and reverts cleanly.
 evidence:
   - evidence/build/G3/TC-809/receipt.json
 closeout:
