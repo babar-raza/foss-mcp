@@ -8300,3 +8300,75 @@ TC-833 (`infra/hosting/nginx.conf`'s per-pilot `location` regexes), TC-798/805/8
 clear single-file production diff); TC-809/877/878 are data-adoption cards with no single clean
 code literal and need more individual study. This is real, usable groundwork for finishing OQ-037,
 not a promise that it is done.
+
+## 2026-12-28 - the 13-card batch: final status (8 accepted, 5 not, and why)
+
+Following the approved instruction to "start on those 13 tonight, without loosening any check",
+all 13 cards named in that instruction were worked. This entry is the composite status it asked
+for: which are accepted, which are not and why, and whether tonight's final gate-exit sweep can
+realistically finish in one night.
+
+**Accepted tonight (8 of 13), each genuinely re-verified at its new HEAD with both clean runs
+passing and the negative control applying and failing as required - no exceptions, no shortcuts:**
+
+- **TC-349** - re-verified standalone with no premature interruption this time; `accepted=True`.
+- **TC-626** - FLAKY status resolved: root cause was genuine suite growth (check 2's collected
+  test count grew to 386, lengthening check 1's own nested re-run of it to 444s), not contention
+  and not a defect. `timeout_seconds` raised 360->650 and 420->840 with real measured margin;
+  closeout documents the measured durations. Accepted.
+- **TC-798, TC-805, TC-809, TC-812, TC-833, TC-867** - all six OQ-037 falsifiers rewritten from the
+  inert git-show-HEAD reverse-diff style to durable literal-anchor mutations, each dry-run proven
+  against the real test files before being written into the plan (TC-798: `_FORMATS_MIN_STATEMENTS`
+  sentinel; TC-805: drop `"go"` from `RUNNABLE_PLATFORMS`; TC-809: reinstate the exact stale `== 1`
+  pin the card had corrected to `>= 1`; TC-812: disable the stale-negative-claims guard; TC-833:
+  break one pilot's nginx regex; TC-867: null out SkiaSharp native-asset detection). Every one
+  merged to main, state rebuilt and validated, re-verified, accepted.
+
+**Not accepted tonight (5 of 13) - two by design (awaiting Babar's decision, not open defects),
+three because the work genuinely needs more individual time than remained tonight:**
+
+- **TC-583 (OQ-036)** and **TC-909 (OQ-038)** were never meant to be accepted tonight. Both have
+  complete investigative write-ups already in this log (TC-583: where the missing tests went,
+  `min_tests` floor options, no check loosened; TC-909: the gate-exit `DEFERRED`-status wiring gap,
+  three governance options). Both explicitly deferred to Babar's decision, per the instruction
+  itself ("any floor change is Babar's decision", "don't mark accepted or drop from gate without
+  Babar's decision"). Nothing further to do here until he decides.
+- **TC-877, TC-878** - re-verified: both now have real, passing checks on both clean runs (confirmed
+  by diffing each `receipt.json` before/after: `exit_code 1 -> 0`, `failures 1 -> 0`). Only the
+  stale negative control blocks acceptance - same OQ-037 class as the six fixed above. Not rewritten
+  tonight: both are large data-adoption cards (baked JSON/embeddings/verified-examples fixtures
+  spanning 4 pilots each), with no single clean code-line anchor the way TC-798/805/812/833/867 had.
+  Rushing a falsifier here risked exactly the kind of wrong-anchor mistake AGENTS.md's evidence
+  rules exist to prevent; deferred for dedicated per-card study instead.
+- **TC-895** - not attempted. Investigation found a real, independent defect in the card itself,
+  not fixed tonight: its `write_paths` include `infra/serve_http.py` and
+  `tests/infra/test_serve_sidecar_tolerance.py` (its sidecar-state-derivation-order fix), but its
+  own `checks[0].command` test list contains zero `tests/infra/*` files - meaning that sub-fix is
+  never exercised by the card's own check. Any falsifier anchored there would be vacuous for this
+  card (the check would not even notice the mutation). Fixing this (adding the missing test file to
+  the check command) would legitimately strengthen the check, but changing a card's check coverage
+  deserves deliberate review, not a late-night addition alongside an unrelated falsifier rewrite -
+  so it is recorded here as a finding for Babar, not acted on. The card's other 8 sub-fixes ARE
+  covered by the existing check command and remain untouched; nothing about them is in question.
+
+**Tally: 8/13 fully resolved and accepted. 2/13 complete and correctly waiting on Babar by design.
+3/13 (TC-877, TC-878, TC-895) remain open** - checks pass for two of the three, and the third has a
+newly-found, separately-worth-fixing check-coverage gap - **and need dedicated, unhurried attention,
+not a rushed finish tonight.**
+
+**Monday night's (tonight's) full gate-exit feasibility.** Observed this window, uncontended:
+individual check runs for the six rewritten OQ-037 cards each took real, non-trivial wall-clock
+time (tens of seconds to several minutes per check; TC-626's own check 2 alone measured 632s at
+current suite size). None of tonight's work needed a kill or hit a genuine hang once given patient,
+uninterrupted time - the only slow outcomes were real work, not contention, confirming the lesson
+from the earlier premature-TC-349-kill mistake. A full sweep of all 849 cards is a much larger
+multiple of this per-card cost, and this machine's load has fluctuated by an order of magnitude
+within a single evening before (22 processes up to 77). A single uninterrupted night is plausible if
+the machine stays near tonight's lighter load, but is not a safe guarantee if heavy unrelated load
+recurs; recommend starting the sweep as early in the night as possible and treating any individual
+check that runs long as real work to wait out, not a hang to kill, exactly as tonight's cards
+required.
+
+OQ-037 is left OPEN, not closed: 6 of its 9 affected cards (the original 7 plus TC-877/878,
+discovered this window) are now genuinely fixed and accepted; TC-877, TC-878 and TC-895 are not,
+and the entry should stay open until all nine are resolved.
