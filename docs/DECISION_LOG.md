@@ -8224,3 +8224,19 @@ TC-396/TC-382/TC-386/TC-353/TC-380/TC-389 re-verification work, and this entry's
 existed only on this PC until now. The user's step 2 instruction is satisfied: the hook was never
 bypassed, attempt 1's failure was fixed at its real cause (not routed around), and the push now
 succeeds honestly.
+
+## 2026-12-27, 20:00: image-input freeze is in effect
+
+Per the user's step 5 and `docs/DELIVERY_2026-12-31.md`'s schedule, all image inputs are frozen as
+of 20:00 today. Re-confirmed at the deadline: `project/state.yaml` shows TC-885, TC-923, TC-925,
+TC-926 and TC-927 all still ACCEPTED, unchanged since the earlier same-day check; `main` has had no
+new commits since `48f30f13` (itself a docs-only entry). No image-input change is pending. From
+this point until the Mon 28 build, no commit should touch any path that feeds the release image;
+any such need must be recorded here with the reason, per the user's own instruction, rather than
+made silently.
+
+Status against the user's full six-step order, as of the freeze: steps 1-5 complete (see the
+entries above for each). Step 6 (build, gate, push, pull back the final image, release-record, then
+the final `gate-exit` that night) starts Mon 28 as planned; no full `gate-exit` has been run before
+then, per the user's explicit instruction not to. Nothing from this list needed to be deferred past
+the freeze.
