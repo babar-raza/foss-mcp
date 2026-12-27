@@ -3,10 +3,10 @@
   "card": "TC-809",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-26T23:06:55Z",
-  "base_rev": "be24cc15b18515bc5384e32769c966748c420b7f",
-  "head_rev": "e1e88bd8e3e925026c745521b9c3e2d72bc93cb8",
-  "card_sha256": "db4d5f705e11a3964e8f737540cd51653740e7d86aeff12e847601c3473b5631",
+  "generated_at": "2026-12-27T19:23:00Z",
+  "base_rev": "4230fcbaf984f3d88754ea1bb464ece11d7272e5",
+  "head_rev": "9f96a9c6d8a181759a2fa25148fe96c717ea1741",
+  "card_sha256": "2a21c6d828bb7094558417d35a558c8a142fdf793ab99e56e262519d9c28c43b",
   "fingerprint": {
     "python": "3.13.2",
     "platform": "Windows-11-10.0.26300-SP0",
@@ -35,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 6.508,
+          "duration_s": 67.901,
           "stdout_sha256": "fe9dca0451129aaabdd76ea13e310b61a52091a146a1f9fe5b72b851eb33547f",
           "tests": 14,
           "skipped": 0,
@@ -51,7 +51,7 @@
         {
           "command": "{python} -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 5.6,
+          "duration_s": 15.336,
           "stdout_sha256": "fe9dca0451129aaabdd76ea13e310b61a52091a146a1f9fe5b72b851eb33547f",
           "tests": 14,
           "skipped": 0,
@@ -64,11 +64,17 @@
   ],
   "negative_control": {
     "kind": "mutate",
-    "patch": "python -X utf8 -c \"import subprocess; paths = ['tests/conformance/test_reference_content.py', 'tests/fixtures/conformance/baseline_reference_content.json']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
-    "patch_sha256": "6ab63a6240b0f9c4de30f401eac3d7a063467164a83efaa28cf9d6e8d4c94c8b",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
+    "patch": "python -X utf8 -c \"import pathlib; p = pathlib.Path('tests/conformance/test_reference_content.py'); s = p.read_text(encoding='utf-8'); old = 'assert oracle_count >= 1, (pilot_name, oracle_count, ' + chr(34) + 'an install answer with no recipe block at all' + chr(34) + ')'; assert s.count(old) == 1, 'anchor not found or not unique - if this assertion has moved or been rewritten, anchor on your own real post-fix assertion line instead, in the same literal style, and note the substitution in your closeout'; new = 'assert oracle_count == 1, (pilot_name, oracle_count, ' + chr(34) + 'an install answer with no recipe block at all' + chr(34) + ')'; p.write_text(s.replace(old, new, 1), encoding='utf-8')\"\n",
+    "patch_sha256": "3ac1de87a885a2dc13dae4c762f732fccf6ae84e199c7d97465ad083f47805de",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M tests/conformance/test_reference_content.py",
+      "?? .junit-0.xml"
+    ],
     "accepted_via_prior_receipt": false
   },
   "holdout": {
@@ -76,6 +82,6 @@
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "negative-control patch did not apply"
+  "accepted": true,
+  "reason": "all gates passed"
 }

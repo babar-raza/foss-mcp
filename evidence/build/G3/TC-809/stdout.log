@@ -1,6 +1,6 @@
 
 ===== CLEAN RUN 1 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-olrbninj\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-dck15m46\.junit-0.xml"
 --- stdout ---
 ..............                                                           [100%]
 
@@ -8,16 +8,53 @@ $ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72
 
 
 ===== CLEAN RUN 2 (host) =====
-$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-olrbninj\.junit-0.xml"
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-dck15m46\.junit-0.xml"
 --- stdout ---
 ..............                                                           [100%]
 
 --- stderr ---
 
 
-!! falsifier did not apply (mutate): Traceback (most recent call last):
-  File "<string>", line 1, in <module>
-    import subprocess; paths = ['tests/conformance/test_reference_content.py', 'tests/fixtures/conformance/baseline_reference_content.json']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)
-                                                                                                                                                                                                                                                                         ~~~~~~~~~~~^^
-AssertionError: the worker commit changes none of the production paths - the fix is missing
+===== NEGATIVE CONTROL (checks MUST now fail) =====
+mutated: M tests/conformance/test_reference_content.py, ?? .junit-0.xml
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-dck15m46\.junit-0.xml"
+--- stdout ---
+.............F                                                           [100%]
+================================== FAILURES ===================================
+__ test_cpp_install_answer_discloses_its_route_count_whenever_it_exceeds_one __
+
+corpus = <tests.conformance.corpus.ConformanceCorpus object at 0x0000022BCB902900>
+
+    def test_cpp_install_answer_discloses_its_route_count_whenever_it_exceeds_one(
+        corpus: ConformanceCorpus,
+    ) -> None:
+        """``cells__cpp``'s install answer. (G3/TC-809: this test formerly pinned ``cells__cpp`` to
+        exactly 1 fenced install-recipe block and no disclosure - stale, its install answer now yields 3
+        blocks.) The invariant is the one the disclosure exists for: whenever the count exceeds 1 the
+        notice MUST carry the TC-698 "combines N distinct install routes" sentence with the right N;
+        only a genuinely single-route answer gets no added disclosure. A missing disclosure at a count
+        above 1 still fails this test."""
+        pilot_name = "cells__cpp"
+        pilot = corpus.pilots[pilot_name]
+        sidecar_path = DEMO_MANIFESTS / fetch_product_reference.sidecar_name(
+            pilot.scope.family, pilot.scope.platform
+        )
+        assert sidecar_path.is_file(), sidecar_path
+        inputs = fetch_product_reference.load_manifest_sidecar(sidecar_path)
+        assert inputs is not None
+        readme = read_readme_sections(corpus.store, pilot.scope)
+        result = get_product_reference(inputs, "install", readme=readme)
+        assert isinstance(result, ReferenceContent), (pilot_name, result)
+        assert result.notice is not None, (pilot_name, result)
+    
+        oracle_count = _install_recipe_block_count(result.text)
+>       assert oracle_count == 1, (pilot_name, oracle_count, "an install answer with no recipe block at all")
+E       AssertionError: ('cells__cpp', 3, 'an install answer with no recipe block at all')
+E       assert 3 == 1
+
+tests\conformance\test_reference_content.py:511: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/conformance/test_reference_content.py::test_cpp_install_answer_discloses_its_route_count_whenever_it_exceeds_one
+
+--- stderr ---
 
