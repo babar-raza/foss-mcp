@@ -8208,3 +8208,19 @@ The review ledger (`docs/REVIEW_LEDGER.md`) now reads **0 OPEN of 133** - the en
 session worked through (41 OPEN rows at the start) is closed. Proceeding to retry the real
 `git push origin main` through the full pre-push hook now that the one check blocking it has a
 real chance of passing.
+
+## 2026-12-27: push attempt 2 - succeeded. origin/main is current for the first time this session
+
+`git push origin main` was run again through the full pre-push hook (`scripts/ci_check.sh`, no
+`--no-verify`, no force). lint, format, typecheck, the full pytest suite and `gatectl validate`
+all reported `success`. The push itself completed: `ffc4529b..f44af698 main -> main`. Confirmed
+independently with `git ls-remote origin main`, which reports `f44af698...` - matching local
+`main` exactly.
+
+`origin/main` on GitHub had been stale at `ffc4529b` since the morning of 2026-12-27 per the
+user's own report at the start of this session's instructions; every commit from this session's
+work (the full stale-2026-12-24-receipt cleanup, the `REPO`-path state.yaml bug fix, the TC-583/
+TC-396/TC-382/TC-386/TC-353/TC-380/TC-389 re-verification work, and this entry's own predecessors)
+existed only on this PC until now. The user's step 2 instruction is satisfied: the hook was never
+bypassed, attempt 1's failure was fixed at its real cause (not routed around), and the push now
+succeeds honestly.
