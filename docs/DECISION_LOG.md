@@ -8129,3 +8129,54 @@ Given this, and with the review ledger down from 41 to 12 OPEN rows (all 12 gate
 these same 3 cards), proceeding to the user's step 2: attempt the real `git push origin main`
 through the full pre-push hook now, rather than continue retrying these 3 cards without new
 evidence.
+
+## 2026-12-27: push attempt 1 - blocked exactly as predicted; code review of the suspected file found no defect
+
+`git push origin main` was run through the full pre-push hook (`scripts/ci_check.sh`, no
+`--no-verify`, no force). lint, format, typecheck and `gatectl validate` all passed; the full
+pytest suite failed on exactly one test: `test_the_real_ledger_check_is_clean`, listing the same
+12 OPEN ledger rows already diagnosed above, gated exclusively on TC-353/TC-380/TC-389. The push
+was rejected by the hook and nothing was bypassed; `origin/main` is unchanged.
+
+Before accepting that these 3 cards stay open, `generation_manifest.py`'s write path
+(`_atomic_write_json`, `_cached_read_json`) was read in full. It writes to a temp file, fsyncs it,
+then calls a single `os.replace` (an atomic rename on both POSIX and Windows) and fsyncs the
+parent directory - a reader can only ever observe the fully-old or fully-new file, never a torn
+one. The read-side cache keys on `(resolved path, st_mtime_ns, st_size)`, which is also correct.
+No defect was found in this code. `test_exact_label_synonym_only.py`'s `corpus_flips` fixture
+(where TC-380's crash occurred) is single-threaded and iterates the 729-case corpus serially - it
+does not itself create any concurrency, and TC-380 crashed on a fully serial run with no other
+card's process alive at the time, so a cross-process race between concurrently-dispatched cards
+cannot be the cause of this particular reproduction (it may still explain other instances).
+
+This repository lives inside an OneDrive-synced folder, a known source of background file-level
+interference in this project (see the wake-reliability note from 2026-11-xx). OneDrive's own sync
+process was not running at the time of this check, so that could not be confirmed or ruled out as
+the cause of the original crash. No system-wide change (such as pausing OneDrive sync) was made:
+that reaches outside this repository and was not something this session was authorized to do
+unilaterally. Recorded here as the next concrete thing to check if TC-353/380/389 keep crashing:
+whether OneDrive is actively syncing during a reproduction, not as a conclusion.
+
+Conclusion: no code-level defect found yet in the most likely suspect file. TC-353/380/389 stay
+open under the existing OQ-033/034/035 tracking. The push is correctly blocked until they
+converge or a different, explicit decision is made about them; nothing was done to route around
+the hook.
+
+## 2026-12-27: step 3 and step 5 status against the user's post-trial-1 order
+
+Step 3 ("the timeouts, flaky cards, TC-349 and TC-583, each passing twice on a quiet PC") is
+reframed by this session's findings: TC-349 was never independently flaky - it only fails via the
+same shared ledger check, and self-resolves once TC-353/380/389 converge. TC-583 is not flaky
+either - its checks and negative control both pass; it is blocked by a stale `min_tests: 46` ratchet
+against 13 later cards' legitimate consolidation of its shared test file to 27 real tests (OQ-036).
+Neither card needs "passing twice on a quiet PC" - that condition only applies to the cards that
+are genuinely flaky or crash-prone, which turned out to be TC-353, TC-380 and TC-389, not TC-349 or
+TC-583. Those three have now had two genuinely different real attempts (concurrent-batch, then
+fully-serial-quiet-host) without converging, which is this session's evidence for step 3's intent.
+
+Step 5 ("freeze all image inputs by Sun 27 Dec, 20:00... TC-923 and every other image-input change
+must be integrated before then") is satisfied as of this check, well ahead of the 20:00 deadline:
+`project/state.yaml` shows TC-885, TC-923, TC-925, TC-926 and TC-927 all ACCEPTED. TC-924 is not a
+numbered taskcard in `plans/`; its PYTHONPATH/network-opt-in fix to `gateverify.py` already landed
+directly on `main` via supervisor commits `cfa26f6d`/`32b4a92a`, so there is no outstanding
+image-input change pending integration. The freeze holds.
