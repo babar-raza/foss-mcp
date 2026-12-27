@@ -3,10 +3,10 @@
   "card": "TC-833",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-26T23:07:33Z",
-  "base_rev": "983d6e3760ccb9008baf17ddb316ed5ea2f86e3f",
-  "head_rev": "e1e88bd8e3e925026c745521b9c3e2d72bc93cb8",
-  "card_sha256": "63e5f53d2333cab05d5b785c4882e6817ac7631196bd04b122353f623cd39464",
+  "generated_at": "2026-12-27T18:36:43Z",
+  "base_rev": "7f17d7c4283915dba4093761caa4642c1d6e668b",
+  "head_rev": "aef21393e39ea4d03ee33738a734c7a146deb8f7",
+  "card_sha256": "ec621ddf31fa194b77361a57758161d8c7feafbaf4b9de76a981832c939b8a02",
   "fingerprint": {
     "python": "3.13.2",
     "platform": "Windows-11-10.0.26300-SP0",
@@ -35,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/infra/test_hosting_config.py tests/infra/test_helm_manifest_step.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 6.852,
+          "duration_s": 23.959,
           "stdout_sha256": "5952b218382e51f578768c0a348723d5418c12143cc6d5f49d527f1d1b978a79",
           "tests": 50,
           "skipped": 0,
@@ -51,7 +51,7 @@
         {
           "command": "{python} -m pytest tests/infra/test_hosting_config.py tests/infra/test_helm_manifest_step.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 7.143,
+          "duration_s": 15.452,
           "stdout_sha256": "5952b218382e51f578768c0a348723d5418c12143cc6d5f49d527f1d1b978a79",
           "tests": 50,
           "skipped": 0,
@@ -64,11 +64,17 @@
   ],
   "negative_control": {
     "kind": "mutate",
-    "patch": "python -X utf8 -c \"import subprocess; paths = ['infra/hosting/nginx.conf', 'infra/hosting/pilots.txt']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
-    "patch_sha256": "7e06203e70c815f1ea161469f8e511b0fe2809ca888756531e742c236543c660",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
+    "patch": "python -X utf8 -c \"import pathlib; p = pathlib.Path('infra/hosting/nginx.conf'); s = p.read_text(encoding='utf-8'); old = '^/3d/java(?:'; assert s.count(old) == 1, 'anchor not found or not unique - if the 3d/java two-segment location has moved or been rewritten, anchor on your own real post-fix line for any one pilot instead, in the same literal style, and note the substitution in your closeout'; p.write_text(s.replace(old, '^/3d/zzzz(?:', 1), encoding='utf-8')\"\n",
+    "patch_sha256": "c74aa6e62769fbc4121739568412f3f4ee103f7f49a0b664240e0fd6ad49bb77",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M infra/hosting/nginx.conf",
+      "?? .junit-0.xml"
+    ],
     "accepted_via_prior_receipt": false
   },
   "holdout": {
@@ -76,6 +82,6 @@
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "negative-control patch did not apply"
+  "accepted": true,
+  "reason": "all gates passed"
 }
