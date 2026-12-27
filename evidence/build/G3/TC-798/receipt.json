@@ -3,10 +3,10 @@
   "card": "TC-798",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-26T22:55:27Z",
-  "base_rev": "c670598091a4de38aa0c3f3424e9e2f7f9958c1a",
-  "head_rev": "e1e88bd8e3e925026c745521b9c3e2d72bc93cb8",
-  "card_sha256": "3100582687b0d6262f69d6475c5cd722c9a133a512872ecd860f5bec94cf3486",
+  "generated_at": "2026-12-27T18:47:56Z",
+  "base_rev": "9057bf49f4763c759824f0b7d3ad47e0b6981ccf",
+  "head_rev": "9cfe7d199aabca602425609dbffd30c5a25d5f8c",
+  "card_sha256": "6ccd2631996f386dc8884438e5648640a1a4408796bf75229871359fc82afd91",
   "fingerprint": {
     "python": "3.13.2",
     "platform": "Windows-11-10.0.26300-SP0",
@@ -35,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/mcp/tools/test_get_product_reference_formats_projection.py tests/mcp/tools/test_get_product_reference_format_claim_reconciliation.py tests/mcp/tools/test_product_reference_readme_content.py tests/mcp/tools/test_readme_sections.py tests/mcp/tools/test_product_reference_baked_contract.py tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 12.702,
+          "duration_s": 97.693,
           "stdout_sha256": "0d04db08250a43201e2eb718ee105244f561080dfa630f21d2d72f800e293511",
           "tests": 484,
           "skipped": 0,
@@ -51,7 +51,7 @@
         {
           "command": "{python} -m pytest tests/mcp/tools/test_get_product_reference_formats_projection.py tests/mcp/tools/test_get_product_reference_format_claim_reconciliation.py tests/mcp/tools/test_product_reference_readme_content.py tests/mcp/tools/test_readme_sections.py tests/mcp/tools/test_product_reference_baked_contract.py tests/conformance/test_reference_content.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 11.934,
+          "duration_s": 19.581,
           "stdout_sha256": "0d04db08250a43201e2eb718ee105244f561080dfa630f21d2d72f800e293511",
           "tests": 484,
           "skipped": 0,
@@ -64,11 +64,17 @@
   ],
   "negative_control": {
     "kind": "mutate",
-    "patch": "python -X utf8 -c \"import subprocess; paths = ['src/foss_mcp/mcp/tools/get_product_reference.py', 'src/foss_mcp/mcp/tools/readme_sections.py']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
-    "patch_sha256": "873cfdc4ab009ec488f663abeee641694354aca5eaccf4212237fc28ea2f77d5",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
+    "patch": "python -X utf8 -c \"import pathlib; p = pathlib.Path('src/foss_mcp/mcp/tools/get_product_reference.py'); s = p.read_text(encoding='utf-8'); old = '_FORMATS_MIN_STATEMENTS = 3'; assert s.count(old) == 1, 'anchor not found or not unique - if this constant has moved or been renamed, anchor on your own real post-fix fallback-threshold line instead, in the same literal style, and note the substitution in your closeout'; p.write_text(s.replace(old, '_FORMATS_MIN_STATEMENTS = 999', 1), encoding='utf-8')\"\n",
+    "patch_sha256": "dcd216027064988a43254a37771552c02a8736dcdb0326068045cca54a31a201",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M src/foss_mcp/mcp/tools/get_product_reference.py",
+      "?? .junit-0.xml"
+    ],
     "accepted_via_prior_receipt": false
   },
   "holdout": {
@@ -76,6 +82,6 @@
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "negative-control patch did not apply"
+  "accepted": true,
+  "reason": "all gates passed"
 }
