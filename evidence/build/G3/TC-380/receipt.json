@@ -3,9 +3,9 @@
   "card": "TC-380",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-26T23:58:53Z",
-  "base_rev": "f3594e43efd80ffc683e8f84e849b0b7d4bd3c30",
-  "head_rev": "be30f1d454231f75fa1056144fda071ae2021b95",
+  "generated_at": "2026-12-27T05:45:50Z",
+  "base_rev": "21a192d0665c665aa51fd1fd412cbd81c5fcdb80",
+  "head_rev": "9576170bebfb16d00d5a55364f1713a8e0daf058",
   "card_sha256": "a531bb89fdfc51baa8fe217a037ad977184bdca50f0c0072566752b1ce6fe275",
   "fingerprint": {
     "python": "3.13.2",
@@ -35,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/indexing/test_generation_manifest_containment.py tests/mcp/test_tool_input_hardening.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 5.0,
+          "duration_s": 13.534,
           "stdout_sha256": "42d66fb015de152f8f50de8c442f97efc59e750f33ff0ec4b48c73dea881a6d6",
           "tests": 136,
           "skipped": 0,
@@ -44,12 +44,16 @@
         },
         {
           "command": "{python} -m pytest tests/indexing/test_generation_manifest.py tests/indexing/test_publisher.py tests/infra/test_rollback.py tests/infra/test_ingest.py tests/infra/test_serve_http.py tests/mcp/test_health.py tests/mcp/test_server_wiring.py tests/mcp/tools tests/deploy/test_adversarial_suite.py -q -rfE",
-          "exit_code": 3221225477,
-          "duration_s": 143.27,
-          "stdout_sha256": "ba6a4fa0054d989b6c7b1920c1c3633a3fc238079d69b0305214f4a2d5fbd674"
+          "exit_code": 0,
+          "duration_s": 1194.404,
+          "stdout_sha256": "21bda60a851443b3f6385c38ad852ff92fb4f410c425551a85783832f5d0dccb",
+          "tests": 4628,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
@@ -57,7 +61,7 @@
         {
           "command": "{python} -m pytest tests/indexing/test_generation_manifest_containment.py tests/mcp/test_tool_input_hardening.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 4.798,
+          "duration_s": 9.81,
           "stdout_sha256": "42d66fb015de152f8f50de8c442f97efc59e750f33ff0ec4b48c73dea881a6d6",
           "tests": 136,
           "skipped": 0,
@@ -66,21 +70,33 @@
         },
         {
           "command": "{python} -m pytest tests/indexing/test_generation_manifest.py tests/indexing/test_publisher.py tests/infra/test_rollback.py tests/infra/test_ingest.py tests/infra/test_serve_http.py tests/mcp/test_health.py tests/mcp/test_server_wiring.py tests/mcp/tools tests/deploy/test_adversarial_suite.py -q -rfE",
-          "exit_code": 3221225477,
-          "duration_s": 46.925,
-          "stdout_sha256": "a8f7212f86e7adf46a78146a9719a172a6668d84d54ffd638ed902adf0745ead"
+          "exit_code": 0,
+          "duration_s": 1227.926,
+          "stdout_sha256": "21bda60a851443b3f6385c38ad852ff92fb4f410c425551a85783832f5d0dccb",
+          "tests": 4628,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib;p=pathlib.Path('src/foss_mcp/indexing/generation_manifest.py');s=p.read_text(encoding='utf-8');old='def _contained_scope_dir(';assert old in s;p.write_text(s.replace(old,'def _contained_scope_dirX(',1),encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
+    "patch_sha256": "e1c24f991d1c8ec3a3fbe808f2c0004ce5542565c80bdc0d9eeb98a4a545d80f",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1,
+      1
+    ],
+    "tree_changed": [
+      "M src/foss_mcp/indexing/generation_manifest.py",
+      "?? .junit-0.xml",
+      "?? .junit-1.xml"
+    ],
     "accepted_via_prior_receipt": false
   },
   "holdout": {
@@ -88,6 +104,6 @@
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/indexing/test_generation_manifest.py tests/indexing/test_publisher.py tests/infra/test_rollback.py tests/infra/test_ingest.py tests/infra/test_serve_http.py tests/mcp/test_health.py tests/mcp/test_server_wiring.py tests/mcp/tools tests/deploy/test_adversarial_suite.py -q -rfE; negative-control patch did not apply"
+  "accepted": true,
+  "reason": "all gates passed"
 }

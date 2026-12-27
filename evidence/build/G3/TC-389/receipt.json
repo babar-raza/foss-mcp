@@ -3,9 +3,9 @@
   "card": "TC-389",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-27T01:54:47Z",
-  "base_rev": "f3594e43efd80ffc683e8f84e849b0b7d4bd3c30",
-  "head_rev": "be30f1d454231f75fa1056144fda071ae2021b95",
+  "generated_at": "2026-12-27T07:51:42Z",
+  "base_rev": "21a192d0665c665aa51fd1fd412cbd81c5fcdb80",
+  "head_rev": "9576170bebfb16d00d5a55364f1713a8e0daf058",
   "card_sha256": "ed141702275e076f7d74f028baa8eb1ddd842391fd03290a1202147a57188b97",
   "fingerprint": {
     "python": "3.13.2",
@@ -35,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/mcp/test_dispatch_offload.py tests/indexing/test_generation_read_cache.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 7.641,
+          "duration_s": 24.075,
           "stdout_sha256": "8876c9830608f9c64826246c16b2934e04138061819f176caaad11a1cf8ba140",
           "tests": 41,
           "skipped": 0,
@@ -45,7 +45,7 @@
         {
           "command": "{python} -m pytest tests/indexing/test_generation_manifest.py tests/indexing/test_generation_manifest_containment.py tests/indexing/test_publisher.py tests/infra/test_rollback.py tests/mcp tests/infra/test_serve_http.py tests/deploy/test_adversarial_suite.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 1146.383,
+          "duration_s": 1291.078,
           "stdout_sha256": "af02e7b152976f0e0e199d724cf347f4af4128b03f783e3db17f3db99ea0904c",
           "tests": 5274,
           "skipped": 0,
@@ -61,7 +61,7 @@
         {
           "command": "{python} -m pytest tests/mcp/test_dispatch_offload.py tests/indexing/test_generation_read_cache.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 8.052,
+          "duration_s": 11.543,
           "stdout_sha256": "8876c9830608f9c64826246c16b2934e04138061819f176caaad11a1cf8ba140",
           "tests": 41,
           "skipped": 0,
@@ -70,25 +70,33 @@
         },
         {
           "command": "{python} -m pytest tests/indexing/test_generation_manifest.py tests/indexing/test_generation_manifest_containment.py tests/indexing/test_publisher.py tests/infra/test_rollback.py tests/mcp tests/infra/test_serve_http.py tests/deploy/test_adversarial_suite.py -q -rfE",
-          "exit_code": 1,
-          "duration_s": 1147.352,
-          "stdout_sha256": "728941c65e2bd711bb0b681d03589ec5d9e2938984203b98bd1494654e283d20",
+          "exit_code": 0,
+          "duration_s": 1471.411,
+          "stdout_sha256": "af02e7b152976f0e0e199d724cf347f4af4128b03f783e3db17f3db99ea0904c",
           "tests": 5274,
           "skipped": 0,
           "errors": 0,
-          "failures": 1
+          "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib;p=pathlib.Path('src/foss_mcp/indexing/generation_manifest.py');s=p.read_text(encoding='utf-8');old='def _cached_generation_document(';assert old in s;p.write_text(s.replace(old,'def _cached_generation_documentX(',1),encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
+    "patch_sha256": "c1d7c89ae74c96496ccea5ad478f440158b899414263290bb70f8ae76008f4ca",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1,
+      1
+    ],
+    "tree_changed": [
+      "M src/foss_mcp/indexing/generation_manifest.py",
+      "?? .junit-0.xml",
+      "?? .junit-1.xml"
+    ],
     "accepted_via_prior_receipt": false
   },
   "holdout": {
@@ -96,6 +104,6 @@
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "FLAKY: the two clean runs disagreed; negative-control patch did not apply"
+  "accepted": true,
+  "reason": "all gates passed"
 }

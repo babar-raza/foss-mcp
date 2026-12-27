@@ -3,9 +3,9 @@
   "card": "TC-353",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-26T23:55:27Z",
-  "base_rev": "f3594e43efd80ffc683e8f84e849b0b7d4bd3c30",
-  "head_rev": "be30f1d454231f75fa1056144fda071ae2021b95",
+  "generated_at": "2026-12-27T06:52:55Z",
+  "base_rev": "21a192d0665c665aa51fd1fd412cbd81c5fcdb80",
+  "head_rev": "9576170bebfb16d00d5a55364f1713a8e0daf058",
   "card_sha256": "2e6e5a2031295c36425db6244074497f91d7302d758a01de8b1aa0dc91d73355",
   "fingerprint": {
     "python": "3.13.2",
@@ -35,7 +35,7 @@
         {
           "command": "{python} -m pytest tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_get_product_reference_platforms.py tests/infra/test_fetch_product_reference.py tests/infra/test_serve_http.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 2.577,
+          "duration_s": 5.742,
           "stdout_sha256": "32aa4801c64b1bf79eb183d5edd317d17aa60b7907812b89a641466a118418df",
           "tests": 155,
           "skipped": 0,
@@ -44,16 +44,16 @@
         },
         {
           "command": "{python} -m pytest tests/mcp tests/infra/test_verify_product_reference_install.py -q -rfE",
-          "exit_code": 1,
-          "duration_s": 863.75,
-          "stdout_sha256": "68ea1f3b5e6a9502ed7c5897833586dea2600057f6eb72778dfe7e5f72b8d429",
+          "exit_code": 0,
+          "duration_s": 1206.983,
+          "stdout_sha256": "b032164d2e795b358ec326dea764aff69f4d51a31294e3e2bced7d53e5f2e4b9",
           "tests": 5063,
           "skipped": 0,
           "errors": 0,
-          "failures": 1
+          "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     },
     {
       "run": 2,
@@ -61,7 +61,7 @@
         {
           "command": "{python} -m pytest tests/mcp/tools/test_get_product_reference_unresolved.py tests/mcp/tools/test_get_product_reference_platforms.py tests/infra/test_fetch_product_reference.py tests/infra/test_serve_http.py -q -rfE",
           "exit_code": 0,
-          "duration_s": 5.498,
+          "duration_s": 6.541,
           "stdout_sha256": "32aa4801c64b1bf79eb183d5edd317d17aa60b7907812b89a641466a118418df",
           "tests": 155,
           "skipped": 0,
@@ -70,25 +70,33 @@
         },
         {
           "command": "{python} -m pytest tests/mcp tests/infra/test_verify_product_reference_install.py -q -rfE",
-          "exit_code": 3221225477,
-          "duration_s": 407.001,
-          "stdout_sha256": "abf3e59471bcc51c2c80960322d514ce073c54c96923df6216ea1c82c927d62f",
+          "exit_code": 0,
+          "duration_s": 1144.114,
+          "stdout_sha256": "b032164d2e795b358ec326dea764aff69f4d51a31294e3e2bced7d53e5f2e4b9",
           "tests": 5063,
           "skipped": 0,
           "errors": 0,
-          "failures": 1
+          "failures": 0
         }
       ],
-      "all_passed": false
+      "all_passed": true
     }
   ],
   "negative_control": {
     "kind": "mutate",
     "patch": "python -X utf8 -c \"import pathlib;p=pathlib.Path('src/foss_mcp/mcp/tools/get_product_reference.py');s=p.read_text(encoding='utf-8');old='source_repository';assert old in s;i=s.rindex(old);p.write_text(s[:i]+'source_repositoryX'+s[i+len(old):],encoding='utf-8')\"\n",
-    "patch_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "applied": false,
-    "patch_applied_failed": false,
-    "exit_codes": [],
+    "patch_sha256": "55280a305f8d0b05597a75eeef912920e37685b4392ea5442793e684ddda7f1b",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1,
+      1
+    ],
+    "tree_changed": [
+      "M src/foss_mcp/mcp/tools/get_product_reference.py",
+      "?? .junit-0.xml",
+      "?? .junit-1.xml"
+    ],
     "accepted_via_prior_receipt": false
   },
   "holdout": {
@@ -96,6 +104,6 @@
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "checks failed: {python} -m pytest tests/mcp tests/infra/test_verify_product_reference_install.py -q -rfE; negative-control patch did not apply"
+  "accepted": true,
+  "reason": "all gates passed"
 }
