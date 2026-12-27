@@ -100,12 +100,16 @@ requires:
 network: true
 negative_control:
   mutate: |
-    python -X utf8 -c "import subprocess; paths = ['src/foss_mcp/mcp/tools/get_product_reference.py', 'src/foss_mcp/mcp/tools/readme_sections.py']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)"
+    python -X utf8 -c "import pathlib; p = pathlib.Path('src/foss_mcp/mcp/tools/get_product_reference.py'); s = p.read_text(encoding='utf-8'); old = '_FORMATS_MIN_STATEMENTS = 3'; assert s.count(old) == 1, 'anchor not found or not unique - if this constant has moved or been renamed, anchor on your own real post-fix fallback-threshold line instead, in the same literal style, and note the substitution in your closeout'; p.write_text(s.replace(old, '_FORMATS_MIN_STATEMENTS = 999', 1), encoding='utf-8')"
   rationale: >-
-    Reverse-applies the worker's own commit restricted to this card's production (non-test) paths,
-    i.e. removes the fix itself while keeping the card's new tests; the suite must then fail.
-    Anchored on the real committed diff, so it cannot be vacuous or literal-fragile. The worker must
-    therefore commit exactly ONE commit for this card.
+    Raises the fallback-table threshold so the README-table/enum fallback fires even when plenty of
+    real format statements were found, a literal, single-constant edit to the real committed source
+    rather than a reverse-applied git diff. Durable once HEAD moves past this card's own commit,
+    unlike the prior git-show-HEAD style (2026-12-27: that style went permanently inert - see
+    OQ-037). Dry-run confirmed against the real source: this mutation fails exactly
+    test_the_table_fallback_is_not_used_when_three_statements_were_found in
+    tests/mcp/tools/test_get_product_reference_formats_projection.py (48 of 49 tests in that file
+    still pass) and reverts cleanly.
 evidence:
   - evidence/build/G3/TC-798/receipt.json
 closeout:
