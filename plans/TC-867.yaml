@@ -104,12 +104,16 @@ requires:
 network: true
 negative_control:
   mutate: |
-    python -X utf8 -c "import subprocess; paths = ['src/foss_mcp/indexing/example_verifier.py']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of the production paths - the fix is missing'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)"
+    python -X utf8 -c "import pathlib; p = pathlib.Path('src/foss_mcp/indexing/example_verifier.py'); s = p.read_text(encoding='utf-8'); old = 'skiasharp_version = _library_skiasharp_version(library_csproj)'; assert s.count(old) == 1, 'anchor not found or not unique - if this assignment has moved or been rewritten, anchor on your own real post-fix detection line instead, in the same literal style, and note the substitution in your closeout'; new = old + chr(10) + '    skiasharp_version = None  # TC-867 negative control: disable native-asset detection'; p.write_text(s.replace(old, new, 1), encoding='utf-8')"
   rationale: >-
-    Reverse-applies the worker's own commit restricted to this card's production (non-test) paths,
-    i.e. removes the fix itself while keeping the card's new tests; the suite must then fail.
-    Anchored on the real committed diff, so it cannot be vacuous or literal-fragile. The worker must
-    therefore commit exactly ONE commit for this card.
+    Forces skiasharp_version to always be None right after its real detection, a literal,
+    single-line edit to the real committed source rather than a reverse-applied git diff, so the
+    Linux native-asset ItemGroup and assembly-line suffix this card adds are never emitted even
+    when SkiaSharp is declared. Durable once HEAD moves past this card's own commit, unlike the
+    prior git-show-HEAD style (2026-12-27: that style went permanently inert - see OQ-037). Dry-run
+    confirmed against the real source: this mutation fails exactly the 8 real tests in
+    tests/indexing/test_dotnet_native_assets.py that assert the native asset is present, and
+    reverts cleanly.
 evidence:
   - evidence/build/G3/TC-867/receipt.json
 closeout:
