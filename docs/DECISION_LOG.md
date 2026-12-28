@@ -8536,3 +8536,39 @@ self-contained `scripts/hosting/private_tunnel_trial.py`, pure/offline tests, an
 `docs/PRIVATE_TUNNEL_TRIAL.md`) with no live container and no tunnel opened by the card's own
 checks; running the trial for real is a separate, later action, out of TC-931's own scope. This
 remains a private trial, not the launch, and does not count as Step 5's outside proof.
+
+## 2026-12-28 - Step 3 (final image) findings disclosed, not fixed: two pre-existing, out-of-scope gaps
+
+Image `foss-mcp-serving:demo-7fd197b` (commit `7fd197b4891b153534e104aadb5f231ac6191e4a`) passed the
+live network test suite (207/208 - the one failure is `g++` not on this Windows machine's PATH, an
+explicit environment-capability gap its own error names as such, not a served-content defect),
+`image_workflow_gate.py` (32/32 pilots), and `scripts/audit/replay.py` (204/204 probes, 0
+MISMATCH/ERROR). `fleet_live_smoke.py`, run for real end-to-end against a built image for the first
+time in this project (no prior committed evidence of a real run exists), found 6 of 32 pilots fail
+its F3 fact (`search_symbols` finds a real enum member). Investigated directly rather than guessed:
+
+1. **Five of the six** (slides/cpp, slides/java, slides/python on query `NOT_DEFINED`; pdf/java on
+   `CHANGE`; pdf/python on `TEXT`) are TC-898's own already-measured, deliberately-scoped residual
+   limitation: a bare enum-constant-only query that nothing else in the query matches stays a
+   `Miss` by design, to avoid regressing 21 `lookup` answers and demoting 34 others (TC-898's own
+   docstring literally names `NOT_DEFINED` as the example) - never disclosed in `docs/RELEASE.md`
+   until today. Confirmed the real content is genuinely present: read the committed slides/python
+   generation manifest directly and found `NOT_DEFINED` verbatim in the real `NullableBool` enum's
+   own served `Members:` text, so this is a findability/ranking gap, not missing or wrong content.
+2. **The sixth** (pdf/typescript) fails for an unrelated, also pre-existing reason: its own
+   committed fixture already records that the real tree-sitter extractor cannot parse 1 of 383
+   pinned source files (`src/uafont.ts: syntax error`); the smoke test's fact-planner correctly
+   refuses to claim proof either way when the fixture itself cannot prove an enum is absent.
+
+Neither was introduced by TC-929, TC-930 or TC-931 (none touch `search_symbols.py`, the demo
+manifests, or the pdf/typescript fixture). Decision: disclose both as numbered limitations
+(`docs/RELEASE.md` L-158, L-159) and record them as open questions (`OQ-039`, `OQ-040`,
+`ops/open_questions.jsonl`, both `consumed_by: ["G3"]` only - they do not block the pilot launch
+under decision #1) rather than fix either now. Fixing either is search-ranking or re-extraction
+work, which this plan's own decision #4 ("No re-index, new example, new product or long-question
+search work before launch") explicitly defers past launch. Per AGENTS.md's "Integration and
+liveness" section: a function can be correct in isolation (TC-898's own unit tests pass) and a real
+end-to-end run can still surface a gap no offline test exercised - exactly why Step 3 runs this
+smoke test for real rather than trusting prior unit-test coverage, and exactly why the finding is
+disclosed rather than argued away. Proceeding to `adversarial_suite.py` and the push/record steps
+with these two gaps disclosed, not fixed.

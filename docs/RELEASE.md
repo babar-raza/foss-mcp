@@ -564,6 +564,32 @@ the oracle covers, and the real result of covering it, is now stated here rather
   longer holds any pilot to a global exception: `tests/fixtures/example_floors.json` pins every pilot's own
   measured floor instead, and tex/python's floor (12) is held far above both its retired exception's old value
   (1) and the plan minimum (3).
+- **L-158** `search_symbols` misses a bare enum-constant or static-member name when nothing else in the query
+  matches anything else (TC-898, G3/REQ-G3-001). Enum constants are rendered only under a chunk's own `Members:`
+  block, which no ranking tier reads directly; TC-898 added code to append the declaring enum(s) to an answer
+  that ALREADY exists from another tier, but deliberately never in place of a `Miss`. TC-898's own measurement
+  (336 real constant names across the 32 pilots) found that letting a `Miss` become a symbol list would have
+  replaced 21 of `lookup`'s documentation answers, and inserting the matches higher would have moved existing
+  items down in 34 other answers - so the fix was scoped not to do either, and this residual gap was recorded in
+  the module's own docstring but never disclosed here until now. The residual gap: a bare query that IS exactly
+  such a constant's own name, and nothing else about it (no partial FQN/type-name overlap, no Methods:/Properties:
+  declaration) answers, stays a `Miss`; one that answers via many member matches can be pushed to a later page
+  instead of the first. Confirmed directly (G3 Step 3, `fleet_live_smoke.py` against image `demo-7fd197b`,
+  2026-12-28): `search_symbols(query="NOT_DEFINED")` (slides/cpp, slides/java, slides/python's own
+  `NullableBool.NOT_DEFINED`), `search_symbols(query="CHANGE")` (pdf/java) and `search_symbols(query="TEXT")`
+  (pdf/python) each return a `Miss` even though the named constant is genuinely present, verbatim, in that
+  pilot's served `Members:` text - confirmed by reading the real committed generation manifest directly.
+  `get_symbol`/`lookup` on the declaring type's own name still find it; only a bare, isolated constant-name query
+  is affected. Not fixed here: a fix to the ranking tiers is search-ranking work, out of scope before launch per
+  this plan's decision #4. Tracked as OQ-039.
+- **L-159** `pdf/typescript`'s committed fixture (`tests/fixtures/pdf_typescript/api_surface.json`) records that
+  the real tree-sitter extractor cannot parse 1 of this pilot's 383 pinned upstream source files
+  (`src/uafont.ts: syntax error`); `type_count` is 536, so the pilot is far from empty, but any type declared only
+  in that one file is absent from the index. Already present in the committed fixture before this entry (not a new
+  finding); surfaced in the open by `fleet_live_smoke.py` (G3 Step 3, 2026-12-28), whose own enum fact (F3) could
+  not be constructed for this pilot because the fixture cannot prove whether an enum exists in the unparsed file.
+  Not re-indexed here: a re-parse/re-index is out of scope before launch per this plan's decision #4. Tracked as
+  OQ-040.
 - **Two conformance baselines cannot safely take `strict: true` yet** (G3/TC-777, Q17's own closure action,
   investigated and declined - see `docs/DECISION_LOG.md`'s 2026-11-05 "Q-program status recorded" entry).
   `tests/fixtures/conformance/baseline_symbol_self_retrieval.json` (B4) already carries `strict: true`, set by
