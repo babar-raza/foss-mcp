@@ -9227,3 +9227,44 @@ default MSVC generator for C++, `activate.ps1`-sourced mvn/javac for Java). Both
 imaging/net - a real product finding (its documented install command 404s on NuGet.org), not an
 agent-test or toolchain artifact, and it is queued below for proper triage/registration rather
 than silently dropped.
+
+## 2026-12-29 - Step 3.5, item 3: the 4 minor findings, triaged and properly registered
+
+Four findings surfaced during the agent test needed a real disposition, not just prose in this
+log. Decided and recorded as follows:
+
+- **imaging/net's broken install command** - a genuine, independently-reproducible product
+  defect (confirmed again directly: `GET
+  https://api.nuget.org/v3-flatcontainer/aspose.imaging.foss/index.json` -> 404; a NuGet search
+  for "aspose imaging foss" -> `totalHits: 0`). The exact entry content was decided (subject.kind:
+  package, status open, full repro and user_action text) but `config/known_defects/*.yaml` is a
+  commit-guard-protected product path (claimed by multiple prior cards' `write_paths`, most
+  recently TC-923) - the supervisor cannot commit it directly. Authored as worker card **TC-933**
+  instead, which also widens `tests/indexing/test_known_defects_completeness.py`'s
+  `_ADDITIONAL_DISCLOSABLE_IDS` lock to admit the new id (this finding is not in
+  docs/round2/issues.json or docs/round3/issues.json, so without that widening the completeness
+  test would treat it as an orphan). To be registered as `IMAGING-NET-009` once TC-933 lands.
+- **words/net's 26.4.0 regression** - a genuine, independently-reproduced upstream defect
+  (`ParagraphFormat.StyleIdentifier` throws on real 26.4.0/net8.0; 26.3.0, this pilot's own pin,
+  does not have the defect). Same commit-guard constraint as above - also carried by worker card
+  **TC-933**, to be registered as `WORDS-NET-006`. This also answers the question the batch-4
+  entry left open ("should the manifest/known_defects explicitly warn that 26.4.0 regresses this
+  API?") - yes, and TC-933 makes it do so.
+- **words/python's stale "not on PyPI" evidence (WORDS-PY-004/WORDS-PY-009) and cells/net's
+  one-release-behind quoted install version** - neither is a fabrication or a currently-wrong
+  answer about library behavior; both are a verification-timestamp lag inherent to a
+  nightly-reindexed system, and AGENTS.md's "No pilot ever gets worse" rule forbids downgrading
+  or removing WORDS-PY-004/WORDS-PY-009's disclosure without first re-verifying their actual
+  defects (DocumentBuilder absence, Paragraph private children) are still live - which a proper
+  fix requires a real `pip install` against the now-published package, itself re-index-adjacent
+  work the launch plan's decision #4 defers past launch. Registered as **`OQ-041`** in
+  `ops/open_questions.jsonl` (`PROVISIONAL_ACCEPT`, `consumed_by: [NONE]` - blocks nothing,
+  decided and continuing per AGENTS.md's "you decide, you never ask"), with the concrete fix
+  named for the next scheduled re-index/maintenance pass rather than left unowned.
+- The **auto-mode classifier false-positive** on 3d/typescript's batch-9 report needed no
+  registry entry - it was reviewed and cleared inline at the time (see that batch's entry above);
+  recorded here only as a complete accounting of all four findings this sweep produced.
+
+`gatectl state --write` + `validate` run clean after the OQ append (853 cards, state matches
+rebuild, all artifacts valid). The two `config/known_defects/*.yaml` entries are carried by
+worker card TC-933 (dispatch/verify/accept/integrate to follow), not committed here directly.

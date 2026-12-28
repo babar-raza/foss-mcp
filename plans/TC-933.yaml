@@ -1,0 +1,188 @@
+id: TC-933
+gate: G3
+lane: verification
+purpose: >-
+  Register, as real `config/known_defects/*.yaml` registry entries, two product findings that
+  surfaced during Step 3.5's full 32-pilot agent test (2026-12-29, `docs/DECISION_LOG.md`'s
+  "2026-12-29 - Step 3.5, item 3: the 4 minor findings, triaged and properly registered" section -
+  read it first, it is this card's entire evidentiary basis, already independently re-verified by
+  the supervisor):
+
+  (1) **IMAGING-NET-009** - imaging/net's documented install command (`dotnet add package
+  Aspose.Imaging.Foss`) 404s; no package by that name exists on nuget.org. Re-confirmed directly:
+  `GET https://api.nuget.org/v3-flatcontainer/aspose.imaging.foss/index.json` -> 404; `GET
+  https://azuresearch-usnc.nuget.org/query?q=aspose+imaging+foss&prerelease=true` -> `{"totalHits":
+  0,"data":[]}`. The install text discloses no registry-absence caveat, unlike sibling FOSS pilots
+  whose libraries are also unpublished (barcode/python, 3d/typescript, cells/rust already do).
+
+  (2) **WORDS-NET-006** - `Aspose.Words.ParagraphFormat.StyleIdentifier` throws
+  `InvalidOperationException` ("Cannot load built in styles from an embedded resource", inner
+  `XmlException`) on the real `Aspose.Words.FOSS` 26.4.0 NuGet package on net8.0; 26.3.0, this
+  pilot's own pin, does not have the defect. Re-confirmed directly during the agent test: a real
+  `dotnet add package` of 26.4.0 plus the pilot's own documented example throws immediately on
+  first use of `StyleIdentifier`; re-pinning the same project to 26.3.0 and re-running the
+  identical example built and ran cleanly.
+
+  Both entries' exact content is already decided below in `actions` - this card's job is only to
+  commit it, not to re-derive it. Neither finding is in `docs/round2/issues.json` or
+  `docs/round3/issues.json` (both are new findings from live agent-test runs, not from either
+  audit round), so `tests/indexing/test_known_defects_completeness.py`'s
+  `_real_upstream_library_bug_ids()` would otherwise never admit them and the registry-vs-ledger
+  exact-equality tests would treat both as orphans. Widen its `_ADDITIONAL_DISCLOSABLE_IDS`
+  frozenset to add `"IMAGING-NET-009"` and `"WORDS-NET-006"`, with a short dated comment above the
+  set (matching the existing style of comments for TC-904/TC-906/TC-929's own project-minted ids)
+  citing this card and the 2026-12-29 agent-test evidence. Update the running sanity-anchor count
+  comment in that same file (the real new count, computed from the actual union, never hardcoded
+  as a guess) the same way every prior widening card did.
+
+  This is a commit-guard-protected product path (`config/known_defects/*.yaml` is claimed by many
+  prior cards' `write_paths`, most recently TC-923) - the supervisor authored this card rather than
+  committing the two entries directly, per AGENTS.md ("supervisor never writes product code
+  directly on a live checkout").
+depends_on:
+  - TC-923
+  - TC-929
+  - TC-815
+  - TC-906
+write_paths:
+  - config/known_defects/imaging__net.yaml
+  - config/known_defects/words__net.yaml
+  - tests/indexing/test_known_defects_completeness.py
+satisfies:
+  - REQ-G3-015
+source_refs:
+  - file: docs/DECISION_LOG.md
+    anchor: >-
+      ## 2026-12-29 - Step 3.5, item 3: the 4 minor findings, triaged and properly registered
+    sha256: f6a44d271683ede2f11c8d1acd7023d13b0dfddfaee307773613fe172cf9807a
+inputs:
+  - >-
+    READ FIRST: the cited docs/DECISION_LOG.md section in full, then the existing entries in
+    `config/known_defects/imaging__net.yaml` and `config/known_defects/words__net.yaml` (your exact
+    structural template - match their style, field order and tone), then
+    `schemas/product/known_defects.schema.json` (note `subject.kind: package` is a valid enum value,
+    already used elsewhere in this registry), then
+    `tests/indexing/test_known_defects_completeness.py` in full, especially its module docstring and
+    the comment block immediately above `_ADDITIONAL_DISCLOSABLE_IDS` explaining the precedent this
+    card extends (TC-904/TC-906/TC-929 each added project-minted ids with no round-2/round-3 audit
+    record the same deliberate, additive way).
+  - >-
+    Do NOT re-derive or re-verify the findings yourself from scratch - the supervisor already did
+    (see the cited DECISION_LOG section's own repro detail, and this card's purpose field above). Do
+    not weaken, soften, or add any caveat not already in the decided text below. If, re-reading the
+    cited evidence, you find a genuine factual problem with it, stop and report it rather than
+    writing a different claim.
+  - >-
+    Never weaken `test_known_defects_completeness.py`'s actual guarantees (every id still traces to
+    one real, cited, committed finding; no silent orphans; the exact-equality assertions still hold
+    exactly). The widening is strictly additive.
+actions:
+  - >-
+    Add exactly this entry to `config/known_defects/imaging__net.yaml` (insert it among the file's
+    existing entries, in id order or wherever the file's existing convention places new entries -
+    match the file's own existing ordering style):
+
+    - id: IMAGING-NET-009
+      subject:
+        kind: package
+        refs:
+        - Aspose.Imaging.Foss
+      applies_to:
+        package_versions:
+        - c5e77bdc7b4a5c19190b6dfae5ae9d420b5886fa
+      summary: This pilot's documented install command ('dotnet add package Aspose.Imaging.Foss') 404s;
+        no package by that name exists on nuget.org, and the install text discloses no registry-absence
+        caveat, unlike sibling FOSS pilots whose libraries are also unpublished.
+      user_action: Do not run 'dotnet add package Aspose.Imaging.Foss' expecting it to resolve; it is a
+        real 404 on nuget.org, not a local environment problem. Build from the pinned GitHub source
+        instead (clone, checkout the indexed commit, build) until the install text is corrected to
+        disclose the registry absence and give a working source-build path, as other unpublished FOSS
+        pilots (for example barcode/python, 3d/typescript, cells/rust) already do.
+      evidence:
+        repro: 'Step 3.5 agent-test batch 1 independently confirmed the 404 directly against
+          api.nuget.org (both the flatcontainer and registration endpoints). Re-confirmed again during
+          Step 3.5 triage: a direct GET to
+          https://api.nuget.org/v3-flatcontainer/aspose.imaging.foss/index.json returned 404, and the
+          NuGet search API (azuresearch-usnc.nuget.org/query?q=aspose+imaging+foss) returned
+          totalHits: 0.'
+        verified_on:
+          package: Aspose.Imaging.Foss
+          version: c5e77bdc7b4a5c19190b6dfae5ae9d420b5886fa
+          date: '2026-12-29'
+      status: open
+
+    Verify it parses and schema-validates before moving on (e.g. a throwaway `python -c "import
+    yaml; yaml.safe_load(open('config/known_defects/imaging__net.yaml'))"`, plus the real schema
+    validation test below).
+  - >-
+    Add exactly this entry to `config/known_defects/words__net.yaml` (insert it among the file's
+    existing entries, matching its own existing ordering convention):
+
+    - id: WORDS-NET-006
+      subject:
+        kind: method
+        refs:
+        - Aspose.Words.ParagraphFormat
+      applies_to:
+        package_versions:
+        - 26.4.0
+      summary: ParagraphFormat.StyleIdentifier throws InvalidOperationException ('Cannot load built in
+        styles from an embedded resource', inner XmlException) in the real Aspose.Words.FOSS 26.4.0 NuGet
+        package on net8.0; 26.3.0, this pilot's pinned version, does not have this defect.
+      user_action: Do not upgrade this pilot's pin past 26.3.0 to 26.4.0 without first re-verifying
+        ParagraphFormat.StyleIdentifier; touching it on real 26.4.0/net8.0 throws immediately on first
+        use. Stay on the verified 26.3.0 NuGet package, which this pilot already pins.
+      evidence:
+        repro: 'Step 3.5 agent-test batch 4 installed Aspose.Words.FOSS 26.4.0 for real via dotnet add
+          package against api.nuget.org and ran this pilot''s own documented example; setting
+          ParagraphFormat.StyleIdentifier threw InvalidOperationException (inner XmlException: ''<'' is
+          an invalid attribute character) inside StyleCollection.ReadBuiltInStylesResource. Re-pinning
+          the same project to 26.3.0 and re-running the identical example built and ran cleanly,
+          producing a real .docx and a correctly converted .md.'
+        verified_on:
+          package: Aspose.Words.FOSS
+          version: 26.4.0
+          date: '2026-12-29'
+      status: open
+  - >-
+    In `tests/indexing/test_known_defects_completeness.py`, add `"IMAGING-NET-009"` and
+    `"WORDS-NET-006"` to the `_ADDITIONAL_DISCLOSABLE_IDS` frozenset, with a short comment above the
+    set (in the existing style of the TC-904/TC-906/TC-929 comments immediately above it) citing
+    this card and summarizing both findings in one or two lines each. Update the module's running
+    sanity-anchor count comment (near `test_registry_entry_count_equals_upstream_library_bug_issue_count`)
+    to the real new total you compute from the actual union - do not guess or hardcode a number you
+    have not verified by running the test.
+  - >-
+    Re-run every test in all three touched files (plus any other test that loads these two registry
+    files, e.g. `tests/indexing/test_known_defects.py`,
+    `tests/indexing/test_known_defects_data_remaining.py`,
+    `tests/mcp/tools/test_known_defects_in_product_reference.py`) twice to confirm nothing else
+    broke, and report the real counts.
+checks:
+  - command: '{python} -m pytest tests/indexing/test_known_defects_completeness.py tests/indexing/test_known_defects.py tests/indexing/test_known_defects_data_remaining.py tests/indexing/test_known_defects_data_wave_b.py tests/mcp/tools/test_known_defects_in_product_reference.py -q -rfE -p no:cacheprovider'
+    expect: 'exit 0'
+    timeout_seconds: 300
+    junitxml: true
+    proves:
+      - REQ-G3-015
+min_tests: 85
+requires:
+  - python
+network: false
+negative_control:
+  mutate: |
+    python -X utf8 -c "import pathlib; p1 = pathlib.Path('config/known_defects/imaging__net.yaml'); s1 = p1.read_text(encoding='utf-8'); old1 = '- id: IMAGING-NET-009'; assert s1.count(old1) == 1, 'IMAGING-NET-009 entry not found verbatim - if your real fix differs, anchor your own mutate on your own real literal instead and note the substitution in your closeout'; p1.write_text(s1.replace(old1, '- id: IMAGING-NET-999', 1), encoding='utf-8')"
+  rationale: >-
+    Renames the new imaging/net entry's id so it no longer matches the widened completeness lock's
+    expected id set, which must make
+    `test_registry_ids_exactly_equal_the_real_upstream_library_bug_issue_ids` (and the entry-count
+    test) fail with a reported orphan/missing-entry mismatch - a pure data mutation anchored on the
+    real committed literal, immune to the lockstep-rename vacuousness class.
+evidence:
+  - evidence/build/G3/TC-933/receipt.json
+closeout:
+  - >-
+    IMAGING-NET-009 and WORDS-NET-006 are disclosed via the existing, proven known_defects
+    mechanism with zero new code; the completeness lock's exact-equality guarantees still hold
+    against the newly-widened id set.
+recovery: Re-run from a clean tree.
