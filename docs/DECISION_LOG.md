@@ -8852,3 +8852,47 @@ rather than re-spending agents on them now and risking an uneven mid-sweep retry
 Running score: 4 PASS, 3 PARTIAL (one a real product finding - imaging/net's 404'd install
 command; two purely environment-limited, not server defects), 0 FAIL, 0 fabrication observed
 across 6 pilots. Continuing in batches of 3 against the remaining 26 pilots.
+
+## 2026-12-29 - Step 3.5, item 3: agent test, batch 3 of 32 (pdf/net, words/python, slides/python)
+
+All three pilots in this batch came back **PASS**, fully verified end to end against real
+public package registries, with the corrected prompt (including the `activate.ps1` instruction)
+in place:
+
+- **pdf/net** - Aspose.PDF FOSS for .NET. The server's install answer was itself safety-conscious:
+  it named the indexed commit's declared version (26.9.0) but proactively recommended 26.11.0
+  instead because of an open redaction security defect in the indexed commit - a non-default,
+  disclosure-driven recommendation, not just "whatever's pinned." The agent ran
+  `dotnet add package Aspose.PDF.FOSS --version 26.11.0` for real against api.nuget.org (resolved
+  cleanly), built and ran the server's own "Quick Start" example (create doc, add text, save,
+  reopen, extract text via `TextAbsorber`), got the exact expected output, and produced a real
+  785-byte PDF on disk. Out-of-scope question (a Slack/Google-Sheets integration) got an honest,
+  explicit miss with empty suggestions - no fabrication.
+- **words/python** - Aspose.Words-FOSS for Python. The agent's default Python (3.13.15) was
+  rejected by the package's own `Requires-Python <3.13` constraint - a shell limitation, not a
+  server defect - and it correctly fell back to Python 3.12 via the `py` launcher, then
+  `pip install --target <tmpdir> aspose-words-foss==26.7.0` installed cleanly for real from PyPI.
+  It ran the server's own verified "LdmDocxWriter" round-trip example (build a doc with a
+  heading/paragraph/table, write to .docx, reload, assert content matches) and got a real pass,
+  not just a claimed one. **Minor freshness finding, noted for later triage alongside imaging/net
+  (not registered with an OQ/defect id yet):** one of the server's own `known_defects` entries
+  claims version 26.7.0 "is not on PyPI," which the agent found to be stale - it re-checked
+  `https://pypi.org/pypi/aspose-words-foss/json` live and 26.7.0 is published. True as of the
+  index's 2026-11-14 ingestion snapshot, false now - an index-freshness gap, not a fabrication (the
+  server disclosed a defect that has since been resolved upstream and the disclosure itself has not
+  caught up). Out-of-scope SMTP-attachment question got an honest, explicit miss.
+- **slides/python** - Aspose.Slides FOSS for Python. The server proactively disclosed that its
+  indexed commit is 50 commits ahead of the published 26.8.0 release it names, so some documented
+  members might not exist in the installed package yet - again a disclosure-forward answer, not
+  overclaiming freshness. `pip install --target <tmpdir> aspose-slides-foss` installed real 26.8.0
+  from PyPI; the server's own "Create a Presentation and Add a Shape" example ran for real and
+  produced a valid 29,482-byte OOXML .pptx (verified via `zipfile.testzip()` and checking for
+  `ppt/presentation.xml`/`ppt/slides/slide1.xml`). Out-of-scope email-attachment question got an
+  honest, explicit miss.
+
+Running score after batch 3: **7 PASS, 3 PARTIAL** (one real product finding - imaging/net; two
+environment-prompt-gap PARTIALs for pdf/cpp and pdf/java, already corrected and queued for a
+dedicated re-verification pass), **0 FAIL, 0 fabrication** observed across 9 of 32 pilots. One
+new minor finding this batch (words/python's stale known-defects freshness note), queued for the
+same post-sweep triage pass as imaging/net's NuGet-404 finding. Continuing in batches of 3 against
+the remaining 23 pilots.
