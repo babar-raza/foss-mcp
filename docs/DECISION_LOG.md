@@ -9197,3 +9197,33 @@ findings surfaced along the way, none blocking and none a new disclosed-defect r
 already queued for post-sweep triage (imaging/net's NuGet-404, words/python + cells/net's
 known-defect/version freshness notes, words/net's 26.4.0-vs-26.3.0 regression), plus one
 auto-mode classifier false positive on 3d/typescript's report, reviewed and cleared.
+
+## 2026-12-29 - Step 3.5, item 3: pdf/cpp and pdf/java re-verified - both genuine PASS
+
+Swapped the cluster (helm upgrade) to just these two pilots, restarted the gateway port-forward,
+and dispatched two fresh agents with the corrected toolchain guidance from batch 9 (CMake's
+default MSVC generator for C++, `activate.ps1`-sourced mvn/javac for Java). Both came back
+**PASS, fully and genuinely verified** - no toolchain gap this time:
+
+- **pdf/java** - Aspose.PDF FOSS for Java. `org.aspose:aspose-pdf-foss:26.12.0` independently
+  verified against Maven Central's own `maven-metadata.xml` (latest/release both 26.12.0). Built
+  a throwaway Maven project, `mvn compile` + `mvn exec:java` both BUILD SUCCESS, running the
+  server's own TextBoxField round-trip example and getting the exact expected value back
+  (`field value: Jordan Lee`). Out-of-scope OCR question got two independently-honest misses
+  (`match_quality: partial`, explicit `unmatched_terms`), consistent with the server's own
+  documented limitations text.
+- **pdf/cpp** - Aspose.PDF FOSS for C++. Cloned the real upstream repo, checked out the newer
+  commit the server itself recommends over its indexed one (which it flags with several real
+  disclosed SECURITY defects - signature-verification bypass, hardcoded signing key, path
+  traversal, a redaction leak), built the full library and test suite via plain `cmake -S . -B
+  build` with no `-G` flag (CMake auto-found MSVC 2022 in 22s, confirming the batch-9 toolchain
+  correction), installed it as a real CMake package, then built a separate consumer app against
+  it via `find_package`. The server's own "draw a table" example ran for real, producing a valid
+  3,660-byte PDF whose extracted text matched exactly. Out-of-scope Excel question got an honest,
+  explicit miss.
+
+**Both PARTIALs are now resolved to genuine PASS.** Updated final score across all 32 pilots:
+**31 PASS, 1 PARTIAL, 0 FAIL, 0 fabrication observed anywhere.** The one remaining PARTIAL is
+imaging/net - a real product finding (its documented install command 404s on NuGet.org), not an
+agent-test or toolchain artifact, and it is queued below for proper triage/registration rather
+than silently dropped.
