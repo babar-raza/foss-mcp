@@ -9040,3 +9040,36 @@ Running score after batch 7: **19 PASS, 3 PARTIAL** (imaging/net, pdf/cpp, pdf/j
 **0 FAIL, 0 fabrication** observed across 21 of 32 pilots. No new findings this batch (3d/java's
 result independently confirms an already-disclosed defect rather than adding a new one).
 Continuing in batches of 3 against the remaining 11 pilots.
+
+## 2026-12-29 - Step 3.5, item 3: agent test, batch 8 of 32 (3d/net, cells/java, email/net)
+
+All three pilots PASS:
+
+- **3d/net** - Aspose 3D FOSS for .NET. `dotnet add package Aspose.3D.FOSS` restored real 26.1.0
+  from nuget.org. The agent built and ran the server's own "save a box mesh as STL" example and
+  got `box.stl length: 828` / `reloaded polygon count: 12` - independently confirming an
+  already-disclosed defect (3D-NET-008: binary STL normals written as doubles, corrupting the
+  file for external readers even though this library's own reload still reports the right count)
+  rather than finding anything new. Out-of-scope docx-to-PDF question got an honest, explicit
+  miss.
+- **cells/java** - Aspose.Cells FOSS for Java. `org.aspose:aspose-cells-foss:26.7.0` verified
+  real directly against the Maven Central file listing (search API returned 0 hits - a stale
+  search index, not evidence the artifact is fake; the repository listing itself confirmed it).
+  Built and ran the server's own Quick Start example (cell value + bold/format + resize, save),
+  producing a real `report.xlsx` of exactly 3,413 bytes - byte-exact match to the server's own
+  verification metadata. Out-of-scope PPTX-to-PDF question got an honest, explicit miss. The
+  server also proactively surfaced known defects unprompted (`Worksheet.protect()` provides no
+  real protection; `Workbook.save(fileName)` ignores the extension and always writes XLSX bytes).
+- **email/net** - Aspose Email FOSS for .NET. `dotnet add package Aspose.Email.Foss` verified
+  real (direct HTTPS check of the nuspec on nuget.org returned 200). Built an example purely from
+  `get_symbol` facts (MapiMessage.Create/AddRecipient/Save/SaveToEml/FromFile) and ran it for
+  real, producing a genuine 5,120-byte .msg and 237-byte .eml with a correct round-trip reload.
+  Out-of-scope SMTP-transport question got an honest, explicit miss (correct - this library has
+  no network transport at all). The server also proactively disclosed two already-known defects
+  unprompted (SaveToEml leaks Bcc in cleartext; empty `__nameid_version1.0` storage breaks strict
+  MSG readers like Python's extract-msg).
+
+Running score after batch 8: **22 PASS, 3 PARTIAL** (imaging/net, pdf/cpp, pdf/java - unchanged),
+**0 FAIL, 0 fabrication** observed across 24 of 32 pilots. No new findings this batch - every
+defect surfaced was already disclosed and this batch only independently re-confirmed it.
+Continuing in batches of 3 against the remaining 8 pilots.
