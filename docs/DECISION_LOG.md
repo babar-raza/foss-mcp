@@ -8508,3 +8508,31 @@ appears in `project/state.yaml`. No code was lost or rewritten: both commits' re
 preserved verbatim in the combined commit. `ops/instructions.jsonl` keeps its historical TC-932
 dispatch/rework entries as an inert record of what was tried; `gatectl validate` does not require
 every instructions-log entry to resolve to a still-existing card.
+
+## 2026-12-28 - Private trial plan switched from Oracle Always Free to Cloudflare quick tunnel
+
+TC-929 and TC-930 (steps 1 and 2) were both ACCEPTED and merged to `main` today (commits
+`eae0e7a5` and `79694751`). Per Babar's own words, relayed from another session - "do rest first",
+meaning finish those two before starting any tunnel work - this item was not started until both
+were done.
+
+The section 5a Oracle Always Free trial plan (SSH key generated, ARM64 base-image digest drift
+found, k3s 2-OCPU capacity math worked out - all investigation only, no server ever contacted, no
+address ever given) is superseded, not executed. Babar's own words, relayed: "what are other
+options, I remember an agent hosted it free cloudflare or aws without even asking me to do
+anything", then "Yes, set it up" in direct answer to the specific proposal to reuse the project's
+existing Cloudflare quick-tunnel setup (`infra/hosting/public/render.py`,
+`infra/hosting/public/compose.tunnel.yaml`, already used once before in early November) instead of
+a new Oracle server.
+
+Replacement plan, recorded in full in `docs/DELIVERY_2026-12-31.md` section 5b: expose all 32
+pilots from Babar's own PC through that existing tunnel setup, gated by a secret access key checked
+at the gateway on every path (401 without it or with the wrong one, including `/metrics` and
+`/readyz`); the key lives in a file outside the repo, never printed, logged, committed, or placed in
+a status message; proven locally before proven publicly, at low/serial concurrency per the already-
+documented quick-tunnel concurrency limitation `L-143`. A new card, TC-931, was authored to build
+and prove the tool itself (an additive `required_key` parameter on `render_nginx`, a new
+self-contained `scripts/hosting/private_tunnel_trial.py`, pure/offline tests, and a new
+`docs/PRIVATE_TUNNEL_TRIAL.md`) with no live container and no tunnel opened by the card's own
+checks; running the trial for real is a separate, later action, out of TC-931's own scope. This
+remains a private trial, not the launch, and does not count as Step 5's outside proof.
