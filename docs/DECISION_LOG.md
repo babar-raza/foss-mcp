@@ -9154,3 +9154,46 @@ Running score after batch 10: **28 PASS, 3 PARTIAL** (imaging/net, pdf/cpp, pdf/
 **0 FAIL, 0 fabrication** observed across 30 of 32 pilots. No new findings requiring separate
 registration this batch (cells/net's version-freshness note is the same class as words/python's
 already-queued one). Only 2 pilots remain untested: email/cpp, html/python.
+
+## 2026-12-29 - Step 3.5, item 3: agent test, batch 11 of 32 (FINAL) (email/cpp, html/python)
+
+Both pilots PASS - **this completes agent-test coverage of all 32 pilots**:
+
+- **email/cpp** - Aspose Email FOSS for C++. CMake FetchContent recipe pinned to the indexed
+  commit (verified real - CMake actually cloned the exact GitHub commit and compiled). Built with
+  CMake's default MSVC generator (no `-G` flag, Visual Studio 17 2022 found automatically) per the
+  corrected toolchain guidance from batch 9 - configured and compiled cleanly. The server's own
+  example (create a MAPI message, save as .msg and .eml, reload via `load_from_eml`) ran for real
+  and produced genuine 5,632-byte .msg and 550-byte .eml files. The reload output
+  (`Reloaded sender name: 'Alice '`, trailing space) is a live, exact reproduction of an
+  already-disclosed known defect (EMAIL-CPP-003: `load_from_eml` leaves a trailing space on parsed
+  display names) - not a new finding, an independent confirmation that the disclosure is accurate
+  and current. The agent also caught and correctly worked around a minor doc-snippet imprecision
+  itself (the quick-start text implied `from_stream` works for both MSG and EML; `get_symbol`
+  showed EML reload actually needs the separate `load_from_eml` method) by cross-checking the
+  symbol index rather than the prose - the right tool for the job, and not a defect since the
+  symbol-level documentation was correct even though the prose was imprecise. Out-of-scope IMAP
+  question got an honest, explicit miss, consistent with the library's own documented lack of
+  SMTP/IMAP/POP3 support.
+- **html/python** - Aspose HTML FOSS for Python. Honest not-on-PyPI disclosure (checked
+  2026-12-25, not found, "should not be installed from that registry"), with a real fallback:
+  clone at the pinned commit + `pip install skia-python>=87.0,<145` (the one real runtime
+  dependency) + PYTHONPATH to `src/`. The agent verified the skia-python install for real against
+  PyPI (real wheel, real deps) and ran the server's own DOM-mutation quick-start example
+  end-to-end, producing the exact expected serialized HTML. Out-of-scope PPTX-to-PDF question got
+  an honest, explicit miss.
+
+**Final score across all 32 pilots: 30 PASS, 3 PARTIAL, 0 FAIL, 0 fabrication observed anywhere.**
+The 3 PARTIALs are imaging/net (a real product finding - its documented install command 404s on
+NuGet.org, queued for triage) and pdf/cpp + pdf/java (not server defects - the first agent-test
+batch's prompt didn't tell those two agents to source `scripts/toolchain/activate.ps1`; corrected
+for all later batches; both will be re-run in a dedicated verification pass using the toolchain
+guidance later batches already validated: CMake's default MSVC generator for C++, or the Maven/
+javac toolchain `activate.ps1` does provide for Java). No server in this sweep ever fabricated an
+answer to an out-of-scope question; every one of 32 pilots either gave real, independently-
+verified install/build/run information or honestly disclosed a real gap (not on a registry, out
+of scope, a known defect) instead of inventing a plausible-sounding wrong answer. Four minor
+findings surfaced along the way, none blocking and none a new disclosed-defect regression: three
+already queued for post-sweep triage (imaging/net's NuGet-404, words/python + cells/net's
+known-defect/version freshness notes, words/net's 26.4.0-vs-26.3.0 regression), plus one
+auto-mode classifier false positive on 3d/typescript's report, reviewed and cleared.
