@@ -114,3 +114,31 @@ defects:
       version: c5e77bdc7b4a5c19190b6dfae5ae9d420b5886fa
       date: '2026-10-29'
   status: open
+- id: IMAGING-NET-014
+  subject:
+    kind: package
+    refs:
+    - Aspose.Imaging.Foss
+  applies_to:
+    package_versions:
+    - c5e77bdc7b4a5c19190b6dfae5ae9d420b5886fa
+  summary: This pilot's documented install command ('dotnet add package Aspose.Imaging.Foss') 404s; no
+    such package exists on nuget.org, and the text gives no registry-absence caveat, unlike sibling FOSS
+    pilots whose libraries are also unpublished.
+  user_action: Do not run 'dotnet add package Aspose.Imaging.Foss' expecting it to resolve; it is a
+    real 404 on nuget.org, not a local environment problem. Build from the pinned GitHub source
+    instead (clone, checkout the indexed commit, build) until the install text is corrected to
+    disclose the registry absence and give a working source-build path, as other unpublished FOSS
+    pilots (for example barcode/python, 3d/typescript, cells/rust) already do.
+  evidence:
+    repro: 'Step 3.5 agent-test batch 1 independently confirmed the 404 directly against
+      api.nuget.org (both the flatcontainer and registration endpoints). Re-confirmed again during
+      Step 3.5 triage: a direct GET to
+      https://api.nuget.org/v3-flatcontainer/aspose.imaging.foss/index.json returned 404, and the
+      NuGet search API (azuresearch-usnc.nuget.org/query?q=aspose+imaging+foss) returned
+      totalHits: 0.'
+    verified_on:
+      package: Aspose.Imaging.Foss
+      version: c5e77bdc7b4a5c19190b6dfae5ae9d420b5886fa
+      date: '2026-12-29'
+  status: open

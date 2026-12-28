@@ -118,3 +118,29 @@ defects:
       version: 26.3.0
       date: '2026-11-14'
   status: open
+- id: WORDS-NET-013
+  subject:
+    kind: method
+    refs:
+    - Aspose.Words.ParagraphFormat
+  applies_to:
+    package_versions:
+    - 26.4.0
+  summary: ParagraphFormat.StyleIdentifier throws InvalidOperationException ('Cannot load built in
+    styles from an embedded resource', XmlException) in the real Aspose.Words.FOSS 26.4.0 package on
+    net8.0; 26.3.0, this pilot's pin, has no such defect.
+  user_action: Do not upgrade this pilot's pin past 26.3.0 to 26.4.0 without first re-verifying
+    ParagraphFormat.StyleIdentifier; touching it on real 26.4.0/net8.0 throws immediately on first
+    use. Stay on the verified 26.3.0 NuGet package, which this pilot already pins.
+  evidence:
+    repro: 'Step 3.5 agent-test batch 4 installed Aspose.Words.FOSS 26.4.0 for real via dotnet add
+      package against api.nuget.org and ran this pilot''s own documented example; setting
+      ParagraphFormat.StyleIdentifier threw InvalidOperationException (inner XmlException: ''<'' is
+      an invalid attribute character) inside StyleCollection.ReadBuiltInStylesResource. Re-pinning
+      the same project to 26.3.0 and re-running the identical example built and ran cleanly,
+      producing a real .docx and a correctly converted .md.'
+    verified_on:
+      package: Aspose.Words.FOSS
+      version: 26.4.0
+      date: '2026-12-29'
+  status: open

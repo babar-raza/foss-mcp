@@ -585,7 +585,9 @@ def test_the_registry_ids_for_the_two_pilots_keep_their_pre_existing_entries() -
         "3D-PYTHON-013",
         "3D-PYTHON-009",
     ]
+    # G3/TC-933: WORDS-NET-013 appended (Aspose.Words.FOSS 26.4.0 ParagraphFormat.StyleIdentifier regression).
     assert [d["id"] for d in _registry_document("words", "net")["defects"]] == [
         "WORDS-NET-001",
         "WORDS-NET-005",
+        "WORDS-NET-013",
     ]

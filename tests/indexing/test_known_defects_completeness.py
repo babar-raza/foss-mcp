@@ -273,6 +273,13 @@ reproduced before it was recorded: ``CELLS-TYPESCRIPT-015`` to ``CELLS-TYPESCRIP
 (not 89): both equality assertions above still hold exactly, just against this slightly wider set; the real registry file
 count is unchanged at 28 (all nine land in already-existing files: ``cells__typescript.yaml``, ``slides__java.yaml``,
 ``3d__java.yaml``).
+
+**Widened again (G3/TC-933, 2026-12-29):** ``IMAGING-NET-014`` and ``WORDS-NET-013`` (project-minted ids, no
+round-2/round-3 audit record - two findings surfaced during Step 3.5's full 32-pilot agent test and independently
+re-verified by the supervisor; see ``docs/DECISION_LOG.md``'s ``## 2026-12-29 - Step 3.5, item 3`` entry) are added to
+``_ADDITIONAL_DISCLOSABLE_IDS`` the same deliberate, additive way; see that frozenset's own in-code comment for the
+full detail. The real new union count is 148 (not 146, the count as of TC-929); the real registry file
+count is unchanged at 30 (both entries land in the already-existing ``imaging__net.yaml`` and ``words__net.yaml``).
 """
 
 from __future__ import annotations
@@ -573,10 +580,20 @@ def _real_round3_issues() -> list[dict[str, Any]]:
 #   confirmed 2026-12-28: ``PDF-CPP-020`` (pdf/cpp, ``PdfExtractor::ExtractAttachment`` path traversal) and
 #   ``CELLS-JAVA-006`` (cells/java, ``Worksheet.protect()``/``unprotect()`` take no password) - see each entry's own
 #   ``evidence.repro`` in ``config/known_defects/pdf__cpp.yaml`` and ``cells__java.yaml`` for the citation.
+# - G3/TC-933 (REQ-G3-015), project-minted ids with no round-2/round-3 audit record, both surfaced during Step
+#   3.5's 2026-12-29 full 32-pilot agent test and independently re-verified by the supervisor (see
+#   ``docs/DECISION_LOG.md``'s ``## 2026-12-29 - Step 3.5, item 3`` entry): ``IMAGING-NET-014`` (imaging/net's
+#   documented ``dotnet add package Aspose.Imaging.Foss`` 404s on nuget.org - no such package exists there, and
+#   the install text discloses no registry-absence caveat) and ``WORDS-NET-013`` (``Aspose.Words.ParagraphFormat.
+#   StyleIdentifier`` throws ``InvalidOperationException`` on the real ``Aspose.Words.FOSS`` 26.4.0 NuGet package
+#   on net8.0; 26.3.0, this pilot's own pin, does not have the defect) - see each entry's own ``evidence.repro``
+#   in ``config/known_defects/imaging__net.yaml`` and ``words__net.yaml`` for the citation.
 _ADDITIONAL_DISCLOSABLE_IDS: frozenset[str] = frozenset(
     {
         "PDF-CPP-020",
         "CELLS-JAVA-006",
+        "IMAGING-NET-014",
+        "WORDS-NET-013",
         "PDF-GO-010",
         "PDF-GO-011",
         "PDF-GO-012",
@@ -816,7 +833,8 @@ def test_registry_entry_count_equals_upstream_library_bug_issue_count() -> None:
     # the one that must hold forever.
     # re-pinned by TC-906: 118 -> 144 (the twenty-six ids of the upstream audit of 2026-11-27).
     # re-pinned by TC-929: 144 -> 146 (PDF-CPP-020 and CELLS-JAVA-006, both additive).
-    assert len(upstream_issue_ids) == 146
+    # re-pinned by TC-933: 146 -> 148 (IMAGING-NET-014 and WORDS-NET-013, both additive).
+    assert len(upstream_issue_ids) == 148
 
 
 # --------------------------------------------------------------------------------------------

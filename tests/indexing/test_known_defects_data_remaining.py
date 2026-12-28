@@ -82,6 +82,17 @@ static ``ast.parse`` read of the real upstream source at the indexed commit ``2d
 (``aspose-words-foss`` 26.7.0, not on PyPI): no ``DocumentBuilder`` is defined anywhere. The real
 union count after TC-853's retirement of ``TEX-PYTHON-001`` (17) is now 18, and the real written
 entry count for words/python is now 3 (not 2).
+
+**Widened again (G3/TC-933, 2026-12-29):** ``IMAGING-NET-014`` (project-minted id, no round-2/round-3
+audit record - a finding surfaced during Step 3.5's full 32-pilot agent test and independently
+re-verified by the supervisor; see ``docs/DECISION_LOG.md``'s ``## 2026-12-29 - Step 3.5, item 3``
+entry): this pilot's documented install command (``dotnet add package Aspose.Imaging.Foss``) 404s on
+nuget.org - no such package exists there, and the install text discloses no registry-absence caveat,
+unlike sibling FOSS pilots whose libraries are also unpublished. It is added to
+``_ADDITIONAL_DISCLOSABLE_IDS`` the same deliberate, additive way. The real union count (26 as of
+TC-906, see the ``_ADDITIONAL_DISCLOSABLE_IDS`` and ``_EXPECTED_COUNTS`` comments below for the
+running history since this docstring's last paragraph) is now 27, and the real written entry count
+for imaging/net is now 6 (not 5).
 """
 
 from __future__ import annotations
@@ -134,12 +145,12 @@ _PILOTS: tuple[tuple[str, str], ...] = (
 # WORDS-PY-004 (words/python 2 -> 3; 17 -> 18), plus TC-858's own EMAIL-CPP-004 (email/cpp 3 -> 4; 18 -> 19), plus
 # TC-859's own PAGE-PYTHON-005 (page/python 3 -> 4) and WORDS-PY-009 (words/python 3 -> 4; 19 -> 21), plus TC-902's
 # EMAIL-CPP-009 (email/cpp 4 -> 5), PAGE-PYTHON-012 and PAGE-PYTHON-013 (page/python 4 -> 6; 21 -> 24), plus
-# TC-904's EMAIL-CPP-010 (email/cpp 5 -> 6; 24 -> 25).
+# TC-904's EMAIL-CPP-010 (email/cpp 5 -> 6; 24 -> 25), plus TC-933's own IMAGING-NET-014 (imaging/net 5 -> 6; 26 -> 27).
 _EXPECTED_COUNTS: dict[tuple[str, str], int] = {
     ("barcode", "python"): 1,
     ("email", "cpp"): 6,
     ("email", "python"): 1,
-    ("imaging", "net"): 5,
+    ("imaging", "net"): 6,
     ("note", "python"): 3,  # G3/TC-906: NOTE-PY-011
     ("page", "python"): 6,
     ("words", "python"): 4,
@@ -193,6 +204,11 @@ IMAGING_NET_COMMIT = "c5e77bdc7b4a5c19190b6dfae5ae9d420b5886fa"
 # - ``EMAIL-CPP-010`` (G3/TC-904): project-minted id with no audit record: the library at ``c844a467`` does not compile
 #   with g++ 13.3.0 or 14.2.0 (``cfb_reader.hpp``, ``-Wchanges-meaning``); reproduced 2026-11-26 by building the served
 #   install recipe verbatim.
+# - ``IMAGING-NET-014`` (G3/TC-933): project-minted id with no round-2/round-3 audit record: this pilot's documented
+#   ``dotnet add package Aspose.Imaging.Foss`` 404s on nuget.org (confirmed directly against both the flatcontainer and
+#   search endpoints on 2026-12-29), and the install text gives no registry-absence caveat, unlike sibling FOSS pilots
+#   whose libraries are also unpublished; surfaced during Step 3.5's full 32-pilot agent test and independently
+#   re-verified by the supervisor.
 _ADDITIONAL_DISCLOSABLE_IDS: frozenset[str] = frozenset(
     {
         "PAGE-PYTHON-011",
@@ -207,6 +223,7 @@ _ADDITIONAL_DISCLOSABLE_IDS: frozenset[str] = frozenset(
         "PAGE-PYTHON-013",
         # G3/TC-906: single-byte text silently dropped (read in the code at 0014dbee and the 26.9.0 wheel).
         "NOTE-PY-011",
+        "IMAGING-NET-014",
     }
 )
 
@@ -300,8 +317,8 @@ def test_sixteen_entries_total_across_all_eight_pilots() -> None:
     # re-pinned by TC-853: 18 -> 17 (TEX-PYTHON-001 retired, see _PILOTS); by TC-856: 17 -> 18 (WORDS-PY-004);
     # by TC-858: 18 -> 19 (EMAIL-CPP-004); by TC-859: 19 -> 21 (PAGE-PYTHON-005, WORDS-PY-009);
     # by TC-902: 21 -> 24 (EMAIL-CPP-009, PAGE-PYTHON-012, PAGE-PYTHON-013); by TC-904: 24 -> 25 (EMAIL-CPP-010).
-    # by TC-906: 25 -> 26 (NOTE-PY-011).
-    assert len(_all_written_defects()) == 26
+    # by TC-906: 25 -> 26 (NOTE-PY-011). by TC-933: 26 -> 27 (IMAGING-NET-014).
+    assert len(_all_written_defects()) == 27
 
 
 def test_tex_python_has_no_registry_file_any_more() -> None:
@@ -348,12 +365,13 @@ def test_every_real_upstream_library_bug_finding_has_a_written_entry() -> None:
     # re-pinned by TC-904: 24 -> 25 (``EMAIL-CPP-010``).
     assert expected_ids == written_ids
     # re-pinned by TC-906: 25 -> 26 (``NOTE-PY-011``).
-    assert len(expected_ids) == 26
+    # re-pinned by TC-933: 26 -> 27 (``IMAGING-NET-014``).
+    assert len(expected_ids) == 27
 
 
 def test_every_written_defect_id_is_one_of_the_sixteen_named_ids() -> None:
-    """TC-902 added ``EMAIL-CPP-009``, ``PAGE-PYTHON-012`` and ``PAGE-PYTHON-013`` to the 21 ids below, and TC-904
-    added ``EMAIL-CPP-010``.
+    """TC-902 added ``EMAIL-CPP-009``, ``PAGE-PYTHON-012`` and ``PAGE-PYTHON-013`` to the 21 ids below, TC-904
+    added ``EMAIL-CPP-010``, and TC-933 added ``IMAGING-NET-014``.
 
     The exact 21 ids this module's own history named (the 15 original round-2 ids, plus
     TC-656's own ``PAGE-PYTHON-010``, plus TC-767's own project-minted ``PAGE-PYTHON-011``, plus
@@ -378,6 +396,7 @@ def test_every_written_defect_id_is_one_of_the_sixteen_named_ids() -> None:
         "IMAGING-NET-003",
         "IMAGING-NET-004",
         "IMAGING-NET-008",
+        "IMAGING-NET-014",
         "NOTE-PY-002",
         "NOTE-PY-008",
         "NOTE-PY-011",
