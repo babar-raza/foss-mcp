@@ -1,0 +1,149 @@
+
+===== CLEAN RUN 1 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_known_defects_completeness.py tests/indexing/test_known_defects.py tests/indexing/test_known_defects_data_remaining.py tests/indexing/test_known_defects_data_wave_b.py tests/mcp/tools/test_known_defects_in_product_reference.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-b0jatbdb\.junit-0.xml"
+--- stdout ---
+........................................................................ [ 43%]
+........................................................................ [ 87%]
+....................                                                     [100%]
+
+--- stderr ---
+
+
+===== CLEAN RUN 2 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_known_defects_completeness.py tests/indexing/test_known_defects.py tests/indexing/test_known_defects_data_remaining.py tests/indexing/test_known_defects_data_wave_b.py tests/mcp/tools/test_known_defects_in_product_reference.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-b0jatbdb\.junit-0.xml"
+--- stdout ---
+........................................................................ [ 43%]
+........................................................................ [ 87%]
+....................                                                     [100%]
+
+--- stderr ---
+
+
+===== NEGATIVE CONTROL (checks MUST now fail) =====
+mutated: M config/known_defects/imaging__net.yaml, ?? .junit-0.xml
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/indexing/test_known_defects_completeness.py tests/indexing/test_known_defects.py tests/indexing/test_known_defects_data_remaining.py tests/indexing/test_known_defects_data_wave_b.py tests/mcp/tools/test_known_defects_in_product_reference.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-b0jatbdb\.junit-0.xml"
+--- stdout ---
+F...............................................FFF..................... [ 43%]
+........................................................................ [ 87%]
+....................                                                     [100%]
+================================== FAILURES ===================================
+___ test_registry_ids_exactly_equal_the_real_upstream_library_bug_issue_ids ___
+
+    def test_registry_ids_exactly_equal_the_real_upstream_library_bug_issue_ids() -> None:
+        expected_ids = _real_upstream_library_bug_ids()
+        written_ids = set(_all_registry_ids())
+    
+        missing_entries = expected_ids - written_ids
+        orphan_entries = written_ids - expected_ids
+    
+>       assert expected_ids == written_ids, (
+            "config/known_defects/*.yaml drifted from docs/round2/issues.json's upstream-library-bug "
+            f"category. Real round-2 upstream-library-bug issues with NO registry entry: "
+            f"{sorted(missing_entries) or 'none'}. Registry entries with NO matching real round-2 "
+            f"upstream-library-bug issue: {sorted(orphan_entries) or 'none'}."
+        )
+E       AssertionError: config/known_defects/*.yaml drifted from docs/round2/issues.json's upstream-library-bug category. Real round-2 upstream-library-bug issues with NO registry entry: ['IMAGING-NET-014']. Registry entries with NO matching real round-2 upstream-library-bug issue: ['IMAGING-NET-999'].
+E       assert {'3D-JAVA-001...AVA-007', ...} == {'3D-JAVA-001...AVA-007', ...}
+E         
+E         Extra items in the left set:
+E         'IMAGING-NET-014'
+E         Extra items in the right set:
+E         'IMAGING-NET-999'
+E         Use -v to get more diff
+
+tests\indexing\test_known_defects_completeness.py:736: AssertionError
+_____ test_every_written_defect_id_is_a_real_upstream_library_bug_finding _____
+
+    def test_every_written_defect_id_is_a_real_upstream_library_bug_finding() -> None:
+        expected_ids = _real_upstream_library_bug_ids()
+        written_ids = {defect.id for defect in _all_written_defects()}
+>       assert written_ids <= expected_ids, (
+            f"written ids not found among real upstream-library-bug findings (round2 union round3): "
+            f"{written_ids - expected_ids}"
+        )
+E       AssertionError: written ids not found among real upstream-library-bug findings (round2 union round3): {'IMAGING-NET-999'}
+E       assert {'BARCODE-PY-...CPP-009', ...} <= {'BARCODE-PY-...CPP-009', ...}
+E         
+E         Extra items in the left set:
+E         'IMAGING-NET-999'
+
+tests\indexing\test_known_defects_data_remaining.py:345: AssertionError
+______ test_every_real_upstream_library_bug_finding_has_a_written_entry _______
+
+    def test_every_real_upstream_library_bug_finding_has_a_written_entry() -> None:
+        expected_ids = _real_upstream_library_bug_ids()
+        written_ids = {defect.id for defect in _all_written_defects()}
+>       assert expected_ids <= written_ids, (
+            f"real upstream-library-bug findings (round2 union round3) with no written entry: "
+            f"{expected_ids - written_ids}"
+        )
+E       AssertionError: real upstream-library-bug findings (round2 union round3) with no written entry: {'IMAGING-NET-014'}
+E       assert {'BARCODE-PY-...CPP-009', ...} <= {'BARCODE-PY-...CPP-009', ...}
+E         
+E         Extra items in the left set:
+E         'IMAGING-NET-014'
+
+tests\indexing\test_known_defects_data_remaining.py:354: AssertionError
+________ test_every_written_defect_id_is_one_of_the_sixteen_named_ids _________
+
+    def test_every_written_defect_id_is_one_of_the_sixteen_named_ids() -> None:
+        """TC-902 added ``EMAIL-CPP-009``, ``PAGE-PYTHON-012`` and ``PAGE-PYTHON-013`` to the 21 ids below, TC-904
+        added ``EMAIL-CPP-010``, and TC-933 added ``IMAGING-NET-014``.
+    
+        The exact 21 ids this module's own history named (the 15 original round-2 ids, plus
+        TC-656's own ``PAGE-PYTHON-010``, plus TC-767's own project-minted ``PAGE-PYTHON-011``, plus
+        TC-772's own project-minted ``WORDS-PY-013``, plus TC-856's own ``WORDS-PY-004``, plus TC-858's own
+        ``EMAIL-CPP-004``, plus TC-859's own ``PAGE-PYTHON-005`` and ``WORDS-PY-009``; test name kept for the record rather than
+        renamed, the same way every other widening in this module's sibling
+        ``test_known_defects_completeness.py`` keeps its own prior counts visible in
+        comments/docstrings rather than rewriting history) - a second, independent cross-check
+        against a hand-written (not algorithmically derived) list, so a mistake in the algorithmic
+        filter above cannot silently hide a wrong id."""
+        named_ids = {
+            "BARCODE-PY-006",
+            "EMAIL-CPP-001",
+            "EMAIL-CPP-002",
+            "EMAIL-CPP-003",
+            "EMAIL-CPP-004",
+            "EMAIL-CPP-009",
+            "EMAIL-CPP-010",
+            "EMAIL-PY-006",
+            "IMAGING-NET-001",
+            "IMAGING-NET-002",
+            "IMAGING-NET-003",
+            "IMAGING-NET-004",
+            "IMAGING-NET-008",
+            "IMAGING-NET-014",
+            "NOTE-PY-002",
+            "NOTE-PY-008",
+            "NOTE-PY-011",
+            "PAGE-PYTHON-005",
+            "PAGE-PYTHON-006",
+            "PAGE-PYTHON-010",
+            "PAGE-PYTHON-011",
+            "PAGE-PYTHON-012",
+            "PAGE-PYTHON-013",
+            "WORDS-PY-004",
+            "WORDS-PY-008",
+            "WORDS-PY-009",
+            "WORDS-PY-013",
+        }
+        written_ids = {defect.id for defect in _all_written_defects()}
+>       assert written_ids == named_ids
+E       AssertionError: assert {'BARCODE-PY-...CPP-009', ...} == {'BARCODE-PY-...CPP-009', ...}
+E         
+E         Extra items in the left set:
+E         'IMAGING-NET-999'
+E         Extra items in the right set:
+E         'IMAGING-NET-014'
+E         Use -v to get more diff
+
+tests\indexing\test_known_defects_data_remaining.py:415: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/indexing/test_known_defects_completeness.py::test_registry_ids_exactly_equal_the_real_upstream_library_bug_issue_ids
+FAILED tests/indexing/test_known_defects_data_remaining.py::test_every_written_defect_id_is_a_real_upstream_library_bug_finding
+FAILED tests/indexing/test_known_defects_data_remaining.py::test_every_real_upstream_library_bug_finding_has_a_written_entry
+FAILED tests/indexing/test_known_defects_data_remaining.py::test_every_written_defect_id_is_one_of_the_sixteen_named_ids
+
+--- stderr ---
+

@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "card": "TC-933",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-12-28T22:40:41Z",
+  "base_rev": "4f3fcc85b69e555526160abd529abdb56113cf37",
+  "head_rev": "18d0d3a422a9174c267bba4a8cb37971146a89d7",
+  "card_sha256": "5e10e04320060678d622a0bf4f7587e5dec742d6435f7c109964c8e597a7c266",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "config/known_defects/imaging__net.yaml",
+      "config/known_defects/words__net.yaml",
+      "tests/indexing/test_known_defects_completeness.py",
+      "tests/indexing/test_known_defects_data_remaining.py",
+      "tests/indexing/test_known_defects_data_wave_b.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/indexing/test_known_defects_completeness.py tests/indexing/test_known_defects.py tests/indexing/test_known_defects_data_remaining.py tests/indexing/test_known_defects_data_wave_b.py tests/mcp/tools/test_known_defects_in_product_reference.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 22.191,
+          "stdout_sha256": "cfdee3a183e09a4d48b953a0e6668069a3dca9b7dd85a0a056dfffdc3077c3f9",
+          "tests": 164,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/indexing/test_known_defects_completeness.py tests/indexing/test_known_defects.py tests/indexing/test_known_defects_data_remaining.py tests/indexing/test_known_defects_data_wave_b.py tests/mcp/tools/test_known_defects_in_product_reference.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 18.108,
+          "stdout_sha256": "cfdee3a183e09a4d48b953a0e6668069a3dca9b7dd85a0a056dfffdc3077c3f9",
+          "tests": 164,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import pathlib; p1 = pathlib.Path('config/known_defects/imaging__net.yaml'); s1 = p1.read_text(encoding='utf-8'); old1 = '- id: IMAGING-NET-014'; assert s1.count(old1) == 1, 'IMAGING-NET-014 entry not found verbatim - if your real fix differs, anchor your own mutate on your own real literal instead and note the substitution in your closeout'; p1.write_text(s1.replace(old1, '- id: IMAGING-NET-999', 1), encoding='utf-8')\"\n",
+    "patch_sha256": "3c34912c32e08faeb15e9ed170e5786138d4b5374fe75069fcd0b3f4660ff133",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M config/known_defects/imaging__net.yaml",
+      "?? .junit-0.xml"
+    ],
+    "accepted_via_prior_receipt": false
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": true,
+  "reason": "all gates passed"
+}
