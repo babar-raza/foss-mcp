@@ -1,0 +1,199 @@
+id: TC-931
+gate: G3
+lane: verification
+purpose: >-
+  A private trial, not the launch (per the operator's relayed instruction, 2026-12-28 evening,
+  confirmed "Yes, set it up"): expose all 32 pilots from this PC through the existing, already-
+  hardened Cloudflare quick-tunnel setup (`infra/hosting/public/render.py`,
+  `infra/hosting/public/compose.tunnel.yaml`), gated by a secret access key, replacing the earlier
+  Oracle Always Free trial plan (stopped: no free capacity). Confirmed read-only before this card
+  was authored: `docker ps -a` shows the earlier `mcp-tunnel`/`mcp-gateway`/all 32 `mcp-<pilot>`
+  containers from a prior run all `Exited` two weeks ago - nothing is currently running or
+  publishing, so there is no old link to close before opening a new one, but this card's own
+  script must still check that itself at run time, not assume today's finding still holds.
+
+  The existing gateway (`infra/hosting/public/render.py`'s `render_nginx`) already does everything
+  the operator's instruction needs EXCEPT the key check: exact-match `/mcp` locations per pilot,
+  a 404 catch-all, GET/POST/DELETE only, per-client and total rate/connection limits. Do not patch
+  its COMMITTED output - `render_nginx(pilots)` with no key argument must remain byte-for-byte
+  identical to what it renders today (this is itself a required check, not a suggestion), because
+  `infra/hosting/public/nginx.conf`, `compose.yaml` and `compose.tunnel.yaml` are the release-
+  critical files `scripts/release/public_url_proof.py` (a gate-critical, already-hardened script)
+  depends on - this card must not change that script's existing behaviour in any way and must not
+  touch it at all.
+
+  Required design (additive only):
+
+  1. `infra/hosting/public/render.py`: add one new OPTIONAL parameter, `required_key: str | None
+     = None`, to `render_nginx`. When `None` (the default, and the only value the CLI entry point
+     `render.py`'s own `main()` ever passes), the rendered text must be byte-identical to today's
+     committed `infra/hosting/public/nginx.conf` - write a test that literally compares against
+     the real committed file, not a re-rendering of both sides, so a future accidental behaviour
+     change under the default path is caught. When a key is given, inject a check as the FIRST
+     thing inside the `server {}` block (before `location / { return 404; }` and before every
+     per-pilot `location = ... /mcp` block), comparing an incoming request header (name it
+     `X-Foss-Mcp-Key`) against the literal key via an nginx `map`, and `return 401;` when it does
+     not match - exactly, not a weaker form, and it must gate EVERY path including `/metrics` and
+     `/readyz` (which are already unreachable via the 404 catch-all once past the key check, so the
+     key check coming first is what makes them answer 401 rather than 404 when the key is wrong or
+     missing - both are "denied", but the operator's own instruction asks specifically for 401
+     there, not 404, so the ordering matters and must be tested).
+
+  2. A new script, `scripts/hosting/private_tunnel_trial.py`, self-contained (does not import or
+     modify `scripts/release/public_url_proof.py` or any of its classes - this is a separate,
+     smaller tool for a private trial, not a release gate; reusing `public_url_proof.py`'s own
+     `Stack`/`Deps` would require widening that class's `command()` to accept an extra compose
+     file, which this card does not do). It:
+     a. Checks, read-only, for any container already running or exited-but-not-removed whose name
+        matches `mcp-tunnel`, `mcp-gateway` or `mcp-<family>-<platform>` for any of
+        `infra/hosting/pilots.txt`'s 32 pilots, OR any docker compose project already labelled
+        with a project name this script would use. Report what it finds. If anything with that
+        name is actually RUNNING (not merely present-but-exited), refuse to start a new stack
+        until the operator removes it - never stop a container this script did not itself start.
+     b. `--key-file PATH` (required, must be an absolute path, must resolve OUTSIDE this repository
+        - refuse otherwise). If the file does not exist, generate a key with
+        `secrets.token_urlsafe(32)` and write it there with no trailing newline; if it exists,
+        read it as-is. Never print, log, or write the key's value anywhere else - not to stdout,
+        not to a status file, not into any file this card commits.
+     c. Renders the keyed `nginx.conf` via `render.render_nginx(pilots, required_key=<the key
+        text>)` and writes it to a path OUTSIDE the repo (beside the key file is fine) - never to
+        the committed `infra/hosting/public/nginx.conf`.
+     d. Writes a small, ad-hoc, NEVER-COMMITTED docker-compose override (also outside the repo)
+        that only changes the `gateway` service's `nginx.conf` bind mount to point at the keyed
+        file from (c), and starts the stack with `docker compose -p <project> -f
+        infra/hosting/public/compose.yaml -f <that override> up -d --wait` (no tunnel yet),
+        `<project>` distinct from anything `public_url_proof.py` itself would ever choose (e.g. a
+        `foss-mcp-trial-` prefix, never `foss-mcp-proof-`).
+     e. Discovers the gateway's published loopback port (`docker compose ... port gateway 8080`)
+        and runs the LOCAL proof: for all 32 pilots' four URL-prefix forms plus `/metrics` and
+        `/readyz` - no header -> 401; wrong key -> 401; the real key -> NOT 401 (a real MCP
+        `initialize` request for the pilot paths; `/metrics`/`/readyz` have no route past the key
+        check either way, so with the right key they fall through to the existing 404 catch-all -
+        assert 404, not 401, confirming the key check does not itself open a new route). All
+        local requests run sequentially (concurrency 1) - this phase never touches the tunnel.
+     f. Only if EVERY local check in (e) passes, and only when the script is invoked with an
+        explicit `--open-tunnel` flag (default false, matching `public_url_proof.py`'s own
+        `--open-public-tunnel` safety pattern exactly - never open the tunnel unconditionally),
+        starts `infra/hosting/public/compose.tunnel.yaml`'s `tunnel` service against the SAME
+        project, reads the public `https://*.trycloudflare.com` URL from
+        `docker logs <project>-tunnel-1`, and repeats the EXACT SAME 401/404/not-401 matrix from
+        (e) against that public URL - at LOW concurrency (sequential, one request at a time; see
+        `docs/RELEASE.md`'s own `L-143` finding that this anonymous quick tunnel's concurrency
+        ceiling, not this project's own code, is what stalls under load - do not re-measure or
+        contest that finding here, just respect it).
+     g. If ANY check in (e) or (f) fails, or the tunnel URL cannot be read, tear the whole stack
+        down immediately (`docker compose -p <project> down --volumes --remove-orphans`, with the
+        tunnel file added to that command once added) before exiting non-zero - never leave a
+        gateway or a tunnel open on a known-failed key check.
+     h. On success, prints: the public URL (only if `--open-tunnel` was given and it opened), the
+        key file's path (never its contents), one example of the connection header a real client
+        (Claude Code, VS Code) would send, the proof results, and the exact teardown command to
+        close everything - this script's own stdout is what reaches the operator's status, so it
+        must never print the key.
+     i. `--dry-run` prints every docker/compose command this run would use (same convention as
+        `public_url_proof.py`'s own `print_dry_run`) and runs nothing.
+
+  3. A new test file, `tests/infra/test_private_tunnel_trial.py` - pure, offline, no live docker or
+     network, matching `test_hosting_config.py`'s own convention of testing `render_nginx`'s
+     output as text:
+     - `render.render_nginx(pilots)` (no key) is byte-identical to the real committed
+       `infra/hosting/public/nginx.conf` - a literal file comparison, not round-trip-only.
+     - `render.render_nginx(pilots, required_key="some-test-key")` structurally: the key check
+       appears before `location / { return 404; }` and before every pilot's `/mcp` location; the
+       literal test key string appears in exactly the place the check uses it and nowhere a
+       request could echo it back (e.g. never inside a `log_format`/`access_log` directive);
+       changing the key argument changes only that one comparison value, nothing else in the
+       output (diff the two renders and assert the diff is exactly the expected lines).
+     - This card's own script's PURE helper functions (the key-file read-or-generate logic
+       against `tmp_path`; the refusal when `--key-file` resolves inside the repo; the override
+       compose content given a path; the local/public proof URL-and-expectation matrix given the
+       32 pilots) - using `monkeypatch`/fakes for anything that would otherwise shell out, never a
+       live `docker compose up`. A live run is an operator-triggered action, never part of
+       `gatectl review`'s repeated-twice, sandboxed check execution.
+
+  4. A new doc, `docs/PRIVATE_TUNNEL_TRIAL.md` (`.claude/` is globally denied to a worker, per
+     AGENTS.md, so this repeatable procedure is documented as a plain repo doc, not a Claude Code
+     skill file), documenting: generate/locate the key file, run the script with `--dry-run`
+     first, run it for real without `--open-tunnel` to prove the local 401/404 matrix, then re-run
+     (or pass `--open-tunnel`) to open the tunnel and prove the public matrix, read the link and
+     the one teardown command from its stdout, and the standing rule that nothing in this flow is
+     ever committed, logged, or printed except the public URL and the key file's path.
+
+  Do not touch `infra/helm/foss-mcp-pilots` (TC-930, already accepted, unrelated - that is for the
+  real Kubernetes launch, this card is a Docker Compose trial on the operator's own PC).
+  Do not touch `scripts/release/public_url_proof.py`, `infra/hosting/public/compose.yaml`,
+  `infra/hosting/public/compose.tunnel.yaml`, or `infra/hosting/public/nginx.conf` - this card
+  changes only `render.py`'s own function signature (additively), adds a new standalone script, a
+  new test file and a new skill file. This card does NOT itself run the trial - it only builds and
+  proves, with pure tests, the tool that the operator (or a later supervisor turn) runs by hand
+  once a key file exists; actually opening a tunnel is a real network action outside this card's
+  own write_paths and outside what `gatectl review`'s repeated check runs should ever do.
+depends_on:
+- TC-899
+- TC-906
+write_paths:
+- infra/hosting/public/render.py
+- scripts/hosting/private_tunnel_trial.py
+- tests/infra/test_private_tunnel_trial.py
+- docs/PRIVATE_TUNNEL_TRIAL.md
+satisfies:
+- REQ-G3-018
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: >-
+    ## 2026-12-28 - launch plan: pilot launch and G3 acceptance separated (new authority: `docs/DELIVERY_2026-12-31.md`)
+  sha256: 7cc07760cdce1947ecd504ea783da472c08e5b25873d7755b5f40cb8e48fe7a0
+inputs:
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any
+  build/test run. Docker is available on this PC (confirmed: `docker version` succeeds) but this
+  card''s own checks must not require a live `docker compose up` - keep every test pure/offline,
+  per the purpose field''s point 3. Do not run the trial script for real as part of this card''s
+  own work; writing and proving it with offline tests is the whole scope.'
+- 'READ FIRST: infra/hosting/public/render.py in full (the exact structure render_nginx builds,
+  so the key-gate insertion point is correct); infra/hosting/public/compose.tunnel.yaml and
+  compose.yaml (to know the real service/network names, image pins and the tunnel''s own
+  command); docs/RELEASE.md''s L-143 entry (the quick tunnel''s documented concurrency ceiling);
+  scripts/release/public_url_proof.py''s Stack/Deps classes and its --open-public-tunnel safety
+  pattern (read only - do not import or edit this file; follow its own --open-tunnel-style gate
+  pattern in the new script instead).'
+- 'NEVER: print, log, or commit a key value; touch public_url_proof.py, compose.yaml,
+  compose.tunnel.yaml, or the committed nginx.conf; start the stack or open the tunnel for real as
+  part of this card''s own commit/checks (that is a later, explicit, operator-run action).'
+actions:
+- Add render.py's optional required_key parameter; prove the default path is byte-identical to the
+  real committed nginx.conf.
+- Write scripts/hosting/private_tunnel_trial.py per the purpose field's 8-point script spec (a
+  through i).
+- Write tests/infra/test_private_tunnel_trial.py's pure, offline tests per the purpose field's
+  point 3.
+- Write docs/PRIVATE_TUNNEL_TRIAL.md documenting the repeatable procedure.
+checks:
+- command: '{python} -m pytest tests/infra/test_private_tunnel_trial.py -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 180
+  junitxml: true
+  proves:
+  - REQ-G3-018
+min_tests: 10
+requires:
+- python
+network: false
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''infra/hosting/public/render.py'', ''scripts/hosting/private_tunnel_trial.py'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes neither file - nothing to revert''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverses the worker's own render.py/script changes, proving the new test file
+    genuinely depends on the new key-gate parameter and the new script's helper functions rather
+    than passing for an unrelated reason. GIT-SHOW-HEAD style, matching TC-899/TC-930's own
+    precedent - valid for review at this card's own commit, not claimed to survive a much later
+    gate-exit (the general OQ-037 class).
+evidence:
+- evidence/build/G3/TC-931/receipt.json
+closeout:
+- render.render_nginx(pilots) with no key argument is byte-identical to the real committed
+  infra/hosting/public/nginx.conf.
+- The new script never prints, logs, or commits a key value anywhere in its own code path.
+- scripts/release/public_url_proof.py, compose.yaml, compose.tunnel.yaml and the committed
+  nginx.conf are byte-identical to before this card - untouched.
+- No container was started and no tunnel was opened by this card's own checks.
+recovery: Re-run from a clean tree; the card is idempotent from committed content.
