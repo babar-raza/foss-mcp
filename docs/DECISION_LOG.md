@@ -8572,3 +8572,44 @@ end-to-end run can still surface a gap no offline test exercised - exactly why S
 smoke test for real rather than trusting prior unit-test coverage, and exactly why the finding is
 disclosed rather than argued away. Proceeding to `adversarial_suite.py` and the push/record steps
 with these two gaps disclosed, not fixed.
+
+## 2026-12-28 - Step 3 pushed; Step 3.5 blocked on the local cluster's own pre-existing load (OWNER-20)
+
+`main` pushed to `origin/main` (now at `95fe874a`), completing Step 3 for real - the fourth push
+attempt, after diagnosing (not guessing) two real but unrelated causes on the way: attempt 2 failed
+on a transient `tests/e2e/test_container_session.py` container-startup timeout traced to host
+resource contention from the long-running `kind-foss-mcp` node; attempt 3 was cut off mid-run when
+Docker Desktop itself stopped (confirmed via `docker info` refusing and the Docker Desktop process
+being absent, not a code issue) - restarted it, confirmed via `git fetch` + `merge-base
+--is-ancestor` that local main was cleanly 59 commits ahead of origin with zero divergence and no
+orphaned foss-mcp processes, then retried clean.
+
+Starting Step 3.5 (local acceptance) surfaced a real blocker before any pilot could be installed:
+`kubectl describe node foss-mcp-control-plane` on the local `kind-foss-mcp` cluster shows
+15906Mi of 15989Mi allocatable memory (99%) already reserved by four pre-existing namespaces -
+`default`, `foss-mcp`, `poc14b`, `poc14c` - none created by this session, all documented in this
+file across many earlier entries (`poc14c` alone, at 32 old pilot pods x 256Mi, is explicitly
+called "an older POC deployment" superseded by the `foss-mcp` namespace, in the 2026-11-05 entry
+on the seven parallel reviewers). Free headroom is about 83Mi - the chart's own default per-pilot
+request is 256Mi, so there is no batch size greater than zero that fits, and the plan's own
+"install in batches if memory is short" fallback has no room to apply. Separately, no ingress
+controller is installed on this cluster (`kubectl get ingressclass` returns nothing) - a smaller,
+independent gap the plan already anticipated.
+
+The two ways to free enough room both reach outside this session's own starting authority: deleting
+or scaling the pre-existing namespaces (which this session was explicitly told not to touch - see
+the 2026-12-28 evening "local acceptance added" entry above: "never the production one, and nothing
+stopped or touched that this session did not start"), or raising the host's WSL2 memory ceiling
+(`%USERPROFILE%\.wslconfig` currently fixes `memory=16GB` against a 63.7GB-RAM host) and restarting
+WSL2/Docker Desktop to apply it, which would also interrupt two unrelated, already-running
+containers from a different project on this machine (`hugo-pr-bot`, `hugo-tm-merger`) that this
+session did not start either.
+
+**Decision.** Recorded as `OWNER-20` in `ops/owner_items.yaml`, status `OPEN`, with the exact
+resume predicate (operator names which pre-existing namespace may be freed, or approves the
+`.wslconfig` change and its restart, or names a different host/cluster). Per AGENTS.md's "you
+decide, you never ask" - this is not put to Babar as a stalling question; the loop continues with
+whatever smaller, explicitly-disclosed proof does not need the blocked capacity (the deployment
+pack of fill-in-the-blanks install/proof/rollback commands, and any Step 5 check that does not
+require a live cluster), while `OWNER-20` stays open for whichever resume path Babar picks. No
+check weakened, no namespace touched, no host config changed unilaterally.

@@ -385,3 +385,30 @@ owner_items:
   consumed_by:
   - NONE
   recorded_at: '2026-11-27T00:00:00Z'
+- id: OWNER-20
+  status: OPEN
+  summary: 'Step 3.5 local acceptance (docs/DELIVERY_2026-12-31.md section 5) calls for installing all 32 pilots in a
+    NEW namespace of the local `kind-foss-mcp` cluster, touching nothing this session did not start. Read-only checks
+    (`kubectl describe node`) found that cluster''s single node already has 15906Mi of its 15989Mi allocatable memory
+    (99%) reserved by four pre-existing namespaces (`default`, `foss-mcp`, `poc14b`, `poc14c`) that long predate this
+    session - `poc14c` alone (32 old pilot pods at 256Mi each = 8192Mi) is explicitly documented in
+    docs/DECISION_LOG.md as "an older POC deployment" superseded by the `foss-mcp` namespace. Free headroom is about
+    83Mi - not enough for even one fresh pilot pod (the chart''s own default request is 256Mi), so "install in
+    batches" (the plan''s own fallback for a memory-short cluster) is not available either: there is no batch size
+    greater than zero that fits. No ingress controller is installed on this cluster either (`kubectl get ingressclass`
+    returns nothing), a separate, smaller gap the plan already anticipated and that does not depend on this item.
+    The only two ways to free enough room both reach outside a foss-mcp session''s own authority: (a) delete or scale
+    down pods in the pre-existing namespaces, which this session did not create and was told not to touch; or (b)
+    raise the global WSL2 memory ceiling in `%USERPROFILE%\.wslconfig` (currently a fixed `memory=16GB`, well under
+    this host''s 63.7GB physical RAM) and restart WSL2/Docker Desktop to apply it - a host-wide change that would
+    also restart two unrelated, already-running containers this session did not start (`hugo-pr-bot`, `hugo-tm-merger`,
+    from a different project on this machine).'
+  resume_predicate: 'The operator either (a) confirms which of `default`/`foss-mcp`/`poc14b`/`poc14c` in `kind-foss-mcp`
+    may be deleted or scaled down to free capacity, or (b) approves raising the `.wslconfig` `memory=` ceiling (and
+    the resulting WSL2/Docker Desktop restart, which will briefly interrupt `hugo-pr-bot` and `hugo-tm-merger`), or
+    (c) names a different cluster/host for the Step 3.5 install. Until one of these, Step 3.5''s full 32-pilot local
+    acceptance on `kind-foss-mcp` cannot proceed; DEFAULT_APPLIED will record whatever smaller, explicitly-disclosed
+    proof this session manages to run instead (e.g. the parts of step 5''s checks that do not need a live cluster).'
+  consumed_by:
+  - NONE
+  recorded_at: '2026-12-28T00:00:00Z'
