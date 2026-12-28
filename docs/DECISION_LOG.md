@@ -8807,3 +8807,48 @@ mentioned in the original agent-test prompt. Added to the prompt template for th
 
 Score so far: 2 PASS, 1 PARTIAL (a real finding, not a test defect), 0 FAIL, 0 fabrication observed
 across 3 pilots. Continuing in batches of 3 against the remaining 29 pilots.
+
+## 2026-12-29 - Step 3.5, item 3: agent test, batch 2 of 32 (pdf/cpp, pdf/go, pdf/java)
+
+**pdf/cpp - PARTIAL.** Correctly identified (Aspose.PDF FOSS for C++), gave both a NuGet install
+command and a from-source CMake build path, and a complete example (open a PDF, count pages,
+extract text, render page 1 to PNG) with a cited source commit. Honest empty miss on an unrelated
+PostgreSQL question - no fabrication. Verdict PARTIAL only because this machine has no C++20
+compiler/CMake reachable in either shell, so the agent could not actually build/link the example -
+an environment limitation on the test side, not a server defect.
+
+**pdf/go - PASS, fully verified.** Correctly identified (Aspose PDF FOSS for Go). The agent
+activated the repo's own Go 1.26.4 toolchain, created a throwaway module in a scratch temp
+directory, ran a real `go get` against the public module proxy (actually downloaded v0.20.3, no
+mocking) and `go run .` - produced the exact expected output (page count, round-tripped text).
+`get_symbol`/`search_symbols` also surfaced two disclosed, re-verified-fixed security defects in
+`ApplyRedactions()` unprompted. Honest miss on the same out-of-scope PostgreSQL question. This is
+the cleanest possible pass: install, build and run all independently confirmed against the real
+upstream package.
+
+**pdf/java - PARTIAL.** Correctly identified (Aspose PDF FOSS for Java, Maven Central
+`org.aspose:aspose-pdf-foss:26.8.0`). `find_examples` gave a complete round-trip example (add a
+paragraph, save, reload, extract, assert text matches) with a self-reported verification claim
+("compiled and ran... checked by the ingestion verifier against the library at source_commit").
+Honest misses on two separate out-of-scope questions (pandas, PostgreSQL+Java), plus unprompted
+disclosure of two more known defects (`WatermarkArtifact` producing no watermark; a silently
+dropped `Page.addStamp(TextStamp)`). Verdict PARTIAL only because this machine has no Java/Maven
+reachable, so the agent could not independently execute the example itself and had to rely on the
+server's own verification claim rather than a fresh build.
+
+**Toolchain gap noted, then corrected.** The pdf/cpp and pdf/java agents reported no
+CMake/C++20 compiler or Java/Maven reachable from either shell. That is real for a plain shell on
+this machine, but incomplete: `scripts/toolchain/activate.ps1` (PowerShell only) puts cmake, mvn,
+javac, go and cargo on PATH for that shell - confirmed immediately after writing this entry, when
+rebuilding `project/state.yaml` in an activated shell showed all five present. The agent-test
+prompt did not mention this (the agents had zero prior context about this project by design, and
+nothing in their prompt pointed at the toolchain script), so their PARTIAL verdicts reflect a gap
+in the test's own prompt, not a real absence of tooling on this machine. Fixed going forward: the
+prompt template for all remaining batches now tells each agent to dot-source
+`scripts/toolchain/activate.ps1` in PowerShell before attempting any build. pdf/cpp and pdf/java
+will be re-run later in a dedicated verification pass once the first full sweep of all 32 is done,
+rather than re-spending agents on them now and risking an uneven mid-sweep retry pattern.
+
+Running score: 4 PASS, 3 PARTIAL (one a real product finding - imaging/net's 404'd install
+command; two purely environment-limited, not server defects), 0 FAIL, 0 fabrication observed
+across 6 pilots. Continuing in batches of 3 against the remaining 26 pilots.
