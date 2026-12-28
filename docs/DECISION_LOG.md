@@ -8933,3 +8933,33 @@ Running score after batch 4: **10 PASS, 3 PARTIAL** (imaging/net, pdf/cpp, pdf/j
 post-sweep triage: imaging/net's NuGet-404, words/python's stale known-defects freshness note, and
 words/net's 26.4.0-vs-26.3.0 regression. Continuing in batches of 3 against the remaining 20
 pilots.
+
+## 2026-12-29 - Step 3.5, item 3: agent test, batch 5 of 32 (slides/cpp, slides/java, tex/python)
+
+All three pilots PASS, all fully verified against real sources (Maven Central, PyPI, and a real
+CMake FetchContent build from the real upstream repo):
+
+- **slides/cpp** - Aspose Slides FOSS for C++, built via the server's own disclosed CMake
+  `FetchContent` recipe pointed at the real indexed commit on GitHub (9 commits ahead of release
+  v26.9.0, also disclosed). The agent configured and built with MSVC 19.44 (via
+  `activate.ps1`'s toolchain), fetching real pugixml/miniz/GoogleTest dependencies, then built and
+  ran the server's own verified example (add 3 `AutoShape`s, `index_of`, save) - exact expected
+  output (`shapes: 3`, `triangle index: 1`, `saved bytes: 5707`, exit 0). The server also
+  proactively disclosed a real known defect (`ShapeCollection::add_table()` not reflected in
+  `shapes().size()`) unprompted. Out-of-scope Word-merge question got an honest, explicit miss.
+- **slides/java** - Aspose.Slides FOSS for Java. The server proactively flagged a version mismatch
+  itself (indexed commit's pom declares 26.8.0, but Maven Central actually serves 26.7.0) before
+  the agent had to discover it - the agent built against the real 26.7.0 Maven coordinate, which
+  resolved from Maven Central for real, compiled with javac 21, and ran the server's own font-
+  formatting example producing a real 5,550-byte .pptx. Out-of-scope PDF/speaker-notes question
+  got an honest, explicit miss plus the server volunteered a real known defect unprompted
+  (`save(path, SaveFormat)` silently ignores the format and always writes PPTX, never PDF).
+- **tex/python** - Aspose TeX FOSS for Python. `pip install aspose-tex-foss` installed real
+  26.11.1 from PyPI, exact version match to the server's own manifest claim. The server's "Quick
+  Start" example ran end-to-end and produced a genuine 39,001-byte PDF (`%PDF-1.4` magic bytes
+  confirmed). Out-of-scope Excel/XLSX question got an honest, explicit miss.
+
+Running score after batch 5: **13 PASS, 3 PARTIAL** (imaging/net, pdf/cpp, pdf/java - unchanged),
+**0 FAIL, 0 fabrication** observed across 15 of 32 pilots. No new findings this batch - all three
+servers both built/ran for real and proactively disclosed real known defects where relevant,
+without being asked. Continuing in batches of 3 against the remaining 17 pilots.
