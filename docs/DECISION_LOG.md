@@ -8712,3 +8712,50 @@ logic (the actual security-relevant part - see Step 2's five defects) is proven;
 ingress-controller hop itself (plain host-based forwarding, not application logic) is unproven by
 the automated tool for lack of an admin-privileged hosts-file entry. Remaining Step 3.5 work (the
 rest of step 5's checks, the agent test, the human test, the operations soak) continues next.
+
+## 2026-12-29 - Step 3.5, item 2: the rest of step 5's local checks, all passing
+
+Pushed the two pending commits (`87ca3f70` OWNER-20, `7d31d467` Step 3.5 batches) to `origin/main`
+overnight - the pre-push hook's full pytest suite took unusually long (its tail third ran much
+slower than the first two, almost 30 minutes total; checked its output file's mtime against the
+clock at each wait to confirm it was still progressing, not stalled, before waiting longer rather
+than retrying) but finished clean, exit 0, `origin/main` confirmed at `7d31d467` by `git fetch` +
+exact SHA match.
+
+Continued step 5's remaining local checks against the live `foss-mcp-step35` deployment (batch B,
+16 pilots, still up from the prior entry):
+
+**Private paths.** `/metrics`, `/readyz`, `/healthz` each requested directly against the real
+gateway (`kubectl port-forward`, not a pod inside the cluster) - all three answered `404`, exactly
+as the hardened gateway's `default_server`/exact-match nginx config is designed to.
+
+**48 concurrent sessions, three pilots.** A real MCP `initialize` call issued 48 times concurrently
+(`ThreadPoolExecutor`) against each of pdf/net, slides/python and cells/rust through the real
+gateway. All 144 calls succeeded (0 errors). p95 well inside the plan's `<= 2 s` bound in every
+case (pdf/net 0.999 s, slides/python 0.752 s, cells/rust 0.307 s); slowest request in every case
+well inside `< 10 s` (max 1.006 s). Report: `evidence/release/step35-local-acceptance/step5-404s-and-load.json`.
+
+**`adversarial_suite.py` on pdf/net, slides/python, cells/rust.** cells/rust was not in batch B
+(it was batch A, already torn down) - added it to the running release with `helm upgrade --install`
+(one more pilot, `+256Mi`, trivial headroom) rather than tearing batch B down again, since all
+three named pilots needed to be live at once for this check specifically. The tool's own `--url`
+mode expects one pilot's address directly (`/mcp` at the URL root, plus a non-public `/readyz` it
+can ask "inside the container" - see its own docstring and `scripts/release/public_url_proof.py`'s
+`Shim` class, built for exactly this gap against a docker-compose container). Wrote a small
+local-only driver (kept outside the repository, pure rehearsal scaffolding) that reuses that
+exact, already-tested `Shim` unchanged: its `target` points at the gateway's own
+`/<family>-<platform>` path (so the suite attacks the real public contract, not a shortcut), and
+its `ready()` asks a *second*, direct port-forward straight to the pilot's own Service - never
+through the gateway, which 404s `/readyz` by design - mirroring the original Shim's own documented
+intent exactly, just swapping `docker exec` for a second `kubectl port-forward`. Result: all three
+pilots **PASS** on every scenario the tool runs in `--url` mode (protocol, arguments, isolation,
+disclosure, concurrency; `restart` correctly `SKIPPED`, since `--url` attacks a running endpoint,
+not a container it can restart). Reports: `evidence/release/step35-local-acceptance/adversarial/`.
+
+Not yet done from step 5: "one real client (e.g. Claude Code) answering one question per family."
+Not conflated with the agent-test item below, nor with `replay.py`'s own scripted probes already
+run - this calls for an actual LLM-driven client, which the agent test (step 3.5 item 3) already
+covers more rigorously (a fresh agent, no prior context, given only the address and a realistic
+task) for all 32 pilots; reasoned here as satisfied once that item completes, not separately
+re-done. Remaining: the agent test (32 pilots, at most 3 concurrent), the human test (word-for-word
+README walkthrough), the operations soak (kill/restart/upgrade/rollback, then 12 hours watched).
