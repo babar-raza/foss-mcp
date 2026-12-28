@@ -1,0 +1,73 @@
+
+===== CLEAN RUN 1 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy/test_release_known_limitations.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-pr3c3uc2\.junit-0.xml"
+--- stdout ---
+........................................................................ [ 29%]
+........................................................................ [ 58%]
+........................................................................ [ 87%]
+..............................                                           [100%]
+
+--- stderr ---
+
+
+===== CLEAN RUN 2 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy/test_release_known_limitations.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-pr3c3uc2\.junit-0.xml"
+--- stdout ---
+........................................................................ [ 29%]
+........................................................................ [ 58%]
+........................................................................ [ 87%]
+..............................                                           [100%]
+
+--- stderr ---
+
+
+===== NEGATIVE CONTROL (checks MUST now fail) =====
+mutated: M tests/deploy/test_release_known_limitations.py, ?? .junit-0.xml
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/deploy/test_release_known_limitations.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-pr3c3uc2\.junit-0.xml"
+--- stdout ---
+........................................................................ [ 30%]
+........................................................................ [ 60%]
+........................................................................ [ 90%]
+.....................FFF                                                 [100%]
+================================== FAILURES ===================================
+_____________ test_section_8_names_no_ledger_id_outside_the_tuple _____________
+
+    def test_section_8_names_no_ledger_id_outside_the_tuple():
+        unknown = sorted(set(_LEDGER_ID.findall(_section_8())) - set(ACCEPTED_LEDGER_IDS))
+>       assert unknown == [], f"section 8 names ledger ids that are not in ACCEPTED_LEDGER_IDS: {unknown}"
+E       AssertionError: section 8 names ledger ids that are not in ACCEPTED_LEDGER_IDS: ['L-158', 'L-159']
+E       assert ['L-158', 'L-159'] == []
+E         
+E         Left contains 2 more items, first extra item: 'L-158'
+E         Use -v to get more diff
+
+tests\deploy\test_release_known_limitations.py:300: AssertionError
+______________ test_every_section_8_bullet_belongs_to_the_tuple _______________
+
+    def test_every_section_8_bullet_belongs_to_the_tuple():
+        bullets = _bullets(_section_8())
+>       assert sorted(set(bullets) - set(ACCEPTED_LEDGER_IDS)) == []
+E       AssertionError: assert ['L-158', 'L-159'] == []
+E         
+E         Left contains 2 more items, first extra item: 'L-158'
+E         Use -v to get more diff
+
+tests\deploy\test_release_known_limitations.py:305: AssertionError
+____________ test_section_8_has_exactly_one_bullet_per_accepted_id ____________
+
+    def test_section_8_has_exactly_one_bullet_per_accepted_id():
+        openers = re.findall(r"^- \*\*(L-\d+)\*\*", _section_8(), re.M)
+>       assert sorted(openers) == sorted(ACCEPTED_LEDGER_IDS)
+E       AssertionError: assert ['L-022', 'L-... 'L-089', ...] == ['L-022', 'L-... 'L-089', ...]
+E         
+E         Left contains 2 more items, first extra item: 'L-158'
+E         Use -v to get more diff
+
+tests\deploy\test_release_known_limitations.py:310: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/deploy/test_release_known_limitations.py::test_section_8_names_no_ledger_id_outside_the_tuple
+FAILED tests/deploy/test_release_known_limitations.py::test_every_section_8_bullet_belongs_to_the_tuple
+FAILED tests/deploy/test_release_known_limitations.py::test_section_8_has_exactly_one_bullet_per_accepted_id
+
+--- stderr ---
+
