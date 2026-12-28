@@ -76,6 +76,8 @@ STANDALONE_IDS = (
     "L-155",
     "L-156",
     "L-157",
+    "L-158",
+    "L-159",
 )
 # Kubernetes chart only.
 KUBERNETES_IDS = ("L-115", "L-116", "L-117", "L-118", "L-134", "L-135", "L-141")
