@@ -1,0 +1,207 @@
+# G3/TC-930, REQ-G3-020: a hardened multi-pilot public gateway, separate from infra/helm/foss-mcp
+# (the single-pilot, live-ingestion chart, which is never patched by this card). Deploys all 32
+# pilots from infra/hosting/pilots.txt behind one gateway enforcing the same rules
+# infra/hosting/public/render.py already enforces for Docker Compose: exact-match per-pilot /mcp
+# paths only, everything else a 404, GET/POST/DELETE only, a request-rate and connection limit.
+# No ingestion Job, PersistentVolumeClaim, token or embedding-gateway key anywhere in this chart -
+# every pilot pod serves only the already-built demo image's baked-in data (Dockerfile.serving's
+# `demo` stage, the same stage infra/helm/foss-mcp/templates/demo-deployment.yaml already uses).
+
+image:
+  repository: foss-mcp-serving
+  # REQUIRED. A content digest (sha256:...), never a mutable tag - this chart refuses to render
+  # while this is empty. `docker inspect --format "{{index .RepoDigests 0}}"` on the already-built
+  # demo image gives this value (or the registry's own digest after a push).
+  digest: ""
+  pullPolicy: IfNotPresent
+
+# Optional list of Secret names (each type kubernetes.io/dockerconfigjson) for pulling the image
+# from a private registry. Empty (the default) renders no imagePullSecrets field at all.
+imagePullSecrets: []
+
+replicaCount: 1
+
+# No pod here talks to the Kubernetes API, and infra/serve_http.py reads no KUBERNETES_*/
+# *_SERVICE_HOST variable, so the service-account token is not mounted and service-link env vars
+# are not injected - same as infra/helm/foss-mcp/values.yaml's own `pod` block.
+pod:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+
+# Copied verbatim from infra/helm/foss-mcp/values.yaml's podSecurityContext - do not invent new
+# security settings. uid 10001 is the user both project Dockerfiles create.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+# Copied verbatim from infra/helm/foss-mcp/values.yaml's containerSecurityContext.
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+# Copied verbatim from infra/helm/foss-mcp/values.yaml's `resources` block (the 256Mi/0.5 CPU
+# shape already measured from the serving image). Applies to every per-pilot pod below.
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+probes:
+  liveness:
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+  readiness:
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+terminationGracePeriodSeconds: 30
+
+# The 32 pilots (family/platform) this chart deploys - one Deployment + one Service each, named
+# EXACTLY mcp-<family>-<platform> (infra/hosting/public/render.py's own service_name(), not this
+# chart's release name): a Kubernetes Service name is a single DNS label with no dots, and
+# infra/serve_http.py's own transport_security.host_is_allowed already always accepts a
+# single-label Host with no configuration at all, so the gateway's proxy_set_header Host
+# mcp-<family>-<platform>; closes the FOSS_MCP_ALLOWED_HOSTS gap by construction - no pilot pod
+# here is ever given that variable.
+#
+# Defaults to the same 32 entries infra/hosting/pilots.txt names, in the same order -
+# tests/infra/test_helm_pilots_chart.py asserts this list and that file never drift apart. Do not
+# hand-edit this list without also updating infra/hosting/pilots.txt (or vice versa) and
+# re-running that test.
+pilots:
+  - family: 3d
+    platform: java
+  - family: 3d
+    platform: net
+  - family: 3d
+    platform: python
+  - family: 3d
+    platform: typescript
+  - family: barcode
+    platform: python
+  - family: cells
+    platform: cpp
+  - family: cells
+    platform: go
+  - family: cells
+    platform: java
+  - family: cells
+    platform: net
+  - family: cells
+    platform: python
+  - family: cells
+    platform: rust
+  - family: cells
+    platform: typescript
+  - family: email
+    platform: cpp
+  - family: email
+    platform: net
+  - family: email
+    platform: python
+  - family: html
+    platform: python
+  - family: imaging
+    platform: net
+  - family: note
+    platform: python
+  - family: page
+    platform: python
+  - family: pdf
+    platform: cpp
+  - family: pdf
+    platform: go
+  - family: pdf
+    platform: java
+  - family: pdf
+    platform: net
+  - family: pdf
+    platform: python
+  - family: pdf
+    platform: typescript
+  - family: slides
+    platform: cpp
+  - family: slides
+    platform: java
+  - family: slides
+    platform: net
+  - family: slides
+    platform: python
+  - family: tex
+    platform: python
+  - family: words
+    platform: net
+  - family: words
+    platform: python
+
+gateway:
+  replicaCount: 1
+  image:
+    # The same pinned, unprivileged nginx image infra/hosting/public/render.py already uses for
+    # the Docker Compose gateway (NGINX_IMAGE) - by tag plus digest, never `latest`.
+    repository: nginxinc/nginx-unprivileged
+    tag: 1.27.5-alpine
+    digest: "sha256:65e3e85dbaed8ba248841d9d58a899b6197106c23cb0ff1a132b7bfe0547e4c0"
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 100m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 128Mi
+  # The request-rate and connection limits the rendered nginx.conf enforces - the same defaults
+  # infra/hosting/public/render.py uses for the Compose gateway (RATE_PER_CLIENT, BURST_PER_CLIENT,
+  # RATE_TOTAL, BURST_TOTAL, CONNECTIONS_PER_CLIENT, CONNECTIONS_TOTAL).
+  rateLimit:
+    perClientRatePerSecond: 100
+    perClientBurst: 300
+    totalRatePerSecond: 200
+    totalBurst: 600
+    connectionsPerClient: 64
+    connectionsTotal: 160
+  maxBodySize: 2m
+  # Trust a forwarded-client-address header (X-Forwarded-For by default) only from these source
+  # addresses (nginx `set_real_ip_from`), each a CIDR - the ingress controller's own Service or
+  # pod CIDR, NEVER a range a client could sit in. Empty (the default) renders no
+  # set_real_ip_from/real_ip_header directive at all, so the gateway trusts no inbound header and
+  # uses the raw TCP peer address (safe default; every client behind one LB then looks like the
+  # same peer to the gateway's own rate limiter, which an operator who needs real per-client rate
+  # limiting resolves by setting this to the ingress controller's address range).
+  trustedProxyCidrs: []
+  realIpHeader: X-Forwarded-For
+
+ingress:
+  enabled: true
+  ingressClassName: ""
+  host: ""
+  tls:
+    # Name of an existing Secret (type kubernetes.io/tls) in this release's namespace. Empty
+    # renders no `tls:` block at all (no HTTPS termination configured).
+    secretName: ""
+  annotations: {}
+
+networkPolicy:
+  # REQUIRED for the gateway's own NetworkPolicy to admit any ingress traffic at all: the
+  # namespace the ingress controller's own pods run in (for example ingress-nginx). Never
+  # hardcoded by this chart - the operator names it because the controller's namespace is a
+  # cluster-topology fact this chart cannot know. See docs/DEPLOYMENT.md.
+  ingressControllerNamespace: ""
+  # Optional: the ingress controller's own pod label selector (matchLabels), narrowing the
+  # admission above to only its own pods rather than every pod in that namespace. Empty (the
+  # default) admits the whole named namespace.
+  ingressControllerPodSelector: {}

@@ -564,3 +564,107 @@ Behaviour an operator can see and tune. Every variable is optional; none is a se
   isolation. The other six pilots have furnished pages and run every check.
 - **Each release has its own 1 Gi manifests volume**, from the chart's `manifests.size`. The serving
   pod and its Job must schedule on one node, because the claim is `ReadWriteOnce`.
+
+## Installing and rolling back `infra/helm/foss-mcp-pilots` (the public gateway chart)
+
+G3/TC-930 (REQ-G3-020). This is a second, separate chart from `infra/helm/foss-mcp` above - it does
+not install, upgrade or touch that chart's releases in any way, and the two can coexist in the same
+namespace. It deploys all 32 pilots from `infra/hosting/pilots.txt` as one `helm install`, each pilot
+served from the already-built **demo** image's baked-in data (the same `Dockerfile.serving` `demo`
+stage used by `infra/helm/foss-mcp/templates/demo-deployment.yaml` - build it with
+`docker build --target demo`, per that chart's own values.yaml comment). There is no ingestion Job, no
+PersistentVolumeClaim and no GitHub token or embedding-gateway key anywhere in this chart: nothing in
+it ever needs a credential. Every pilot pod is reachable only through one hardened gateway, which is
+the only thing the Ingress points at.
+
+### What the operator needs before installing
+
+- **A `kubectl` context already pointed at the target cluster and namespace.** This document does not
+  choose one; `helm install`/`helm upgrade`/`helm rollback` below all use whatever context and
+  `--namespace` you pass them.
+- **The namespace the ingress controller's own pods run in** (for example `ingress-nginx`), for
+  `networkPolicy.ingressControllerNamespace`. The chart refuses to render without it - a NetworkPolicy
+  that admits nothing would make every pilot and the gateway itself unreachable from outside the
+  release's own namespace, which is never a safe default to fall back to silently.
+- **The content digest of the demo image** (`sha256:...`, never a mutable tag) for `image.digest`. Get
+  it from the registry that will serve the pull, for example `docker inspect --format
+  "{{index .RepoDigests 0}}" <image>:<tag>` after a push, or from the registry's own API.
+- **An ingress class name** (`ingress.ingressClassName`) matching the controller already installed in
+  the cluster.
+- **An existing TLS Secret** (type `kubernetes.io/tls`) in the target namespace, for
+  `ingress.tls.secretName`, if the Ingress is to terminate HTTPS. Leaving it empty renders no `tls:`
+  block at all - the Ingress then serves plain HTTP, which only a controller already terminating TLS
+  upstream of it (for example at a cloud load balancer) makes safe for a real public host.
+- **The public host name** for `ingress.host`, if the Ingress is to be host-scoped rather than
+  catching every host the controller forwards it.
+- Optionally, **the ingress controller's own pod label selector**
+  (`networkPolicy.ingressControllerPodSelector`, a map of label key/value pairs) to narrow the
+  gateway's NetworkPolicy to only the controller's own pods inside its namespace rather than every pod
+  in it, and **a private-registry pull secret name** (`imagePullSecrets`) if the image is not public.
+
+### Install
+
+```powershell
+. .\scripts\toolchain\activate.ps1
+
+helm install mcp-pilots infra/helm/foss-mcp-pilots `
+  --namespace <namespace> --create-namespace `
+  --set image.digest=sha256:<the demo image's content digest> `
+  --set networkPolicy.ingressControllerNamespace=<ingress controller's namespace> `
+  --set ingress.ingressClassName=<ingress class name> `
+  --set ingress.host=<public host name> `
+  --set ingress.tls.secretName=<existing TLS Secret name>
+```
+
+Add `--set imagePullSecrets[0]=<pull secret name>` for a private registry, and
+`--set networkPolicy.ingressControllerPodSelector.<label-key>=<label-value>` (escape dots in the key
+with a backslash, for example `app\.kubernetes\.io/name=ingress-nginx`) to narrow the controller
+admission to its own pods. Confirm first with `helm template` and `helm lint` using the same `--set`
+flags - both must succeed with no error before installing for real.
+
+### Upgrade
+
+```powershell
+helm upgrade --install mcp-pilots infra/helm/foss-mcp-pilots `
+  --namespace <namespace> `
+  --set image.digest=sha256:<the new demo image's content digest> `
+  --set networkPolicy.ingressControllerNamespace=<ingress controller's namespace> `
+  --set ingress.ingressClassName=<ingress class name> `
+  --set ingress.host=<public host name> `
+  --set ingress.tls.secretName=<existing TLS Secret name>
+```
+
+Repeat every `--set` used at install time; Helm does not remember them across separate invocations
+(`-f <values file>` is the alternative if you keep them in a file instead).
+
+### Rollback
+
+```powershell
+helm history mcp-pilots --namespace <namespace>
+helm rollback mcp-pilots <revision> --namespace <namespace>
+```
+
+A rollback restores the chart templates and values of the named revision, including the previous
+`image.digest` - it does not roll back anything outside this release (in particular, it has no effect
+on any `infra/helm/foss-mcp` release in the same namespace).
+
+### Rehearsing on a local `kind` cluster
+
+This machine's pinned toolchain has no `kind` binary, so a live-cluster rehearsal is manual operator
+guidance, not something `tests/infra/test_helm_pilots_chart.py` runs. On a machine that has `kind` and
+an ingress controller installed:
+
+1. `kind create cluster` (or reuse an existing one), then install an ingress controller into it (for
+   example `ingress-nginx`) and note the namespace it landed in.
+2. Build the demo image (`docker build --target demo ...`) and `kind load docker-image <image>:<tag>`
+   it into the cluster; read its digest from `docker inspect` as above.
+3. `helm install` as shown above, with `networkPolicy.ingressControllerNamespace` set to the
+   controller's actual namespace and no `ingress.tls.secretName` (a local rehearsal has no real
+   certificate).
+4. `kubectl get pods,svc,ingress,networkpolicy -n <namespace>` to confirm all 32 pilot Deployments and
+   the gateway are `Running`/`Ready`, then `kubectl port-forward svc/mcp-pilots-foss-mcp-pilots-gateway
+   8080:80 -n <namespace>` and send a real MCP request to `http://127.0.0.1:8080/<family>-<platform>/mcp`
+   (or `/<family>/<platform>/mcp`) for a pilot named in `infra/hosting/pilots.txt`, confirming a
+   non-`/mcp` path (for example `/metrics` or `/healthz`) answers 404 through the gateway.
+5. `helm uninstall mcp-pilots --namespace <namespace>` when done; `kind delete cluster` to tear the
+   rehearsal cluster down entirely.

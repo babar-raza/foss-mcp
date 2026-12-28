@@ -1,0 +1,114 @@
+{{- /*
+One Deployment + one Service per pilot in .Values.pilots, named EXACTLY mcp-<family>-<platform>
+(see templates/_helpers.tpl's pilotName helper and values.yaml's own comment on .Values.pilots).
+Each pod serves only the already-built demo image's baked-in data - no manifests volume, no
+initContainer wait, no PersistentVolumeClaim, no ingestion Job, no token or embedding-gateway
+key anywhere (G3/TC-930 point 6). No FOSS_MCP_ALLOWED_HOSTS is ever set: the single-label Service
+name the gateway proxies to with that same Host header is always accepted by
+infra/serve_http.py's own transport_security.host_is_allowed with zero configuration.
+*/ -}}
+{{- $root := . -}}
+{{- if not .Values.image.digest }}
+{{- fail "image.digest must be set to a pinned content digest (sha256:...), never a mutable tag" }}
+{{- end }}
+{{- range $p := .Values.pilots }}
+{{- $name := include "foss-mcp-pilots.pilotName" $p }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "foss-mcp-pilots.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: pilot
+    foss-mcp.aspose.org/family: {{ $p.family }}
+    foss-mcp.aspose.org/platform: {{ $p.platform }}
+spec:
+  replicas: {{ $root.Values.replicaCount | default 1 }}
+  selector:
+    matchLabels:
+      {{- include "foss-mcp-pilots.pilotSelectorLabels" $root | nindent 6 }}
+      foss-mcp.aspose.org/family: {{ $p.family }}
+      foss-mcp.aspose.org/platform: {{ $p.platform }}
+  template:
+    metadata:
+      labels:
+        {{- include "foss-mcp-pilots.pilotSelectorLabels" $root | nindent 8 }}
+        foss-mcp.aspose.org/family: {{ $p.family }}
+        foss-mcp.aspose.org/platform: {{ $p.platform }}
+    spec:
+      automountServiceAccountToken: {{ $root.Values.pod.automountServiceAccountToken }}
+      enableServiceLinks: {{ $root.Values.pod.enableServiceLinks }}
+      {{- with $root.Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      securityContext:
+        {{- toYaml $root.Values.podSecurityContext | nindent 8 }}
+      terminationGracePeriodSeconds: {{ $root.Values.terminationGracePeriodSeconds }}
+      containers:
+        - name: serving
+          image: "{{ $root.Values.image.repository }}@{{ $root.Values.image.digest }}"
+          imagePullPolicy: {{ $root.Values.image.pullPolicy }}
+          command: ["python", "/app/infra/serve_http.py"]
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: FOSS_MCP_FAMILY
+              value: {{ $p.family | quote }}
+            - name: FOSS_MCP_PLATFORM
+              value: {{ $p.platform | quote }}
+            - name: FOSS_MCP_SOURCE_KIND
+              value: {{ $p.sourceKind | default "self_extracted" | quote }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: {{ $root.Values.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ $root.Values.probes.liveness.periodSeconds }}
+            timeoutSeconds: {{ $root.Values.probes.liveness.timeoutSeconds }}
+            failureThreshold: {{ $root.Values.probes.liveness.failureThreshold }}
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: {{ $root.Values.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ $root.Values.probes.readiness.periodSeconds }}
+            timeoutSeconds: {{ $root.Values.probes.readiness.timeoutSeconds }}
+            failureThreshold: {{ $root.Values.probes.readiness.failureThreshold }}
+          securityContext:
+            {{- toYaml $root.Values.containerSecurityContext | nindent 12 }}
+          resources:
+            {{- toYaml $root.Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "foss-mcp-pilots.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: pilot
+    foss-mcp.aspose.org/family: {{ $p.family }}
+    foss-mcp.aspose.org/platform: {{ $p.platform }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "foss-mcp-pilots.pilotSelectorLabels" $root | nindent 4 }}
+    foss-mcp.aspose.org/family: {{ $p.family }}
+    foss-mcp.aspose.org/platform: {{ $p.platform }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP
+{{- end }}

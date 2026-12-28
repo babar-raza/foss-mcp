@@ -1,0 +1,73 @@
+{{- /*
+Always rendered. The gateway's own ingress rule admits the INGRESS CONTROLLER'S namespace (via
+namespaceSelector, values-driven - never hardcoded to ingress-nginx), not only pods in this
+release's own namespace: the normal topology runs the ingress controller in its own namespace
+(ingress-nginx, kube-system or similar), and a NetworkPolicy ingress `from` with a bare
+podSelector (no namespaceSelector) is scoped by Kubernetes to the POLICY'S OWN namespace only -
+exactly gap (3) infra/helm/foss-mcp's own networkpolicy.yaml has today, closed here by requiring
+the operator to name that namespace (G3/TC-930 point 4).
+*/ -}}
+{{- $controllerNamespace := required
+  "networkPolicy.ingressControllerNamespace must name the namespace the ingress controller's own pods run in"
+  .Values.networkPolicy.ingressControllerNamespace -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "foss-mcp-pilots.fullname" . }}-gateway
+  labels:
+    {{- include "foss-mcp-pilots.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "foss-mcp-pilots.gatewaySelectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    {{- if .Values.networkPolicy.ingressControllerPodSelector }}
+    # Narrowed to only the controller's own pods inside its namespace - a second, separate
+    # podSelector on the SAME peer entry, not a second peer: Kubernetes ANDs a namespaceSelector
+    # and a podSelector on one peer, so this is strictly narrower than the namespace-wide rule
+    # below, never wider.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $controllerNamespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.ingressControllerPodSelector | nindent 14 }}
+      ports:
+        - protocol: TCP
+          port: 8080
+    {{- else }}
+    # No controller pod selector given: admit the whole named namespace.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $controllerNamespace }}
+      ports:
+        - protocol: TCP
+          port: 8080
+    {{- end }}
+  egress:
+    # DNS to the cluster resolver only.
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+    # The gateway's only other egress: the pilot pods it proxies to, on their serving port.
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "foss-mcp-pilots.pilotSelectorLabels" . | nindent 14 }}
+      ports:
+        - protocol: TCP
+          port: 8080

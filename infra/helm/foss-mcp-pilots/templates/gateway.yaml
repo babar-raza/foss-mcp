@@ -1,0 +1,101 @@
+{{- /*
+The hardened gateway (G3/TC-930 point 2): one ConfigMap (the rendered nginx.conf - see
+templates/_nginx-conf.tpl), one Deployment and one Service. Every pilot pod is reachable only
+through this gateway - no pilot Service is ever exposed outside the cluster, and the Ingress
+below points only at this Service, never at a pilot Service directly.
+*/ -}}
+{{- $gatewayName := include "foss-mcp-pilots.gatewayName" . -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $gatewayName }}-conf
+  labels:
+    {{- include "foss-mcp-pilots.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+data:
+  nginx.conf: |
+    {{- include "foss-mcp-pilots.nginxConf" . | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $gatewayName }}
+  labels:
+    {{- include "foss-mcp-pilots.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+spec:
+  replicas: {{ .Values.gateway.replicaCount | default 1 }}
+  selector:
+    matchLabels:
+      {{- include "foss-mcp-pilots.gatewaySelectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "foss-mcp-pilots.gatewaySelectorLabels" . | nindent 8 }}
+      annotations:
+        # Forces a rollout whenever the rendered nginx.conf changes - a stale gateway pod would
+        # otherwise keep serving the previous pilot list/rules until manually restarted.
+        checksum/nginx-conf: {{ include "foss-mcp-pilots.nginxConf" . | sha256sum }}
+    spec:
+      automountServiceAccountToken: {{ .Values.pod.automountServiceAccountToken }}
+      enableServiceLinks: {{ .Values.pod.enableServiceLinks }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      securityContext:
+        # nginx-unprivileged's own documented, non-root image user (uid/gid 101) - the same
+        # image infra/hosting/public/render.py already pins for the Compose gateway.
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway
+          image: "{{ .Values.gateway.image.repository }}:{{ .Values.gateway.image.tag }}@{{ .Values.gateway.image.digest }}"
+          imagePullPolicy: {{ .Values.gateway.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            {{- toYaml .Values.gateway.resources | nindent 12 }}
+          volumeMounts:
+            - name: nginx-conf
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: nginx-conf
+          configMap:
+            name: {{ $gatewayName }}-conf
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $gatewayName }}
+  labels:
+    {{- include "foss-mcp-pilots.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "foss-mcp-pilots.gatewaySelectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      protocol: TCP

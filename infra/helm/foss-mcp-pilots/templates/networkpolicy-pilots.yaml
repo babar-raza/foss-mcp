@@ -1,0 +1,46 @@
+{{- /*
+Always rendered - no values toggle wraps this resource (the same discipline
+infra/helm/foss-mcp/templates/networkpolicy.yaml's own comment documents: a values-driven toggle
+that silently removes isolation is the anti-pattern this project already decided never to
+repeat). Every pilot pod admits ingress ONLY from the gateway's own pod selector - never from the
+wider cluster and never directly from the ingress controller's namespace (G3/TC-930 point 4: that
+admission belongs to the gateway's own NetworkPolicy below, not here, so a pilot is unreachable
+even if an operator points something other than the gateway at it).
+*/ -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "foss-mcp-pilots.fullname" . }}-pilots
+  labels:
+    {{- include "foss-mcp-pilots.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "foss-mcp-pilots.pilotSelectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "foss-mcp-pilots.gatewaySelectorLabels" . | nindent 14 }}
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    # DNS to the cluster resolver only: kube-dns (CoreDNS) in kube-system. No other egress - a
+    # pilot pod serves only the already-built demo image's baked-in data and calls out nowhere
+    # (G3/TC-930 point 6: no ingestion, no embedding gateway, no token in this chart at all).
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns

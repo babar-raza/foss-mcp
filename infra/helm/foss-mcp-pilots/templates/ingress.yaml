@@ -1,0 +1,44 @@
+{{- /*
+One Ingress in front of the gateway ONLY (G3/TC-930 point 3) - it is never pointed at a pilot
+Service directly. The gateway itself is the enforcement point for "only the per-pilot MCP path,
+everything else 404" (see templates/_nginx-conf.tpl); this Ingress may safely route every path
+to the gateway's single Service because the gateway's own nginx.conf is what actually restricts
+what is reachable.
+*/ -}}
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "foss-mcp-pilots.fullname" . }}
+  labels:
+    {{- include "foss-mcp-pilots.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.ingressClassName }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- if .Values.ingress.tls.secretName }}
+  tls:
+    - hosts:
+        {{- if .Values.ingress.host }}
+        - {{ .Values.ingress.host | quote }}
+        {{- end }}
+      secretName: {{ .Values.ingress.tls.secretName }}
+  {{- end }}
+  rules:
+    - {{- with .Values.ingress.host }}
+      host: {{ . | quote }}
+      {{- end }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "foss-mcp-pilots.gatewayName" . }}
+                port:
+                  number: 80
+{{- end }}
