@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "card": "TC-929",
+  "gate": "G3",
+  "generated_by": "gatectl",
+  "generated_at": "2026-12-28T05:59:59Z",
+  "base_rev": "cfc74db061f1d89f097d6c538bfca4f7a850a369",
+  "head_rev": "4a3fc7dae847938feb05159f30626933e688ca56",
+  "card_sha256": "b52f36d99c6bb5ded6fff614a5b94a01734fddbaa31451ba072c9b8ab2a5fcf7",
+  "fingerprint": {
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "lock_sha256": "5c72e798a73c059a438e752e94a8d4c88c1bdf81a197f6e5c5fcecbc9466a691",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8",
+      "SOURCE_DATE_EPOCH": "1700000000",
+      "verify_runner": "host"
+    }
+  },
+  "scope": {
+    "ok": true,
+    "changed_paths": [
+      "config/known_defects/cells__java.yaml",
+      "config/known_defects/pdf__cpp.yaml",
+      "tests/mcp/tools/test_known_defects_registry.py"
+    ],
+    "violations": [],
+    "evaluated": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/mcp/tools/test_known_defects_registry.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 1.929,
+          "stdout_sha256": "cfc14fd2dc11c362cccf5421245ca5ab0e9d286b54a604a80bd2dd5522f6feb9",
+          "tests": 13,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    },
+    {
+      "run": 2,
+      "checks": [
+        {
+          "command": "{python} -m pytest tests/mcp/tools/test_known_defects_registry.py -q -rfE -p no:cacheprovider",
+          "exit_code": 0,
+          "duration_s": 1.634,
+          "stdout_sha256": "cfc14fd2dc11c362cccf5421245ca5ab0e9d286b54a604a80bd2dd5522f6feb9",
+          "tests": 13,
+          "skipped": 0,
+          "errors": 0,
+          "failures": 0
+        }
+      ],
+      "all_passed": true
+    }
+  ],
+  "negative_control": {
+    "kind": "mutate",
+    "patch": "python -X utf8 -c \"import subprocess; paths = ['config/known_defects/pdf__cpp.yaml', 'config/known_defects/cells__java.yaml']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes neither known_defects file - nothing to revert'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "38513315abbdaeeafc81b1abb175cff245adebd09ce4b82a00f8f78d517624dd",
+    "applied": true,
+    "patch_applied_failed": true,
+    "exit_codes": [
+      1
+    ],
+    "tree_changed": [
+      "M config/known_defects/cells__java.yaml",
+      "M config/known_defects/pdf__cpp.yaml",
+      "?? .junit-0.xml"
+    ],
+    "accepted_via_prior_receipt": false
+  },
+  "holdout": {
+    "ran": false,
+    "passed": true,
+    "detail": "no holdout for this card"
+  },
+  "accepted": false,
+  "reason": "offline tests of files this card touches fail at the head: monkeypatched) and must"
+}

@@ -1,0 +1,40 @@
+
+===== CLEAN RUN 1 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/mcp/tools/test_known_defects_registry.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-v3dw79rt\.junit-0.xml"
+--- stdout ---
+.............                                                            [100%]
+
+--- stderr ---
+
+
+===== CLEAN RUN 2 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/mcp/tools/test_known_defects_registry.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-v3dw79rt\.junit-0.xml"
+--- stdout ---
+.............                                                            [100%]
+
+--- stderr ---
+
+
+===== NEGATIVE CONTROL (checks MUST now fail) =====
+mutated: M config/known_defects/cells__java.yaml, M config/known_defects/pdf__cpp.yaml, ?? .junit-0.xml
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/mcp/tools/test_known_defects_registry.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-v3dw79rt\.junit-0.xml"
+--- stdout ---
+......F......                                                            [100%]
+================================== FAILURES ===================================
+___ test_this_cards_new_entries_are_present_in_the_committed_registry_files ___
+
+    def test_this_cards_new_entries_are_present_in_the_committed_registry_files() -> None:
+        pdf_cpp_ids = {defect.id for defect in load_known_defects("pdf", "cpp")}
+>       assert "PDF-CPP-020" in pdf_cpp_ids, (
+            "config/known_defects/pdf__cpp.yaml must contain PDF-CPP-020 (this card's confirmed "
+            "ExtractAttachment path-traversal finding) - it is missing from the committed registry"
+        )
+E       AssertionError: config/known_defects/pdf__cpp.yaml must contain PDF-CPP-020 (this card's confirmed ExtractAttachment path-traversal finding) - it is missing from the committed registry
+E       assert 'PDF-CPP-020' in {'PDF-CPP-001', 'PDF-CPP-014', 'PDF-CPP-015', 'PDF-CPP-016', 'PDF-CPP-017', 'PDF-CPP-018', ...}
+
+tests\mcp\tools\test_known_defects_registry.py:158: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/mcp/tools/test_known_defects_registry.py::test_this_cards_new_entries_are_present_in_the_committed_registry_files
+
+--- stderr ---
+
