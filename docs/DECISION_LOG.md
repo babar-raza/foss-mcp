@@ -9007,3 +9007,36 @@ Running score after batch 6: **16 PASS, 3 PARTIAL** (imaging/net, pdf/cpp, pdf/j
 all three servers proactively corrected or disclosed real gaps (crates.io absence, known defects)
 unprompted rather than fabricating or overclaiming. Continuing in batches of 3 against the
 remaining 14 pilots.
+
+## 2026-12-29 - Step 3.5, item 3: agent test, batch 7 of 32 (3d/java, email/python, pdf/python)
+
+All three pilots PASS:
+
+- **3d/java** - Aspose.3D-FOSS for Java. `org.aspose:aspose-3d-foss:26.5.0` resolved for real from
+  Maven Central; the agent built and ran the server's own verified "save a sphere mesh as STL"
+  example (mvn package + java -jar), then independently added its own reload/polygon-count check.
+  That check reproduced a real upstream data-loss defect the server had already pre-disclosed in
+  `get_symbol`'s `known_defects` (STL round-trip writes the right triangle count but corrupted
+  per-triangle float data, so reload yields 0 polygons) - an independent confirmation of an
+  already-known, already-disclosed defect, not a new finding. Out-of-scope GPU-raytracing question
+  got an honest, explicit miss, consistent with `Scene.render()` being documented as throwing
+  `UnsupportedOperationException` in the FOSS build.
+- **email/python** - Aspose Email FOSS for Python (`aspose-email-foss`, PyPI). Real 26.3 installed
+  from PyPI, matching the server's manifest claim (with an honest caveat that the indexed commit
+  is 3 commits ahead of that release). The server's own MSG/EML round-trip example ran for real,
+  producing a valid 10,752-byte .msg and a correct .eml with a base64 attachment (one environment
+  hiccup - an unrelated editable `aspose` package in the agent's own site-packages shadowed the
+  isolated install; fixed with `python -S`, not a library/server defect). Out-of-scope IMAP
+  question got an honest, explicit "out of scope" citing the library's own documented limitations
+  (no IMAP/SMTP/POP3 - that needs the commercial Enterprise edition), not a fabricated protocol
+  implementation. The server also proactively surfaced a real disclosed privacy hazard unprompted
+  (EMAIL-PY-006: Bcc recipients get written into a plainly visible Bcc header on export).
+- **pdf/python** - Aspose PDF FOSS for Python (`aspose-pdf-foss-for-python`, PyPI). Real 0.1.0
+  installed from PyPI, matching exactly. The server's own "Quick Start" example ran for real and
+  produced a genuine `%PDF-1.7` file. Out-of-scope docx-to-PDF question got an honest, explicit
+  miss, correct since this is a pure PDF-manipulation library with no Word-format support.
+
+Running score after batch 7: **19 PASS, 3 PARTIAL** (imaging/net, pdf/cpp, pdf/java - unchanged),
+**0 FAIL, 0 fabrication** observed across 21 of 32 pilots. No new findings this batch (3d/java's
+result independently confirms an already-disclosed defect rather than adding a new one).
+Continuing in batches of 3 against the remaining 11 pilots.
