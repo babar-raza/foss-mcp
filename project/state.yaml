@@ -1,7 +1,7 @@
 schema_version: 1
 project: foss-mcp
 generated_by: gatectl
-generated_at: '2026-12-28T15:06:40Z'
+generated_at: '2026-12-28T17:40:57Z'
 current_gate:
   id: G3
   status: IN_PROGRESS
@@ -6640,7 +6640,7 @@ owner_items:
   - NONE
   recorded_at: '2026-11-27T00:00:00Z'
 - id: OWNER-20
-  status: OPEN
+  status: SATISFIED
   summary: 'Step 3.5 local acceptance (docs/DELIVERY_2026-12-31.md section 5) calls
     for installing all 32 pilots in a NEW namespace of the local `kind-foss-mcp` cluster,
     touching nothing this session did not start. Read-only checks (`kubectl describe
@@ -6670,6 +6670,29 @@ owner_items:
     Step 3.5's full 32-pilot local acceptance on `kind-foss-mcp` cannot proceed; DEFAULT_APPLIED
     will record whatever smaller, explicitly-disclosed proof this session manages
     to run instead (e.g. the parts of step 5's checks that do not need a live cluster).
+  note: 'SATISFIED 2026-12-28 (supervisor, operator-authorized). The operator (a)
+    authorized resolving this by investigating and choosing the better of the two
+    options, then (b) separately, mid-investigation, instructed "do not restart docker,
+    it is running github runners" - ruling out option (b) above entirely (it would
+    have killed active GitHub Actions runners, a far larger blast radius than the
+    two unrelated containers already disclosed). That leaves option (a). Re-checked
+    `docs/DECISION_LOG.md` (2026-11-05 entry) which calls `poc14c` "an older POC deployment"
+    superseded by the `foss-mcp` namespace, and confirmed via `helm list -A --kube-context
+    kind-foss-mcp` that every one of poc14c''s 39 pilot releases plus its own gateway
+    were all last touched 2026-10-09 (about 80 days stale), versus `foss-mcp` namespace
+    releases touched as recently as 2026-11-12 - the one still in active use, left
+    untouched. Ran `helm uninstall` on all 40 poc14c releases (39 pilots + gateway,
+    confirmed removed via `helm list -n poc14c` returning empty) and deleted the now-empty
+    `poc14c` namespace. `kubectl describe node foss-mcp-control-plane` before/after:
+    memory requests dropped from 15906Mi/15989Mi (99%) to 8994Mi/15989Mi (56%), freeing
+    about 6995Mi. That is not quite enough to request all 32 new Step 3.5 pilots at
+    once (32 x 256Mi + the gateway''s 64Mi = 8256Mi, per `infra/helm/foss-mcp-pilots/values.yaml`),
+    but it makes the plan''s own stated fallback - "install in batches" - viable for
+    the first time (a batch of about 24-25 now fits; before this, free headroom was
+    ~83Mi and no batch size greater than zero fit at all). `default`, `foss-mcp` and
+    `poc14b` were left completely untouched, per the controlling instruction never
+    to touch anything this session did not start beyond the one documented, superseded
+    exception. Step 3.5 proceeds next in batches.'
   consumed_by:
   - NONE
   recorded_at: '2026-12-28T00:00:00Z'

@@ -8613,3 +8613,40 @@ whatever smaller, explicitly-disclosed proof does not need the blocked capacity 
 pack of fill-in-the-blanks install/proof/rollback commands, and any Step 5 check that does not
 require a live cluster), while `OWNER-20` stays open for whichever resume path Babar picks. No
 check weakened, no namespace touched, no host config changed unilaterally.
+
+## 2026-12-28 - OWNER-20 resolved: poc14c freed, Step 3.5 batching now viable
+
+Babar reviewed `OWNER-20` and gave two instructions in sequence: first, "check, investigate and
+verify, which of the option is better, then go with it" - explicit authorization to resolve it by
+picking the better of the two options above and acting; then, mid-investigation, "do not restart
+docker, it is running github runners" - ruling option (b) (the `.wslconfig` ceiling raise plus a
+Docker/WSL2 restart) out entirely. A Docker restart would have killed active GitHub Actions
+runners, a far larger blast radius than the two unrelated containers already disclosed. That left
+option (a) as the only path.
+
+Re-checked the 2026-11-05 "seven parallel reviewers" entry (above): it calls `poc14c` "an older
+POC deployment" superseded by the `foss-mcp` namespace. Confirmed with fresh evidence rather than
+trusting that characterization alone: `helm list -A --kube-context kind-foss-mcp` showed every one
+of `poc14c`'s 39 pilot releases, plus its own `mcp-gateway` deployment, all last touched
+2026-10-09 - about 80 days stale - while the `foss-mcp` namespace's releases were touched as
+recently as 2026-11-12, confirming `foss-mcp` is the one still in active use and must not be
+touched. `poc14b` and `default` were left alone too: their footprint is tiny (poc14b is all
+`Completed` job pods; default has two running pods), not worth the risk for the room they would
+free.
+
+**Action taken.** `helm uninstall` on all 40 `poc14c` releases (confirmed removed: `helm list -n
+poc14c` now returns empty), then `kubectl delete namespace poc14c` once no resources remained.
+`kubectl describe node foss-mcp-control-plane` before/after: memory requests dropped from
+15906Mi/15989Mi (99%) to 8994Mi/15989Mi (56%), freeing about 6995Mi.
+
+**Result, disclosed plainly per the plan's own wording.** 6995Mi is not quite enough to request
+all 32 new Step 3.5 pilots plus the gateway at once (32 x 256Mi + 64Mi = 8256Mi, per
+`infra/helm/foss-mcp-pilots/values.yaml`'s defaults) - short by roughly 1261Mi, about five
+pilots' worth. It is enough to make the plan's own stated fallback, "install in batches,"
+actually viable for the first time: a batch of about 24-25 pilots now fits with margin, where
+before this change free headroom was only ~83Mi and no batch size greater than zero fit at all.
+Step 3.5 proceeds next by installing the 32 pilots in batches rather than all at once, exactly as
+the plan anticipates for a memory-short cluster. `OWNER-20` updated to `SATISFIED` in
+`ops/owner_items.yaml` with this resolution recorded in its `note:` field. No check weakened, no
+namespace touched beyond the one documented exception, no host config changed, Docker never
+restarted.
