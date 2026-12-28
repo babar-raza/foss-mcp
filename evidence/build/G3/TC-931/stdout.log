@@ -1,0 +1,516 @@
+
+===== CLEAN RUN 1 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_private_tunnel_trial.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-i4tbt6le\.junit-0.xml"
+--- stdout ---
+.......................................                                  [100%]
+
+--- stderr ---
+
+
+===== CLEAN RUN 2 (host) =====
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_private_tunnel_trial.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-i4tbt6le\.junit-0.xml"
+--- stdout ---
+.......................................                                  [100%]
+
+--- stderr ---
+
+
+===== NEGATIVE CONTROL (checks MUST now fail) =====
+mutated: M infra/hosting/public/render.py, D scripts/hosting/private_tunnel_trial.py, ?? .junit-0.xml
+$ E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\venv-5c72e798a73c059a\Scripts\python.exe -m pytest tests/infra/test_private_tunnel_trial.py -q -rfE -p no:cacheprovider "--junitxml=E:\Users\prora\OneDrive\Documents\GitHub\foss-mcp\.gatectl-worktrees\wt-i4tbt6le\.junit-0.xml"
+--- stdout ---
+.FFFF.FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                                  [100%]
+================================== FAILURES ===================================
+_ test_keyed_render_key_check_precedes_the_404_catchall_and_every_pilot_location _
+
+    def test_keyed_render_key_check_precedes_the_404_catchall_and_every_pilot_location():
+        render = _render()
+        pilots = _pilots()
+>       text = render.render_nginx(pilots, required_key="some-test-key")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: render_nginx() got an unexpected keyword argument 'required_key'
+
+tests\infra\test_private_tunnel_trial.py:65: TypeError
+_______ test_keyed_render_literal_key_appears_only_in_the_map_directive _______
+
+    def test_keyed_render_literal_key_appears_only_in_the_map_directive():
+        render = _render()
+        pilots = _pilots()
+        key = "literal-test-key-xyz"
+>       text = render.render_nginx(pilots, required_key=key)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: render_nginx() got an unexpected keyword argument 'required_key'
+
+tests\infra\test_private_tunnel_trial.py:80: TypeError
+__________ test_changing_the_key_argument_changes_only_the_map_line ___________
+
+    def test_changing_the_key_argument_changes_only_the_map_line():
+        render = _render()
+        pilots = _pilots()
+>       text_a = render.render_nginx(pilots, required_key="key-value-a").splitlines()
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: render_nginx() got an unexpected keyword argument 'required_key'
+
+tests\infra\test_private_tunnel_trial.py:93: TypeError
+_____ test_keyed_render_gates_metrics_and_readyz_behind_the_same_catchall _____
+
+    def test_keyed_render_gates_metrics_and_readyz_behind_the_same_catchall():
+        render = _render()
+        pilots = _pilots()
+>       text = render.render_nginx(pilots, required_key="some-test-key")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: render_nginx() got an unexpected keyword argument 'required_key'
+
+tests\infra\test_private_tunnel_trial.py:106: TypeError
+________________ test_resolve_key_file_refuses_a_relative_path ________________
+
+    def test_resolve_key_file_refuses_a_relative_path():
+>       trial = _trial()
+                ^^^^^^^^
+
+tests\infra\test_private_tunnel_trial.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\infra\test_private_tunnel_trial.py:42: in _trial
+    return _load_module(SCRIPT_PATH, "_tc931_test_private_tunnel_trial")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\infra\test_private_tunnel_trial.py:33: in _load_module
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:1022: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1159: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x000001972857AED0>
+path = 'E:\\Users\\prora\\OneDrive\\Documents\\GitHub\\foss-mcp\\.gatectl-worktrees\\wt-i4tbt6le\\scripts\\hosting\\private_tunnel_trial.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: 'E:\\Users\\prora\\OneDrive\\Documents\\GitHub\\foss-mcp\\.gatectl-worktrees\\wt-i4tbt6le\\scripts\\hosting\\private_tunnel_trial.py'
+
+<frozen importlib._bootstrap_external>:1217: FileNotFoundError
+_________ test_resolve_key_file_refuses_a_path_inside_the_repository __________
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-15021/test_resolve_key_file_refuses_0')
+
+    def test_resolve_key_file_refuses_a_path_inside_the_repository(tmp_path: Path):
+        trial = _trial()
+>       with pytest.raises(trial.Refused, match="outside this repository"):
+                           ^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'Refused'
+
+tests\infra\test_private_tunnel_trial.py:134: AttributeError
+____ test_resolve_key_file_accepts_an_absolute_path_outside_the_repository ____
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-15021/test_resolve_key_file_accepts_0')
+
+    def test_resolve_key_file_accepts_an_absolute_path_outside_the_repository(tmp_path: Path):
+        trial = _trial()
+        candidate = tmp_path / "key.txt"
+>       resolved = trial.resolve_key_file(str(candidate))
+                   ^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'resolve_key_file'
+
+tests\infra\test_private_tunnel_trial.py:141: AttributeError
+___ test_load_or_generate_key_generates_and_writes_with_no_trailing_newline ___
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-15021/test_load_or_generate_key_gene0')
+
+    def test_load_or_generate_key_generates_and_writes_with_no_trailing_newline(tmp_path: Path):
+        trial = _trial()
+        path = tmp_path / "subdir" / "key.txt"
+>       key, generated = trial.load_or_generate_key(path, token_factory=lambda: "generated-key-value")
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'load_or_generate_key'
+
+tests\infra\test_private_tunnel_trial.py:148: AttributeError
+_ test_load_or_generate_key_reads_an_existing_file_as_is_and_does_not_regenerate _
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-15021/test_load_or_generate_key_read0')
+
+    def test_load_or_generate_key_reads_an_existing_file_as_is_and_does_not_regenerate(tmp_path: Path):
+        trial = _trial()
+        path = tmp_path / "key.txt"
+        path.write_text("already-there", encoding="utf-8")
+        calls = []
+>       key, generated = trial.load_or_generate_key(path, token_factory=lambda: calls.append(1) or "new")
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'load_or_generate_key'
+
+tests\infra\test_private_tunnel_trial.py:159: AttributeError
+_________ test_write_keyed_nginx_refuses_a_path_inside_the_repository _________
+
+    def test_write_keyed_nginx_refuses_a_path_inside_the_repository():
+        trial = _trial()
+>       with pytest.raises(trial.Refused, match="outside this repository"):
+                           ^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'Refused'
+
+tests\infra\test_private_tunnel_trial.py:172: AttributeError
+_______________ test_write_keyed_nginx_writes_the_keyed_render ________________
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-15021/test_write_keyed_nginx_writes_0')
+
+    def test_write_keyed_nginx_writes_the_keyed_render(tmp_path: Path):
+        trial = _trial()
+        path = tmp_path / "nginx.conf"
+>       written = trial.write_keyed_nginx(path, _pilots(), "a-written-key")
+                  ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'write_keyed_nginx'
+
+tests\infra\test_private_tunnel_trial.py:179: AttributeError
+_______ test_override_compose_text_only_changes_the_gateway_nginx_mount _______
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-15021/test_override_compose_text_onl0')
+
+    def test_override_compose_text_only_changes_the_gateway_nginx_mount(tmp_path: Path):
+        trial = _trial()
+        nginx_path = tmp_path / "nginx.conf"
+>       text = trial.override_compose_text(nginx_path)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'override_compose_text'
+
+tests\infra\test_private_tunnel_trial.py:189: AttributeError
+______ test_write_override_compose_refuses_a_path_inside_the_repository _______
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-15021/test_write_override_compose_re0')
+
+    def test_write_override_compose_refuses_a_path_inside_the_repository(tmp_path: Path):
+        trial = _trial()
+>       with pytest.raises(trial.Refused, match="outside this repository"):
+                           ^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'Refused'
+
+tests\infra\test_private_tunnel_trial.py:199: AttributeError
+____ test_proof_cases_covers_every_pilot_prefix_plus_the_two_generic_paths ____
+
+    def test_proof_cases_covers_every_pilot_prefix_plus_the_two_generic_paths():
+        trial = _trial()
+        render = _render()
+        pilots = _pilots()
+>       cases = trial.proof_cases(pilots)
+                ^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'proof_cases'
+
+tests\infra\test_private_tunnel_trial.py:214: AttributeError
+_______ test_initialize_request_body_is_a_real_jsonrpc_initialize_call ________
+
+    def test_initialize_request_body_is_a_real_jsonrpc_initialize_call():
+        trial = _trial()
+>       payload = json.loads(trial.initialize_request_body())
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'initialize_request_body'
+
+tests\infra\test_private_tunnel_trial.py:227: AttributeError
+___________ test_run_matrix_passes_when_the_gate_behaves_correctly ____________
+
+    def test_run_matrix_passes_when_the_gate_behaves_correctly():
+        trial = _trial()
+        pilots = ["pdf/python", "cells/go"]
+    
+        def honest_send(method, url, headers, body):
+            key = headers.get(trial.KEY_HEADER)
+            if key != "the-real-key":
+                return trial.Reply(401)
+            if url.rstrip("/").endswith(("/metrics", "/readyz")):
+                return trial.Reply(404)
+            return trial.Reply(200)
+    
+>       reasons = trial.run_matrix(honest_send, "http://127.0.0.1:9999", pilots, "the-real-key")
+                  ^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'run_matrix'
+
+tests\infra\test_private_tunnel_trial.py:245: AttributeError
+____ test_run_matrix_flags_a_gate_that_lets_an_unheadered_request_through _____
+
+    def test_run_matrix_flags_a_gate_that_lets_an_unheadered_request_through():
+        trial = _trial()
+        pilots = ["pdf/python"]
+    
+        def leaky_send(method, url, headers, body):
+            return trial.Reply(200)  # never refuses anything
+    
+>       reasons = trial.run_matrix(leaky_send, "http://127.0.0.1:9999", pilots, "the-real-key")
+                  ^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'run_matrix'
+
+tests\infra\test_private_tunnel_trial.py:256: AttributeError
+_________ test_run_matrix_flags_a_gate_that_never_admits_the_real_key _________
+
+    def test_run_matrix_flags_a_gate_that_never_admits_the_real_key():
+        trial = _trial()
+        pilots = ["pdf/python"]
+    
+        def stuck_send(method, url, headers, body):
+            return trial.Reply(401)  # always refuses, even with the real key
+    
+>       reasons = trial.run_matrix(stuck_send, "http://127.0.0.1:9999", pilots, "the-real-key")
+                  ^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'run_matrix'
+
+tests\infra\test_private_tunnel_trial.py:268: AttributeError
+______ test_run_matrix_flags_a_probe_path_that_the_real_key_newly_routes ______
+
+    def test_run_matrix_flags_a_probe_path_that_the_real_key_newly_routes():
+        trial = _trial()
+        pilots = ["pdf/python"]
+    
+        def opens_new_route_send(method, url, headers, body):
+            key = headers.get(trial.KEY_HEADER)
+            if key != "the-real-key":
+                return trial.Reply(401)
+            return trial.Reply(200)  # /metrics and /readyz must stay 404, not become reachable
+    
+>       reasons = trial.run_matrix(opens_new_route_send, "http://127.0.0.1:9999", pilots, "the-real-key")
+                  ^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'run_matrix'
+
+tests\infra\test_private_tunnel_trial.py:282: AttributeError
+_________ test_run_matrix_never_mentions_the_key_value_in_its_reasons _________
+
+    def test_run_matrix_never_mentions_the_key_value_in_its_reasons():
+        trial = _trial()
+        pilots = ["pdf/python"]
+    
+        def leaky_send(method, url, headers, body):
+            return trial.Reply(200)
+    
+>       reasons = trial.run_matrix(leaky_send, "http://127.0.0.1:9999", pilots, "super-secret-value")
+                  ^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'run_matrix'
+
+tests\infra\test_private_tunnel_trial.py:293: AttributeError
+__ test_parse_ps_output_splits_name_state_and_project_and_skips_blank_lines ___
+
+    def test_parse_ps_output_splits_name_state_and_project_and_skips_blank_lines():
+        trial = _trial()
+        output = "mcp-pdf-python\trunning\tfoss-mcp-trial-ab12\n\nmcp-gateway\texited\tfoss-mcp-trial-ab12\n"
+>       infos = trial.parse_ps_output(output)
+                ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'parse_ps_output'
+
+tests\infra\test_private_tunnel_trial.py:305: AttributeError
+___ test_find_existing_blocks_start_only_when_something_is_actually_running ___
+
+    def test_find_existing_blocks_start_only_when_something_is_actually_running():
+        trial = _trial()
+        pilots = ["pdf/python"]
+        containers = [
+>           trial.ContainerInfo("mcp-pdf-python", "running", ""),
+            ^^^^^^^^^^^^^^^^^^^
+            trial.ContainerInfo("some-unrelated-container", "running", ""),
+        ]
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'ContainerInfo'
+
+tests\infra\test_private_tunnel_trial.py:316: AttributeError
+__ test_find_existing_reports_present_but_not_running_for_exited_containers ___
+
+    def test_find_existing_reports_present_but_not_running_for_exited_containers():
+        trial = _trial()
+        pilots = ["pdf/python"]
+>       containers = [trial.ContainerInfo("mcp-gateway", "exited", "")]
+                      ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'ContainerInfo'
+
+tests\infra\test_private_tunnel_trial.py:328: AttributeError
+_ test_find_existing_catches_a_container_under_this_runs_own_project_prefix_by_label_alone _
+
+    def test_find_existing_catches_a_container_under_this_runs_own_project_prefix_by_label_alone():
+        trial = _trial()
+        pilots = ["pdf/python"]
+>       containers = [trial.ContainerInfo("totally-unrelated-name", "running", "foss-mcp-trial-deadbeef")]
+                      ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'ContainerInfo'
+
+tests\infra\test_private_tunnel_trial.py:338: AttributeError
+________ test_find_existing_ignores_a_project_with_a_different_prefix _________
+
+    def test_find_existing_ignores_a_project_with_a_different_prefix():
+        trial = _trial()
+        pilots = ["pdf/python"]
+>       containers = [trial.ContainerInfo("some-name", "running", "foss-mcp-proof-abc")]
+                      ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'ContainerInfo'
+
+tests\infra\test_private_tunnel_trial.py:348: AttributeError
+_______________ test_discover_port_reads_the_loopback_host_port _______________
+
+    def test_discover_port_reads_the_loopback_host_port():
+        trial = _trial()
+>       assert trial.discover_port("0.0.0.0:0\n127.0.0.1:54321\n") == 54321
+               ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'discover_port'
+
+tests\infra\test_private_tunnel_trial.py:361: AttributeError
+____________ test_discover_port_returns_none_when_nothing_matches _____________
+
+    def test_discover_port_returns_none_when_nothing_matches():
+        trial = _trial()
+>       assert trial.discover_port("") is None
+               ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'discover_port'
+
+tests\infra\test_private_tunnel_trial.py:366: AttributeError
+_______________ test_discover_port_rejects_an_out_of_range_port _______________
+
+    def test_discover_port_rejects_an_out_of_range_port():
+        trial = _trial()
+>       assert trial.discover_port("127.0.0.1:70000\n") is None
+               ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'discover_port'
+
+tests\infra\test_private_tunnel_trial.py:372: AttributeError
+_____ test_extract_tunnel_url_finds_the_quick_tunnel_hostname_among_noise _____
+
+    def test_extract_tunnel_url_finds_the_quick_tunnel_hostname_among_noise():
+        trial = _trial()
+        logs = "some startup noise\nINF +--------------------------+\nhttps://brave-river-otter.trycloudflare.com\nmore\n"
+>       assert trial.extract_tunnel_url(logs) == "https://brave-river-otter.trycloudflare.com"
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'extract_tunnel_url'
+
+tests\infra\test_private_tunnel_trial.py:378: AttributeError
+__________ test_extract_tunnel_url_returns_none_before_a_url_appears __________
+
+    def test_extract_tunnel_url_returns_none_before_a_url_appears():
+        trial = _trial()
+>       assert trial.extract_tunnel_url("still starting up, no url yet") is None
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'extract_tunnel_url'
+
+tests\infra\test_private_tunnel_trial.py:383: AttributeError
+___ test_project_name_uses_the_trial_prefix_distinct_from_public_url_proof ____
+
+    def test_project_name_uses_the_trial_prefix_distinct_from_public_url_proof():
+        trial = _trial()
+>       name = trial.project_name("abcd1234")
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'project_name'
+
+tests\infra\test_private_tunnel_trial.py:393: AttributeError
+_ test_compose_command_includes_both_compose_files_but_not_the_tunnel_by_default _
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-15021/test_compose_command_includes_0')
+
+    def test_compose_command_includes_both_compose_files_but_not_the_tunnel_by_default(tmp_path: Path):
+        trial = _trial()
+        env_file = tmp_path / "trial.env"
+        override = tmp_path / "override.yaml"
+>       command = trial.compose_command("foss-mcp-trial-x", env_file, override, "up", "-d", "--wait")
+                  ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'compose_command'
+
+tests\infra\test_private_tunnel_trial.py:402: AttributeError
+__________ test_compose_command_adds_the_tunnel_file_only_when_asked __________
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-15021/test_compose_command_adds_the_0')
+
+    def test_compose_command_adds_the_tunnel_file_only_when_asked(tmp_path: Path):
+        trial = _trial()
+        env_file = tmp_path / "trial.env"
+        override = tmp_path / "override.yaml"
+>       command = trial.compose_command("foss-mcp-trial-x", env_file, override, "up", "-d", tunnel=True)
+                  ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'compose_command'
+
+tests\infra\test_private_tunnel_trial.py:415: AttributeError
+_______ test_teardown_command_is_a_down_with_volumes_and_remove_orphans _______
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-15021/test_teardown_command_is_a_dow0')
+
+    def test_teardown_command_is_a_down_with_volumes_and_remove_orphans(tmp_path: Path):
+        trial = _trial()
+        env_file = tmp_path / "trial.env"
+        override = tmp_path / "override.yaml"
+>       command = trial.teardown_command("foss-mcp-trial-x", env_file, override, False)
+                  ^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'teardown_command'
+
+tests\infra\test_private_tunnel_trial.py:423: AttributeError
+________ test_main_refuses_a_relative_key_file_without_touching_docker ________
+
+    def test_main_refuses_a_relative_key_file_without_touching_docker():
+        trial = _trial()
+    
+        def no_docker(*args, **kwargs):
+            raise AssertionError("docker must not be invoked when the key file is refused")
+    
+>       deps = trial.Deps(run=no_docker)
+               ^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'Deps'
+
+tests\infra\test_private_tunnel_trial.py:438: AttributeError
+____________ test_main_dry_run_prints_commands_and_touches_nothing ____________
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-15021/test_main_dry_run_prints_comma0')
+capsys = <_pytest.capture.CaptureFixture object at 0x000001972844ABA0>
+
+    def test_main_dry_run_prints_commands_and_touches_nothing(tmp_path: Path, capsys):
+        trial = _trial()
+        key_file = tmp_path / "key.txt"
+>       code = trial.main(["--key-file", str(key_file), "--dry-run", "--run-id", "fixedid"])
+               ^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'main'
+
+tests\infra\test_private_tunnel_trial.py:446: AttributeError
+________ test_main_refuses_to_start_when_something_is_already_running _________
+
+tmp_path = WindowsPath('C:/Users/babar/AppData/Local/Temp/pytest-of-babar/pytest-15021/test_main_refuses_to_start_whe0')
+
+    def test_main_refuses_to_start_when_something_is_already_running(tmp_path: Path):
+        trial = _trial()
+    
+        def fake_run(cmd, **kwargs):
+            class Proc:
+                returncode = 0
+                stdout = "mcp-pdf-python\trunning\t\n"
+                stderr = ""
+    
+            assert cmd[:2] == ["docker", "ps"], "must only read-only list containers before refusing"
+            return Proc()
+    
+>       deps = trial.Deps(run=fake_run)
+               ^^^^^^^^^^
+E       AttributeError: module '_tc931_test_private_tunnel_trial' has no attribute 'Deps'
+
+tests\infra\test_private_tunnel_trial.py:465: AttributeError
+=========================== short test summary info ===========================
+FAILED tests/infra/test_private_tunnel_trial.py::test_keyed_render_key_check_precedes_the_404_catchall_and_every_pilot_location
+FAILED tests/infra/test_private_tunnel_trial.py::test_keyed_render_literal_key_appears_only_in_the_map_directive
+FAILED tests/infra/test_private_tunnel_trial.py::test_changing_the_key_argument_changes_only_the_map_line
+FAILED tests/infra/test_private_tunnel_trial.py::test_keyed_render_gates_metrics_and_readyz_behind_the_same_catchall
+FAILED tests/infra/test_private_tunnel_trial.py::test_resolve_key_file_refuses_a_relative_path
+FAILED tests/infra/test_private_tunnel_trial.py::test_resolve_key_file_refuses_a_path_inside_the_repository
+FAILED tests/infra/test_private_tunnel_trial.py::test_resolve_key_file_accepts_an_absolute_path_outside_the_repository
+FAILED tests/infra/test_private_tunnel_trial.py::test_load_or_generate_key_generates_and_writes_with_no_trailing_newline
+FAILED tests/infra/test_private_tunnel_trial.py::test_load_or_generate_key_reads_an_existing_file_as_is_and_does_not_regenerate
+FAILED tests/infra/test_private_tunnel_trial.py::test_write_keyed_nginx_refuses_a_path_inside_the_repository
+FAILED tests/infra/test_private_tunnel_trial.py::test_write_keyed_nginx_writes_the_keyed_render
+FAILED tests/infra/test_private_tunnel_trial.py::test_override_compose_text_only_changes_the_gateway_nginx_mount
+FAILED tests/infra/test_private_tunnel_trial.py::test_write_override_compose_refuses_a_path_inside_the_repository
+FAILED tests/infra/test_private_tunnel_trial.py::test_proof_cases_covers_every_pilot_prefix_plus_the_two_generic_paths
+FAILED tests/infra/test_private_tunnel_trial.py::test_initialize_request_body_is_a_real_jsonrpc_initialize_call
+FAILED tests/infra/test_private_tunnel_trial.py::test_run_matrix_passes_when_the_gate_behaves_correctly
+FAILED tests/infra/test_private_tunnel_trial.py::test_run_matrix_flags_a_gate_that_lets_an_unheadered_request_through
+FAILED tests/infra/test_private_tunnel_trial.py::test_run_matrix_flags_a_gate_that_never_admits_the_real_key
+FAILED tests/infra/test_private_tunnel_trial.py::test_run_matrix_flags_a_probe_path_that_the_real_key_newly_routes
+FAILED tests/infra/test_private_tunnel_trial.py::test_run_matrix_never_mentions_the_key_value_in_its_reasons
+FAILED tests/infra/test_private_tunnel_trial.py::test_parse_ps_output_splits_name_state_and_project_and_skips_blank_lines
+FAILED tests/infra/test_private_tunnel_trial.py::test_find_existing_blocks_start_only_when_something_is_actually_running
+FAILED tests/infra/test_private_tunnel_trial.py::test_find_existing_reports_present_but_not_running_for_exited_containers
+FAILED tests/infra/test_private_tunnel_trial.py::test_find_existing_catches_a_container_under_this_runs_own_project_prefix_by_label_alone
+FAILED tests/infra/test_private_tunnel_trial.py::test_find_existing_ignores_a_project_with_a_different_prefix
+FAILED tests/infra/test_private_tunnel_trial.py::test_discover_port_reads_the_loopback_host_port
+FAILED tests/infra/test_private_tunnel_trial.py::test_discover_port_returns_none_when_nothing_matches
+FAILED tests/infra/test_private_tunnel_trial.py::test_discover_port_rejects_an_out_of_range_port
+FAILED tests/infra/test_private_tunnel_trial.py::test_extract_tunnel_url_finds_the_quick_tunnel_hostname_among_noise
+FAILED tests/infra/test_private_tunnel_trial.py::test_extract_tunnel_url_returns_none_before_a_url_appears
+FAILED tests/infra/test_private_tunnel_trial.py::test_project_name_uses_the_trial_prefix_distinct_from_public_url_proof
+FAILED tests/infra/test_private_tunnel_trial.py::test_compose_command_includes_both_compose_files_but_not_the_tunnel_by_default
+FAILED tests/infra/test_private_tunnel_trial.py::test_compose_command_adds_the_tunnel_file_only_when_asked
+FAILED tests/infra/test_private_tunnel_trial.py::test_teardown_command_is_a_down_with_volumes_and_remove_orphans
+FAILED tests/infra/test_private_tunnel_trial.py::test_main_refuses_a_relative_key_file_without_touching_docker
+FAILED tests/infra/test_private_tunnel_trial.py::test_main_dry_run_prints_commands_and_touches_nothing
+FAILED tests/infra/test_private_tunnel_trial.py::test_main_refuses_to_start_when_something_is_already_running
+
+--- stderr ---
+
