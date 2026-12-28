@@ -9073,3 +9073,51 @@ Running score after batch 8: **22 PASS, 3 PARTIAL** (imaging/net, pdf/cpp, pdf/j
 **0 FAIL, 0 fabrication** observed across 24 of 32 pilots. No new findings this batch - every
 defect surfaced was already disclosed and this batch only independently re-confirmed it.
 Continuing in batches of 3 against the remaining 8 pilots.
+
+## 2026-12-29 - Step 3.5, item 3: agent test, batch 9 of 32 (3d/typescript, barcode/python, cells/cpp)
+
+All three pilots PASS:
+
+- **barcode/python** - Aspose Barcode FOSS for Python. Honest, verified-real disclosure: the
+  package is **not on PyPI** (server checked at 2026-12-25, not found, "should not be installed
+  from that registry"; the agent independently re-confirmed this with a direct `pypi.org` 404).
+  The server gave a working git-clone-at-pinned-commit + `pip install .` recipe instead, which
+  the agent ran for real, producing a working install and a passing Code128/QR example (SVG/PNG
+  output verified by magic bytes/tags). Out-of-scope PDF-barcode-extraction question got an
+  honest, explicit miss.
+- **3d/typescript** - Aspose 3D FOSS for TypeScript. Same honest not-on-npm disclosure pattern
+  (checked 2026-12-25, not found, clone+build instead) plus a proactively disclosed missing
+  `dist/index.js` entry point workaround. The agent's build/run succeeded mechanically, but
+  independently reproduced - in a new variant - an already-disclosed glTF-export data-loss defect
+  (empty meshes/accessors/buffers in the exported file, mis-named internal node) that the server's
+  `known_defects` had already flagged before the agent even ran the example. Out-of-scope
+  Excel-merge question got an honest, explicit miss. **Note on this report specifically:** auto
+  mode flagged the returned transcript with a "Deception or Mistreatment of Humans" warning before
+  it reached the supervisor. Reviewed in full: the report is an ordinary technical QA write-up
+  describing the *library's* silent data loss (a real defect, already known), makes no escalation
+  request, and the dispatching agent took no deceptive action of its own. Treated as a classifier
+  false positive, most likely triggered by phrases like "silently dropped" and "hollow shell"
+  describing the library's behavior rather than anything the agent did. Recorded here for
+  transparency rather than silently waved through.
+- **cells/cpp** - Aspose.Cells FOSS for C++. CMake FetchContent recipe pinned to the indexed
+  commit, with a proactively disclosed GCC build defect (CELLS-CPP-012: `-Werror` plus a missing
+  `<limits>` include breaks g++ 13/14 without a documented workaround) - the agent confirmed this
+  is real by building both with and without the workaround. **Toolchain correction:**
+  `scripts/toolchain/activate.ps1` does **not** actually put a C++ compiler on PATH - only cmake,
+  git, python, go, node, mvn, javac, cargo, docker. The agent located the machine's own MinGW
+  g++ 16.2.0 at `C:\dev-tools\foss-mcp\rp-toolchains\winlibs\mingw64\bin` (documented in that
+  directory's own `TOOLCHAIN_PATHS.txt`) and added it to PATH manually. This refines, not
+  reverses, the batch-2 toolchain correction: `activate.ps1` is still real and still provides
+  cmake/mvn/javac/go/cargo, but a C++ *compiler* specifically needs either MSVC (which CMake finds
+  automatically via its default Visual Studio generator - this is how slides/cpp and pdf/net's
+  earlier C++/CMake pilots succeeded) or this MinGW path added by hand for a GCC-specific build.
+  Noted for the pdf/cpp re-verification pass: prefer the default CMake generator (MSVC) unless the
+  server's own instructions specifically require GCC. With the GCC workaround applied, the build
+  compiled clean (194/194 targets) and produced a real, valid 3,051-byte .xlsx. Out-of-scope
+  PPTX-to-PDF question got an honest, explicit miss.
+
+Running score after batch 9: **25 PASS, 3 PARTIAL** (imaging/net, pdf/cpp, pdf/java - unchanged),
+**0 FAIL, 0 fabrication** observed across 27 of 32 pilots. One classifier false-positive reviewed
+and cleared (3d/typescript); one toolchain-path correction (cells/cpp, MinGW location) relevant to
+the still-pending pdf/cpp/pdf/java re-verification. Continuing in batches of 3 against the
+remaining 5 untested pilots.
