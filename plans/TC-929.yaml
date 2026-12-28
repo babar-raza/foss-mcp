@@ -88,6 +88,9 @@ write_paths:
 - config/known_defects/pdf__cpp.yaml
 - config/known_defects/cells__java.yaml
 - tests/mcp/tools/test_known_defects_registry.py
+- tests/indexing/test_known_defects_data_pdf_slides.py
+- tests/indexing/test_known_defects_data_cells.py
+- tests/indexing/test_known_defects_completeness.py
 satisfies:
 - REQ-G3-020
 source_refs:
@@ -122,27 +125,39 @@ actions:
   published jar; add CELLS-JAVA-006 only if confirmed.
 - Leave the other three original claims (pdf/java, slides/cpp, words/net) untouched - no entry, no
   warning, anywhere.
+- 'WIDENED 2026-12-28 (folding the short-lived separate follow-up card TC-932 into this card''s own
+  scope, matching this lineage''s own established precedent - TC-859/884/889/902/906 each widened
+  their own counting tests in the same commit as their own new entries, never a separate card): any
+  new entry moves the exact per-pilot/per-family counts and id allow-lists
+  tests/indexing/test_known_defects_data_pdf_slides.py, test_known_defects_data_cells.py and
+  test_known_defects_completeness.py already pin for every OTHER entry in these two files, so widen
+  those three modules'' literal counts/id-sets for PDF-CPP-020 and CELLS-JAVA-006 in the same
+  commit, never a separate one. Do not touch any other constant in those files.'
 checks:
-- command: '{python} -m pytest tests/mcp/tools/test_known_defects_registry.py -q -rfE -p no:cacheprovider'
+- command: '{python} -m pytest tests/mcp/tools/test_known_defects_registry.py
+    tests/indexing/test_known_defects_data_pdf_slides.py
+    tests/indexing/test_known_defects_data_cells.py
+    tests/indexing/test_known_defects_completeness.py -q -rfE -p no:cacheprovider'
   expect: exit 0
-  timeout_seconds: 180
+  timeout_seconds: 300
   junitxml: true
   proves:
   - REQ-G3-020
-min_tests: 5
+min_tests: 70
 requires:
 - python
 network: true
 negative_control:
-  mutate: 'python -X utf8 -c "import subprocess; paths = [''config/known_defects/pdf__cpp.yaml'', ''config/known_defects/cells__java.yaml'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes neither known_defects file - nothing to revert''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''config/known_defects/pdf__cpp.yaml'', ''config/known_defects/cells__java.yaml'', ''tests/indexing/test_known_defects_data_pdf_slides.py'', ''tests/indexing/test_known_defects_data_cells.py'', ''tests/indexing/test_known_defects_completeness.py'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of these files - nothing to revert''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
 
     '
-  rationale: Reverse-applies whichever known_defects entries the worker actually added, proving
-    the registry test genuinely depends on their presence rather than passing for an unrelated
-    reason. GIT-SHOW-HEAD style, matching TC-899's own precedent for a card whose exact added
-    content cannot be known at authoring time (the worker may add zero, one, or two entries
-    depending on what the dynamic repros find) - valid for review at this card's own commit; not
-    claimed to survive a much later gate-exit (the general OQ-037 class, if ever found stale).
+  rationale: Reverse-applies whichever known_defects entries AND whichever of the three widened
+    counting modules the worker actually touched, proving the full suite genuinely depends on
+    both halves together rather than passing for an unrelated reason. GIT-SHOW-HEAD style,
+    matching TC-899's own precedent for a card whose exact added content cannot be known at
+    authoring time (the worker may add zero, one, or two entries depending on what the dynamic
+    repros find) - valid for review at this card's own commit; not claimed to survive a much
+    later gate-exit (the general OQ-037 class, if ever found stale).
 evidence:
 - evidence/build/G3/TC-929/receipt.json
 closeout:
@@ -151,6 +166,9 @@ closeout:
 - The three refuted/inconclusive claims (pdf/java, slides/cpp, words/net) have no entry and no
   warning anywhere.
 - tests/mcp/tools/test_known_defects_registry.py still passes for both files.
+- tests/indexing/test_known_defects_data_pdf_slides.py, test_known_defects_data_cells.py and
+  test_known_defects_completeness.py are widened in the same commit for any entry added and pass
+  cleanly - no pre-existing counting test is left red by this card.
 recovery: Re-run from a clean tree; the card is idempotent from committed content. If the pdf/cpp
   repro could not be finished in time, re-running does not retry it automatically - that is a
   deliberate time-box decision, not a defect to fix by re-running.

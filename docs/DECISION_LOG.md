@@ -8484,3 +8484,27 @@ A private-access design (HTTPS plus a secret access-key header checked at the ga
 without it) is also planned, extending `infra/hosting/public/render.py`'s existing gateway
 pattern - the key itself will be generated ON the server once it exists, never by this session,
 and is never committed, logged, or placed in any status message.
+
+## 2026-12-28 - TC-932 retired, folded into TC-929's own widened scope
+
+TC-932 was authored as a separate follow-up card to widen three pre-existing known_defects
+count/allow-list test modules (`tests/indexing/test_known_defects_data_pdf_slides.py`,
+`test_known_defects_data_cells.py`, `test_known_defects_completeness.py`) that TC-929's two new
+entries (PDF-CPP-020, CELLS-JAVA-006) legitimately broke. Its worker produced a clean, independently
+negative-control-proven commit. Reviewing it independently then surfaced a structural problem: its
+branch was built on top of TC-929's own not-yet-merged commit (since the widening reads real ids
+TC-929 itself introduces), so `gatectl review`'s scope check correctly flagged it as not descending
+from its own dispatch-time base - a two-card split across a real content dependency does not fit
+this tool's per-card base/scope model. Checking git history for the established precedent this
+lineage already set (TC-859, TC-884, TC-889, TC-902, TC-906) confirmed each of those cards widened
+these same three modules IN THE SAME COMMIT as its own new entries, never as a separate card.
+
+Fix: TC-929's own `write_paths` was widened (by the supervisor, on `plans/TC-929.yaml`, a
+supervisor-editable path) to include the three counting modules; TC-932's already-produced,
+already-proven commit was squashed together with TC-929's own commit into one combined commit
+(same content, re-attributed to TC-929, `FOSS_MCP_WORKER=TC-929`); `plans/TC-932.yaml` and its
+orphaned review evidence were deleted - it is retired, never separately accepted, and never
+appears in `project/state.yaml`. No code was lost or rewritten: both commits' real diffs are
+preserved verbatim in the combined commit. `ops/instructions.jsonl` keeps its historical TC-932
+dispatch/rework entries as an inert record of what was tried; `gatectl validate` does not require
+every instructions-log entry to resolve to a still-existing card.
