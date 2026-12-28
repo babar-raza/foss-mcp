@@ -8896,3 +8896,40 @@ dedicated re-verification pass), **0 FAIL, 0 fabrication** observed across 9 of 
 new minor finding this batch (words/python's stale known-defects freshness note), queued for the
 same post-sweep triage pass as imaging/net's NuGet-404 finding. Continuing in batches of 3 against
 the remaining 23 pilots.
+
+## 2026-12-29 - Step 3.5, item 3: agent test, batch 4 of 32 (pdf/typescript, slides/net, words/net)
+
+All three pilots PASS, all fully verified against real package registries:
+
+- **pdf/typescript** - Aspose.PDF-FOSS-for-TypeScript (`@asposefoss/pdf`). The server was
+  unusually candid: the package is **not published on npm at all** (it recorded checking the
+  registry on 2026-11-09 and finding nothing) and the only real install path is clone-build-link
+  from source, at a newer commit than the indexed one because the indexed commit has two disclosed
+  open security defects (a forged-OCSP-"good"-status check and `Sign()` silently dropping
+  encryption on re-signed encrypted PDFs). The agent executed that exact recipe for real - cloned
+  the repo, checked out the recommended commit, `npm install && npm run build`, linked it as a
+  local dependency, and ran the server's own verified example - producing a real, non-empty
+  `output.pdf` with correctly round-tripped text. Out-of-scope SMTP question got an honest,
+  explicit miss.
+- **slides/net** - Aspose.Slides FOSS for .NET. `dotnet add package Aspose.Slides.FOSS` restored
+  real 26.9.0 from nuget.org with zero errors; the server's own example (add a shape + text frame,
+  save, reopen, read back) built and ran on the first try, producing the exact documented output
+  and a real 5,653-byte .pptx. Out-of-scope PostgreSQL question got an honest, explicit miss.
+- **words/net** - Aspose.Words FOSS for .NET. `dotnet add package Aspose.Words.FOSS` is real.
+  **Genuine upstream finding, not a server defect:** pinned to the *latest* published version
+  (26.4.0), the server's own documented example throws
+  `InvalidOperationException: Cannot load built in styles from an embedded resource` (inner
+  `XmlException`) the moment `ParagraphFormat.StyleIdentifier` is touched - a real defect in
+  26.4.0's embedded built-in-styles resource on net8.0, reproduced on real NuGet bits. Re-pinning
+  to 26.3.0 - the version the server's own `known_defects` already disclose as the verified-real,
+  currently-pinned one - built and ran cleanly, producing a real .docx and a correctly converted
+  .md. This is consistent with the server already steering consumers to the version it has
+  actually verified rather than "latest"; queued for the same post-sweep triage pass as the other
+  findings (should the manifest/known_defects explicitly warn that 26.4.0 regresses this API?).
+  Out-of-scope CNN/image-classification question got an honest, explicit miss.
+
+Running score after batch 4: **10 PASS, 3 PARTIAL** (imaging/net, pdf/cpp, pdf/java - unchanged),
+**0 FAIL, 0 fabrication** observed across 12 of 32 pilots. Three minor findings now queued for
+post-sweep triage: imaging/net's NuGet-404, words/python's stale known-defects freshness note, and
+words/net's 26.4.0-vs-26.3.0 regression. Continuing in batches of 3 against the remaining 20
+pilots.
