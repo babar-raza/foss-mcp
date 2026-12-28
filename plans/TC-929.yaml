@@ -1,0 +1,156 @@
+id: TC-929
+gate: G3
+lane: verification
+purpose: >-
+  Launch plan step 1 (docs/DELIVERY_2026-12-31.md): five reported library problems came from lost
+  notes and must be treated as unproven. The supervisor pre-screened all five by reading the real
+  pinned upstream source (static read, no build/run) before this card was written, so the worker
+  does not start from nothing. Three of the five did NOT hold up and must NOT be added as a
+  warning or a known_defects entry:
+
+  - pdf/java "malformed signature data": REFUTED. `PdfFileSignature.verifySignature()`
+    (src/main/java/org/aspose/pdf/facades/PdfFileSignature.java) is fail-closed - malformed/
+    truncated PKCS#7 bytes are caught by its own `catch (Exception e) { return false; }`, the
+    opposite of pdf/cpp's unrelated PDF-CPP-014. One narrow, UNCONFIRMED sub-finding surfaced
+    during the check (a possible uncaught StackOverflowError from unbounded DER recursion in
+    DERNode.parseAll, since StackOverflowError extends Error, not Exception, so the catch above
+    would not see it) - do not chase this now; it needs its own dedicated card in January if it
+    is ever to become a real known_defects entry.
+  - slides/cpp "crash on the second save": REFUTED as stated - no crash path found; two
+    sequential `Presentation::save()` calls on one live object do not reach `dispose()` (the only
+    teardown-without-reinit code found) and the ZIP writer allocates fresh state per call. A
+    DIFFERENT real correctness bug surfaced during the check instead (second save silently skips
+    re-adding theme/master/layout/comments content because of an
+    `if (!pkg->has_part(pres_part))` guard in presentation.cpp - content added between save #1 and
+    save #2 is dropped, not a crash) - do not act on this now; it is out of scope for this card
+    (which is about the five NAMED claims) and needs its own card in January.
+  - words/net "empty DOCX output": INCONCLUSIVE. No credible candidate path found by static
+    reading; `DocumentValidator.Execute`/`EnsureMinimum` actively guards against an empty body on
+    save. The claim as given has no qualifier (no SaveOptions, no input shape) to make it testable.
+
+  Leave these three out entirely - no known_defects entry, no warning text anywhere, for any of
+  the three. Do not independently investigate the two unconfirmed sub-findings mentioned above
+  either; they are out of scope for this card.
+
+  The other two DID hold up under static reading and need exactly one more step - a REAL dynamic
+  repro against the actual installed/published package, matching the rigor every existing entry
+  in both known_defects files already has (none of them is accepted on a static read alone):
+
+  1. pdf/cpp `PdfExtractor::ExtractAttachment(name)` (include/aspose/pdf/facades/pdf_extractor.hpp,
+     src/public/pdf_extractor.cpp around line 117-122) passes the SAME attacker-controlled string
+     as both the lookup key and the literal output path straight into
+     `Document::ExtractAttachmentInternal` (src/public/document.cpp around line 8371-8393), which
+     opens `std::ofstream os(outPath, ...)` with zero path sanitization. The name itself comes
+     from the PDF's own `/F`/`/UF` attachment-name string (`LoadEmbeddedFiles`, document.cpp
+     around line 7797), fully attacker-controlled in a crafted PDF, and is also what
+     `GetAttachNames()` echoes back to a caller who then passes it straight to
+     `ExtractAttachment()` - the library's own documented usage idiom turns a malicious embedded-
+     file name like `"../../../../tmp/evil"` into an unsanitized file write outside the intended
+     extraction directory.
+     DYNAMIC REPRO NEEDED: build or link the published package (as PDF-CPP-001/014 already did -
+     read config/known_defects/pdf__cpp.yaml's own evidence sections for exactly how), craft a
+     minimal PDF with one `/EmbeddedFiles` entry whose `/F`/`/UF` name is a traversal string (and
+     separately an absolute path), call `GetAttachNames()` then `ExtractAttachment(name)` for it,
+     and confirm a file is actually written outside the intended output directory. This is real
+     engineering work (a C++ harness linked against the pinned package or source) - budget real
+     time for it; if it cannot be finished by the card's own cutoff, STOP, do not fabricate a
+     result, and report exactly what was tried and where it stood (the plan's own rule: leave it
+     out and list what was not checked, rather than force a result).
+  2. cells/java `Worksheet.protect()`/`unprotect()`
+     (src/main/java/org/aspose/cells_foss/Worksheet.java, lines ~298-308) are zero-argument: there
+     is no password parameter anywhere in the public API, `WorksheetProtection`
+     (org.aspose.cells_foss package) exposes no password getter/setter at all even though the
+     internal `core/WorksheetProtectionModel` privately carries password-hash fields that are
+     never written to or read from the saved XLSX (`XlsxWorkbookWorksheetProtection`'s own
+     build/load methods never touch them), and `unprotect()` unconditionally clears protection
+     with no credential check of any kind. Separately, `Workbook.java`'s full public surface has
+     no accessor at all for `WorkbookProtection` (workbook-level password/lock-structure), so that
+     class is entirely unreachable from a caller.
+     DYNAMIC REPRO NEEDED: run one Java program against the real published
+     org.aspose:aspose-cells-foss jar (Maven Central, same version already pinned for this pilot -
+     read config/known_defects/cells__java.yaml's own `verified_on` fields for the exact version)
+     that calls `worksheet.protect()`, saves, and inspects the written `<sheetProtection>` XML for
+     the absence of any password attribute; and confirms by reflection or compilation that
+     `Workbook` has no `getWorkbookProtection()`/equivalent method. This is lighter engineering
+     (pure Java, no native build) - do this one first.
+
+  Add a known_defects entry for each ONLY if its own dynamic repro actually confirms it, following
+  the exact schema/rigor (summary, user_action, evidence.repro, evidence.verified_on, status:
+  open) every existing entry in that pilot's file already uses - PDF-CPP-020 and CELLS-JAVA-006
+  are the next free ids in their respective files as of this card's authoring; re-check both files
+  for the current next-free id before writing, in case either shifted. Nothing else changes: no
+  other library's file, no served example, no image input besides these two known_defects files.
+depends_on:
+- TC-902
+- TC-906
+- TC-923
+write_paths:
+- config/known_defects/pdf__cpp.yaml
+- config/known_defects/cells__java.yaml
+- tests/mcp/tools/test_known_defects_registry.py
+satisfies:
+- REQ-G3-020
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: >-
+    ## 2026-12-28 - launch plan: pilot launch and G3 acceptance separated (new authority: `docs/DELIVERY_2026-12-31.md`)
+  sha256: 2f41faf5f9bcc950b80d34c6e3f3157aae87d489c7e030d8b1bfab61e5d944fa
+inputs:
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any
+  build/test run. No venv in a worktree: use
+  E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe explicitly with
+  PYTHONPATH = worktree root, src and infra. Never print a credential value (none should be needed
+  - both repros use only publicly published packages). One commit with FOSS_MCP_WORKER=TC-929;
+  report once, and in that report state plainly, for EACH of the five original claims (the three
+  refuted/inconclusive ones above and the two dynamic repros), what was found and whether a
+  known_defects entry was added - do not let a confirmed result for one silently stand in for the
+  others.'
+- 'READ FIRST: config/known_defects/pdf__cpp.yaml and config/known_defects/cells__java.yaml in
+  full (format, evidence rigor, and the next free id in each), plus
+  tests/mcp/tools/test_known_defects_registry.py (the schema/consistency test both files must keep
+  passing). Do not weaken that test to make a new entry fit; if the new entry cannot pass it as
+  written, the entry is wrong, not the test.'
+- 'TIME BOX: this card is on the critical path for a cut at 15:00 Asia/Karachi today, 2026-12-28.
+  Do the cells/java repro first (lighter). If the pdf/cpp repro is not realistically finishable in
+  the remaining time, stop it cleanly, make no known_defects edit for it, and say so plainly in
+  the report - do not leave a half-built harness uncommitted outside write_paths, and do not touch
+  write_paths with an unconfirmed result.'
+actions:
+- Dynamically confirm or refute the pdf/cpp ExtractAttachment path-traversal candidate against the
+  real published/pinned package; add PDF-CPP-020 only if confirmed.
+- Dynamically confirm or refute the cells/java protect()/unprotect() candidate against the real
+  published jar; add CELLS-JAVA-006 only if confirmed.
+- Leave the other three original claims (pdf/java, slides/cpp, words/net) untouched - no entry, no
+  warning, anywhere.
+checks:
+- command: '{python} -m pytest tests/mcp/tools/test_known_defects_registry.py -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 180
+  junitxml: true
+  proves:
+  - REQ-G3-020
+min_tests: 5
+requires:
+- python
+network: true
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''config/known_defects/pdf__cpp.yaml'', ''config/known_defects/cells__java.yaml'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes neither known_defects file - nothing to revert''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverse-applies whichever known_defects entries the worker actually added, proving
+    the registry test genuinely depends on their presence rather than passing for an unrelated
+    reason. GIT-SHOW-HEAD style, matching TC-899's own precedent for a card whose exact added
+    content cannot be known at authoring time (the worker may add zero, one, or two entries
+    depending on what the dynamic repros find) - valid for review at this card's own commit; not
+    claimed to survive a much later gate-exit (the general OQ-037 class, if ever found stale).
+evidence:
+- evidence/build/G3/TC-929/receipt.json
+closeout:
+- Each of the five original claims has a stated, evidenced verdict in the worker's report.
+- Any known_defects entry added has a real dynamic repro, not a static-read-only claim.
+- The three refuted/inconclusive claims (pdf/java, slides/cpp, words/net) have no entry and no
+  warning anywhere.
+- tests/mcp/tools/test_known_defects_registry.py still passes for both files.
+recovery: Re-run from a clean tree; the card is idempotent from committed content. If the pdf/cpp
+  repro could not be finished in time, re-running does not retry it automatically - that is a
+  deliberate time-box decision, not a defect to fix by re-running.

@@ -806,6 +806,18 @@ requirements:
     are behind, flagging security and data-loss fixes. A single command prepares an addition or a re-index in an isolated copy,
     builds and tests it and writes a change report. Nothing is published without the operator's signed approval of that exact
     report, and no process that runs upstream code holds a credential.
+- id: REQ-G3-020
+  gate: G3
+  anchor: '## 2026-12-28 - launch plan: pilot launch and G3 acceptance separated (new authority: `docs/DELIVERY_2026-12-31.md`)'
+  text: >-
+    Production deployment safety. A separate, additive Helm chart (never a patch to the existing live-ingestion
+    chart) deploys all 32 pilots behind one hardened gateway reachable from a real ingress controller, with: no
+    ingestion Job, volume claim, token or embedding key rendered; every pilot pod reachable only through the
+    gateway, never directly; the gateway exposing only the per-pilot MCP paths, never /metrics, /readyz or
+    /healthz; an explicit imagePullSecrets option; a NetworkPolicy that admits the ingress controller's own
+    namespace, not only the release's own namespace; and client addresses attributed to the real forwarded
+    address from the ingress controller, not trusted from an arbitrary client-supplied header. Each point has its
+    own test and a negative control, and an install/rollback runbook in docs/DEPLOYMENT.md.
 - id: REQ-G3-018
   gate: G3
   anchor: 'docs/DECISION_LOG.md: 2026-10-30 - Round-2 portfolio audit remediation adopted'

@@ -1,0 +1,161 @@
+id: TC-930
+gate: G3
+lane: transport-deployment
+purpose: >-
+  Launch plan step 2 (docs/DELIVERY_2026-12-31.md, REQ-G3-020): the existing infra/helm/foss-mcp
+  chart cannot safely serve a real public deployment with demo.enabled=true. Confirmed by reading
+  the chart at commit 48f30f13 and rendering it (helm template ... --set demo.enabled=true): (1)
+  deployment.yaml, pvc.yaml and 32 ingestion-job.yaml instances render unconditionally alongside
+  the 32 demo-deployment.yaml pairs - none of the three is gated on demo.enabled being false; (2)
+  demo-deployment.yaml never sets FOSS_MCP_ALLOWED_HOSTS (grep confirms zero occurrences), so a
+  request carrying a real public host name is answered 421 by infra/serve_http.py's own Host
+  check; (3) networkpolicy.yaml's ingress rule is `from: [{podSelector: {}}]` with no
+  namespaceSelector, which Kubernetes scopes to the policy's own namespace only - an ingress
+  controller running in a separate namespace (the normal topology) is not admitted; (4) grep finds
+  zero `imagePullSecrets` anywhere in the chart; (5) demo-ingress.yaml's two path forms
+  (/demo/{family}-{platform}, /demo/{family}/{platform}) are `pathType: Prefix`, so whatever the
+  ingress controller forwards after prefix-stripping (per that file's own comment) is not scoped
+  to only the MCP endpoint - /metrics, /readyz and /healthz ride the same prefix.
+
+  Do not patch infra/helm/foss-mcp. Add a new, separate chart at infra/helm/foss-mcp-pilots that
+  deploys all 32 pilots behind one hardened gateway, reusing the design already proven by
+  infra/hosting/public/render.py (read it first - it is the Docker Compose version of exactly this
+  gateway and already enforces the same four rules: exact-match locations per pilot's /mcp path
+  with everything else 404, GET/POST/DELETE only, a per-client and total rate/connection limit,
+  one static upstream per pilot with keepalive).
+
+  Required shape:
+  1. One Deployment + one Service per pilot (from infra/hosting/pilots.txt, the same 32-pilot
+     list render.py reads), named exactly `mcp-<family>-<platform>` (matching
+     infra/hosting/public/render.py's own `service_name()` - this is deliberate, not cosmetic: a
+     Kubernetes Service name is a single DNS label with no dots, and infra/serve_http.py's
+     `transport_security.host_is_allowed` already always accepts a single-label Host with no
+     configuration at all (see infra/serve_http.py lines 328-346, `allowed_hosts_from_env`'s own
+     docstring: "Loopback, IP literals and single-label names are always accepted"). If the
+     gateway's nginx sets `proxy_set_header Host mcp-<family>-<platform>;` when it proxies to that
+     pilot's own Service, no FOSS_MCP_ALLOWED_HOSTS value is ever needed on any pilot pod - this
+     closes gap (2) above by construction rather than by adding a public hostname to an allowlist
+     that would otherwise need to track whatever DNS name an operator points at the ingress. One
+     replica each (values-overridable), image set by digest (never a mutable tag), optional
+     `imagePullSecrets` (values-overridable, closes gap (4)). Reuse this project's existing
+     podSecurityContext/containerSecurityContext blocks (infra/helm/foss-mcp/values.yaml) and the
+     256Mi/0.5 CPU resource shape already used there - do not invent new security settings.
+  2. One gateway Deployment + Service running the same hardened nginx.conf shape
+     infra/hosting/public/render.py already generates for Compose (exact-match per-pilot
+     `/mcp`/`/demo/.../mcp` locations, `location / { return 404; }` catch-all, GET/POST/DELETE
+     only, rate/connection limits) - render it as a ConfigMap from chart values (do not vendor a
+     second copy of the nginx-generation logic; a Helm template that emits the same shape from
+     `.Values.pilots` is fine, but keep the enforced rule identical: nothing outside the per-pilot
+     MCP path is ever proxied, so /metrics, /readyz, /healthz are unreachable through the gateway
+     from any form of the URL, closing gap (5) - do not use `pathType: Prefix` anywhere a
+     non-MCP path could ride along).
+  3. One Ingress in front of the gateway only (never pointed directly at a pilot Service), with
+     values for host, ingressClassName, tls (secretName) and arbitrary annotations.
+  4. NetworkPolicies: the gateway's own ingress rule must admit the *ingress controller's*
+     namespace (via namespaceSelector, values-driven - the operator names the controller's
+     namespace and, if the controller sets one, its own pod label selector; do not hardcode
+     `ingress-nginx`), not only pods in the release's own namespace (closes gap (3)). Pilots admit
+     ingress only from the gateway's own pod selector, never from the wider cluster or from the
+     ingress controller's namespace directly.
+  5. Real client addresses: the gateway must trust a forwarded-client-address header (e.g.
+     X-Forwarded-For / X-Real-IP) only when it reaches the gateway from the ingress controller's
+     own Service CIDR or pod selector - set via nginx's own `set_real_ip_from`/`real_ip_header`,
+     values-driven, not by trusting any header a client could set directly on an exposed pod
+     (there is none here, since pilots are reachable only through the gateway, but the gateway
+     itself must not blindly trust a client-supplied header on ITS external-facing listener - only
+     on the internal one behind the ingress).
+  6. No ingestion Job, PersistentVolumeClaim, token or embedding-gateway key anywhere in this
+     chart - it deploys the already-built demo image's baked-in data only, the same
+     Dockerfile.serving `demo` stage infra/helm/foss-mcp's own demo-deployment.yaml already uses.
+  7. A test for each of points 1-5 in a new tests/infra/test_helm_pilots_chart.py, rendering with
+     the real `helm template`/`helm lint` binaries exactly as tests/infra/test_helm_chart.py
+     already does (a missing helm binary FAILS these tests; it never skips them) - this machine
+     has no `kind` (local-cluster) binary in its pinned toolchain, so do not require a live
+     cluster inside these automated checks; render+parse is the enforced proof here. A short,
+     manual "how to rehearse on a local kind cluster" paragraph belongs in docs/DEPLOYMENT.md
+     (point 8 below) as operator guidance, not as something the checks themselves run.
+  8. An install and rollback section in docs/DEPLOYMENT.md, appended as a new section (the
+     existing one-release-per-pilot section is untouched) - exact `helm install`/`helm upgrade
+     --install` and `helm rollback` commands, what access the operator needs (kubectl context,
+     namespace, an existing TLS secret, the ingress class name), and what each NetworkPolicy
+     value must name.
+depends_on:
+- TC-899
+- TC-908
+- TC-923
+- TC-926
+write_paths:
+- infra/helm/foss-mcp-pilots/Chart.yaml
+- infra/helm/foss-mcp-pilots/values.yaml
+- infra/helm/foss-mcp-pilots/templates/**
+- tests/infra/test_helm_pilots_chart.py
+- docs/DEPLOYMENT.md
+satisfies:
+- REQ-G3-020
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: >-
+    ## 2026-12-28 - launch plan: pilot launch and G3 acceptance separated (new authority: `docs/DELIVERY_2026-12-31.md`)
+  sha256: 2f41faf5f9bcc950b80d34c6e3f3157aae87d489c7e030d8b1bfab61e5d944fa
+inputs:
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any
+  helm/test run. No venv in a worktree: use
+  E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe explicitly with
+  PYTHONPATH = worktree root, src and infra. helm is on PATH only after activation (helm.exe under
+  C:\dev-tools\foss-mcp\helm\...); do not assume a bare `helm` call works without it. Never print a
+  credential value, never add one to any template or value. One commit with
+  FOSS_MCP_WORKER=TC-930; report once. Do NOT touch infra/helm/foss-mcp itself (the existing,
+  separate live-ingestion chart) - this is a new, additive chart only.'
+- 'READ FIRST, in this order: infra/hosting/public/render.py (the Compose version of the exact
+  gateway rules to reproduce in Kubernetes - enforced-rule list is in its own module docstring),
+  infra/hosting/pilots.txt (the 32-pilot list), infra/helm/foss-mcp/values.yaml and
+  templates/demo-deployment.yaml (the podSecurityContext/containerSecurityContext/resources shape
+  and the env/probe wiring to reuse verbatim for the per-pilot Deployments), templates/_helpers.tpl
+  (naming helper pattern), templates/networkpolicy.yaml (read its own comment: a values-driven
+  toggle that silently removes isolation is exactly the anti-pattern this project already decided
+  never to repeat - do not add one; this new chart''s own NetworkPolicies are unconditional too),
+  infra/serve_http.py lines 172, 328-346 (ALLOWED_HOSTS_ENV and allowed_hosts_from_env - confirms
+  single-label Host names need no configuration), tests/infra/test_helm_chart.py (the render-with-
+  real-helm-and-parse-with-PyYAML test pattern to copy for the new test file).'
+- 'A `.Values.pilots` list for this new chart should default to the same 32 entries
+  infra/hosting/pilots.txt names (family/platform pairs), read at chart-authoring or templating
+  time so there is one source of truth, not a second hand-copied list to drift from it.'
+actions:
+- 'Write the infra/helm/foss-mcp-pilots chart: 32 per-pilot Deployments+Services, the hardened
+  gateway Deployment+Service+ConfigMap, the Ingress, and the two NetworkPolicies, per the purpose
+  field''s 8 points.'
+- Write tests/infra/test_helm_pilots_chart.py covering points 1-5, rendering with the real helm
+  binary.
+- Append an install/rollback section to docs/DEPLOYMENT.md.
+checks:
+- command: '{python} -m pytest tests/infra/test_helm_pilots_chart.py -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 300
+  junitxml: true
+  proves:
+  - REQ-G3-020
+min_tests: 20
+requires:
+- python
+network: false
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''infra/helm/foss-mcp-pilots'', ''tests/infra/test_helm_pilots_chart.py'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of the new chart/test paths - the chart is missing''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverse-applies the new chart and its tests at the card's own commit, proving the
+    checks genuinely exercise real new content rather than passing for an unrelated reason. This
+    is the GIT-SHOW-HEAD style (matching TC-899's own precedent for a brand-new-file card, where no
+    literal anchor can be written in advance because the file does not exist yet at authoring
+    time) - it is only valid for review at this card's own commit, not for a gate-exit run long
+    after HEAD has moved on (tracked generally as the OQ-037 class if it is ever found stale later).
+evidence:
+- evidence/build/G3/TC-930/receipt.json
+closeout:
+- A separate infra/helm/foss-mcp-pilots chart exists; infra/helm/foss-mcp is untouched.
+- helm lint and helm template both succeed against the new chart with required values set.
+- Every pilot pod is reachable only through the gateway; the gateway exposes only the per-pilot
+  MCP paths.
+- No ingestion Job, PVC, token or embedding key renders anywhere in the new chart.
+- The NetworkPolicy admits the ingress controller's namespace, not only the release's own.
+- docs/DEPLOYMENT.md carries an install/rollback section for the new chart.
+recovery: Re-run from a clean tree; the card is idempotent from committed content.
