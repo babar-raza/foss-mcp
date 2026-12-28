@@ -3,10 +3,10 @@
   "card": "TC-929",
   "gate": "G3",
   "generated_by": "gatectl",
-  "generated_at": "2026-12-28T05:59:59Z",
-  "base_rev": "cfc74db061f1d89f097d6c538bfca4f7a850a369",
-  "head_rev": "4a3fc7dae847938feb05159f30626933e688ca56",
-  "card_sha256": "b52f36d99c6bb5ded6fff614a5b94a01734fddbaa31451ba072c9b8ab2a5fcf7",
+  "generated_at": "2026-12-28T06:41:08Z",
+  "base_rev": "f66fb90e1fe59e5891a9a57387f22f1811f91276",
+  "head_rev": "eae0e7a54a2bb7ff72f360d2682151b9f9d35cce",
+  "card_sha256": "a60729e7c52c24a306b380fbdfb7b94eb5d9855676548e0e87f78222d3d6a8e2",
   "fingerprint": {
     "python": "3.13.2",
     "platform": "Windows-11-10.0.26300-SP0",
@@ -27,6 +27,9 @@
     "changed_paths": [
       "config/known_defects/cells__java.yaml",
       "config/known_defects/pdf__cpp.yaml",
+      "tests/indexing/test_known_defects_completeness.py",
+      "tests/indexing/test_known_defects_data_cells.py",
+      "tests/indexing/test_known_defects_data_pdf_slides.py",
       "tests/mcp/tools/test_known_defects_registry.py"
     ],
     "violations": [],
@@ -37,11 +40,11 @@
       "run": 1,
       "checks": [
         {
-          "command": "{python} -m pytest tests/mcp/tools/test_known_defects_registry.py -q -rfE -p no:cacheprovider",
+          "command": "{python} -m pytest tests/mcp/tools/test_known_defects_registry.py tests/indexing/test_known_defects_data_pdf_slides.py tests/indexing/test_known_defects_data_cells.py tests/indexing/test_known_defects_completeness.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 1.929,
-          "stdout_sha256": "cfc14fd2dc11c362cccf5421245ca5ab0e9d286b54a604a80bd2dd5522f6feb9",
-          "tests": 13,
+          "duration_s": 23.727,
+          "stdout_sha256": "25fd3dcbbd4897fa9e4fa66f0c1f5ebc477fa20417c9c8b758639ae5c34db259",
+          "tests": 74,
           "skipped": 0,
           "errors": 0,
           "failures": 0
@@ -53,11 +56,11 @@
       "run": 2,
       "checks": [
         {
-          "command": "{python} -m pytest tests/mcp/tools/test_known_defects_registry.py -q -rfE -p no:cacheprovider",
+          "command": "{python} -m pytest tests/mcp/tools/test_known_defects_registry.py tests/indexing/test_known_defects_data_pdf_slides.py tests/indexing/test_known_defects_data_cells.py tests/indexing/test_known_defects_completeness.py -q -rfE -p no:cacheprovider",
           "exit_code": 0,
-          "duration_s": 1.634,
-          "stdout_sha256": "cfc14fd2dc11c362cccf5421245ca5ab0e9d286b54a604a80bd2dd5522f6feb9",
-          "tests": 13,
+          "duration_s": 21.217,
+          "stdout_sha256": "25fd3dcbbd4897fa9e4fa66f0c1f5ebc477fa20417c9c8b758639ae5c34db259",
+          "tests": 74,
           "skipped": 0,
           "errors": 0,
           "failures": 0
@@ -68,8 +71,8 @@
   ],
   "negative_control": {
     "kind": "mutate",
-    "patch": "python -X utf8 -c \"import subprocess; paths = ['config/known_defects/pdf__cpp.yaml', 'config/known_defects/cells__java.yaml']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes neither known_defects file - nothing to revert'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
-    "patch_sha256": "38513315abbdaeeafc81b1abb175cff245adebd09ce4b82a00f8f78d517624dd",
+    "patch": "python -X utf8 -c \"import subprocess; paths = ['config/known_defects/pdf__cpp.yaml', 'config/known_defects/cells__java.yaml', 'tests/indexing/test_known_defects_data_pdf_slides.py', 'tests/indexing/test_known_defects_data_cells.py', 'tests/indexing/test_known_defects_completeness.py']; patch = subprocess.run(['git', 'show', '--format=', 'HEAD', '--'] + paths, capture_output=True, check=True).stdout; assert patch.strip(), 'the worker commit changes none of these files - nothing to revert'; subprocess.run(['git', 'apply', '-R', '--whitespace=nowarn', '-'], input=patch, check=True)\"\n",
+    "patch_sha256": "1f83cdb229f67fe5e60b8e364dfea23f848a39eabc06e1bea2634ba11fc6360f",
     "applied": true,
     "patch_applied_failed": true,
     "exit_codes": [
@@ -78,6 +81,9 @@
     "tree_changed": [
       "M config/known_defects/cells__java.yaml",
       "M config/known_defects/pdf__cpp.yaml",
+      "M tests/indexing/test_known_defects_completeness.py",
+      "M tests/indexing/test_known_defects_data_cells.py",
+      "M tests/indexing/test_known_defects_data_pdf_slides.py",
       "?? .junit-0.xml"
     ],
     "accepted_via_prior_receipt": false
@@ -87,6 +93,6 @@
     "passed": true,
     "detail": "no holdout for this card"
   },
-  "accepted": false,
-  "reason": "offline tests of files this card touches fail at the head: monkeypatched) and must"
+  "accepted": true,
+  "reason": "all gates passed"
 }
