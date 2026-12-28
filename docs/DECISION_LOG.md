@@ -8372,3 +8372,47 @@ required.
 OQ-037 is left OPEN, not closed: 6 of its 9 affected cards (the original 7 plus TC-877/878,
 discovered this window) are now genuinely fixed and accepted; TC-877, TC-878 and TC-895 are not,
 and the entry should stay open until all nine are resolved.
+
+## 2026-12-28 - launch plan: pilot launch and G3 acceptance separated (new authority: `docs/DELIVERY_2026-12-31.md`)
+
+Babar sent a full replacement launch plan today, superseding the 2026-12-22 delivery plan and
+section 00 of `steady-wobbling-meteor.md`. `docs/DELIVERY_2026-12-31.md` has been replaced with it
+in full (its file name and role as the schedule authority are unchanged - only its content and
+status table are new). The six decisions below were given by that message and take effect
+immediately; this entry is their record, as the plan requires.
+
+1. **Pilot launch and G3 acceptance are now two separate finish lines.** Launch needs only
+   section 1 of the new plan (image runs off-PC, answers real MCP traffic at a public HTTPS
+   address, step 5's proofs pass, known gaps are disclosed). `gatectl gate-exit G3` stays
+   NOT_MET until the tool itself says MET - no agent marks it by hand, and launching does not
+   change this.
+2. **No check is weakened for the launch.** TC-583 keeps `min_tests: 46` (its own investigation,
+   logged 2026-12-27/28, already recommended against lowering it without Babar's call - this
+   decision answers that by leaving it unchanged). TC-909, TC-877, TC-878, TC-895 and OQ-033
+   through OQ-038 stay exactly as they are, deferred to January; none are on the launch's critical
+   path.
+3. **Five open P1 ledger rows (RD2-039, RD2-203, RD2-255, RD2-266, RD2-286) are accepted as
+   launch limitations** - disclosed plainly in `docs/RELEASE.md` with a reason, ledger rows left
+   OPEN (not closed, not hidden). They are search/example gaps, not correctness or disclosure
+   defects.
+4. **No re-index, new example, new product, or long-question search work before launch.**
+5. **Launch ships without the embedding gateway** - no key needed in production; the existing
+   release gates already test the image this way, so this changes nothing about how the image is
+   built or verified, only confirms it as the shipped configuration.
+6. **`demo-ee25f928` is the named fallback** - already registry-pushed, already passed 32/32 plus
+   replay and attack tests on the pulled copy. If the new image being built under this plan is not
+   verified by Tuesday 2026-12-29 12:00, this is what launches instead.
+
+Permission granted by the same message, recorded for the record rather than re-asked for each
+time it is used: create and dispatch the plan's two cards (safety-warnings, production-deployment
+chart) through the normal review/integrate cycle; build and push the image to
+`docker.registry.svc.k8s.dynabic.com/dev-context-mcp` with the existing login; push `main` through
+the full pre-push hook; deploy to whatever context/namespace/host Babar names in this session,
+touching only what this plan creates there. Still reserved to Babar: cluster/server access, DNS,
+certificates, any credential, a public tunnel, stopping containers/clusters this plan did not
+start, and the announcement itself.
+
+This does not reopen or soften anything this project's AGENTS.md or prior DECISION_LOG entries
+already settled: G3's falsifier-staleness class (OQ-037, TC-877/878/895 still open), TC-583's
+floor, and TC-909's governance gap (OQ-038) are all explicitly carried forward unchanged, now
+simply off the launch's own critical path per decision #2 above.
