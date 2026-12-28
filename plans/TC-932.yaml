@@ -1,0 +1,86 @@
+id: TC-932
+gate: G3
+lane: verification
+purpose: >-
+  Launch plan Step 3 (docs/DELIVERY_2026-12-31.md): the supervisor's own commit 65cff57e added two
+  new disclosed limitations to docs/RELEASE.md section 8's "Standalone image" subsection - L-158
+  (search_symbols misses a bare enum-constant/static-member query that nothing else answers,
+  TC-898's own already-measured limitation) and L-159 (pdf/typescript's pre-existing tree-sitter
+  parse gap on one of 383 source files, already recorded in its own committed fixture). Both
+  findings came from running scripts/release/fleet_live_smoke.py for real, end to end, against the
+  built image for the first time in this project; neither is a new regression and neither is
+  fixed by this card - only the ledger consistency that follows from disclosing them is.
+
+  tests/deploy/test_release_known_limitations.py (G3/TC-489, REQ-G3-007) pins a tuple,
+  ACCEPTED_LEDGER_IDS (built from STANDALONE_IDS + KUBERNETES_IDS + NOT_DEFECT_IDS), that must
+  list EVERY L-NNN bullet id that appears in docs/RELEASE.md section 8, in both directions: no
+  bullet may name an id outside the tuple, and no id in the tuple may be missing its own bullet.
+  The commit that added L-158/L-159 to section 8's prose did not update this tuple (it is not a
+  supervisor-editable path), so the pre-push gate's own test suite now correctly fails three of
+  this module's own tests: test_section_8_names_no_ledger_id_outside_the_tuple,
+  test_every_section_8_bullet_belongs_to_the_tuple, and
+  test_section_8_has_exactly_one_bullet_per_accepted_id.
+
+  The fix is exactly two string literals: add "L-158" and "L-159" (in that order, immediately
+  after the existing "L-157",) to the STANDALONE_IDS tuple at the top of
+  tests/deploy/test_release_known_limitations.py - both new bullets sit in that same "### 
+  Standalone image" subsection of docs/RELEASE.md (confirm this placement by reading the actual
+  committed doc before editing), so STANDALONE_IDS is the correct tuple, not KUBERNETES_IDS or
+  NOT_DEFECT_IDS. Do not add either id to the optional KEY_PHRASES dict - it is not required for
+  every id, only pins an optional required substring for a handful of entries, and these two don't
+  need it. Do not edit docs/RELEASE.md itself (already correct, already committed) - only the test
+  file's own id tuple needs to move.
+depends_on:
+- TC-929
+- TC-930
+- TC-931
+write_paths:
+- tests/deploy/test_release_known_limitations.py
+satisfies:
+- REQ-G3-007
+source_refs:
+- file: docs/DECISION_LOG.md
+  anchor: >-
+    ## 2026-12-28 - launch plan: pilot launch and G3 acceptance separated (new authority: `docs/DELIVERY_2026-12-31.md`)
+  sha256: 7cc07760cdce1947ecd504ea783da472c08e5b25873d7755b5f40cb8e48fe7a0
+inputs:
+- 'ENVIRONMENT: PowerShell, dot-source scripts\toolchain\activate.ps1 in the SAME command as any
+  build/test run. No venv in a worktree: use
+  E:/Users/prora/OneDrive/Documents/GitHub/foss-mcp/.venv/Scripts/python.exe explicitly with
+  PYTHONPATH = worktree root, src and infra. One commit with FOSS_MCP_WORKER=TC-932.'
+- 'READ FIRST: docs/RELEASE.md section 8 (the real, already-committed text of the L-158 and L-159
+  bullets, to confirm both sit under "### Standalone image" and nowhere else) and
+  tests/deploy/test_release_known_limitations.py in full (the exact tuple structure, the purpose
+  of the KEY_PHRASES dict, and every test this file own id set must keep passing). Do not weaken
+  any assertion in this file to make the new ids fit - if a bullet does not already satisfy every
+  existing check (bold id, real sentence of explanation, correct subsection), the bullet in
+  docs/RELEASE.md is wrong, not this test; stop and report rather than loosen a check.'
+actions:
+- Add "L-158" and "L-159" to STANDALONE_IDS in tests/deploy/test_release_known_limitations.py,
+  immediately after the existing "L-157" entry, in that order.
+- Touch nothing else in this file and no other file.
+checks:
+- command: '{python} -m pytest tests/deploy/test_release_known_limitations.py -q -rfE -p no:cacheprovider'
+  expect: exit 0
+  timeout_seconds: 180
+  junitxml: true
+  proves:
+  - REQ-G3-007
+min_tests: 10
+requires:
+- python
+network: false
+negative_control:
+  mutate: 'python -X utf8 -c "import subprocess; paths = [''tests/deploy/test_release_known_limitations.py'']; patch = subprocess.run([''git'', ''show'', ''--format='', ''HEAD'', ''--''] + paths, capture_output=True, check=True).stdout; assert patch.strip(), ''the worker commit changes none of these files - nothing to revert''; subprocess.run([''git'', ''apply'', ''-R'', ''--whitespace=nowarn'', ''-''], input=patch, check=True)"
+
+    '
+  rationale: Reverse-applies the worker's own change to the one file it is allowed to touch,
+    proving the suite genuinely depends on the new tuple entries rather than passing for an
+    unrelated reason. GIT-SHOW-HEAD style; valid for review at this card's own commit.
+evidence:
+- evidence/build/G3/TC-932/receipt.json
+closeout:
+- STANDALONE_IDS includes "L-158" and "L-159", immediately after "L-157".
+- tests/deploy/test_release_known_limitations.py passes cleanly end to end.
+- No other file is touched; docs/RELEASE.md itself is not re-edited by this card.
+recovery: Re-run from a clean tree; the card is idempotent from committed content.
