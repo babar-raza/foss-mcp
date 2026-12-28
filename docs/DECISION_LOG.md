@@ -9268,3 +9268,78 @@ log. Decided and recorded as follows:
 `gatectl state --write` + `validate` run clean after the OQ append (853 cards, state matches
 rebuild, all artifacts valid). The two `config/known_defects/*.yaml` entries are carried by
 worker card TC-933 (dispatch/verify/accept/integrate to follow), not committed here directly.
+
+## 2026-12-29 - TC-933 lands (after a rework caught before dispatch landed anything wrong); Step 3.5 item 3 fully closed
+
+TC-933 (register the two real findings above as known-defect entries) went through one real
+rework before landing. The first worker attempt used `IMAGING-NET-009` and `WORDS-NET-006` as the
+new ids. Independent supervisor verification - never trust the worker's own claim - found both
+already belong to real, unrelated, pre-existing `docs/round2/issues.json`/`docs/round3/issues.json`
+findings (`IMAGING-NET-009`: a performance "tail-latency spikes" finding, round3-verdict "NOT
+REPRODUCED"; `WORDS-NET-006`: a coverage-gap "SaveFormat missing WebP member" finding, already
+closed by TC-717's extraction fix). Reusing either string would have silently attached a brand-new
+"open" finding to an id that already means something else - a real audit-trail corruption, caught
+before any commit reached `main`. The worker's own first commit was discarded entirely (the
+worktree/branch were destroyed; nothing from it was merged).
+
+The same first attempt also surfaced a genuine authoring gap: the card's original `write_paths`
+missed two sibling closed-set completeness locks
+(`tests/indexing/test_known_defects_data_remaining.py`'s own family-local lock for imaging/net,
+`tests/indexing/test_known_defects_data_wave_b.py`'s own id-order snapshot for words/net) that the
+card's `checks` command exercises but its `write_paths` never granted access to - the worker
+correctly stopped rather than touching an out-of-scope file, and reported it precisely.
+
+The card was rewritten with the correct, grep-verified-free ids (`IMAGING-NET-014`,
+`WORDS-NET-013` - the real highest existing ids in either ledger are `IMAGING-NET-013` and
+`WORDS-NET-012`) and the expanded `write_paths`, then redispatched to a fresh worker. That attempt
+succeeded cleanly: one commit, exactly the five declared files changed, the card's checks command
+164 passed / 0 failed on both required clean runs, `ruff format`/`ruff check` clean. Independent
+`gatectl verify TC-933` confirmed `accepted=True` (both clean runs exit 0, negative control failed
+as required) before `accept` and `integrate` ran - 854 cards, state matches rebuild, all artifacts
+valid, both before and after integration.
+
+**Lesson, recorded for future similar cards:** when minting a new project-level known-defect id,
+grep the id string across the whole repo (not just the registry file being edited) before writing
+it anywhere, including `docs/round2/issues.json` and `docs/round3/issues.json` - a numerically
+"next-looking" id can already be taken by an unrelated finding from either audit round, and the
+collision is invisible from the registry file alone.
+
+This closes the full Step 3.5 item 3 body of work: all 32 pilots agent-tested across 11 batches
+plus a dedicated re-verification pass for pdf/cpp and pdf/java (final score 31 PASS / 1 PARTIAL /
+0 FAIL / 0 fabrication observed anywhere), and all 4 minor findings from that sweep now properly
+registered or triaged (`IMAGING-NET-014`, `WORDS-NET-013`, `OQ-041`, and the reviewed-and-cleared
+3d/typescript auto-mode false positive).
+
+## 2026-12-29 - Step 3.5 item 4: the human test (README.md word-for-word)
+
+Followed `README.md`'s "Run it" section exactly, substituting the already-built final image
+(`foss-mcp-serving:demo-7fd197b`, locally present) for the placeholder registry pull the README
+itself flags as a placeholder (`registry.example.internal:5000/...`) - every other command run
+verbatim.
+
+- `docker run --rm <image> --list`: printed all 32 pilots with their real document counts, exactly
+  as documented.
+- `docker run -d --rm --read-only --tmpfs /tmp --memory 256m --cpus 0.5 -p 127.0.0.1:8180:8080 -e
+  FOSS_MCP_PILOT=pdf/net <image>`: started cleanly. `/readyz` answered 200 with
+  `{"ready":true,...,"composition":{"symbol":915,"doc":25,"example":15},...}` within seconds.
+  `/healthz` answered 200 `alive`. `/metrics` answered 200 with real Prometheus text
+  (`foss_mcp_tool_calls_total`, `foss_mcp_tool_misses_total`, ...).
+- Pointed a real MCP client at `/mcp`: `initialize` returned 200 with a real session id, correct
+  `serverInfo` ("Aspose PDF FOSS for .NET"), and `instructions` matching the deployed scope. A real
+  `tools/call lookup(query="Document.Save")` returned real, non-empty indexed content
+  (`Aspose.Pdf.Document`'s real method list) - the AGENTS.md-required live-content smoke test, done
+  against the README's own documented path, not just the helm chart's.
+- Security section verified live: a `POST /mcp` with `Origin: https://evil.example.com` was
+  rejected with HTTP 400, exactly as the README's Origin-allowlist claim says.
+- Honesty claim verified live: `get_symbol(fqn="Aspose.Pdf.ThisDoesNotExistAnywhere")` returned
+  `"found": false` with a stated reason and real FQN suggestions - no fabrication.
+- `docker-compose.demo.yml`: `export FOSS_MCP_DEMO_IMAGE=<image>; docker compose -f
+  docker-compose.demo.yml up -d pdf-net slides-python` started both named services exactly as
+  documented, each on its own documented port (8101, 8102 per the file's own header table); both
+  answered `/readyz` 200 with real, non-empty composition within seconds.
+
+Every command in the README's "Run it" and "Security" sections works exactly as written against
+the final image. All test containers stopped and removed afterward; the `kind-foss-mcp` cluster
+(`foss-mcp-control-plane`) was never touched by this test - this is a pure standalone-Docker
+exercise, matching the README's own statement that "`mcp-gateway` and the Kubernetes install are
+not part of the release." Step 3.5 item 4 is DONE. Only item 5 (the operations soak) remains.
