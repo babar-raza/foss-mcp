@@ -8416,3 +8416,71 @@ This does not reopen or soften anything this project's AGENTS.md or prior DECISI
 already settled: G3's falsifier-staleness class (OQ-037, TC-877/878/895 still open), TC-583's
 floor, and TC-909's governance gap (OQ-038) are all explicitly carried forward unchanged, now
 simply off the launch's own critical path per decision #2 above.
+
+## 2026-12-28 evening - launch plan change: infra team on holiday until 2 Jan 2027; local acceptance added
+
+Babar, relayed the same evening: "Infra team is on holidays, I will drop a message, but they will
+hopefully reply on 2nd of Jan 2027. In the meanwhile, I want to make sure everything else is fully
+done and locally tested as an agent or human would have tested it." `docs/DELIVERY_2026-12-31.md`
+is updated accordingly (new section 3a, new Step 3.5, the dates table's Wed 30/Thu 31 rows marked
+superseded and replaced).
+
+Consequence: step 4 (the real cluster deployment, and therefore step 5's production outside-proof
+and step 6's announcement) now explicitly wait for the infra team's reply, not for Wednesday 30
+Dec as originally dated - nothing in this project can shorten that wait, and nothing here attempts
+to. Everything else keeps moving on the original schedule, so the wait is not idle time: a new
+Step 3.5 ("Local acceptance") runs the fullest proof this project can run without that access -
+installing all 32 pilots in a new namespace of the already-existing LOCAL `kind-foss-mcp` cluster
+(never the production one, and nothing stopped or touched that this session did not start), by
+digest, with ingress and HTTPS on a local test host name; running every step 5 check through that
+local address from outside the kind cluster; a bounded agent test (at most 3 concurrent, one
+fresh agent per pilot, MCP address and a realistic task only, build/run in a throwaway credential-
+free container, plus one question the library genuinely cannot answer, to check honest disclosure
+rather than fabrication); a literal, word-for-word README walkthrough with a real client; and an
+operations soak (kill/restart/upgrade/rollback, then 12 hours watching restarts/memory/errors).
+Any wrong, unsafe or misleading answer this surfaces gets fixed or disclosed, folded into one
+second image if fixes are needed, with the first image kept as fallback and no check weakened to
+get there. RD2-039/203/255/266 get a real attempt to close (reusing the TC-909 branch where it
+still holds); RD2-286 stays disclosed, not closed, matching the 2026-12-28 launch decisions above.
+A deployment pack (exact install/proof/rollback commands with blanks for context, namespace, host,
+ingress class, TLS secret and pull secret) is prepared now, so the real deployment is a fill-in-
+the-blanks operation once the infra team answers, not a from-scratch one.
+
+New working dates: local acceptance done by Thu 31 Dec 18:00; fixes and retest by Fri 1 Jan 18:00;
+the real deployment, outside proof and announcement follow on or after 2 Jan 2027. Full `gate-exit
+G3` stays in January regardless, unchanged from the original 2026-12-28 plan.
+
+## 2026-12-28 evening - private Oracle Always Free trial added (new section 5a of the delivery plan)
+
+Babar: a private trial on an Oracle Always Free ARM server (2 OCPU, 12 GB), running beside the
+local-testing order above, never ahead of steps 1-3 of the launch plan, and not itself the launch.
+He will share the server address later; nothing connects to or installs on any server, and no
+Oracle account is upgraded or charged, until that address arrives. `docs/DELIVERY_2026-12-31.md`
+section 5a records the detail; this entry is the short version.
+
+Done already, both free and read-only: a dedicated ed25519 SSH key pair for this trial only,
+generated on this machine at `C:\Users\babar\.ssh\foss-mcp-oracle-trial-only` (private, never
+printed or committed) and its `.pub` sibling (public, shared with Babar for Oracle's form) - both
+outside the repo; and a read-only `docker buildx imagetools inspect python:3.13-slim` against the
+public registry (no image pulled) to characterize a real blocker for the planned ARM64 build:
+both `Dockerfile.serving` and `Dockerfile.ingestion` pin `python:3.13-slim` to its linux/amd64
+per-platform manifest digest, not the multi-arch index digest - already flagged, before this
+trial, in `scripts/toolchain/toolchain.lock.json`'s own `residual_risks` ("an arm64 build needs
+the index digest or a per-platform digest instead"). Today's live arm64 digest for the same tag
+does not provably share a build with the frozen amd64 pin (the tag has rebuilt since this project
+pinned it), so it is not substituted now - whoever builds the real arm64 image must resolve the
+ORIGINAL index the frozen amd64 digest belonged to and take its arm64 sibling, not today's live
+one.
+
+Also found and recorded as a real capacity constraint, not yet acted on: the existing chart's
+default per-pilot CPU request (100m, from `infra/helm/foss-mcp/values.yaml`, which TC-930 reuses)
+times 32 pilots is 3.2 vCPU of REQUESTS alone, which already exceeds a 2-OCPU node's allocatable
+CPU before k3s's own overhead or the gateway pod are even counted - Kubernetes would refuse to
+schedule the 32nd-ish pod, not merely run tight. The trial plan lowers `resources.requests.cpu`
+only (not `limits`) via a trial-specific values override once installation actually happens: this
+is recorded as a plan, nothing has been installed anywhere yet.
+
+A private-access design (HTTPS plus a secret access-key header checked at the gateway, 401
+without it) is also planned, extending `infra/hosting/public/render.py`'s existing gateway
+pattern - the key itself will be generated ON the server once it exists, never by this session,
+and is never committed, logged, or placed in any status message.
