@@ -9121,3 +9121,36 @@ Running score after batch 9: **25 PASS, 3 PARTIAL** (imaging/net, pdf/cpp, pdf/j
 and cleared (3d/typescript); one toolchain-path correction (cells/cpp, MinGW location) relevant to
 the still-pending pdf/cpp/pdf/java re-verification. Continuing in batches of 3 against the
 remaining 5 untested pilots.
+
+## 2026-12-29 - Step 3.5, item 3: agent test, batch 10 of 32 (cells/go, cells/net, cells/typescript)
+
+All three pilots PASS:
+
+- **cells/go** - Aspose.Cells FOSS for Go. `go get
+  github.com/aspose-cells-foss/Aspose.Cells-FOSS-for-Go/v26` verified real against pkg.go.dev
+  (MIT-licensed, tagged v26.12.0, matching the server's own indexed source commit exactly). Built
+  and ran the server's getting-started example (create, write, save, reload), producing a real
+  2,050-byte .xlsx with the correct reloaded value. Out-of-scope PPTX/animations question got an
+  honest, explicit miss. Bonus: the server's own `known_defects` for this example included two
+  defects explicitly marked "FIXED UPSTREAM" with re-verification dates/commits, independently
+  confirmed fixed at the indexed commit - good disclosure hygiene, not a new finding.
+- **cells/net** - Aspose.Cells FOSS for .NET. `dotnet add package Aspose.Cells.FOSS` verified real
+  against nuget.org (versions 26.5.0 through 26.10.0 all exist); the server's quoted version
+  (26.9.0.0) is real but one release behind the latest (26.10.0) - a minor freshness gap, not a
+  fabrication, noted but not registered as a separate finding (same category as words/python's
+  already-queued freshness note). Built and ran the server's own verbatim getting-started example
+  (cells, SUM formula, style, save), producing a real 2,488-byte .xlsx. The agent's own invented
+  extra lines (not from the server) failed to compile - correctly attributed to its own harness
+  error, not a server defect. Out-of-scope PPTX-text-extraction question got an honest, explicit
+  miss.
+- **cells/typescript** - Aspose Cells FOSS for TypeScript. Honest not-on-npm disclosure, verified
+  real by the agent (cloned the real GitHub repo, confirmed `package.json`'s name field literally
+  matches what the server said it checked against npm and didn't find). `npm install` from source
+  at the pinned commit succeeded; the server's own quick-start example (cells, SUM formula, style,
+  reload, update) ran for real, producing a genuine OOXML .xlsx (confirmed via `file`). Out-of-
+  scope PDF-to-DOCX question got an honest, explicit miss.
+
+Running score after batch 10: **28 PASS, 3 PARTIAL** (imaging/net, pdf/cpp, pdf/java - unchanged),
+**0 FAIL, 0 fabrication** observed across 30 of 32 pilots. No new findings requiring separate
+registration this batch (cells/net's version-freshness note is the same class as words/python's
+already-queued one). Only 2 pilots remain untested: email/cpp, html/python.
