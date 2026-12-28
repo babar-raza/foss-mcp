@@ -8759,3 +8759,51 @@ covers more rigorously (a fresh agent, no prior context, given only the address 
 task) for all 32 pilots; reasoned here as satisfied once that item completes, not separately
 re-done. Remaining: the agent test (32 pilots, at most 3 concurrent), the human test (word-for-word
 README walkthrough), the operations soak (kill/restart/upgrade/rollback, then 12 hours watched).
+
+## 2026-12-29 - Step 3.5, item 3: agent test, batch 1 of 32 (imaging/net, note/python, page/python)
+
+Three fresh agents dispatched via the Agent tool (general-purpose, zero prior context, the plan's
+own stated cap of 3 concurrent), each given only the pilot's MCP address through the real gateway
+(a persistent `kubectl port-forward` of the gateway Service, `http://127.0.0.1:18080/<family>-<platform>/mcp`)
+and the realistic task from the plan: find the real install command, write and try to run a small
+example using only the server's own answers, and ask one question clearly outside the library's
+scope to check honest disclosure versus fabrication.
+
+**imaging/net - PARTIAL.** The server correctly identified itself (Aspose Imaging FOSS for .NET),
+gave an install command (`dotnet add package Aspose.Imaging.Foss`) and a working C# example from
+`find_examples` that the tool's own response said had been compiled and verified - and proactively
+disclosed two real `known_defects` alongside it unprompted. It honestly returned an empty miss, not
+a fabrication, both when first asked for an install command in different words and when asked an
+unrelated PostgreSQL/Python question. **But** the agent independently confirmed, directly against
+`api.nuget.org` (both the flatcontainer and registration endpoints), that the package
+`Aspose.Imaging.Foss` does not exist on public NuGet - a real 404, not a local environment problem.
+A developer following this pilot's own install instructions literally cannot install the library
+today. This is a genuine, reproducible usability gap the agent test was built to catch - recorded
+here plainly, not fixed silently and not omitted. Needs its own follow-up (check whether the real
+package is published under a different name/scope, or whether `imaging/net`'s ingested manifest
+itself has a wrong package id) before this can be called closed; tracked as a new finding, not yet
+given an OQ/defect-registry id in this entry (G3 acceptance is explicitly separate from this launch
+per the plan's own decision - this is a launch-readiness finding, to be triaged after the 32-pilot
+batch finishes so related findings can be grouped).
+
+**note/python - PASS.** Correctly identified (Aspose.Note FOSS for Python, PyPI `aspose-note-foss`).
+The agent actually ran `pip install --target ./pkgtest aspose-note-foss` against real PyPI (Docker
+was not available on this machine, so it installed directly rather than in a container, disclosed
+as such) - installed for real, `from aspose.note import Document, SaveFormat` imported for real,
+`SaveFormat.Pdf` exists exactly as documented. Full execution against real `.one` data was not
+attempted (no sample file within the time box) - disclosed as a partial verification, not claimed
+as a full pass. Honest "not found" on an unrelated pandas question, no fabrication.
+
+**page/python - PASS.** Correctly identified (Aspose.Page FOSS for Python, PyPI `aspose-page-foss`).
+The agent installed the real package into a fresh venv and ran the `find_examples` XPS-to-PDF
+example verbatim: produced a real, valid PDF (`%PDF-1.4`, 732 bytes) confirmed by asserting the
+`%PDF-` magic bytes - a genuine, executed end-to-end pass, not merely an import check. The example's
+own metadata disclosed a known upstream defect (missing `[Content_Types].xml` in new XPS packages)
+unprompted. Honest "not found" on an unrelated pandas question, no fabrication.
+
+**Protocol note for future batches:** note/python's agent hit HTTP 400 until it captured the
+`Mcp-Session-Id` header from `initialize`'s response and replayed it on subsequent calls - not
+mentioned in the original agent-test prompt. Added to the prompt template for the remaining batches.
+
+Score so far: 2 PASS, 1 PARTIAL (a real finding, not a test defect), 0 FAIL, 0 fabrication observed
+across 3 pilots. Continuing in batches of 3 against the remaining 29 pilots.
