@@ -569,8 +569,14 @@ def _real_round3_issues() -> list[dict[str, Any]]:
 #   data-loss defects an upstream audit of 2026-11-27 found at the indexed commits or in the published packages (each
 #   entry's ``evidence.repro`` says what was read; nothing was built or run). They include pdf/go and pdf/typescript,
 #   which had no registry file.
+# - G3/TC-929 (REQ-G3-020), project-minted ids with no round-2/round-3 audit record, both real dynamic repros
+#   confirmed 2026-12-28: ``PDF-CPP-020`` (pdf/cpp, ``PdfExtractor::ExtractAttachment`` path traversal) and
+#   ``CELLS-JAVA-006`` (cells/java, ``Worksheet.protect()``/``unprotect()`` take no password) - see each entry's own
+#   ``evidence.repro`` in ``config/known_defects/pdf__cpp.yaml`` and ``cells__java.yaml`` for the citation.
 _ADDITIONAL_DISCLOSABLE_IDS: frozenset[str] = frozenset(
     {
+        "PDF-CPP-020",
+        "CELLS-JAVA-006",
         "PDF-GO-010",
         "PDF-GO-011",
         "PDF-GO-012",
@@ -809,7 +815,8 @@ def test_registry_entry_count_equals_upstream_library_bug_issue_count() -> None:
     # together and may need to update this comment and number; the equality assertion above is
     # the one that must hold forever.
     # re-pinned by TC-906: 118 -> 144 (the twenty-six ids of the upstream audit of 2026-11-27).
-    assert len(upstream_issue_ids) == 144
+    # re-pinned by TC-929: 144 -> 146 (PDF-CPP-020 and CELLS-JAVA-006, both additive).
+    assert len(upstream_issue_ids) == 146
 
 
 # --------------------------------------------------------------------------------------------

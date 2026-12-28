@@ -99,7 +99,8 @@ _ALL_PLATFORMS = ("go", "java", "net", "python", "rust", "typescript")
 # G3/TC-889: typescript 8 -> 13 (CELLS-TYPESCRIPT-015 to CELLS-TYPESCRIPT-019); total 23 -> 28.
 # G3/TC-902: java 1 -> 2 (CELLS-JAVA-005); total 28 -> 29.
 # G3/TC-906: go 5 -> 8 (CELLS-GO-015 to -017) and typescript 13 -> 14 (CELLS-TYPESCRIPT-020); total 29 -> 33.
-_EXPECTED_COUNTS = {"go": 8, "java": 2, "net": 2, "python": 5, "rust": 2, "typescript": 14}
+# G3/TC-929: java 2 -> 3 (CELLS-JAVA-006, a package-scoped security finding dynamically confirmed by TC-929).
+_EXPECTED_COUNTS = {"go": 8, "java": 3, "net": 2, "python": 5, "rust": 2, "typescript": 14}
 # G3/TC-796: two more written typescript entries (typescript 6 -> 8, total 14 -> 16) whose real
 # ledger category is not "upstream-library-bug", so they are not in the category-filtered union
 # below; see this module's docstring.
@@ -141,6 +142,8 @@ _PROJECT_MINTED_IDS = frozenset(
         "CELLS-GO-016",
         "CELLS-GO-017",
         "CELLS-TYPESCRIPT-020",
+        # G3/TC-929: a package-scoped security finding, dynamically confirmed (no-password worksheet protection).
+        "CELLS-JAVA-006",
     }
 )
 
@@ -263,7 +266,7 @@ def test_sixteen_entries_total_across_all_six_cells_pilots() -> None:
     ``_ROUND2_GAP_DISCLOSURE_IDS`` entries (TC-796, TC-858, TC-884) and the ``_PROJECT_MINTED_IDS`` (TC-884's two,
     TC-889's five, TC-902's one)."""
     total = sum(len(load_known_defects("cells", platform)) for platform in _ALL_PLATFORMS)
-    assert total == 33
+    assert total == 34
     assert total == len(_real_cells_upstream_library_bug_ids()) + len(_ROUND2_GAP_DISCLOSURE_IDS) + len(
         _PROJECT_MINTED_IDS
     )
@@ -449,6 +452,7 @@ def test_exactly_one_package_scoped_entry_the_rust_capability_gap() -> None:
     assert package_scoped == [
         "CELLS-GO-002",
         "CELLS-JAVA-005",
+        "CELLS-JAVA-006",
         "CELLS-PY-009",
         "CELLS-RUST-011",
         "CELLS-TYPESCRIPT-015",

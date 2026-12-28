@@ -60,3 +60,43 @@ defects:
       version: 26.7.0
       date: '2026-11-26'
   status: open
+# G3/TC-929: dynamically confirmed 2026-12-28, superseding an earlier card's static-read-only
+# candidate for this same method - narrowed to worksheet-level protection only after the dynamic
+# repro itself refuted the wider workbook-level half of that candidate (see evidence.repro).
+- id: CELLS-JAVA-006
+  subject:
+    kind: package
+    refs:
+    - org.aspose.cells_foss.Worksheet
+    - org.aspose.cells_foss.WorksheetProtection
+  applies_to:
+    package_versions:
+    - 26.7.0
+  summary: 'SECURITY: Worksheet.protect()/unprotect() take no password; the saved <sheetProtection>
+    XML has no password hash, and unprotect() removes it with zero credential check.'
+  user_action: Do not rely on Worksheet.protect() in org.aspose:aspose-cells-foss 26.7.0 to keep
+    worksheet contents locked - it accepts no password and writes none into the saved file, so
+    unprotect() (or any other tool) can remove the lock with nothing to check. Workbook-level
+    protection (reachable via Workbook.getProperties().getProtection(), not via Worksheet at all)
+    does carry a real password accessor and is unaffected by this entry.
+  evidence:
+    repro: "Ran a Java program against the real published org.aspose:aspose-cells-foss 26.7.0\
+      \ Maven Central jar (sha1-verified against the cached Maven artifact). Reflection over\
+      \ Worksheet found zero protect()/unprotect() overloads taking any argument, and over\
+      \ WorksheetProtection found no password- or hash-named accessor among its public methods\
+      \ (only boolean AllowXxx permission flags). Calling worksheet.protect() then wb.save(...)\
+      \ and unzipping xl/worksheets/sheet1.xml showed a <sheetProtection sheet=\"1\"\
+      \ formatCells=\"0\" .../> element with no password/hashValue/saltValue/algorithmName\
+      \ attribute of any kind. Reopening that file and calling worksheet.unprotect() with no\
+      \ argument and no prior credential check flipped getProtection().isProtected() true -> false\
+      \ and removed the <sheetProtection> element entirely from the re-saved file. Separately,\
+      \ this card's own pre-screening claim that workbook-level protection is entirely\
+      \ unreachable from Workbook was tested and REFUTED: wb.getProperties().getProtection()\
+      \ returns a real WorkbookProtection with working getWorkbookPassword()/setWorkbookPassword(),\
+      \ confirmed by both reflection and a direct call that round-tripped a password string; this\
+      \ entry is scoped to worksheet-level protection only, which is genuinely password-less."
+    verified_on:
+      package: org.aspose:aspose-cells-foss
+      version: 26.7.0
+      date: '2026-12-28'
+  status: open
