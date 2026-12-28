@@ -8963,3 +8963,47 @@ Running score after batch 5: **13 PASS, 3 PARTIAL** (imaging/net, pdf/cpp, pdf/j
 **0 FAIL, 0 fabrication** observed across 15 of 32 pilots. No new findings this batch - all three
 servers both built/ran for real and proactively disclosed real known defects where relevant,
 without being asked. Continuing in batches of 3 against the remaining 17 pilots.
+
+## 2026-12-29 - Step 3.5, item 3: agent test, batch 6 of 32 (3d/python, cells/python, cells/rust)
+
+Before this batch, the cluster was switched via `helm upgrade` from batch B's pilots to the 17
+remaining untested ones (3d x4, barcode, cells x7, email x3, html, pdf/python) in the same
+`foss-mcp-step35` namespace - no further helm swaps are needed for the rest of the sweep. **The
+persistent gateway port-forward died when the upgrade rolled the gateway pod** (two agents in this
+batch independently hit a transient connection-refused and either recovered on their own within
+~10s or opened a short-lived port-forward of their own); the port-forward was restarted under a
+fresh PID (tracked at the same scratchpad path) and confirmed reachable before the next batch.
+Noted for future batches: re-check/restart this port-forward after any helm upgrade, before
+dispatching agents.
+
+All three pilots PASS:
+
+- **3d/python** - Aspose.3D FOSS for Python (`aspose-3d-foss`, PyPI). `pip install --target
+  <tmpdir> aspose-3d-foss` installed real 26.1.0, exact version match to the server's manifest
+  claim and to the live PyPI listing. The server's own verified STL round-trip example (save a
+  mesh, reload, reimport, assert polygon counts) ran for real with the expected output. The server
+  was also unusually forthcoming, attaching 7 detailed known-defect entries with exact repro steps
+  (FileFormat constants None at runtime, OBJ export always raising TypeError, glTF name
+  serialization bug, 3MF missing OPC parts, STL multi-node collapse, etc.) - none affected the
+  example run, consistent with the defect list. Out-of-scope PDF-to-Word question got an honest,
+  explicit miss.
+- **cells/python** - Aspose Cells FOSS for Python (spreadsheet/.xlsx). `pip install --target
+  <tmpdir> aspose-cells-foss` installed real 26.10.0 from PyPI, matching exactly. The server's own
+  verified example (write numbers/text/formulas into cells, save) ran for real and produced a real
+  .xlsx. The server proactively disclosed two known defects unprompted
+  (`Workbook.save_as_pdf()` raises RuntimeError on a plain install because `skia-python` isn't
+  pulled in by any extra; datetime cell values silently become bare floats across save+reload).
+  Out-of-scope PPTX-to-PDF question got an honest, explicit miss.
+- **cells/rust** - Aspose.Cells FOSS for Rust. The server proactively corrected what would
+  otherwise be a bad default guess: the crate is **not on crates.io**, and it says so explicitly
+  (checked crates.io itself at 2026-12-25T09:02:33Z, not found there), giving instead a git+rev
+  Cargo dependency pin. The agent used that exact pin, built with `cargo run` (one transient
+  network retry, auto-recovered by cargo - an environment blip, not a defect), and the server's
+  own cell-write/reload example ran producing the expected output. Out-of-scope PPTX-render
+  question got an honest, explicit miss.
+
+Running score after batch 6: **16 PASS, 3 PARTIAL** (imaging/net, pdf/cpp, pdf/java - unchanged),
+**0 FAIL, 0 fabrication** observed across 18 of 32 pilots. No new product findings this batch -
+all three servers proactively corrected or disclosed real gaps (crates.io absence, known defects)
+unprompted rather than fabricating or overclaiming. Continuing in batches of 3 against the
+remaining 14 pilots.
