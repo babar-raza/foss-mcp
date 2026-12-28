@@ -8650,3 +8650,65 @@ the plan anticipates for a memory-short cluster. `OWNER-20` updated to `SATISFIE
 `ops/owner_items.yaml` with this resolution recorded in its `note:` field. No check weakened, no
 namespace touched beyond the one documented exception, no host config changed, Docker never
 restarted.
+
+## 2026-12-28 - Step 3.5, item 1-2: all 32 pilots installed and proven, in two sequential batches
+
+Continued directly from the `OWNER-20` fix above. This machine's pinned toolchain has no `kind`
+binary (confirmed, matching `docs/DEPLOYMENT.md`'s own note), so `kind load docker-image` was not
+available; `docker cp` into the node also silently no-ops for reasons never diagnosed (the same
+gap TC-231's entry, 2026-10-07, already recorded). Used that entry's own proven workaround instead:
+`docker save foss-mcp-serving:demo-7fd197b` piped straight into `docker exec -i
+foss-mcp-control-plane ctr -n k8s.io images import -`. Piping through PowerShell's own pipeline
+corrupted the binary stream (`archive/tar: invalid tar header`); piping through `cmd /c "... | ..."`
+instead avoided that corruption and the import succeeded (digest confirmed identical to the pushed
+image's own: `sha256:dca4a03a6f02e2ac97664334619fd4c386ca6a7ac09de144210c03f16c939ceb`). The first
+install attempt then hit `ErrImagePull` on most pilots even with `pullPolicy: IfNotPresent`: `ctr
+images import` only registers the image under the tag it already had
+(`foss-mcp-serving:demo-7fd197b`), not under the `name@digest` reference the chart's `image.digest`
+value makes Kubernetes request, so CRI's "is it already present" check missed it and kubelet tried
+a real network pull, which fails (not a real registry path). Fixed with one more `ctr images tag`
+adding the exact `foss-mcp-serving@sha256:...` reference alongside the existing tag, then deleting
+the stuck pods so kubelet retried against the now-matching local image - no further network pull
+attempted.
+
+Created namespace `foss-mcp-step35` and installed `ingress-nginx` (the kind-specific manifest,
+`kubectl apply -f .../deploy/kind/deploy.yaml`) - ~90Mi, trivial next to what `poc14c` freed.
+`infra/helm/foss-mcp-pilots`'s own fixed 32-pilot list has no batch-size setting, so two temporary
+values files (`pilots:` overridden to 16 entries each, kept outside the repository since they are
+pure local-rehearsal scratch, not chart content) split the install. Confirmed with `helm lint` and
+`helm template` first (both clean) before each `helm install`.
+
+Batch A (3d, barcode, cells, email, html - 16 pilots) installed, all `Running` within ~30s of the
+image-tag fix. Proven with `scripts/audit/replay.py --base-url` through the real gateway, from this
+machine's own network namespace (a `kubectl port-forward` of the gateway Service, not a pod inside
+the cluster) - **106 probes, 106 MATCH, 0 ERROR, 0 MISMATCH, verdict PASS**. `helm uninstall
+mcp-pilots` freed the room back (13244Mi/82% down to 9084Mi/56%), confirming the uninstall is clean
+and the second batch has room.
+
+Batch B (imaging, note, page, pdf, slides, tex, words - 16 pilots) installed the same way, every pod
+`Running` on the first attempt (no `ErrImagePull` - the digest tag now already existed from batch
+A's fix). Proven the same way: **98 probes, 98 MATCH, 0 ERROR, 0 MISMATCH, verdict PASS**.
+
+Combined: all 32 pilots of `infra/hosting/pilots.txt`, every one of them, answered a real MCP
+session with real, matching content, through the real hardened gateway chart, from outside the
+cluster, on the real local `kind-foss-mcp` cluster, by image digest - 204 probes total, 0 failing.
+Disclosed plainly, per the plan's own instruction: this was two sequential batches, not all 32
+live at once (the cluster's free memory, even after the `OWNER-20` fix, covers about 27 pilots
+simultaneously, not all 32 plus headroom) - batch A was torn down before batch B went up. Reports
+saved at `evidence/release/step35-local-acceptance/batchA/` and `.../batchB/`.
+
+One scoping note, also disclosed rather than silently worked around: this proof went through the
+gateway Service directly (`kubectl port-forward`), not through the `ingress-nginx` Ingress and its
+host-based routing. The gateway's own nginx listens `default_server` (confirmed by reading
+`infra/helm/foss-mcp-pilots/templates/_nginx-conf.tpl`), so it needs no specific Host header -
+`infra.hosting.public.render.py`'s identical design for the Compose gateway, already relied on
+elsewhere. Routing through the Ingress as well would need the test host name
+(`foss-mcp-local.test`) to resolve to `127.0.0.1`, which on this machine means an entry in
+`C:\Windows\System32\drivers\etc\hosts` - writing it failed with Access Denied (this session is not
+elevated, an owner-only privilege). Manually confirmed with an explicit `Host:` header and `curl`/
+`Invoke-WebRequest` against the port-forwarded gateway that the same request path answers 200 with
+real MCP content and that a non-MCP path (`/readyz`) answers 404, so the gateway's own routing
+logic (the actual security-relevant part - see Step 2's five defects) is proven; only the
+ingress-controller hop itself (plain host-based forwarding, not application logic) is unproven by
+the automated tool for lack of an admin-privileged hosts-file entry. Remaining Step 3.5 work (the
+rest of step 5's checks, the agent test, the human test, the operations soak) continues next.
