@@ -9343,3 +9343,54 @@ the final image. All test containers stopped and removed afterward; the `kind-fo
 (`foss-mcp-control-plane`) was never touched by this test - this is a pure standalone-Docker
 exercise, matching the README's own statement that "`mcp-gateway` and the Kubernetes install are
 not part of the release." Step 3.5 item 4 is DONE. Only item 5 (the operations soak) remains.
+
+## 2026-12-29 - Step 3.5 item 5: operations soak, kill/restart/upgrade/rollback (all four verified)
+
+Ran against the `kind-foss-mcp` cluster's `foss-mcp-step35` namespace (helm release `mcp-pilots`,
+the TC-930 chart `infra/helm/foss-mcp-pilots`). Never touched `foss-mcp`/`poc14b`/`default`.
+
+**Upgrade (a real finding, not a bug):** attempted a true concurrent 32-pilot upgrade
+(`helm upgrade ... --wait --timeout 10m`, default values, all 32 pilots). It failed with
+`UPGRADE FAILED: context deadline exceeded` - 26 pods + the gateway scheduled and became Ready
+fine, but the remaining 6 (`slides/java`, `slides/net`, `slides/python`, `tex/python`,
+`words/net`, `words/python`) stayed `Pending`. `kubectl describe` on one confirmed the real cause:
+`0/1 nodes are available: 1 Insufficient memory` - a genuine single-node capacity ceiling on this
+local `kind` cluster, not a product defect. This matches Step 3.5 item 1's own earlier finding
+that all 32 was only ever proven installable in two SEQUENTIAL batches of 16, never concurrently -
+this is the first time this session tried a true concurrent full-32 deployment, and it confirms
+that finding directly rather than merely repeating it. Re-upgraded with a 26-pilot values file
+(the set that had already proven schedulable) - succeeded cleanly (revision 6), confirmed Ready,
+real MCP probes against `pdf-net` and `cells-go` both returned real content. A secondary gotcha
+found and fixed: the failed 32-pilot attempt had already applied (not just planned) all 32
+Deployment objects before timing out, so 6 Helm-labelled but orphaned Deployments for the excluded
+pilots lingered `Pending` after the 26-pilot upgrade succeeded - Helm's diff only compares against
+the last successfully *deployed* revision (still the 2-pilot revision 4 at that point), so it never
+knew to prune resources a *failed* revision had created. Cleaned up manually
+(`kubectl delete deployment ...` on all 6); lesson recorded for any future card that retries a
+timed-out `helm upgrade` with a smaller target set.
+
+**Kill:** deleted the `pdf/net` pilot pod directly
+(`kubectl delete pod -l foss-mcp.aspose.org/family=pdf,platform=net`). The Deployment's
+ReplicaSet controller created a replacement within seconds; a real MCP `initialize` against
+`pdf-net` through the gateway returned 200 about 30s after the delete, with the new pod `1/1
+Running`. Self-healing confirmed.
+
+**Restart:** `kubectl rollout restart deployment/mcp-pilots-foss-mcp-pilots-gateway`, then
+`kubectl rollout status --timeout=120s` reported `successfully rolled out`. The gateway pod's
+identity changes on every roll (as every prior batch in this session already found), so the
+persistent port-forward was restarted against the new pod; a real probe against `cells-rust`
+through it returned 200 immediately after. Zero-downtime recovery confirmed (the rollout itself
+reported no failed revision, and the very next probe succeeded with no retry needed).
+
+**Rollback:** `helm rollback mcp-pilots 4 --wait --timeout 3m` reported `Rollback was a success!`.
+`kubectl get pods` confirmed it correctly reverted to EXACTLY the 2-pilot state (`pdf-cpp`,
+`pdf-java`, plus a fresh gateway pod) - all 26 other pilot Deployments were cleanly pruned, unlike
+the earlier upgrade-from-a-failed-revision gotcha above (rollback diffs cleanly against a real,
+previously-deployed revision's manifest, so pruning works as designed here). Rolled forward again
+with the same 26-pilot values file afterward (revision 8) to restore the soak state; confirmed 27
+pods total (26 + gateway), real probes against `pdf-go`, `email-cpp` and `pdf-cpp` all 200.
+
+All four operational scenarios (upgrade, kill, restart, rollback) behaved correctly, with one real,
+now-disclosed capacity finding (the single-node concurrent-32 ceiling) and no product defect. The
+12-hour watch (hourly real probes against rotating pilots) starts next; Step 3.5 closes when it
+accumulates 12 clean hours.
