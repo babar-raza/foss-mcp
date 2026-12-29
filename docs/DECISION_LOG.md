@@ -9394,3 +9394,12 @@ All four operational scenarios (upgrade, kill, restart, rollback) behaved correc
 now-disclosed capacity finding (the single-node concurrent-32 ceiling) and no product defect. The
 12-hour watch (hourly real probes against rotating pilots) starts next; Step 3.5 closes when it
 accumulates 12 clean hours.
+
+### 12-hour watch log
+
+Each row: a real `initialize` + `tools/call report_index_freshness` against 2-3 rotating pilots
+through the gateway port-forward, confirming a 200 and non-empty content, not merely that the pod
+is `Running`.
+
+- **2026-12-29 04:10 (hour 0):** `3d-java`, `html-python`, `cells-typescript` - all `init=200
+  call=200 nonempty=True`. Clean.
